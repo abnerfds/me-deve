@@ -66,7 +66,7 @@ class AlvoDeToque extends StatelessWidget {
   }
 }
 
-enum _Variante { primario, secundario, destrutivo }
+enum _Variante { primario, secundario, destrutivo, contornado }
 
 /// Botão da régua de `1u`.
 ///
@@ -98,6 +98,16 @@ class BotaoMeDeve extends StatefulWidget {
     super.key,
   }) : _variante = _Variante.destrutivo;
 
+  /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
+  /// (`12b`), uma saída importante que não compete com nenhuma ação verde na tela.
+  const BotaoMeDeve.contornado({
+    required this.rotulo,
+    required this.aoTocar,
+    this.carregando = false,
+    this.icone,
+    super.key,
+  }) : _variante = _Variante.contornado;
+
   final String rotulo;
 
   /// Nulo desabilita o botão — o estado "até o campo obrigatório ser preenchido" de `12d`.
@@ -121,15 +131,22 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
   @override
   Widget build(BuildContext context) {
     final secundario = widget._variante == _Variante.secundario;
+    final contornado = widget._variante == _Variante.contornado;
+    final comBorda = secundario || contornado;
     final altura = secundario ? Medidas.alturaBotaoSecundario : Medidas.alturaBotaoPrimario;
 
     final fundo = switch (widget._variante) {
       _Variante.primario => Cores.acao,
       _Variante.destrutivo => Cores.destrutiva,
       _Variante.secundario => Colors.transparent,
+      _Variante.contornado => Cores.superficie,
     };
-    final corDoTexto = secundario ? Cores.texto : Cores.branco;
-    final estilo = (secundario ? Tipos.botaoSecundario : Tipos.botao)
+    final corDoTexto = comBorda ? Cores.texto : Cores.branco;
+    final estilo = switch (widget._variante) {
+      _Variante.secundario => Tipos.botaoSecundario,
+      _Variante.contornado => Tipos.botaoContornado,
+      _ => Tipos.botao,
+    }
         .copyWith(color: corDoTexto);
 
     return Focus(
@@ -151,7 +168,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                 height: altura,
                 decoration: BoxDecoration(
                   borderRadius: Medidas.raioPillBorda,
-                  border: secundario
+                  border: comBorda
                       ? Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso)
                       : null,
                 ),

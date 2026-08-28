@@ -423,4 +423,69 @@ abstract final class Tipos {
     fontWeight: FontWeight.w700,
     color: Cores.dica,
   );
+
+  /// 30/800 — a manchete do plano (`2a`), maior título fora do herói de dinheiro.
+  static final manchete = _base.copyWith(
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    height: 1.15,
+  );
+
+  /// 15/700 — título do card de benefício (`2a`).
+  static final tituloDeBeneficio =
+      _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// 12/400 — descrição do card de benefício (`2a`).
+  static final descricaoDeBeneficio = _base.copyWith(
+    fontSize: 12,
+    height: 1.4,
+    color: Cores.textoSecundario,
+  );
+
+  /// 24/800 — o preço (`2a`).
+  static final precoDoPro =
+      _base.copyWith(fontSize: 24, fontWeight: FontWeight.w800);
+
+  /// 14/600 — o "/mês" ao lado do preço (`2a`).
+  static final periodoDoPreco = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: Cores.textoSecundario,
+  );
+
+  /// 16/700 — o botão contornado de `12b`.
+  static final botaoContornado =
+      _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+
+  /// 15/600 — benefício já incluso na assinatura (`12b`).
+  static final beneficioAtivo =
+      _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
+
+  /// 17/800 — o "✓" verde de `12b`.
+  static final certoDoBeneficio = _base.copyWith(
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    color: Cores.acao,
+  );
+
+  /// 22/800 — "Você é Pro, Marina" (`12b`).
+  static final tituloDaAssinatura = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    color: Cores.acaoEscura,
+  );
+
+  /// 13/400 — a linha de datas e valor da assinatura (`12b`).
+  static final detalheDaAssinatura = _base.copyWith(
+    fontSize: 13,
+    height: 1.5,
+    color: Cores.acaoEscura,
+  );
+
+  /// 12 monoespaçado — o contador do intersticial (`1j`), que imita o rótulo da rede.
+  static final rotuloDeAnuncio = const TextStyle(
+    fontSize: 12,
+    fontFamily: 'monospace',
+    color: Color(0x80FFFFFF),
+  );
 }

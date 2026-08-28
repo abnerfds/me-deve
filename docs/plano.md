@@ -93,7 +93,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `1k` Resumo
 - [x] `11c` Quitados · `11f` Compartilhar histórico
 - [x] `1l` Configurações · `9a` Alterar senha · `9b` Sair · `9c` Excluir conta
-- [ ] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
+- [x] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
 - [ ] `3b` Conversa com o Téo · `3c` Ouvindo
 - [ ] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
 - [ ] `12e` Ícones com nome acessível (convenção definida, aplicada nas telas prontas)

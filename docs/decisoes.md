@@ -107,6 +107,19 @@ dois arquivos só de constantes, cujos valores são verificados em `test/design/
 Uma exclusão a mais no Dart: `CofreSeguro`, adaptador de três linhas sobre o plugin de
 armazenamento seguro — cobrir exigiria simular o canal nativo, o que testaria o simulador.
 
+**O contador do intersticial zera para quem é Pro.** RN-151 diz "a cada 3 pagamentos" e RN-152
+diz que assinante não vê anúncio, mas nenhuma das duas diz o que acontece com o contador enquanto
+a assinatura está ativa. Se ele continuasse subindo, quem cancelasse levaria um anúncio no
+primeiro pagamento seguinte. Zerando, ex-assinante recebe os mesmos 3 pagamentos de folga de quem
+está começando.
+
+**O "✕" do intersticial funciona desde o primeiro segundo.** O desenho de `1j` mostra o contador
+"fecha em 5s" e o "✕" juntos. Os 5 segundos são o fechamento automático, não uma espera imposta:
+o botão nunca fica inerte.
+
+**O preço de `2a` e `12b` é parâmetro, não constante.** Valor e moeda vêm do Play e mudam por
+país; o app só exibe o que a loja informa. R$ 7,99 é o padrão do desenho.
+
 ---
 
 ## O que depende de credencial ou conta que só o usuário cria
