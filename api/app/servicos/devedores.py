@@ -110,11 +110,16 @@ async def editar_divida(
     divida_id: uuid.UUID,
     pedido: esquemas.PedidoDeEdicaoDeDivida,
     relogio: Relogio,
-) -> esquemas.DetalheDoDevedor:
-    """`11d` — valor, datas e observação. A pessoa não muda (RN-111)."""
+    configuracoes: Configuracoes,
+) -> esquemas.DividaEditada:
+    """`11d` — valor, datas e observação. A pessoa não muda (RN-111).
+
+    Mudar o vencimento é reversível (RN-120): o app mostra "Desfazer" por 5 minutos.
+    """
     hoje = relogio.hoje()
     linha = await repositorio.buscar_linha_da_divida(sessao, usuario_id, divida_id)
     atual = await repositorio.carregar_divida(sessao, usuario_id, divida_id)
+    vencimento_anterior = linha.vence_em
 
     if pedido.valor_centavos is not None:
         linha.valor_centavos = validacoes.exigir_novo_valor_da_divida(atual, pedido.valor_centavos)
@@ -130,8 +135,29 @@ async def editar_divida(
     validacoes.exigir_datas_da_divida(linha.emprestado_em, linha.vence_em, hoje)
     await sessao.flush()
 
+    desfazer = None
+    if linha.vence_em != vencimento_anterior:
+        acao = await journal.registrar(
+            sessao,
+            usuario_id,
+            journal.TipoDeAcao.VENCIMENTO,
+            {
+                "divida_id": str(linha.id),
+                "vence_em_anterior": (
+                    None if vencimento_anterior is None else vencimento_anterior.isoformat()
+                ),
+            },
+            relogio.agora(),
+        )
+        desfazer = esquemas.AcaoDesfazivel(
+            journal_id=str(acao.id),
+            expira_em=journal.expira_em(acao, configuracoes).date(),
+        )
+
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, linha.devedor_id)
-    return apresentacao.detalhe_do_devedor(devedor, hoje)
+    return esquemas.DividaEditada(
+        devedor=apresentacao.detalhe_do_devedor(devedor, hoje), desfazer=desfazer
+    )
 
 
 async def apagar_divida(sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID) -> None:

@@ -11,7 +11,7 @@ from app.esquemas import devedores as esquemas
 from app.esquemas import resumo as esquemas_resumo
 from app.infra import repositorio
 from app.servicos import devedores as servico
-from app.servicos import journal
+from app.servicos import exportacao, journal
 from app.servicos import resumo as servico_resumo
 
 rotas = APIRouter(tags=["devedores"])
@@ -106,11 +106,12 @@ async def editar_divida(
     sessao: Sessao,
     usuario: UsuarioAtual,
     relogio: Agora,
-) -> esquemas.DetalheDoDevedor:
+    cfg: Config,
+) -> esquemas.DividaEditada:
     """`11d`."""
-    detalhe = await servico.editar_divida(sessao, usuario.id, divida_id, pedido, relogio)
+    editada = await servico.editar_divida(sessao, usuario.id, divida_id, pedido, relogio, cfg)
     await sessao.commit()
-    return detalhe
+    return editada
 
 
 @rotas.delete("/dividas/{divida_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -154,3 +155,18 @@ async def desfazer(
 async def resumo(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> esquemas_resumo.Resumo:
     """`1k`."""
     return await servico_resumo.calcular(sessao, usuario.id, relogio.hoje())
+
+
+@rotas.get("/exportacoes/{devedor_id}.csv", response_class=Response)
+async def exportar_historico(
+    devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> Response:
+    """`11f` — "Compartilhar histórico". Recurso Pro (RN-145)."""
+    arquivo, conteudo = await exportacao.historico_em_csv(
+        sessao, usuario, devedor_id, relogio.agora()
+    )
+    return Response(
+        content=conteudo,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{arquivo}"'},
+    )

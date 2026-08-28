@@ -399,11 +399,29 @@ async def test_atualizar_toggles(cliente: AsyncClient, marina: Conta) -> None:
         "/configuracoes", json={"lembrete_diario": True}, headers=marina.cabecalho
     )
     assert resposta.status_code == 200
-    assert resposta.json()["lembrete_diario"] is True
-    assert resposta.json()["lembrete_atraso"] is True
+    assert resposta.json()["perfil"]["lembrete_diario"] is True
+    assert resposta.json()["perfil"]["lembrete_atraso"] is True
+    assert resposta.json()["journal_id"]  # RN-120 — o toggle é reversível
 
     vazio = await cliente.patch("/configuracoes", json={}, headers=marina.cabecalho)
-    assert vazio.json()["lembrete_diario"] is True
+    assert vazio.json()["perfil"]["lembrete_diario"] is True
+    assert vazio.json()["journal_id"] is None  # nada mudou, nada a desfazer
+
+
+async def test_desligar_o_aviso_de_atraso_e_reversivel(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-120 — é o que permite ao Téo responder "Desfazer" em `4d`."""
+    desligado = await cliente.patch(
+        "/configuracoes", json={"lembrete_atraso": False}, headers=marina.cabecalho
+    )
+    assert desligado.json()["perfil"]["lembrete_atraso"] is False
+
+    desfeito = await cliente.post(
+        f"/journal/{desligado.json()['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert desfeito.status_code == 204
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["lembrete_atraso"] is True
 
 
 async def test_perfil_marca_pro_quando_a_assinatura_esta_viva(

@@ -82,6 +82,15 @@ class ContaCriada(BaseModel):
     perfil: Perfil
 
 
+class ConfiguracoesAtualizadas(BaseModel):
+    """`1l` — ligar/desligar lembrete é reversível por 5 minutos (RN-120)."""
+
+    perfil: Perfil
+    journal_id: str | None = Field(
+        default=None, description="Presente só quando algum toggle mudou de valor"
+    )
+
+
 class PedidoDeConfiguracoes(BaseModel):
     """`1l` — os dois toggles de lembrete."""
 

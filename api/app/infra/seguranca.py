@@ -115,8 +115,3 @@ def gerar_token_opaco() -> str:
 def resumir_token(token: str) -> str:
     """SHA-256 hexadecimal — é isto que vai para o banco, nunca o token."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def tokens_conferem(informado: str, hash_guardado: str) -> bool:
-    """Comparação em tempo constante, para não vazar o prefixo do token."""
-    return secrets.compare_digest(resumir_token(informado), hash_guardado)

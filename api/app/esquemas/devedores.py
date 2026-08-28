@@ -135,6 +135,15 @@ class AcaoDesfazivel(BaseModel):
     expira_em: date
 
 
+class DividaEditada(BaseModel):
+    """`11d` — mudar o vencimento é reversível por 5 minutos (RN-120)."""
+
+    devedor: DetalheDoDevedor
+    desfazer: AcaoDesfazivel | None = Field(
+        default=None, description="Presente só quando o vencimento mudou"
+    )
+
+
 class PagamentoRegistrado(BaseModel):
     devedor: DetalheDoDevedor
     quitou: bool = Field(description="`1t` estado QUITADO — dispara a celebração")

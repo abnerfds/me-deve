@@ -108,8 +108,8 @@ async def atualizar_configuracoes(
     sessao: Sessao,
     usuario: UsuarioAtual,
     relogio: Agora,
-) -> esquemas.Perfil:
+) -> esquemas.ConfiguracoesAtualizadas:
     """`1l` — os toggles de lembrete."""
-    perfil = await servico.atualizar_configuracoes(sessao, usuario, pedido, relogio)
+    atualizadas = await servico.atualizar_configuracoes(sessao, usuario, pedido, relogio)
     await sessao.commit()
-    return perfil
+    return atualizadas

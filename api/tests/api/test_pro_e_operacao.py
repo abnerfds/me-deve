@@ -1,0 +1,236 @@
+"""Recursos do Pro, desfazer de vencimento e operação — `11f`, `2a`, `4f`, `11d`, `1m`."""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from httpx import AsyncClient
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dominio.relogio import FUSO
+from app.infra import seguranca, tabelas
+from tests.api.conftest import Conta
+
+CONSERTO = {
+    "nome": "Carlos Silva",
+    "valor_centavos": 60000,
+    "emprestado_em": "2026-06-02",
+    "vence_em": "2026-08-15",
+    "descricao": "Conserto do carro",
+}
+
+
+async def _virar_pro(sessao: AsyncSession, conta: Conta) -> None:
+    """RN-141 — a assinatura é decidida no servidor, nunca pelo cliente (RN-140)."""
+    await sessao.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.email == conta.email)
+        .values(pro_ate=datetime(2026, 9, 27, 12, 0, tzinfo=FUSO))
+    )
+    await sessao.commit()
+
+
+# ---------------------------------------------------------------------------
+# Exportação — `11f`
+# ---------------------------------------------------------------------------
+
+
+async def test_exportar_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-145 — sem assinatura, o app abre o convite do plano (`4f`)."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+
+    resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+    assert resposta.status_code == 402
+    assert resposta.json()["mensagem"] == "Isso faz parte do Me Deve Pro."
+    assert resposta.json()["regra"] == "RN-145"
+
+
+async def test_exportar_com_pro_devolve_o_csv(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`11f` — "Carlos-Silva-historico", com as dívidas e os pagamentos."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+    assert resposta.status_code == 200
+    assert "Carlos-Silva-historico.csv" in resposta.headers["content-disposition"]
+
+    linhas = resposta.text.strip().splitlines()
+    assert linhas[0].startswith("pessoa;divida")
+    assert "Carlos Silva;Conserto do carro;R$ 600,00;2026-06-02;2026-08-15" in linhas[1]
+    assert "R$ 150,00;2026-07-10;R$ 450,00" in linhas[1]
+
+
+async def test_exportacao_de_divida_sem_pagamento_traz_o_saldo_cheio(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`11f` — dívida ainda sem nenhum pagamento aparece com o valor inteiro em aberto."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+    linhas = resposta.text.strip().splitlines()
+    assert linhas[1].endswith(";;;R$ 600,00")
+
+
+async def test_exportacao_de_outro_usuario_responde_404(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta, bob: Conta
+) -> None:
+    """RN-091 vale também no recurso Pro."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await _virar_pro(sessao_da_api, bob)
+
+    resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=bob.cabecalho)
+    assert resposta.status_code == 404
+
+
+async def test_assinatura_expirada_perde_o_recurso(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-142 — o Pro vale até o fim do período pago, e não além."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await sessao_da_api.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.email == marina.email)
+        .values(pro_ate=datetime(2026, 8, 26, 12, 0, tzinfo=FUSO))
+    )
+    await sessao_da_api.commit()
+
+    resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+    assert resposta.status_code == 402
+
+
+# ---------------------------------------------------------------------------
+# Desfazer a mudança de vencimento — `11d` + RN-120
+# ---------------------------------------------------------------------------
+
+
+async def test_mudar_o_vencimento_e_reversivel(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-120 — "Vencimento atualizado · Desfazer" de `4c`."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    divida_id = carlos["dividas"][0]["id"]
+
+    editada = await cliente.patch(
+        f"/dividas/{divida_id}", json={"vence_em": "2026-09-15"}, headers=marina.cabecalho
+    )
+    assert editada.json()["devedor"]["dividas"][0]["status"] == "em_dia"
+    journal_id = editada.json()["desfazer"]["journal_id"]
+    assert journal_id
+
+    assert (
+        await cliente.post(f"/journal/{journal_id}/desfazer", headers=marina.cabecalho)
+    ).status_code == 204
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    assert detalhe["dividas"][0]["vence_em"] == "2026-08-15"
+    assert detalhe["dividas"][0]["status"] == "atrasada"
+
+
+async def test_desfazer_limpeza_de_vencimento_devolve_a_data(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-121 — o journal guarda o valor anterior, inclusive quando ele era nulo."""
+    sem_data = {**CONSERTO, "vence_em": None}
+    carlos = (await cliente.post("/dividas", json=sem_data, headers=marina.cabecalho)).json()
+    divida_id = carlos["dividas"][0]["id"]
+
+    editada = await cliente.patch(
+        f"/dividas/{divida_id}", json={"vence_em": "2026-09-15"}, headers=marina.cabecalho
+    )
+    await cliente.post(
+        f"/journal/{editada.json()['desfazer']['journal_id']}/desfazer",
+        headers=marina.cabecalho,
+    )
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    assert detalhe["dividas"][0]["vence_em"] is None
+
+
+async def test_editar_sem_mexer_no_vencimento_nao_gera_desfazer(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-120 — só o que muda estado reversível ganha "Desfazer"."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    editada = await cliente.patch(
+        f"/dividas/{carlos['dividas'][0]['id']}",
+        json={"descricao": "Conserto e revisão"},
+        headers=marina.cabecalho,
+    )
+    assert editada.json()["desfazer"] is None
+
+
+async def test_desfazer_journal_de_outro_usuario_responde_404(
+    cliente: AsyncClient, marina: Conta, bob: Conta
+) -> None:
+    """RN-091."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    editada = await cliente.patch(
+        f"/dividas/{carlos['dividas'][0]['id']}",
+        json={"vence_em": "2026-09-15"},
+        headers=marina.cabecalho,
+    )
+    resposta = await cliente.post(
+        f"/journal/{editada.json()['desfazer']['journal_id']}/desfazer",
+        headers=bob.cabecalho,
+    )
+    assert resposta.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Operação
+# ---------------------------------------------------------------------------
+
+
+async def test_health_check_responde(cliente: AsyncClient) -> None:
+    """Usado pelo deploy e pelo smoke test em produção."""
+    resposta = await cliente.get("/saude")
+    assert resposta.status_code == 200
+    assert resposta.json() == {"status": "ok"}
+
+
+async def test_login_regrava_hash_antigo(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """Argon2 sobe os parâmetros com o tempo; o hash é atualizado no próximo login."""
+    from argon2 import PasswordHasher
+
+    fraco = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash("senha-boa")
+    await sessao_da_api.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.email == marina.email)
+        .values(senha_hash=fraco)
+    )
+    await sessao_da_api.commit()
+
+    resposta = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    assert resposta.status_code == 200
+
+    novo = await sessao_da_api.scalar(
+        select(tabelas.Usuario.senha_hash).where(tabelas.Usuario.email == marina.email)
+    )
+    assert novo != fraco
+    assert seguranca.precisa_reprocessar(str(novo)) is False
+
+
+async def test_renovacao_com_token_vencido_e_recusada(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-100 — o token de renovação também tem prazo."""
+    await sessao_da_api.execute(
+        update(tabelas.Sessao)
+        .where(tabelas.Sessao.token_hash == seguranca.resumir_token(marina.token_de_renovacao))
+        .values(expira_em=datetime(2026, 8, 27, 9, 0, tzinfo=FUSO) - timedelta(days=1))
+    )
+    await sessao_da_api.commit()
+
+    resposta = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert resposta.status_code == 401

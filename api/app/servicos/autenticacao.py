@@ -16,11 +16,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
 from app.dominio import validacoes
-from app.dominio.erros import ErroDeRegra, NaoEncontrado
+from app.dominio.erros import ErroDeRegra
 from app.dominio.relogio import Relogio
 from app.esquemas import autenticacao as esquemas
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio
+from app.servicos import journal
 
 _CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha senha", "senha")
 
@@ -252,18 +253,33 @@ async def atualizar_configuracoes(
     usuario: tabelas.Usuario,
     pedido: esquemas.PedidoDeConfiguracoes,
     relogio: Relogio,
-) -> esquemas.Perfil:
-    """`1l` — os dois toggles de lembrete."""
-    if pedido.lembrete_atraso is not None:
+) -> esquemas.ConfiguracoesAtualizadas:
+    """`1l` — os dois toggles de lembrete.
+
+    RN-120: ligar ou desligar é reversível, e é o que permite ao Téo responder "Lembrete diário
+    desligado · Desfazer" em `4d`.
+    """
+    mudancas: list[tuple[str, bool]] = []
+    if pedido.lembrete_atraso is not None and pedido.lembrete_atraso != usuario.lembrete_atraso:
+        mudancas.append(("lembrete_atraso", usuario.lembrete_atraso))
         usuario.lembrete_atraso = pedido.lembrete_atraso
-    if pedido.lembrete_diario is not None:
+    if pedido.lembrete_diario is not None and pedido.lembrete_diario != usuario.lembrete_diario:
+        mudancas.append(("lembrete_diario", usuario.lembrete_diario))
         usuario.lembrete_diario = pedido.lembrete_diario
     await sessao.flush()
-    return montar_perfil(usuario, relogio.agora())
 
+    journal_id = None
+    if mudancas:
+        campo, anterior = mudancas[0]
+        acao = await journal.registrar(
+            sessao,
+            usuario.id,
+            journal.TipoDeAcao.LEMBRETE,
+            {"campo": campo, "valor_anterior": anterior},
+            relogio.agora(),
+        )
+        journal_id = str(acao.id)
 
-async def buscar_usuario(sessao: AsyncSession, usuario_id: uuid.UUID) -> tabelas.Usuario:
-    usuario = await sessao.get(tabelas.Usuario, usuario_id)
-    if usuario is None:
-        raise NaoEncontrado
-    return usuario
+    return esquemas.ConfiguracoesAtualizadas(
+        perfil=montar_perfil(usuario, relogio.agora()), journal_id=journal_id
+    )

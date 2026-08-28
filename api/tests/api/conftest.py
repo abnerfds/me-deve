@@ -15,13 +15,8 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
 
-from app.configuracoes import Configuracoes
-from app.dependencias import (
-    obter_configuracoes,
-    obter_correio_configurado,
-    obter_relogio,
-    obter_sessao,
-)
+from app.configuracoes import Configuracoes, obter_configuracoes
+from app.dependencias import obter_correio_configurado, obter_relogio, obter_sessao
 from app.dominio.relogio import Relogio
 from app.infra.email import CorreioSilencioso
 from app.principal import criar_app

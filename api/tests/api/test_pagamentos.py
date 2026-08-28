@@ -1,0 +1,343 @@
+"""Pagamento, quitação e desfazer — telas `1i`, `7c`, `1t`, `12d`, `1h`, `7b`."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from typing import Any
+
+from fastapi import FastAPI
+from httpx import AsyncClient
+
+from app.dependencias import obter_relogio
+from app.dominio.relogio import RelogioFixo
+from tests.api.conftest import Conta
+from tests.dominio import cenario
+
+CONSERTO = {
+    "nome": "Carlos Silva",
+    "valor_centavos": 60000,
+    "emprestado_em": "2026-06-02",
+    "vence_em": "2026-08-15",
+    "descricao": "Conserto do carro",
+}
+LANCHE = {
+    "nome": "Carlos Silva",
+    "valor_centavos": 3000,
+    "emprestado_em": "2026-08-27",
+    "descricao": "Lanche",
+}
+
+
+async def _carlos(cliente: AsyncClient, dono: Conta, com_lanche: bool = False) -> Any:
+    detalhe = (await cliente.post("/dividas", json=CONSERTO, headers=dono.cabecalho)).json()
+    if com_lanche:
+        detalhe = (await cliente.post("/dividas", json=LANCHE, headers=dono.cabecalho)).json()
+    return detalhe
+
+
+# ---------------------------------------------------------------------------
+# Registrar pagamento — `1i`
+# ---------------------------------------------------------------------------
+
+
+async def test_pagamento_abate_do_saldo(cliente: AsyncClient, marina: Conta) -> None:
+    """`1i` — "Carlos pagou quanto? R$ 100,00"."""
+    carlos = await _carlos(cliente, marina)
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 201
+
+    corpo = resposta.json()
+    assert corpo["devedor"]["total_aberto_formatado"] == "R$ 500,00"
+    assert corpo["quitou"] is False
+    assert corpo["desfazer"]["journal_id"]
+
+
+async def test_pagou_tudo_quita_e_dispara_a_celebracao(cliente: AsyncClient, marina: Conta) -> None:
+    """`1t` estado QUITADO — "Dívida quitada!"."""
+    carlos = await _carlos(cliente, marina)
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 60000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.json()["quitou"] is True
+    assert resposta.json()["devedor"]["dividas"][0]["status"] == "quitada"
+
+
+async def test_pagamento_maior_que_o_aberto_traz_a_mensagem_de_12d(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`12d` — "Maior que os R$ 450 em aberto — confere o valor?" (RN-030, RN-084)."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 50000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Maior que os R$ 450,00 em aberto — confere o valor?"
+    assert resposta.json()["campo"] == "valor"
+
+
+async def test_pagamento_no_futuro_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-031."""
+    carlos = await _carlos(cliente, marina)
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 1000, "pago_em": "2026-08-28"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "A data não pode estar no futuro"
+
+
+async def test_pagamento_antes_do_emprestimo_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-031 — ninguém paga antes de pegar emprestado."""
+    carlos = await _carlos(cliente, marina)
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 1000, "pago_em": "2026-06-01"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "O pagamento não pode ser anterior ao empréstimo"
+
+
+async def test_valor_zero_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-021."""
+    carlos = await _carlos(cliente, marina)
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 0, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Escolher de qual dívida abater — `7c`
+# ---------------------------------------------------------------------------
+
+
+async def test_escolher_a_divida_manda_o_valor_inteiro_para_ela(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`7c` — o usuário toca em "Lanche · R$ 30" (RN-085)."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    lanche = next(d for d in carlos["dividas"] if d["descricao"] == "Lanche")
+
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 3000, "pago_em": "2026-08-27", "divida_id": lanche["id"]},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 201
+
+    dividas = {d["descricao"]: d for d in resposta.json()["devedor"]["dividas"]}
+    assert dividas["Lanche"]["status"] == "quitada"
+    assert dividas["Conserto do carro"]["saldo_formatado"] == "R$ 600,00"
+
+
+async def test_escolher_divida_ja_quitada_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-085 — só entra o que está em aberto."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    lanche = next(d for d in carlos["dividas"] if d["descricao"] == "Lanche")
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 3000, "pago_em": "2026-08-27", "divida_id": lanche["id"]},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 100, "pago_em": "2026-08-27", "divida_id": lanche["id"]},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Essa dívida não está em aberto"
+
+
+async def test_escolher_divida_acima_do_saldo_dela_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-030 — contra o saldo daquela dívida, não do devedor."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    lanche = next(d for d in carlos["dividas"] if d["descricao"] == "Lanche")
+
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 3100, "pago_em": "2026-08-27", "divida_id": lanche["id"]},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Maior que os R$ 30,00 em aberto — confere o valor?"
+
+
+async def test_pagamento_transborda_entre_as_dividas(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-082 — um pagamento por dívida atingida, sempre da mais antiga para a mais nova."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 61000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    dividas = {d["descricao"]: d for d in resposta.json()["devedor"]["dividas"]}
+    assert dividas["Conserto do carro"]["status"] == "quitada"
+    assert dividas["Lanche"]["saldo_formatado"] == "R$ 20,00"
+
+
+# ---------------------------------------------------------------------------
+# Marcar como quitado — `1h` e `7b`
+# ---------------------------------------------------------------------------
+
+
+async def test_marcar_como_quitado_encerra_com_o_que_ja_foi_pago(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-055 — o ajuste vale exatamente o saldo, e aparece no histórico."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.post(
+        f"/dividas/{carlos['dividas'][0]['id']}/quitar", headers=marina.cabecalho
+    )
+    assert resposta.status_code == 201
+
+    divida = resposta.json()["devedor"]["dividas"][0]
+    assert divida["status"] == "quitada"
+    assert divida["percentual_pago"] == 100
+    assert divida["quitada_em"] == "2026-08-27"
+    # O ajuste de R$ 450 fica visível no histórico, junto com o pagamento real de R$ 150.
+    assert [p["valor_formatado"] for p in divida["pagamentos"]] == ["R$ 450,00", "R$ 150,00"]
+
+
+async def test_marcar_tudo_como_quitado_encerra_as_duas(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`7b` — RN-056, numa transação só."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    resposta = await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    assert resposta.status_code == 201
+    assert resposta.json()["quitou"] is True
+    assert all(d["status"] == "quitada" for d in resposta.json()["devedor"]["dividas"])
+
+
+async def test_quitar_quem_ja_esta_quitado_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-055 — não há nada em aberto para encerrar."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+
+    resposta = await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Não há nada em aberto para quitar"
+
+
+async def test_quitar_divida_ja_quitada_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-055 — pela rota de uma dívida específica."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    lanche = next(d for d in carlos["dividas"] if d["descricao"] == "Lanche")
+    await cliente.post(f"/dividas/{lanche['id']}/quitar", headers=marina.cabecalho)
+
+    resposta = await cliente.post(f"/dividas/{lanche['id']}/quitar", headers=marina.cabecalho)
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Essa dívida já está quitada"
+
+
+# ---------------------------------------------------------------------------
+# Desfazer — RN-120 a RN-123
+# ---------------------------------------------------------------------------
+
+
+async def test_desfazer_devolve_o_saldo(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-120 e RN-032 — o pagamento sai dos cálculos e o histórico continua auditável."""
+    carlos = await _carlos(cliente, marina)
+    pago = (
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+
+    desfeito = await cliente.post(
+        f"/journal/{pago['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert desfeito.status_code == 204
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    assert detalhe["total_aberto_formatado"] == "R$ 600,00"
+    assert detalhe["dividas"][0]["pagamentos"] == []
+
+
+async def test_desfazer_reabre_a_divida_quitada(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-055 — desfazer o ajuste de quitação reabre a dívida."""
+    carlos = await _carlos(cliente, marina)
+    quitada = (
+        await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    ).json()
+
+    await cliente.post(
+        f"/journal/{quitada['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    assert detalhe["dividas"][0]["status"] == "atrasada"
+    assert detalhe["total_aberto_formatado"] == "R$ 600,00"
+
+
+async def test_desfazer_e_idempotente(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-122 — a segunda chamada responde 410, não desfaz duas vezes."""
+    carlos = await _carlos(cliente, marina)
+    pago = (
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    caminho = f"/journal/{pago['desfazer']['journal_id']}/desfazer"
+
+    assert (await cliente.post(caminho, headers=marina.cabecalho)).status_code == 204
+    repetido = await cliente.post(caminho, headers=marina.cabecalho)
+    assert repetido.status_code == 410
+    assert repetido.json()["regra"] == "RN-121"
+
+
+async def test_desfazer_expira_em_cinco_minutos(
+    cliente: AsyncClient, aplicacao: FastAPI, marina: Conta
+) -> None:
+    """RN-121 — passados 5 minutos, responde 410 (`12f`)."""
+    carlos = await _carlos(cliente, marina)
+    pago = (
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+
+    tarde = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=6))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: tarde
+
+    # O token de acesso vale 15 minutos, então em +6 o 401 está fora de questão: o único
+    # motivo possível de recusa é a janela de desfazer ter fechado.
+    resposta = await cliente.post(
+        f"/journal/{pago['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert resposta.status_code == 410
+    assert resposta.json()["regra"] == "RN-121"

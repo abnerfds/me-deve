@@ -113,8 +113,13 @@ markers = [
 branch = true
 source = ["app"]
 parallel = true
+# SQLAlchemy async atravessa um greenlet a cada await de banco. Sem "greenlet" aqui, tudo que
+# roda depois da primeira consulta fica fora da medição — a cobertura mentiria para baixo, e
+# pior, mentiria de forma seletiva.
+concurrency = ["thread", "greenlet"]
 omit = [
     "app/migrations/versions/*",   # gerado pelo Alembic
+    "app/migrations/env.py",       # roda dentro do Alembic, fora do processo do pytest
     "app/__main__.py",             # só chama uvicorn
 ]
 

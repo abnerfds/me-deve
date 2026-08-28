@@ -32,6 +32,7 @@ ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
     ("DELETE", "/dividas/{divida_id}", None),
     ("POST", "/dividas/{divida_id}/quitar", None),
     ("POST", "/journal/{journal_id}/desfazer", None),
+    ("GET", "/exportacoes/{devedor_id}.csv", None),
 ]
 
 #: Parâmetros de caminho que não são recurso de ninguém — ficam fora da varredura.
@@ -105,7 +106,10 @@ async def test_dono_alcanca_o_proprio_recurso(
 
     resposta = await cliente.request(metodo, caminho, json=corpo, headers=marina.cabecalho)
 
-    assert resposta.status_code < 400, f"{metodo} {caminho}: {resposta.text}"
+    # 402 conta como passar: o dono foi reconhecido e barrado pelo plano (RN-145), não pela posse.
+    assert resposta.status_code < 400 or resposta.status_code == 402, (
+        f"{metodo} {caminho}: {resposta.text}"
+    )
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,49 @@
+"""Configuração e dependências de composição."""
+
+from __future__ import annotations
+
+import pytest
+
+from app.configuracoes import SCHEMA, Configuracoes, obter_configuracoes
+from app.dependencias import obter_correio_configurado, obter_relogio
+from app.dominio.relogio import RelogioDoSistema
+from app.infra.email import CorreioDoResend, CorreioSilencioso
+
+
+def test_schema_e_o_do_me_deve() -> None:
+    """O Postgres é compartilhado: nada pode viver fora deste schema."""
+    assert SCHEMA == "medeve"
+
+
+def test_configuracao_vem_do_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Segredo sem valor padrão: faltando a variável, a aplicação não sobe."""
+    obter_configuracoes.cache_clear()
+    monkeypatch.setenv("BANCO_URL", "postgresql+asyncpg://exemplo/medeve")
+    monkeypatch.setenv("JWT_SEGREDO", "um-segredo-com-pelo-menos-32-caracteres")
+    try:
+        configuracoes = obter_configuracoes()
+        assert configuracoes.banco_url == "postgresql+asyncpg://exemplo/medeve"
+        assert configuracoes.minutos_para_desfazer == 5  # RN-120
+        assert configuracoes.comandos_gratis_do_teo_por_dia == 3  # RN-144
+    finally:
+        obter_configuracoes.cache_clear()
+
+
+def test_jwt_segredo_curto_e_recusado() -> None:
+    """Chave curta é chave fraca; melhor não subir do que subir insegura."""
+    with pytest.raises(ValueError, match="jwt_segredo"):
+        Configuracoes(banco_url="postgresql+asyncpg://x/y", jwt_segredo="curto")
+
+
+def test_relogio_padrao_e_o_do_sistema() -> None:
+    """RN-061 — o relógio real só é montado na fronteira de composição."""
+    assert isinstance(obter_relogio(), RelogioDoSistema)
+
+
+def test_correio_padrao_segue_a_configuracao() -> None:
+    sem_chave = Configuracoes(banco_url="postgresql+asyncpg://x/y", jwt_segredo="a" * 32)
+    com_chave = Configuracoes(
+        banco_url="postgresql+asyncpg://x/y", jwt_segredo="a" * 32, resend_api_key="chave"
+    )
+    assert isinstance(obter_correio_configurado(sem_chave), CorreioSilencioso)
+    assert isinstance(obter_correio_configurado(com_chave), CorreioDoResend)

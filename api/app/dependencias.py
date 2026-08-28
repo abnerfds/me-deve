@@ -29,7 +29,9 @@ def obter_relogio() -> Relogio:
 _fabrica_de_sessoes: async_sessionmaker[AsyncSession] | None = None
 
 
-def _sessoes() -> async_sessionmaker[AsyncSession]:
+def _sessoes() -> async_sessionmaker[AsyncSession]:  # pragma: no cover -- abre um engine real
+    # contra o Postgres configurado; nos testes a sessão vem da transação do conftest, e cobrir
+    # este caminho exigiria um segundo banco por teste sem nada a verificar em troca.
     global _fabrica_de_sessoes
     if _fabrica_de_sessoes is None:
         motor = create_async_engine(obter_configuracoes().banco_url, pool_pre_ping=True)
