@@ -1,0 +1,133 @@
+"""Ponte entre as linhas do Postgres e os modelos do domínio.
+
+Toda consulta aqui é filtrada pelo dono. Não existe função que carregue um recurso "por id" sem
+o `usuario_id` junto — é assim que RN-091 deixa de depender de alguém lembrar de checar.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dominio import modelos
+from app.dominio.erros import NaoEncontrado
+from app.infra import tabelas
+
+
+def _para_pagamento(linha: tabelas.Pagamento) -> modelos.Pagamento:
+    return modelos.Pagamento(
+        identificador=linha.id,
+        valor_centavos=linha.valor_centavos,
+        pago_em=linha.pago_em,
+        criado_em=linha.criado_em,
+        desfeito_em=linha.desfeito_em,
+    )
+
+
+def _para_divida(linha: tabelas.Divida) -> modelos.Divida:
+    return modelos.Divida(
+        identificador=linha.id,
+        valor_centavos=linha.valor_centavos,
+        emprestado_em=linha.emprestado_em,
+        vence_em=linha.vence_em,
+        descricao=linha.descricao,
+        criada_em=linha.criada_em,
+        pagamentos=tuple(
+            _para_pagamento(p) for p in sorted(linha.pagamentos, key=lambda p: (p.pago_em, p.id))
+        ),
+    )
+
+
+def para_devedor(linha: tabelas.Devedor) -> modelos.Devedor:
+    """Converte uma linha (com dívidas e pagamentos já carregados) no modelo do domínio."""
+    return modelos.Devedor(
+        identificador=linha.id,
+        nome=linha.nome,
+        criado_em=linha.criado_em,
+        dividas=tuple(
+            _para_divida(d)
+            for d in sorted(linha.dividas, key=lambda d: (d.emprestado_em, d.criada_em, d.id))
+        ),
+    )
+
+
+async def carregar_devedores(
+    sessao: AsyncSession, usuario_id: uuid.UUID
+) -> tuple[modelos.Devedor, ...]:
+    """Todos os devedores do usuário, com dívidas e pagamentos.
+
+    Carregar tudo é deliberado: um usuário tem dezenas de devedores, não milhões, e assim a
+    ordenação de RN-071 — que depende de estado derivado — fica no domínio, testável sem banco.
+    """
+    consulta = select(tabelas.Devedor).where(tabelas.Devedor.usuario_id == usuario_id)
+    linhas = (await sessao.scalars(consulta)).unique().all()
+    return tuple(para_devedor(linha) for linha in linhas)
+
+
+async def buscar_linha_do_devedor(
+    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID
+) -> tabelas.Devedor:
+    """RN-091 — o filtro por dono faz parte da consulta; ausente vira `NaoEncontrado` (404)."""
+    consulta = select(tabelas.Devedor).where(
+        tabelas.Devedor.id == devedor_id, tabelas.Devedor.usuario_id == usuario_id
+    )
+    linha = (await sessao.scalars(consulta)).unique().one_or_none()
+    if linha is None:
+        raise NaoEncontrado
+    return linha
+
+
+async def carregar_devedor(
+    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID
+) -> modelos.Devedor:
+    return para_devedor(await buscar_linha_do_devedor(sessao, usuario_id, devedor_id))
+
+
+async def buscar_linha_da_divida(
+    sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID
+) -> tabelas.Divida:
+    """RN-090 — a posse é provada pela cadeia dívida → devedor → usuário."""
+    consulta = (
+        select(tabelas.Divida)
+        .join(tabelas.Devedor, tabelas.Divida.devedor_id == tabelas.Devedor.id)
+        .where(tabelas.Divida.id == divida_id, tabelas.Devedor.usuario_id == usuario_id)
+    )
+    linha = (await sessao.scalars(consulta)).unique().one_or_none()
+    if linha is None:
+        raise NaoEncontrado
+    return linha
+
+
+async def carregar_divida(
+    sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID
+) -> modelos.Divida:
+    return _para_divida(await buscar_linha_da_divida(sessao, usuario_id, divida_id))
+
+
+async def buscar_linha_do_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, pagamento_id: uuid.UUID
+) -> tabelas.Pagamento:
+    """RN-090 — cadeia pagamento → dívida → devedor → usuário."""
+    consulta = (
+        select(tabelas.Pagamento)
+        .join(tabelas.Divida, tabelas.Pagamento.divida_id == tabelas.Divida.id)
+        .join(tabelas.Devedor, tabelas.Divida.devedor_id == tabelas.Devedor.id)
+        .where(tabelas.Pagamento.id == pagamento_id, tabelas.Devedor.usuario_id == usuario_id)
+    )
+    linha = (await sessao.scalars(consulta)).unique().one_or_none()
+    if linha is None:
+        raise NaoEncontrado
+    return linha
+
+
+async def buscar_devedor_por_nome(
+    sessao: AsyncSession, usuario_id: uuid.UUID, nome: str
+) -> tabelas.Devedor | None:
+    """RN-011 — comparação sem diferenciar maiúsculas, para `7a` reconhecer quem já deve."""
+    consulta = select(tabelas.Devedor).where(
+        tabelas.Devedor.usuario_id == usuario_id,
+        func.lower(tabelas.Devedor.nome) == nome.lower(),
+    )
+    return (await sessao.scalars(consulta)).unique().one_or_none()

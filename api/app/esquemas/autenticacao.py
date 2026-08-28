@@ -1,0 +1,89 @@
+"""Contratos HTTP de conta e sessão — telas `1c`, `8a`, `8b`, `8c`, `9a`, `9c`, `11e`."""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class PedidoDeCadastro(BaseModel):
+    """`1c` + `8a` + `8b` — um campo por tela, enviados juntos no fim do onboarding."""
+
+    model_config = ConfigDict(str_strip_whitespace=False)
+
+    nome: str = Field(examples=["Marina"])
+    email: str = Field(examples=["marina@gmail.com"])
+    senha: str = Field(examples=["uma senha boa"])
+
+
+class PedidoDeLogin(BaseModel):
+    """`8c` — "Bom te ver de novo"."""
+
+    email: str
+    senha: str
+
+
+class PedidoDeRenovacao(BaseModel):
+    """RN-102 — o app renova sozinho, sem jogar o usuário para fora."""
+
+    token_de_renovacao: str
+
+
+class PedidoDeEsquecimento(BaseModel):
+    """`11e` — responde 202 sempre, exista ou não a conta (RN-103)."""
+
+    email: str
+
+
+class PedidoDeRedefinicao(BaseModel):
+    """Link do e-mail: token de uso único, 60 minutos (RN-104)."""
+
+    token: str
+    nova_senha: str
+
+
+class PedidoDeTrocaDeSenha(BaseModel):
+    """`9a` — exige a senha atual (RN-105)."""
+
+    senha_atual: str
+    nova_senha: str
+
+
+class PedidoDeExclusaoDeConta(BaseModel):
+    """`9c` — o único caso que pede senha por ser sem volta nenhuma (RN-092)."""
+
+    senha: str
+
+
+class Sessao(BaseModel):
+    """Par de tokens (RN-100)."""
+
+    token_de_acesso: str
+    token_de_renovacao: str
+    expira_em: datetime
+
+
+class Perfil(BaseModel):
+    """O card de conta em `1l`: "Marina · marina@gmail.com · dados na nuvem"."""
+
+    id: str
+    nome: str
+    email: str
+    lembrete_atraso: bool
+    lembrete_diario: bool
+    pro: bool
+    pro_ate: datetime | None
+    em_carencia: bool
+
+
+class ContaCriada(BaseModel):
+    sessao: Sessao
+    perfil: Perfil
+
+
+class PedidoDeConfiguracoes(BaseModel):
+    """`1l` — os dois toggles de lembrete."""
+
+    lembrete_atraso: bool | None = None
+    lembrete_diario: bool | None = None

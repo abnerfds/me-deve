@@ -1,0 +1,43 @@
+"""Configuração da aplicação, lida do ambiente.
+
+Nenhum segredo tem valor padrão utilizável: faltando a variável, a aplicação não sobe. É de
+propósito — chave com padrão silencioso é chave que vai para produção sem ninguém perceber.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: Schema exclusivo do Me Deve. O Postgres é compartilhado com outra aplicação do usuário —
+#: nada aqui pode tocar fora deste schema.
+SCHEMA = "medeve"
+
+
+class Configuracoes(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    banco_url: str = Field(description="DSN async do Postgres (postgresql+asyncpg://...)")
+    jwt_segredo: str = Field(min_length=32, description="Chave de assinatura dos tokens")
+
+    minutos_do_token_de_acesso: int = 15
+    dias_do_token_de_renovacao: int = 60
+    minutos_do_token_de_redefinicao: int = 60
+    minutos_para_desfazer: int = 5
+
+    gemini_api_key: str = ""
+    gemini_modelo: str = "gemini-2.0-flash"
+    resend_api_key: str = ""
+    resend_remetente: str = "Me Deve <ola@medeve.app>"
+    url_do_app: str = "https://medeve.app"
+
+    comandos_gratis_do_teo_por_dia: int = 3
+    dias_de_carencia_da_assinatura: int = 7
+
+
+@lru_cache(maxsize=1)
+def obter_configuracoes() -> Configuracoes:
+    """Instância única, resolvida na primeira chamada."""
+    return Configuracoes()

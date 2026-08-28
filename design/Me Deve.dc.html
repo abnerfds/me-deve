@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F0EEE9;font-family:Figtree,system-ui,sans-serif}
+a{color:#197A34}a:hover{color:#15662D}
+.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}
+.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}
+.dv-tname{font:700 15px/1.2 Figtree,sans-serif;color:#1a1a1a}
+.dv-opts{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.dv-opt{flex:none;display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}
+.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}
+.dv-olabel{display:flex;align-items:baseline;gap:8px;font:500 12px/1.4 Figtree,sans-serif;color:rgba(0,0,0,.6);max-width:412px}
+.dv-opt:target .dv-oid{background:#197A34;color:#fff}
+.dv-note{font:400 11.5px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5);max-width:412px;margin:0}
+</style>
+</helmet>
+
+<section class="dv-turn" id="t0" style="padding-bottom:20px">
+  <div style="max-width:760px">
+    <div style="font:800 26px/1.2 Figtree,sans-serif;color:#1a1a1a;margin-bottom:10px">Me Deve — controle de dívidas a receber</div>
+    <div style="font:400 13px/1.6 Figtree,sans-serif;color:rgba(0,0,0,.62)">
+      <strong>Premissas:</strong> público leigo, uso com uma mão (ações principais na metade de baixo), pt-BR, conta com e-mail e senha (dados na nuvem). Design system <strong>Verde Claro</strong> (paleta inspirada nas cores do Google — verde recebido, vermelho atrasado, tipografia Figtree) com o fluxo inteiro. Mapa de navegação em <a href="#1a">1a</a>, componentes e estados em <a href="#1t">1t</a>/<a href="#5b">5b</a>. Monetização: assinatura Me Deve Pro (<a href="#2a">2a</a>), que também cobre o Téo, o assistente de voz (<a href="#3b">3b</a>). Anúncios: banner 50dp só em Início e Resumo; intersticial no máx. a cada 3 pagamentos, nunca no 1º uso.
+    </div>
+  </div>
+</section>
+
+<section class="dv-turn" id="t12">
+  <div class="dv-thd"><a class="dv-tid" href="#t12">Novo</a><span class="dv-tname">Auditoria 2 resolvida — cenário canônico, padrão destrutivo, tokens reais e estados finais</span></div>
+  <p class="dv-note" style="max-width:780px;margin-bottom:20px">Decisões aplicadas no documento inteiro: <b>(A1)</b> o retrato canônico é o Carlos com 1 dívida de R$ 450 — a seção de várias dívidas é um instante posterior, marcado como tal; <b>(A2)</b> <a class="dv-oid" href="#1h">1h</a> e <a class="dv-oid" href="#7b">7b</a> são a mesma tela em dois estados; <b>(A5)</b> o azul saiu — link/ação é verde; <b>(A6)</b> padrão destrutivo único; <b>(A7–B10)</b> voltar, mic do chat, chips, "Desfazer" e ✕ com alvo 48dp; <b>(B4)</b> borda de campo em repouso #82898A (3:1); <b>(B1/B2)</b> opacidades viraram cores explícitas; <b>(B13)</b> âmbar só pra aviso real. Tokens reais em <a href="#t1b">t1b</a>, régua de componentes em <a class="dv-oid" href="#1u">1u</a>. Abaixo, o que faltava desenhar.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="12a" data-screen-label="Início Pro">
+      <div class="dv-olabel"><a class="dv-oid" href="#12a">12a</a>Início Pro — o layout de referência, sem anúncio</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;position:relative">
+          <div style="padding:18px 20px 16px;background:#fff;border-radius:0 0 28px 28px">
+            <div style="font-size:15px;color:#5F6368;font-weight:500">Oi, Marina</div>
+            <div style="font-size:13px;color:#5F6368;margin-top:10px">Ainda tenho a receber</div>
+            <div style="font-size:38px;font-weight:800;color:#202124;letter-spacing:-1px">R$ 1.240<span style="font-size:20px;font-weight:700;color:#5F6368">,00</span></div>
+            <div style="margin-top:12px"><div style="height:8px;border-radius:4px;background:#E8EAED;overflow:hidden"><div style="width:38%;height:100%;border-radius:4px;background:#197A34"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;font-weight:600"><span style="color:#197A34">R$ 760 recebido</span><span style="color:#5F6368">R$ 1.240 em aberto</span></div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:700;color:#202124">Quem me deve</span><span style="font-size:12px;font-weight:700;color:#5F6368">Quitados (1) →</span></div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">C</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Carlos Silva</div><div style="font-size:13px;color:#5F6368">Conserto do carro · 02/06</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#C5221F">R$ 450,00</div><div style="font-size:12px;font-weight:700;color:#C5221F">12 dias de atraso</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#FCE8E6"><div style="width:25%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 150,00</b> (25%)</div>
+            </div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">A</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Ana Beatriz</div><div style="font-size:13px;color:#5F6368">Pix da viagem · 14/07</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 380,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:5%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 20,00</b> (5%)</div>
+            </div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">J</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">João Pedro</div><div style="font-size:13px;color:#5F6368">Parcela do celular · 20/07</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 250,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:50%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 250,00</b> (50%)</div>
+            </div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">M</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Mariana Lopes</div><div style="font-size:13px;color:#5F6368">Mercado do mês · 10/08</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 160,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:47%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 140,00</b> (47%)</div>
+            </div>
+          </div>
+          <div style="position:absolute;right:20px;bottom:146px;width:60px;height:60px;border-radius:20px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 16px rgba(25,122,52,.4)">+</div>
+          <div style="padding:10px 16px;background:#F8F9FA">
+            <div style="height:56px;border-radius:999px;background:#fff;border:1.5px solid #82898A;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;padding:0 8px 0 14px">
+              <div style="width:30px;height:30px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:12px;height:12px;background:#197A34;transform:rotate(45deg);border-radius:3px"></div></div>
+              <div style="flex:1;font-size:14px;color:#6B7570">Pergunte pro Téo: "Carlos pagou 100"</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0"><div style="width:9px;height:14px;border-radius:4px;background:#fff"></div><div style="width:14px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+          
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #6B7570;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div></div><span style="font-size:12px;font-weight:600;color:#6B7570">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Único delta vs <a class="dv-oid" href="#5a">5a</a>: sem a faixa de 50dp — FAB e barra do Téo descem, e cabe mais um card na dobra.</p>
+    </div>
+
+    <div class="dv-opt" id="12b" data-screen-label="Assinatura ativa">
+      <div class="dv-olabel"><a class="dv-oid" href="#12b">12b</a>Assinatura ativa — você é Pro</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="font-size:22px;font-weight:800;color:#202124">Me Deve Pro</div></div>
+          <div style="background:#E6F4EA;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px">
+            <span style="background:#197A34;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;align-self:flex-start;letter-spacing:.5px">ATIVA</span>
+            <div style="font-size:22px;font-weight:800;color:#15662D">Você é Pro, Marina</div>
+            <div style="font-size:13px;color:#15662D;line-height:1.5">Assinante desde 27/08 · próxima cobrança 27/09 · R$ 7,99</div>
+          </div>
+          <div style="background:#fff;border-radius:20px;padding:6px 18px">
+            <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #F1F3F4"><span style="color:#197A34;font-weight:800;font-size:17px">✓</span><span style="font-size:15px;font-weight:600;color:#202124">Téo, o assistente de voz</span></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #F1F3F4"><span style="color:#197A34;font-weight:800;font-size:17px">✓</span><span style="font-size:15px;font-weight:600;color:#202124">Zero anúncios</span></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:13px 0"><span style="color:#197A34;font-weight:800;font-size:17px">✓</span><span style="font-size:15px;font-weight:600;color:#202124">CSV e PDF ilimitados</span></div>
+          </div>
+          <div style="flex:1"></div>
+          <div style="height:56px;border-radius:999px;border:1.5px solid #82898A;background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#202124">Gerenciar no Google Play</div>
+          <div style="font-size:12px;color:#6B7570;text-align:center;line-height:1.5">Pausar ou cancelar acontece no Play. Cancelou? O Pro segue até o fim do período já pago.</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Substitui o convite em Ajustes quando há assinatura. Estados: <b>carência</b> (cobrança falhou) = faixa âmbar "Não conseguimos cobrar — atualize o pagamento no Play" por até 7 dias, benefícios ativos; <b>expirada</b> = volta ao grátis e o card vira o convite de <a class="dv-oid" href="#2a">2a</a>.</p>
+    </div>
+
+    <div class="dv-opt" id="12c">
+      <div class="dv-olabel"><a class="dv-oid" href="#12c">12c</a>Entradas do Téo — sem Pro e sem microfone</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;width:412px;font-family:Figtree,sans-serif;padding:18px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box">
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#6B7570">CABEÇALHO DA CONVERSA — SEM PRO</div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F1F3F4">
+          <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div>
+          <div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:14px;height:14px;background:#197A34;transform:rotate(45deg);border-radius:4px"></div></div>
+          <div style="flex:1"><div style="font-size:17px;font-weight:800;color:#202124">Téo</div><div style="font-size:12px;color:#5F6368;font-weight:600">2 de 3 comandos grátis hoje</div></div>
+          <span style="background:#197A34;color:#fff;font-size:12px;font-weight:700;padding:10px 16px;border-radius:999px">Assinar Pro</span>
+        </div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#6B7570">BARRA DO INÍCIO — MIC SEM PERMISSÃO</div>
+        <div style="height:56px;border-radius:999px;background:#fff;border:1.5px solid #82898A;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;padding:0 8px 0 14px">
+          <div style="flex:1;font-size:14px;color:#5F6368">Digite pro Téo — o mic está sem permissão</div>
+          <span style="background:#E6F4EA;color:#15662D;font-size:13px;font-weight:700;padding:12px 16px;border-radius:999px">Permitir</span>
+        </div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#6B7570">BARRA — PERMISSÃO NEGADA "NÃO PERGUNTAR DE NOVO"</div>
+        <div style="height:56px;border-radius:999px;background:#fff;border:1.5px solid #82898A;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;padding:0 8px 0 14px">
+          <div style="flex:1;font-size:14px;color:#5F6368">Ative o microfone nos Ajustes do Android</div>
+          <span style="border:1.5px solid #82898A;color:#202124;font-size:13px;font-weight:700;padding:12px 16px;border-radius:999px">Abrir ajustes</span>
+        </div>
+      </div>
+      <p class="dv-note">Sem permissão o Téo continua 100% funcional por texto — o botão de mic vira teclado e o pedido só reaparece por ação do usuário. Sem Pro, o contador substitui o "incluído no Pro" e o 4º comando abre o convite <a class="dv-oid" href="#4f">4f</a>.</p>
+    </div>
+
+    <div class="dv-opt" id="12d">
+      <div class="dv-olabel"><a class="dv-oid" href="#12d">12d</a>Estados que faltavam — desabilitado, foco e erro de valor</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;width:400px;font-family:Figtree,sans-serif;padding:20px;display:flex;flex-direction:column;gap:16px;box-sizing:border-box">
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#6B7570">BOTÃO DESABILITADO (até o campo obrigatório ser preenchido)</div>
+        <div style="height:56px;border-radius:999px;background:#E8EAED;color:#6B7570;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Continuar</div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#6B7570">FOCO VISÍVEL (teclado / TalkBack) — anel de 3dp em tudo</div>
+        <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;box-shadow:0 0 0 3px #fff,0 0 0 6px #197A34">Continuar</div>
+        <div style="font-size:12px;font-weight:800;letter-spacing:.5px;color:#6B7570">ERRO DE VALOR — pagamento maior que a dívida (1i / 7c)</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="border:2px solid #C5221F;border-radius:18px;padding:16px;font-size:30px;font-weight:800;color:#202124;text-align:center">R$ 500<span style="color:#6B7570;font-weight:600">,00</span></div>
+          <div style="font-size:13px;font-weight:700;color:#C5221F;padding-left:4px">Maior que os R$ 450 em aberto — confere o valor?</div>
+        </div>
+      </div>
+      <p class="dv-note">Todo componente tem 4 estados: repouso, foco, desabilitado e erro. O foco usa anel duplo (branco + verde) pra funcionar sobre qualquer fundo.</p>
+    </div>
+
+    <div class="dv-opt" id="12e">
+      <div class="dv-olabel"><a class="dv-oid" href="#12e">12e</a>Ícones — set único com nome acessível</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;width:430px;font-family:Figtree,sans-serif;padding:18px 22px;font:400 13px/1.9 Figtree,sans-serif;color:#202124;box-sizing:border-box">
+        <div style="font-weight:800;margin-bottom:4px">Material Symbols Rounded (peso 500, preenchido na aba ativa)</div>
+        <b>arrow_back</b> "Voltar" · <b>mic</b> "Falar com o Téo" · <b>keyboard</b> "Digitar" · <b>send</b> "Enviar" · <b>visibility / visibility_off</b> "Mostrar/ocultar senha" · <b>more_horiz</b> "Mais opções" · <b>edit</b> "Editar dívida" · <b>check_circle</b> "Marcar como quitada" · <b>share</b> "Compartilhar histórico" · <b>delete</b> "Apagar dívida" · <b>close</b> "Fechar" · <b>chevron_right</b> "Abrir" · <b>add</b> "Nova dívida" · <b>home</b> "Início" · <b>donut_small</b> "Resumo" · <b>settings</b> "Ajustes" · <b>event</b> "Vencimento" · <b>notifications</b> "Lembretes" · <b>person</b> "Contatos"
+      </div>
+      <p class="dv-note">Substitui as formas geométricas dos mockups na implementação; cada ícone entra com o contentDescription entre aspas. O losango verde continua como a marca do Téo.</p>
+    </div>
+
+    <div class="dv-opt" id="12f">
+      <div class="dv-olabel"><a class="dv-oid" href="#12f">12f</a>Regras declaradas — truncamento, rolagem, movimento e afins</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;width:480px;font-family:Figtree,sans-serif;padding:18px 22px;font:400 13px/1.7 Figtree,sans-serif;color:#202124;display:flex;flex-direction:column;gap:8px;box-sizing:border-box">
+        <div><b>Truncamento</b> — nome e descrição em 1 linha com reticências; valor nunca trunca: acima de R$ 99.999 a fonte do valor no card cai de 18 pra 15 (números tabulares).</div>
+        <div><b>Rolagem da lista</b> — carrega 30 devedores e pagina ao chegar no fim; atrasados sempre primeiro, depois por data do próximo vencimento.</div>
+        <div><b>Movimento</b> — sheets sobem em 240ms (decelerate); toasts: fade + sobe 8dp em 180ms; skeleton: shimmer 1,2s; troca de aba: fade 150ms; "Desfazer" disponível por 5 minutos.</div>
+        <div><b>Offline ≠ servidor fora</b> — sem internet: "Você está sem internet. Suas anotações continuam salvas — a gente sincroniza quando voltar." (<a class="dv-oid" href="#1m">1m</a> é o erro de servidor.)</div>
+        <div><b>Banner</b> — AdMob adaptativo: largura da tela × 50dp, não o formato fixo 320×50.</div>
+        <div><b>Exclusão pela web</b> — medeve.app/excluir-conta (e-mail + senha), linkada em Ajustes (<a class="dv-oid" href="#1l">1l</a>).</div>
+        <div><b>Tema escuro</b> — fora do v1 (decisão consciente); os pares de token em <a href="#t1b">t1b</a> já deixam a derivação pronta.</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="dv-turn" id="t11">
+  <div class="dv-thd"><a class="dv-tid" href="#t11">Novo</a><span class="dv-tname">Auditoria resolvida — contraste AA, toque 48dp e as telas que faltavam</span></div>
+  <p class="dv-note" style="max-width:760px;margin-bottom:20px"><b>Cores corrigidas no documento inteiro (WCAG AA):</b> verde #1E8E3E → <b>#197A34</b> (5,42:1) · verde WhatsApp #128C4B → <b>#0F7A41</b> · vermelho #C5221F no lugar do #D93025 · cinza de dica #9AA0A6 → <b>#6B7570</b> · barras do gráfico → <b>#4C9E68</b> (3,3:1). <b>Toque mínimo agora é 48dp</b> (padrão Android) — botões de 44px subiram pra 48, mic da barra do Téo idem; o que é menor visualmente ganha hit area de 48dp na implementação. Já estavam resolvidos de antes: alterar senha (<a class="dv-oid" href="#9a">9a</a>), sair com confirmação (<a class="dv-oid" href="#9b">9b</a>), excluir conta (<a class="dv-oid" href="#9c">9c</a>) e o texto do erro (<a class="dv-oid" href="#1m">1m</a>). Abaixo, as 6 lacunas restantes.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="11a" data-screen-label="Início carregando">
+      <div class="dv-olabel"><a class="dv-oid" href="#11a">11a</a>Carregando — skeleton do Início</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif">
+          <div style="padding:18px 20px 20px;background:#fff;border-radius:0 0 28px 28px;display:flex;flex-direction:column;gap:12px">
+            <div style="width:90px;height:14px;border-radius:7px;background:#E8EAED"></div>
+            <div style="width:140px;height:11px;border-radius:6px;background:#F1F3F4;margin-top:4px"></div>
+            <div style="width:190px;height:34px;border-radius:12px;background:#E8EAED"></div>
+            <div style="height:8px;border-radius:4px;background:#F1F3F4"></div>
+          </div>
+          <div style="flex:1;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
+            <div style="width:110px;height:13px;border-radius:7px;background:#E8EAED"></div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;align-items:center;gap:12px"><div style="width:46px;height:46px;border-radius:50%;background:#E8EAED;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="width:60%;height:14px;border-radius:7px;background:#E8EAED"></div><div style="width:42%;height:10px;border-radius:5px;background:#F1F3F4"></div></div><div style="width:72px;height:16px;border-radius:8px;background:#E8EAED"></div></div><div style="background:#fff;border-radius:18px;padding:16px;display:flex;align-items:center;gap:12px"><div style="width:46px;height:46px;border-radius:50%;background:#E8EAED;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="width:60%;height:14px;border-radius:7px;background:#E8EAED"></div><div style="width:42%;height:10px;border-radius:5px;background:#F1F3F4"></div></div><div style="width:72px;height:16px;border-radius:8px;background:#E8EAED"></div></div><div style="background:#fff;border-radius:18px;padding:16px;display:flex;align-items:center;gap:12px"><div style="width:46px;height:46px;border-radius:50%;background:#E8EAED;flex-shrink:0"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="width:60%;height:14px;border-radius:7px;background:#E8EAED"></div><div style="width:42%;height:10px;border-radius:5px;background:#F1F3F4"></div></div><div style="width:72px;height:16px;border-radius:8px;background:#E8EAED"></div></div>
+          </div>
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">Início</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #6B7570;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Resumo</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div></div><span style="font-size:12px;font-weight:600;color:#6B7570">Ajustes</span></div></div>
+        </div>
+      </x-import>
+      <p class="dv-note">Toda tela com dado da nuvem tem este estado (lista, detalhe, resumo). Nos botões, salvar mostra spinner ao lado do rótulo (o "Entrando…" de <a class="dv-oid" href="#11b">11b</a>) — nunca tela cheia de loading pra uma ação.</p>
+    </div>
+
+    <div class="dv-opt" id="11b">
+      <div class="dv-olabel"><a class="dv-oid" href="#11b">11b</a>Erros de validação — cadastro e login</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:22px;width:400px;font-family:Figtree,sans-serif;display:flex;flex-direction:column;gap:16px">
+        <div style="display:flex;flex-direction:column;gap:8px"><div style="border:2px solid #C5221F;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124;display:flex;align-items:center">marina@gmail</div><div style="font-size:13px;font-weight:700;color:#C5221F;padding-left:4px">Digite um e-mail válido</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><div style="border:2px solid #C5221F;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124;display:flex;align-items:center">marina@gmail.com</div><div style="font-size:13px;font-weight:700;color:#C5221F;padding-left:4px">Esse e-mail já tem conta · <u>Entrar</u></div></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><div style="border:2px solid #C5221F;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124;display:flex;align-items:center"><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div></div><div style="font-size:13px;font-weight:700;color:#C5221F;padding-left:4px">A senha precisa ter pelo menos 6 caracteres</div></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><div style="border:2px solid #C5221F;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124;display:flex;align-items:center"><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div><div style="width:9px;height:9px;border-radius:50%;background:#202124;margin-right:5px"></div></div><div style="font-size:13px;font-weight:700;color:#C5221F;padding-left:4px">Senha incorreta · <u>Esqueci minha senha</u></div></div>
+        <div style="height:56px;border-radius:999px;background:#197A34;opacity:.85;display:flex;align-items:center;justify-content:center;gap:8px"><div style="width:20px;height:20px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;box-sizing:border-box"></div><span style="font-size:17px;font-weight:700;color:#fff">Entrando…</span></div>
+      </div>
+      <p class="dv-note">Erro aparece embaixo do campo, no envio — nunca enquanto digita. Aplica-se a <a class="dv-oid" href="#8a">8a</a>, <a class="dv-oid" href="#8b">8b</a> e <a class="dv-oid" href="#8c">8c</a>. Último item: botão em estado de envio (spinner).</p>
+    </div>
+
+    <div class="dv-opt" id="11c" data-screen-label="Quitados">
+      <div class="dv-olabel"><a class="dv-oid" href="#11c">11c</a>Quitados — histórico de quem já pagou</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124;margin-left:-8px">←</div><span style="font-size:20px;font-weight:800;color:#202124">Quitados</span></div>
+          <div style="font-size:13px;color:#5F6368">Todo mundo que já acertou com você fica guardado aqui, fora da lista principal.</div>
+          <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">✓</div>
+              <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Rafael Costa</div><div style="font-size:13px;color:#5F6368">Ingresso do show · quitado em 20/08</div></div>
+              <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#197A34">R$ 200,00</div><div style="font-size:12px;font-weight:700;color:#197A34">quitado</div></div>
+            </div>
+            <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:100%;height:100%;border-radius:4px;background:#197A34"></div></div>
+            <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 200,00</b> (100%)</div>
+          </div>
+          <div style="flex:1"></div>
+          <div style="font-size:12px;color:#6B7570;text-align:center">Emprestou de novo? Toque no nome pra abrir uma nova dívida.</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Abre pelo link "Quitados (1) →" do Início (<a class="dv-oid" href="#5a">5a</a>). O card é o estado quitado de <a class="dv-oid" href="#5b">5b</a>, sem mexer.</p>
+    </div>
+
+    <div class="dv-opt" id="11d" data-screen-label="Editar dívida">
+      <div class="dv-olabel"><a class="dv-oid" href="#11d">11d</a>Editar dívida — vem do menu "⋯"</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:16px">
+          <div style="display:flex;align-items:center;gap:8px"><div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124;margin-left:-8px">←</div><span style="font-size:20px;font-weight:800;color:#202124">Editar dívida</span></div>
+          <div style="background:#F8F9FA;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:8px"><div style="width:34px;height:34px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">C</div><span style="font-size:15px;font-weight:700;color:#202124">Carlos Silva</span><span style="font-size:12px;color:#6B7570;margin-left:auto">a pessoa não muda</span></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:700;color:#5F6368">Quanto?</span><div style="border:1.5px solid #82898A;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124">R$ 450,00</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:700;color:#5F6368">Quando emprestei</span><div style="border:1.5px solid #82898A;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124">02/06/2026</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font-size:13px;font-weight:700;color:#5F6368">Observação</span><div style="border:1.5px solid #82898A;border-radius:16px;padding:14px 16px;font-size:17px;font-weight:600;color:#202124">Conserto do carro</div></div>
+          <div style="flex:1"></div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Salvar alterações</div>
+          <div style="text-align:center;font-size:14px;font-weight:700;color:#C5221F">Apagar esta dívida</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Fecha a lacuna do menu <a class="dv-oid" href="#4e">4e</a>. Editar o valor abaixo do que já foi pago mostra o erro "já recebeu R$ 150 desta dívida". "Apagar esta dívida" abre a confirmação padrão de <a class="dv-oid" href="#4c">4c</a>: nomeia a perda e o botão vermelho leva o verbo.</p>
+    </div>
+
+    <div class="dv-opt" id="11e" data-screen-label="Esqueci minha senha">
+      <div class="dv-olabel"><a class="dv-oid" href="#11e">11e</a>Esqueci minha senha — reset por e-mail</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:36px 24px 20px;box-sizing:border-box;gap:24px">
+          <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124;margin:-14px 0 -6px -8px">←</div>
+          <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.2">Esqueceu a senha?</div>
+          <div style="font-size:15px;color:#5F6368;line-height:1.5;margin-top:-10px">Digite seu e-mail e a gente manda um link pra criar uma nova.</div>
+          <div style="border:2px solid #197A34;border-radius:16px;padding:16px 18px;font-size:20px;font-weight:600;color:#202124;display:flex;align-items:center">marina@gmail.com<span style="width:2px;height:24px;background:#197A34;margin-left:2px"></span></div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Enviar link</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Vem do link em <a class="dv-oid" href="#8c">8c</a>. Depois do envio, a mesma tela vira confirmação: "Link enviado — confere tua caixa de entrada" com botão "Abrir e-mail".</p>
+    </div>
+
+    <div class="dv-opt" id="11f" data-screen-label="Compartilhar PDF">
+      <div class="dv-olabel"><a class="dv-oid" href="#11f">11f</a>Compartilhar histórico em PDF — sheet</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:16px">
+            <div style="width:40px;height:4px;border-radius:2px;background:#DADCE0;align-self:center"></div>
+            <div style="font-size:18px;font-weight:800;color:#202124">Compartilhar histórico</div>
+            <div style="background:#F8F9FA;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="width:40px;height:48px;border-radius:8px;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">PDF</div><div style="flex:1"><div style="font-size:15px;font-weight:700;color:#202124">Carlos-Silva-historico.pdf</div><div style="font-size:12px;color:#5F6368">2 dívidas · 3 pagamentos · gerado agora</div></div></div>
+            <div style="height:56px;border-radius:999px;background:#0F7A41;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Mandar no WhatsApp</div>
+            <div style="height:48px;border-radius:999px;border:1.5px solid #82898A;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#202124">Salvar no celular</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Item do menu <a class="dv-oid" href="#4e">4e</a>. Exportar PDF/CSV é recurso Pro — sem Pro, abre o convite do plano (<a class="dv-oid" href="#4f">4f</a>).</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="dv-turn" id="t9">
+  <div class="dv-thd"><a class="dv-tid" href="#t9">Novo</a><span class="dv-tname">Gerenciar conta — alterar senha, sair e excluir</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">O card Conta em Ajustes (<a class="dv-oid" href="#1l">1l</a>) virou uma lista de linhas — cada uma leva a um destino definido: <a class="dv-oid" href="#9a">9a</a> alterar senha, <a class="dv-oid" href="#9b">9b</a> sair (bottom sheet, dados ficam na nuvem) e <a class="dv-oid" href="#9c">9c</a> excluir conta — requisito do Google Play; a exclusão pede a senha e avisa o que se perde. <b>Obs.: o Play também exige um link web de exclusão fora do app.</b></p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="9a" data-screen-label="Alterar senha">
+      <div class="dv-olabel"><a class="dv-oid" href="#9a">9a</a>Alterar senha</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:16px 24px 20px;box-sizing:border-box;gap:16px">
+          <div style="display:flex;align-items:center;gap:12px;margin-left:-4px"><div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="font-size:22px;font-weight:800;color:#202124">Alterar senha</div></div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Senha atual</div>
+            <div style="border:1.5px solid #82898A;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div></div>
+            <div style="text-align:right;font-size:13px;font-weight:700;color:#197A34;margin-top:8px">Esqueci minha senha</div>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Nova senha</div>
+            <div style="border:2px solid #197A34;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><span style="width:2px;height:24px;background:#197A34;margin-left:2px"></span><div style="flex:1"></div><svg width="22" height="22" viewBox="0 0 24 24" style="flex-shrink:0"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" fill="none" stroke="#6B7570" stroke-width="2"></path><circle cx="12" cy="12" r="3.2" fill="#6B7570"></circle></svg></div>
+            <div style="font-size:12px;color:#6B7570;margin-top:8px">Pelo menos 6 caracteres.</div>
+          </div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Salvar nova senha</div>
+        </div>
+      </x-import>
+    </div>
+
+    <div class="dv-opt" id="9b" data-screen-label="Sair da conta">
+      <div class="dv-olabel"><a class="dv-oid" href="#9b">9b</a>Sair — bottom sheet, nada se perde</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;position:relative">
+          <div style="padding:20px 20px 4px;font-size:22px;font-weight:800;color:#202124">Ajustes</div>
+          <div style="padding:12px 20px;display:flex;flex-direction:column;gap:12px;opacity:.5">
+            <div style="background:#fff;border-radius:20px;height:120px"></div>
+            <div style="background:#fff;border-radius:20px;height:180px"></div>
+            <div style="background:#E6F4EA;border-radius:20px;height:150px"></div>
+          </div>
+          <div style="position:absolute;inset:0;background:rgba(32,33,36,.45)"></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:14px 24px 28px;display:flex;flex-direction:column;gap:16px">
+            <div style="width:36px;height:4px;border-radius:2px;background:#DADCE0;align-self:center"></div>
+            <div style="font-size:22px;font-weight:800;color:#202124">Sair da conta?</div>
+            <div style="font-size:15px;color:#5F6368;line-height:1.5;margin-top:-8px">Suas dívidas continuam salvas na nuvem. É só entrar de novo quando quiser.</div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Sair</div>
+            <div style="height:56px;border-radius:999px;border:1.5px solid #82898A;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#202124;margin-top:-6px">Cancelar</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Sair leva à tela Entrar (<a class="dv-oid" href="#8c">8c</a>). A ação pedida (Sair) é a primária — nada se perde, os dados ficam na nuvem.</p>
+    </div>
+
+    <div class="dv-opt" id="9c" data-screen-label="Excluir conta">
+      <div class="dv-olabel"><a class="dv-oid" href="#9c">9c</a>Excluir conta — requisito Google Play</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:16px 24px 20px;box-sizing:border-box;gap:16px">
+          <div style="display:flex;align-items:center;gap:12px;margin-left:-4px"><div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="font-size:22px;font-weight:800;color:#202124">Excluir conta</div></div>
+          <div style="background:#FCE8E6;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:15px;font-weight:800;color:#B3261E">Isso apaga tudo, pra sempre</div>
+            <div style="font-size:13px;color:#B3261E;line-height:1.55">· Todas as dívidas e pagamentos anotados<br>· Seu histórico com o Téo<br>· A assinatura Pro é cancelada no Google Play</div>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Digite sua senha pra confirmar</div>
+            <div style="border:2px solid #B3261E;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><span style="width:2px;height:24px;background:#B3261E;margin-left:2px"></span></div>
+          </div>
+          <div style="height:56px;border-radius:999px;background:#B3261E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Excluir minha conta</div>
+          <div style="text-align:center;font-size:14px;font-weight:700;color:#5F6368">Cancelar</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Padrão destrutivo do app: a confirmação sempre nomeia o que se perde e o botão leva o verbo ("Excluir minha conta", "Apagar dívida"). Senha só aqui — o único caso sem volta nenhuma.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="dv-turn" id="t8">
+  <div class="dv-thd"><a class="dv-tid" href="#t8">Novo</a><span class="dv-tname">Conta com e-mail e senha — dados na nuvem, um campo por tela</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">Os dados agora moram num banco na nuvem, então passa a existir conta. Pra manter a leveza do <a class="dv-oid" href="#1c">1c</a>: <b>um campo por tela</b>, teclado já aberto, 3 passos curtos. O <a class="dv-oid" href="#1c">1c</a> (nome) continua sendo o passo 1 — atualizado. Consequência: <b>backup deixa de ser recurso</b> — salvar na nuvem vira o padrão pra todo mundo; o card saiu de Ajustes (<a class="dv-oid" href="#1l">1l</a>) e dos benefícios do Pro (<a class="dv-oid" href="#2a">2a</a>).</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="8a" data-screen-label="Cadastro e-mail">
+      <div class="dv-olabel"><a class="dv-oid" href="#8a">8a</a>Onboarding 3 de 4 — e-mail</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:36px 24px 20px;box-sizing:border-box;gap:24px">
+          <div style="display:flex;gap:8px"><div style="width:6px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:6px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:20px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:6px;height:6px;border-radius:3px;background:#DADCE0"></div></div>
+          <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.2">E o seu e-mail?</div>
+          <div style="font-size:15px;color:#5F6368;line-height:1.5;margin-top:-10px">Suas dívidas ficam salvas na nuvem — trocou de celular, está tudo lá.</div>
+          <div style="border:2px solid #197A34;border-radius:16px;padding:16px 18px;font-size:20px;font-weight:600;color:#202124;display:flex;align-items:center">marina@gmail.com<span style="width:2px;height:24px;background:#197A34;margin-left:2px"></span></div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Continuar</div>
+        </div>
+      </x-import>
+    </div>
+
+    <div class="dv-opt" id="8b" data-screen-label="Cadastro senha">
+      <div class="dv-olabel"><a class="dv-oid" href="#8b">8b</a>Onboarding 4 de 4 — senha</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:36px 24px 20px;box-sizing:border-box;gap:24px">
+          <div style="display:flex;gap:8px"><div style="width:6px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:6px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:6px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:20px;height:6px;border-radius:3px;background:#197A34"></div></div>
+          <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.2">Crie uma senha</div>
+          <div style="font-size:15px;color:#5F6368;line-height:1.5;margin-top:-10px">Pelo menos 6 caracteres. Só você acessa suas dívidas.</div>
+          <div style="border:2px solid #197A34;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><span style="width:2px;height:24px;background:#197A34;margin-left:2px"></span><div style="flex:1"></div><svg width="22" height="22" viewBox="0 0 24 24" style="flex-shrink:0"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" fill="none" stroke="#6B7570" stroke-width="2"></path><circle cx="12" cy="12" r="3.2" fill="#6B7570"></circle></svg></div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Criar conta</div>
+          <div style="font-size:12px;color:#6B7570;text-align:center;line-height:1.5;margin-top:-12px">Criando a conta, você aceita os <b style="color:#5F6368">Termos de Uso</b> e a <b style="color:#5F6368">Privacidade</b>.</div>
+        </div>
+      </x-import>
+    </div>
+
+    <div class="dv-opt" id="8c" data-screen-label="Entrar">
+      <div class="dv-olabel"><a class="dv-oid" href="#8c">8c</a>Entrar — quem já tem conta</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:36px 24px 20px;box-sizing:border-box;gap:16px">
+          <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.2">Bom te ver de novo</div>
+          <div style="font-size:15px;color:#5F6368;line-height:1.5;margin-top:-6px">Entre pra abrir suas dívidas em qualquer aparelho.</div>
+          <div style="border:1.5px solid #82898A;border-radius:16px;padding:16px 18px;font-size:17px;font-weight:600;color:#202124">marina@gmail.com</div>
+          <div style="border:2px solid #197A34;border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:4px"><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><div style="width:10px;height:10px;border-radius:50%;background:#202124"></div><span style="width:2px;height:24px;background:#197A34;margin-left:2px"></span><div style="flex:1"></div><svg width="22" height="22" viewBox="0 0 24 24" style="flex-shrink:0"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" fill="none" stroke="#6B7570" stroke-width="2"></path><circle cx="12" cy="12" r="3.2" fill="#6B7570"></circle></svg></div>
+          <div style="text-align:right;font-size:14px;font-weight:700;color:#197A34;margin-top:-6px">Esqueci minha senha</div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Entrar</div>
+          <div style="text-align:center;font-size:14px;color:#5F6368">Primeira vez aqui? <b style="color:#197A34">Criar conta</b></div>
+        </div>
+      </x-import>
+      <p class="dv-note">Chega-se aqui pelo link "Já tenho conta" no passo do nome (<a class="dv-oid" href="#1c">1c</a>).</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="dv-turn" id="t7">
+  <div class="dv-thd"><a class="dv-tid" href="#t7">Novo</a><span class="dv-tname">Várias dívidas da mesma pessoa — uma conta por devedor</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">Cenário: o Carlos já te deve o conserto do carro e pede mais R$ 30 do lanche. A regra: <b>1 card na lista = 1 pessoa</b> (com o total dela); dentro do detalhe, cada empréstimo é uma dívida separada, com sua própria barra e histórico. Nada de "359,98+193,99" espremido no card, como no app do print. <b>Linha do tempo:</b> este cenário acontece <b>depois</b> do retrato canônico das demais telas (Carlos devendo só o conserto, R$ 450) — por isso 5a, 1h, 1k e 3b mostram R$ 450 e a matemática do app segue fechando em R$ 1.240.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="7a" data-screen-label="Nova dívida — pessoa existente">
+      <div class="dv-olabel"><a class="dv-oid" href="#7a">7a</a>Nova dívida — o app reconhece quem já deve</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="font-size:22px;font-weight:800;color:#202124">Nova dívida</div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;flex:1">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Quem pegou emprestado?</div>
+              <div style="border:2px solid #197A34;border-radius:16px;padding:13px 16px;display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">C</div><span style="font-size:17px;font-weight:600;color:#202124">Carlos Silva</span></div>
+            </div>
+            <div style="background:#FFF8E1;border-radius:16px;padding:12px 14px;display:flex;gap:8px;align-items:center"><div style="width:10px;height:10px;background:#F9AB00;transform:rotate(45deg);border-radius:2px;flex-shrink:0"></div><div style="font-size:13px;color:#7A5900;line-height:1.45">O Carlos já te deve <b>R$ 450</b> (conserto do carro, atrasada). A nova entra na lista dele.</div></div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Quanto?</div>
+              <div style="border:1.5px solid #82898A;border-radius:16px;padding:15px 16px;font-size:24px;font-weight:800;color:#202124">R$ 30<span style="color:#6B7570;font-weight:600">,00</span></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1"><div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Quando emprestou?</div><div style="border:1.5px solid #82898A;border-radius:16px;padding:15px 14px;font-size:16px;color:#202124">Hoje, 27/08</div></div>
+              <div style="flex:1"><div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Vai pagar até <span style="font-weight:400">(opcional)</span></div><div style="border:1.5px solid #82898A;border-radius:16px;padding:15px 14px;font-size:16px;color:#6B7570">Escolher data</div></div>
+            </div>
+            <div><div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Observação</div><div style="border:1.5px solid #82898A;border-radius:16px;padding:15px 14px;font-size:16px;color:#202124">Lanche</div></div>
+          </div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Adicionar às dívidas do Carlos</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Mesma tela de <a class="dv-oid" href="#1g">1g</a>: ao digitar (ou o Téo reconhecer) um nome que já existe, aparece o aviso e o botão muda de "Salvar" para "Adicionar às dívidas". Campos idênticos a <a class="dv-oid" href="#1g">1g</a>, na mesma ordem — a diferença é só o estado da Observação: aberta porque já veio preenchida pela fala. Vazia, ela volta a ser o link "+ Adicionar observação". Pelo Téo: "o Carlos pegou mais 30 do lanche" cai aqui direto.</p>
+    </div>
+
+    <div class="dv-opt" id="7b" data-screen-label="Detalhe — 2 dívidas">
+      <div class="dv-olabel"><a class="dv-oid" href="#7b">7b</a>Detalhe — as dívidas do Carlos (2)</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="width:44px;height:44px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">C</div><div style="flex:1"><div style="font-size:20px;font-weight:800;color:#202124">Carlos Silva</div><div style="font-size:12px;color:#5F6368;font-weight:600">2 dívidas · 1 atrasada</div></div><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#202124;font-weight:800;letter-spacing:1px">⋯</div></div>
+          <div style="background:#fff;border-radius:20px;padding:18px">
+            <div style="font-size:12px;color:#5F6368;font-weight:600">Falta receber no total</div>
+            <div style="font-size:34px;font-weight:800;color:#C5221F;letter-spacing:-1px;line-height:1.1">R$ 480<span style="font-size:18px;font-weight:700">,00</span></div>
+            <div style="height:10px;border-radius:5px;background:#FCE8E6;overflow:hidden;margin-top:12px"><div style="width:24%;height:100%;border-radius:5px;background:#197A34"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span style="color:#197A34;font-weight:700">pagou R$ 150</span><span style="color:#5F6368">de R$ 630 emprestados</span></div>
+          </div>
+          <div style="flex:1;overflow:hidden">
+            <div style="font-size:14px;font-weight:700;color:#202124;margin-bottom:8px">Dívidas (2)</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border-radius:16px;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:700;color:#202124">Conserto do carro</span><span style="font-size:16px;font-weight:800;color:#C5221F">R$ 450,00</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:#5F6368;margin-top:2px"><span>02/06 · era pra 15/08</span><span style="color:#C5221F;font-weight:700">12 dias de atraso</span></div>
+                <div style="height:7px;border-radius:4px;background:#FCE8E6;margin-top:10px"><div style="width:25%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              </div>
+              <div style="background:#fff;border-radius:16px;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:700;color:#202124">Lanche</span><span style="font-size:16px;font-weight:800;color:#202124">R$ 30,00</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:#5F6368;margin-top:2px"><span>hoje, 27/08</span><span style="color:#197A34;font-weight:700">em dia</span></div>
+                <div style="height:7px;border-radius:4px;background:#E8EAED;margin-top:10px"><div style="width:0%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:#6B7570;margin-top:8px">Toque numa dívida para ver os pagamentos dela</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="height:58px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Registrar pagamento</div>
+            <div style="height:54px;border-radius:999px;background:#fff;border:2px solid #0F7A41;color:#0F7A41;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700"><div style="width:20px;height:20px;border-radius:50%;background:#25D366"></div>Cobrar pelo WhatsApp</div>
+            <div style="text-align:center;font-size:14px;font-weight:600;color:#5F6368;padding:6px">Marcar tudo como quitado</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Mesma tela de <a class="dv-oid" href="#1h">1h</a>, no estado 2+ dívidas: a lista de dívidas toma o lugar do histórico (que vive dentro de cada uma) e "Marcar tudo como quitado" ocupa o mesmo rodapé. Neste instante — posterior ao retrato de <a class="dv-oid" href="#5a">5a</a> — o card da lista mostraria R$ 480 · "2 dívidas · 1 atrasada". A cobrança no WhatsApp sai com o total: "…dos R$ 480 (conserto + lanche)".</p>
+    </div>
+
+    <div class="dv-opt" id="7c" data-screen-label="Pagamento — escolher dívida">
+      <div class="dv-olabel"><a class="dv-oid" href="#7c">7c</a>Registrar pagamento — de qual dívida abater?</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:14px 24px 28px;display:flex;flex-direction:column;gap:16px">
+            <div style="width:40px;height:5px;border-radius:3px;background:#DADCE0;margin:0 auto"></div>
+            <div style="font-size:22px;font-weight:800;color:#202124">Carlos pagou quanto?</div>
+            <div style="border:2px solid #197A34;border-radius:18px;padding:16px;font-size:30px;font-weight:800;color:#202124;text-align:center">R$ 100<span style="color:#6B7570;font-weight:600">,00</span></div>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:#5F6368;margin-bottom:8px">Abater de:</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span style="background:#E6F4EA;color:#15662D;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;border:2px solid #197A34">Mais antiga primeiro</span>
+                <span style="background:#F1F3F4;color:#5F6368;font-size:14px;font-weight:600;padding:11px 18px;border-radius:999px;border:2px solid transparent">Conserto · R$ 450</span>
+                <span style="background:#F1F3F4;color:#5F6368;font-size:14px;font-weight:600;padding:11px 18px;border-radius:999px;border:2px solid transparent">Lanche · R$ 30</span>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;border:1.5px solid #82898A;border-radius:16px;padding:14px 16px"><span style="font-size:15px;font-weight:600;color:#5F6368">Quando?</span><span style="font-size:16px;font-weight:700;color:#202124">Hoje, 27/08</span></div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Confirmar pagamento</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Padrão pré-selecionado: "mais antiga primeiro" — quem não quer pensar não precisa. A linha "Abater de" só aparece quando a pessoa tem 2+ dívidas; com uma só, o modal é o <a class="dv-oid" href="#1i">1i</a> de sempre. Pelo Téo: "Carlos pagou 100 do conserto" já escolhe sozinho.</p>
+    </div>
+
+  </div>
+  <p class="dv-next" style="margin:22px 0 0;font:13px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5)">Sugestões: "detalhe de uma dívida individual aberta" · "como fica o card do Carlos na lista com 2 dívidas"</p>
+</section>
+
+<section class="dv-turn" id="t6">
+  <div class="dv-thd"><a class="dv-tid" href="#t6">Novo</a><span class="dv-tname">Revisão final de consistência — o que foi encontrado e corrigido</span></div>
+  <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:20px 24px;max-width:720px;font:400 13px/1.7 Figtree,sans-serif;color:#202124">
+    <div style="font-weight:800;margin-bottom:6px">Corrigido nesta revisão</div>
+    <div>· <b>Matemática da lista</b>: <a class="dv-oid" href="#5a">5a</a> somava R$ 1.080, mas o topo diz R$ 1.240 — a Mariana (R$ 160) voltou à lista, aparecendo cortada pela dobra (mostra que rola). Com ela, tudo fecha: emprestado R$ 2.000, recebido R$ 760, aberto R$ 1.240 — os mesmos números do Resumo (<a class="dv-oid" href="#1k">1k</a>).</div>
+    <div>· <b>Mapa de navegação</b> (<a class="dv-oid" href="#1a">1a</a>): faltavam o Téo e o Plano Pro — adicionados com seus pontos de entrada.</div>
+    <div>· <b>Modal de pagamento</b> (<a class="dv-oid" href="#1i">1i</a>): os atalhos "R$ 50 / R$ 200" eram arbitrários; agora são "Pagou tudo" e "Metade · R$ 225" — os dois casos reais.</div>
+    <div>· <b>Link quebrado</b> na introdução (componentes apontavam pra tela errada).</div>
+    <div style="font-weight:800;margin:14px 0 6px">Decisões confirmadas (sem mudança)</div>
+    <div>· <b>Telas redesenhadas foram descartadas</b> pra não confundir a implementação: Início antigo (1d), Início sem anúncios (1e), Início com a lista antiga (3a) e o card antigo (1r). Valem <a class="dv-oid" href="#5a">5a</a> (Início canônico) e <a class="dv-oid" href="#5b">5b</a> (card). Estado sem anúncios (Pro) = <a class="dv-oid" href="#5a">5a</a> sem a faixa de 50dp; FAB e barra do Téo descem 50dp, e cabe mais um card na dobra — agora desenhado em <a class="dv-oid" href="#12a">12a</a>.</div>
+    <div>· Anúncios só em Início e Resumo; nunca em cadastro, pagamento, vazio ou erro. Intersticial: máx. a cada 3 pagamentos, nunca no 1º uso, sempre com ✕.</div>
+    <div>· Toques mínimos de 48dp em tudo; ações principais sempre na metade de baixo da tela.</div>
+    <div style="font-weight:800;margin:14px 0 6px">Fora do escopo v1 (sugestões pra depois)</div>
+    <div>· Busca e filtros na lista (como no seu print). · Tema escuro (decisão consciente: fora do v1).</div>
+  </div>
+</section>
+
+<section class="dv-turn" id="t5">
+  <div class="dv-thd"><a class="dv-tid" href="#t5">Novo</a><span class="dv-tname">Lista de devedores redesenhada — cards com mais respiro e mais contexto</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">Baseado no print: cada card agora conta a história inteira — <b>o que</b> foi emprestado, <b>quando</b>, valor grande à direita, barra de progresso e "Pago: R$ X (Y%)". Status vira cor, não chip. As versões antigas do Início e do card foram descartadas — esta é a lista canônica, já com a barra do Téo.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="5a" data-screen-label="Início — lista nova">
+      <div class="dv-olabel"><a class="dv-oid" href="#5a">5a</a>Início — cards espaçados, com descrição e progresso</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;position:relative">
+          <div style="padding:18px 20px 16px;background:#fff;border-radius:0 0 28px 28px">
+            <div style="font-size:15px;color:#5F6368;font-weight:500">Oi, Marina</div>
+            <div style="font-size:13px;color:#5F6368;margin-top:10px">Ainda tenho a receber</div>
+            <div style="font-size:38px;font-weight:800;color:#202124;letter-spacing:-1px">R$ 1.240<span style="font-size:20px;font-weight:700;color:#5F6368">,00</span></div>
+            <div style="margin-top:12px"><div style="height:8px;border-radius:4px;background:#E8EAED;overflow:hidden"><div style="width:38%;height:100%;border-radius:4px;background:#197A34"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;font-weight:600"><span style="color:#197A34">R$ 760 recebido</span><span style="color:#5F6368">R$ 1.240 em aberto</span></div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:700;color:#202124">Quem me deve</span><span style="font-size:12px;font-weight:700;color:#5F6368">Quitados (1) →</span></div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">C</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Carlos Silva</div><div style="font-size:13px;color:#5F6368">Conserto do carro · 02/06</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#C5221F">R$ 450,00</div><div style="font-size:12px;font-weight:700;color:#C5221F">12 dias de atraso</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#FCE8E6"><div style="width:25%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 150,00</b> (25%)</div>
+            </div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">A</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Ana Beatriz</div><div style="font-size:13px;color:#5F6368">Pix da viagem · 14/07</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 380,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:5%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 20,00</b> (5%)</div>
+            </div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">J</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">João Pedro</div><div style="font-size:13px;color:#5F6368">Parcela do celular · 20/07</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 250,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:50%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 250,00</b> (50%)</div>
+            </div>
+            <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">M</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#202124">Mariana Lopes</div><div style="font-size:13px;color:#5F6368">Mercado do mês · 10/08</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 160,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:47%;height:100%;border-radius:4px;background:#197A34"></div></div>
+              <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 140,00</b> (47%)</div>
+            </div>
+          </div>
+          <div style="position:absolute;right:20px;bottom:196px;width:60px;height:60px;border-radius:20px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 16px rgba(25,122,52,.4)">+</div>
+          <div style="padding:10px 16px;background:#F8F9FA">
+            <div style="height:56px;border-radius:999px;background:#fff;border:1.5px solid #82898A;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;padding:0 8px 0 14px">
+              <div style="width:30px;height:30px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:12px;height:12px;background:#197A34;transform:rotate(45deg);border-radius:3px"></div></div>
+              <div style="flex:1;font-size:14px;color:#6B7570">Pergunte pro Téo: "Carlos pagou 100"</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0"><div style="width:9px;height:14px;border-radius:4px;background:#fff"></div><div style="width:14px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+          <div style="height:50px;background:#F1F3F4;border-top:1px solid #E8EAED;display:flex;align-items:center;justify-content:center;font:12px monospace;color:#5F6368">Anúncio banner adaptativo · largura da tela × 50dp</div>
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #6B7570;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div></div><span style="font-size:12px;font-weight:600;color:#6B7570">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Descrição ("Conserto do carro") vem da observação de <a class="dv-oid" href="#1g">1g</a> — dá contexto sem abrir o detalhe. Quitados saem da lista principal e vão para "Quitados (1) →", deixando só o que importa.</p>
+    </div>
+
+    <div class="dv-opt" id="5b">
+      <div class="dv-olabel"><a class="dv-oid" href="#5b">5b</a>Card novo — estados em dia · atrasado · quitado</div>
+      <div style="background:#F8F9FA;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:12px;width:410px;font-family:Figtree,sans-serif">
+        <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">A</div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:700;color:#202124">Ana Beatriz</div><div style="font-size:13px;color:#5F6368">Pix da viagem · 14/07</div></div>
+            <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#202124">R$ 380,00</div><div style="font-size:12px;font-weight:700;color:#197A34">em dia</div></div>
+          </div>
+          <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:5%;height:100%;border-radius:4px;background:#197A34"></div></div>
+          <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 20,00</b> (5%)</div>
+        </div>
+        <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;border:1.5px solid #FADAD7">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:46px;height:46px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">C</div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:700;color:#202124">Carlos Silva</div><div style="font-size:13px;color:#5F6368">Conserto do carro · 02/06</div></div>
+            <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#C5221F">R$ 450,00</div><div style="font-size:12px;font-weight:700;color:#C5221F">12 dias de atraso</div></div>
+          </div>
+          <div style="height:8px;border-radius:4px;background:#FCE8E6"><div style="width:25%;height:100%;border-radius:4px;background:#197A34"></div></div>
+          <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 150,00</b> (25%)</div>
+        </div>
+        <div style="background:#fff;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px">✓</div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:700;color:#202124">Rafael Costa</div><div style="font-size:13px;color:#5F6368">Ingresso do show · quitado em 20/08</div></div>
+            <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#197A34">R$ 200,00</div><div style="font-size:12px;font-weight:700;color:#197A34">quitado</div></div>
+          </div>
+          <div style="height:8px;border-radius:4px;background:#E8EAED"><div style="width:100%;height:100%;border-radius:4px;background:#197A34"></div></div>
+          <div style="font-size:12px;color:#5F6368">Pago: <b style="color:#202124">R$ 200,00</b> (100%)</div>
+        </div>
+      </div>
+      <p class="dv-note">Regras do card: valor à direita colore por status (preto em dia, vermelho atrasado, verde quitado); barra sempre verde (o que já voltou); fundo da barra avisa atraso; quitado ganha ✓ no avatar e cores rebaixadas explícitas — nunca opacidade sobre o card (o contraste AA se mantém).</p>
+    </div>
+
+  </div>
+  <p class="dv-next" style="margin:22px 0 0;font:13px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5)">Sugestões: "aplica esse card no detalhe e no resumo" · "lista com busca no topo" · "tela dos quitados"</p>
+</section>
+
+<section class="dv-turn" id="t4">
+  <div class="dv-thd"><a class="dv-tid" href="#t4">Novo</a><span class="dv-tname">Revisão ponta a ponta — paridade total entre manual e agente</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">Auditei o fluxo inteiro. Dois buracos encontrados e fechados: <b>editar/apagar dívida</b> não existia nem no manual (agora em <a class="dv-oid" href="#4e">4e</a> e <a class="dv-oid" href="#4c">4c</a>) e faltava o estado da barra do agente <b>sem Pro</b> (<a class="dv-oid" href="#4f">4f</a>). Tudo que se faz com o dedo agora tem um comando de voz equivalente.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="4a">
+      <div class="dv-olabel"><a class="dv-oid" href="#4a">4a</a>Checklist de cobertura — manual × agente</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:20px 24px;width:430px;font-family:Figtree,sans-serif;display:flex;flex-direction:column;gap:2px">
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:12px;font-weight:800;color:#6B7570;padding:6px 0;letter-spacing:.4px"><span>AÇÃO</span><span>MANUAL</span><span>AGENTE</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Criar dívida</span><a class="dv-oid" href="#1g">1g</a><a class="dv-oid" href="#4b">4b</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Registrar pagamento</span><a class="dv-oid" href="#1i">1i</a><a class="dv-oid" href="#3b">3b</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Consultar saldo / devedor</span><a class="dv-oid" href="#5a">5a</a><a class="dv-oid" href="#3b">3b</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Cobrar no WhatsApp</span><a class="dv-oid" href="#1h">1h</a><a class="dv-oid" href="#3b">3b</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Marcar como quitada</span><a class="dv-oid" href="#1h">1h</a><a class="dv-oid" href="#4c">4c</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Editar / apagar dívida <b style="color:#197A34;font-size:12px">NOVO</b></span><a class="dv-oid" href="#4e">4e</a><a class="dv-oid" href="#4c">4c</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Resumo e gráficos</span><a class="dv-oid" href="#1k">1k</a><a class="dv-oid" href="#4d">4d</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Lembretes e conta</span><a class="dv-oid" href="#1l">1l</a><a class="dv-oid" href="#4d">4d</a></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Assinar o Pro</span><a class="dv-oid" href="#2a">2a</a><span style="font-size:12px;color:#6B7570">indica 2a*</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px;gap:8px;font-size:13px;color:#202124;padding:9px 0;border-top:1px solid #F1F3F4;align-items:center"><span>Onboarding (criar conta)</span><a class="dv-oid" href="#1b">1b</a><span style="font-size:12px;color:#6B7570">só manual</span></div>
+        <div style="font-size:12px;color:#6B7570;line-height:1.5;margin-top:8px">*Compras passam sempre pelo Google Play — o agente só leva até a tela. Onboarding acontece antes de existir Pro/agente.</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="4b" data-screen-label="Agente cria dívida">
+      <div class="dv-olabel"><a class="dv-oid" href="#4b">4b</a>Téo — criar dívida por voz</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #F1F3F4">
+            <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div>
+            <div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;background:#197A34;transform:rotate(45deg);border-radius:4px"></div></div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:800;color:#202124">Téo</div><div style="font-size:12px;color:#197A34;font-weight:700">incluído no Pro</div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="align-self:flex-end;max-width:82%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Nova dívida: a Bianca pegou 80 reais ontem e vai pagar até o dia 15</div>
+            <div style="align-self:flex-start;max-width:90%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#F8F9FA;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:15px;color:#202124;line-height:1.45">Entendi assim — confere?</div>
+              <div style="background:#fff;border:1.5px solid #197A34;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;align-items:center;gap:8px"><div style="width:36px;height:36px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">B</div><div style="font-size:15px;font-weight:700;color:#202124">Bianca Ramos</div><span style="margin-left:auto;font-size:12px;color:#6B7570">dos contatos</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#5F6368"><span>Valor</span><b style="color:#202124">R$ 80,00</b></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#5F6368"><span>Emprestado em</span><b style="color:#202124">ontem, 26/08</b></div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;color:#5F6368"><span>Pagar até</span><b style="color:#202124">15/09</b></div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <span style="border:1.5px solid #82898A;color:#5F6368;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px">Corrigir</span>
+                <span style="background:#197A34;color:#fff;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px">Criar dívida</span>
+              </div>
+            </div>
+            <div style="align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#E6F4EA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#197A34;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#15662D">Dívida criada</div><div style="font-size:12px;color:#15662D">Bianca já aparece na sua lista</div></div><span style="font-size:14px;font-weight:800;color:#15662D;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Ver na lista</span></div>
+            </div>
+          </div>
+          <div style="padding:10px 16px 16px">
+            <div style="height:54px;border-radius:999px;background:#F8F9FA;border:1.5px solid #82898A;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+              <div style="flex:1;font-size:14px;color:#6B7570">Fale ou digite…</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><div style="width:9px;height:13px;border-radius:4px;background:#fff"></div><div style="width:13px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">O agente preenche os mesmos 4 campos de <a class="dv-oid" href="#1g">1g</a> a partir da fala, casa o nome com os contatos e sempre mostra o que entendeu antes de criar.</p>
+    </div>
+
+    <div class="dv-opt" id="4c" data-screen-label="Agente quita, edita e apaga">
+      <div class="dv-olabel"><a class="dv-oid" href="#4c">4c</a>Téo — quitar, editar e apagar (com proteção)</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #F1F3F4">
+            <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div>
+            <div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;background:#197A34;transform:rotate(45deg);border-radius:4px"></div></div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:800;color:#202124">Téo</div><div style="font-size:12px;color:#197A34;font-weight:700">incluído no Pro</div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Marca o Rafael como quitado</div>
+            <div style="align-self:flex-start;max-width:88%;background:#E6F4EA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#197A34;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#15662D">Rafael Costa quitado</div><div style="font-size:12px;color:#15662D">R$ 200 recebidos no total</div></div><span style="font-size:14px;font-weight:800;color:#15662D;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Desfazer</span></div>
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Muda o vencimento do João pra 15 de setembro</div>
+            <div style="align-self:flex-start;max-width:88%;background:#E6F4EA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#197A34;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#15662D">Vencimento atualizado</div><div style="font-size:12px;color:#15662D">João Pedro · agora até 15/09</div></div><span style="font-size:14px;font-weight:800;color:#15662D;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Desfazer</span></div>
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Apaga a dívida da Ana</div>
+            <div style="align-self:flex-start;max-width:90%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#FCE8E6;border-radius:18px;padding:14px 16px">
+                <div style="font-size:14px;font-weight:800;color:#C5221F">Tem certeza?</div>
+                <div style="font-size:13px;color:#B3261E;line-height:1.45;margin-top:4px">Isso apaga a dívida de R$ 380 da Ana e o histórico dela. <b>Não dá pra desfazer.</b></div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <span style="border:1.5px solid #82898A;color:#202124;font-size:14px;font-weight:700;padding:11px 20px;border-radius:999px">Cancelar</span>
+                <span style="background:#B3261E;color:#fff;font-size:14px;font-weight:700;padding:11px 20px;border-radius:999px">Apagar dívida</span>
+              </div>
+            </div>
+          </div>
+          <div style="padding:10px 16px 16px">
+            <div style="height:54px;border-radius:999px;background:#F8F9FA;border:1.5px solid #82898A;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+              <div style="flex:1;font-size:14px;color:#6B7570">Fale ou digite…</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><div style="width:9px;height:13px;border-radius:4px;background:#fff"></div><div style="width:13px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Regra do agente: ações reversíveis executam direto com "Desfazer" (vale por 5 minutos e fica visível na conversa); sem volta (apagar) exige a confirmação padrão — nomeia a perda, botão vermelho com o verbo.</p>
+    </div>
+
+    <div class="dv-opt" id="4d" data-screen-label="Agente resumo e ajustes">
+      <div class="dv-olabel"><a class="dv-oid" href="#4d">4d</a>Téo — resumo, exportação e lembretes por voz</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #F1F3F4">
+            <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div>
+            <div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;background:#197A34;transform:rotate(45deg);border-radius:4px"></div></div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:800;color:#202124">Téo</div><div style="font-size:12px;color:#197A34;font-weight:700">incluído no Pro</div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Quanto eu recebi em agosto?</div>
+            <div style="align-self:flex-start;max-width:90%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#F8F9FA;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:15px;color:#202124;line-height:1.45">Você recebeu <b style="color:#197A34">R$ 320</b> em agosto — seu melhor mês até agora.</div>
+              <div style="background:#fff;border:1px solid #E8EAED;border-radius:16px;padding:14px 16px">
+                <div style="display:flex;align-items:flex-end;gap:8px;height:64px">
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end"><div style="width:100%;height:40%;border-radius:6px;background:#4C9E68"></div><span style="font-size:12px;color:#5F6368">jun</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end"><div style="width:100%;height:70%;border-radius:6px;background:#4C9E68"></div><span style="font-size:12px;color:#5F6368">jul</span></div>
+                  <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end"><div style="width:100%;height:82%;border-radius:6px;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">ago</span></div>
+                </div>
+              </div>
+              <span style="border:1.5px solid #82898A;color:#5F6368;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;align-self:flex-start">Ver resumo completo</span>
+            </div>
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Me manda o PDF de agosto</div>
+            <div style="align-self:flex-start;max-width:88%;background:#E6F4EA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#197A34;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#15662D">PDF de agosto pronto</div><div style="font-size:12px;color:#15662D">12 pagamentos · R$ 320 recebidos</div></div><span style="font-size:14px;font-weight:800;color:#15662D;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Compartilhar</span></div>
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Desativa o lembrete diário</div>
+            <div style="align-self:flex-start;max-width:88%;background:#E6F4EA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#197A34;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#15662D">Lembrete diário desligado</div><div style="font-size:12px;color:#15662D">O de atraso continua ativo</div></div><span style="font-size:14px;font-weight:800;color:#15662D;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Desfazer</span></div>
+          </div>
+          <div style="padding:10px 16px 16px">
+            <div style="height:54px;border-radius:999px;background:#F8F9FA;border:1.5px solid #82898A;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+              <div style="flex:1;font-size:14px;color:#6B7570">Fale ou digite…</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><div style="width:9px;height:13px;border-radius:4px;background:#fff"></div><div style="width:13px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Consultas respondem com número + mini-gráfico e atalho pra tela cheia (<a class="dv-oid" href="#1k">1k</a>). Ajustes de <a class="dv-oid" href="#1l">1l</a> viram comandos de uma frase.</p>
+    </div>
+
+    <div class="dv-opt" id="4e" data-screen-label="Detalhe com menu">
+      <div class="dv-olabel"><a class="dv-oid" href="#4e">4e</a>Editar / apagar manual — menu "⋯" no detalhe</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:14px 24px 28px;display:flex;flex-direction:column;gap:4px">
+            <div style="width:40px;height:5px;border-radius:3px;background:#DADCE0;margin:0 auto 10px"></div>
+            <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #F1F3F4"><div style="width:40px;height:40px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700">C</div><div><div style="font-size:16px;font-weight:800;color:#202124">Carlos Silva</div><div style="font-size:12px;color:#5F6368">deve R$ 450,00</div></div></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:15px 2px"><div style="width:36px;height:36px;border-radius:12px;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:13px;border-radius:4px;background:#197A34"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Editar dívida</div><div style="font-size:12px;color:#5F6368">valor, datas e observação</div></div></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:13px;border-radius:50%;background:#197A34"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Marcar como quitada</div><div style="font-size:12px;color:#5F6368">encerra com o que já foi pago</div></div></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#F1F3F4;display:flex;align-items:center;justify-content:center"><div style="width:12px;height:12px;background:#5F6368;transform:rotate(45deg);border-radius:3px"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Compartilhar histórico</div><div style="font-size:12px;color:#5F6368">PDF com os pagamentos (Pro)</div></div></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#FCE8E6;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:3px;border-radius:2px;background:#C5221F"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:700;color:#C5221F">Apagar dívida</div><div style="font-size:12px;color:#5F6368">pede confirmação · não tem volta</div></div></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Quando abre: detalhe do devedor (<a class="dv-oid" href="#1h">1h</a>) → toque no "⋯" no canto do topo (adicionei o botão lá) → este menu sobe. Fecha o buraco de edição/exclusão que o fluxo original não cobria.</p>
+    </div>
+
+    <div class="dv-opt" id="4f" data-screen-label="Agente sem Pro">
+      <div class="dv-olabel"><a class="dv-oid" href="#4f">4f</a>Téo sem Pro — convite, não bloqueio</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:14px 24px 28px;display:flex;flex-direction:column;gap:16px;align-items:center;text-align:center">
+            <div style="width:40px;height:5px;border-radius:3px;background:#DADCE0"></div>
+            <div style="width:72px;height:72px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:26px;height:26px;background:#197A34;transform:rotate(45deg);border-radius:7px"></div></div>
+            <div style="font-size:22px;font-weight:800;color:#202124;line-height:1.25;text-wrap:pretty">Esse é o Téo. Diga: "Anota que o Carlos pagou 100"</div>
+            <div style="font-size:14px;color:#5F6368;line-height:1.5;text-wrap:pretty">O Téo registra pagamentos, cria dívidas, responde perguntas e cobra por você. Experimente 3 comandos grátis — depois, faz parte do Pro.</div>
+            <div style="display:flex;gap:8px"><div style="width:10px;height:10px;border-radius:50%;background:#197A34"></div><div style="width:10px;height:10px;border-radius:50%;background:#197A34"></div><div style="width:10px;height:10px;border-radius:50%;background:#E8EAED"></div></div>
+            <div style="font-size:12px;color:#6B7570;margin-top:-8px">2 de 3 comandos grátis usados</div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;width:100%">Assinar Pro · 1 mês grátis</div>
+            <div style="font-size:14px;font-weight:700;color:#5F6368">Usar comando grátis</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">3 comandos grátis deixam a pessoa sentir o valor antes de pagar. O botão leva à tela do plano (<a class="dv-oid" href="#2a">2a</a>).</p>
+    </div>
+
+  </div>
+  <p class="dv-next" style="margin:22px 0 0;font:13px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5)">Sugestões: "tela de editar dívida aberta" · "protótipo interativo do fluxo do agente" · "fluxo de exportar PDF/CSV"</p>
+</section>
+
+<section class="dv-turn" id="t3">
+  <div class="dv-thd"><a class="dv-tid" href="#t3">Novo</a><span class="dv-tname">Agente redesenhado — de "botão de microfone" para assistente de verdade</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">Em vez de um mic solto ao lado do FAB, o agente ganha uma <b>barra própria</b> na base do Início — dá pra falar OU digitar — e uma tela de conversa onde ele consulta, registra e cobra em qualquer parte do app.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="3b" data-screen-label="Conversa com o agente">
+      <div class="dv-olabel"><a class="dv-oid" href="#3b">3b</a>Conversa com o Téo — consulta, registra e cobra</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #F1F3F4">
+            <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div>
+            <div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:14px;height:14px;background:#197A34;transform:rotate(45deg);border-radius:4px"></div></div>
+            <div style="flex:1"><div style="font-size:17px;font-weight:800;color:#202124">Téo</div><div style="font-size:12px;color:#197A34;font-weight:700">incluído no Pro</div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Quanto o Carlos ainda me deve?</div>
+            <div style="align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#F8F9FA;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:15px;color:#202124;line-height:1.45">O Carlos ainda deve <b>R$ 450,00</b> — e está 12 dias atrasado. Ele já pagou R$ 150 dos R$ 600.</div>
+              <div style="background:#fff;border:1px solid #E8EAED;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><div style="width:36px;height:36px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">C</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#202124">Carlos Silva</div><div style="height:6px;border-radius:3px;background:#FCE8E6;margin-top:6px"><div style="width:25%;height:100%;border-radius:3px;background:#197A34"></div></div></div><span style="font-size:14px;font-weight:800;color:#C5221F">R$ 450</span></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span style="border:1.5px solid #0F7A41;color:#0F7A41;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px">Cobrar no WhatsApp</span>
+                <span style="border:1.5px solid #82898A;color:#5F6368;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px">Ver detalhe</span>
+              </div>
+            </div>
+            <div style="align-self:flex-end;max-width:78%;background:#197A34;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Anota que ele pagou 100 hoje</div>
+            <div style="align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#F8F9FA;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:15px;color:#202124;line-height:1.45">Anotado! Ficou assim:</div>
+              <div style="background:#E6F4EA;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#197A34;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#15662D">+ R$ 100,00 · hoje, 27/08</div><div style="font-size:12px;color:#15662D">Carlos agora deve R$ 350</div></div><span style="font-size:14px;font-weight:800;color:#15662D;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Desfazer</span></div>
+            </div>
+          </div>
+          <div style="padding:10px 16px 16px">
+            <div style="height:54px;border-radius:999px;background:#F8F9FA;border:1.5px solid #82898A;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+              <div style="flex:1;font-size:14px;color:#6B7570">Fale ou digite…</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><div style="width:9px;height:13px;border-radius:4px;background:#fff"></div><div style="width:13px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Ações destrutivas nunca são silenciosas: registro vem com "Desfazer"; cobrança abre o WhatsApp para o usuário revisar. O agente enxerga o app todo — dívidas, pagamentos, resumo, configurações. Aqui o Carlos está no retrato canônico (1 dívida); com 2+, o card do Téo ganha a linha "Abater de" (os chips de <a class="dv-oid" href="#7c">7c</a>) antes de anotar.</p>
+    </div>
+
+    <div class="dv-opt" id="3c" data-screen-label="Agente ouvindo">
+      <div class="dv-olabel"><a class="dv-oid" href="#3c">3c</a>Ouvindo — transcrição ao vivo, uma mão só</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:14px 24px 24px;display:flex;flex-direction:column;gap:16px;align-items:center">
+            <div style="width:40px;height:5px;border-radius:3px;background:#DADCE0"></div>
+            <div style="font-size:13px;font-weight:700;color:#197A34;letter-spacing:.5px">TÉO ESTÁ OUVINDO…</div>
+            <div style="font-size:22px;font-weight:700;color:#202124;text-align:center;line-height:1.35;min-height:60px;text-wrap:pretty">"Anota que o Carlos me pagou <span style="color:#197A34">cem reais</span> hoje"</div>
+            <div style="display:flex;align-items:center;gap:24px">
+              <div style="width:52px;height:52px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:18px;color:#5F6368">✕</div>
+              <div style="width:88px;height:88px;border-radius:50%;background:#197A34;box-shadow:0 0 0 12px #E6F4EA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><div style="width:16px;height:26px;border-radius:8px;background:#fff"></div><div style="width:26px;height:11px;border:3px solid #fff;border-top:none;border-radius:0 0 13px 13px;box-sizing:border-box;margin-top:-8px"></div></div>
+              <div style="width:52px;height:52px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#5F6368">Aa</div>
+            </div>
+            <div style="font-size:13px;color:#6B7570">Toque no verde pra enviar · ✕ cancela · "Aa" muda pra teclado</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Toque simples abre e toque envia — segurar funciona como atalho walkie-talkie, mas nunca é obrigatório (WCAG 2.5.1). Transcrição ao vivo com valores em verde; tudo na metade de baixo, na zona do polegar.</p>
+    </div>
+
+  </div>
+  <p class="dv-next" style="margin:22px 0 0;font:13px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5)">Sugestões: "o que o usuário sem Pro vê ao tocar na barra" · "mais exemplos de comandos na conversa"</p>
+</section>
+
+<section class="dv-turn" id="t2">
+  <div class="dv-thd"><a class="dv-tid" href="#t2">Novo</a><span class="dv-tname">Plano "Me Deve Pro" por assinatura</span></div>
+  <p class="dv-note" style="max-width:720px;margin-bottom:20px">R$ 7,99/mês cobre anúncios removidos, exportações E o custo da IA do Téo. O card em Ajustes (<a class="dv-oid" href="#1l">1l</a>) leva até esta tela.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="2a" data-screen-label="Plano Pro">
+      <div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Tela do plano Me Deve Pro</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+            <div style="display:flex;align-items:center;gap:8px"><div style="width:34px;height:34px;border-radius:12px;background:#197A34;display:flex;align-items:center;justify-content:center"><div style="width:9px;height:14px;border-radius:5px;background:#fff"></div></div><span style="background:#E6F4EA;color:#15662D;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;letter-spacing:.5px">ME DEVE PRO</span></div>
+            <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.15;text-wrap:pretty">Sem anúncios, sem limites e com um assistente que ouve você</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:8px;margin-top:6px">
+            <div style="background:#E6F4EA;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+              <div style="width:38px;height:38px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0"><div style="width:9px;height:14px;border-radius:4px;background:#fff"></div><div style="width:14px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+              <div><div style="font-size:15px;font-weight:800;color:#15662D">Téo, o assistente de voz</div><div style="font-size:12px;color:#15662D;opacity:.85;line-height:1.4">"Téo, anota que o Carlos pagou 100" — fale e o app faz. Incluso na mensalidade.</div></div>
+            </div>
+            <div style="background:#F8F9FA;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="width:38px;height:38px;border-radius:50%;background:#FCE8E6;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:14px;height:14px;border-radius:5px;background:#C5221F"></div></div><div><div style="font-size:15px;font-weight:700;color:#202124">Zero anúncios</div><div style="font-size:12px;color:#5F6368;line-height:1.4">Banner e intersticial somem na hora</div></div></div>
+            <div style="background:#F8F9FA;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="width:38px;height:38px;border-radius:50%;background:#FFF8E1;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:13px;height:13px;background:#F9AB00;transform:rotate(45deg);border-radius:4px"></div></div><div><div style="font-size:15px;font-weight:700;color:#202124">CSV e PDF ilimitados</div><div style="font-size:12px;color:#5F6368;line-height:1.4">Exporte e compartilhe relatórios sem limite</div></div></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;background:#F8F9FA;border-radius:18px;padding:14px 18px">
+            <div><div style="font-size:12px;font-weight:700;color:#197A34">1º MÊS GRÁTIS</div><div style="font-size:13px;color:#5F6368">cancele quando quiser</div></div>
+            <div style="font-size:24px;font-weight:800;color:#202124">R$ 7,99<span style="font-size:14px;font-weight:600;color:#5F6368">/mês</span></div>
+          </div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Experimentar 1 mês grátis</div>
+          <div style="font-size:12px;color:#6B7570;line-height:1.5;text-align:center;text-wrap:pretty">Renovação automática mensal, cobrada na sua conta do Google Play. Cancele a qualquer momento pelo Google Play.</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Mesma oferta do print (1 mês grátis, R$ 7,99/mês, sem anúncios, CSV/PDF), com layout próprio: cards de benefício e a IA em destaque — a mensalidade cobre o custo do agente.</p>
+    </div>
+
+      </div>
+  <p class="dv-next" style="margin:22px 0 0;font:13px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5)">Sugestões: "estado da barra do agente para quem não é Pro" · "fluxo de filtros/ordenar como nos prints"</p>
+</section>
+
+<section class="dv-turn" id="t1a">
+  <div class="dv-thd"><a class="dv-tid" href="#t1a">1</a><span class="dv-tname">Mapa de navegação</span></div>
+  <div class="dv-opts">
+    <div class="dv-opt" id="1a">
+      <div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Como as telas se conectam</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:28px 32px;display:flex;align-items:center;gap:16px;font:600 12px Figtree,sans-serif;color:#202124">
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:center">
+          <div style="border:2px dashed #6B7570;border-radius:12px;padding:10px 14px;color:#5F6368">Onboarding + conta<br><span style="font-weight:400">4 telas · só 1ª vez</span></div>
+        </div>
+        <div style="color:#6B7570;font-size:18px">→</div>
+        <div style="background:#E6F4EA;border:2px solid #197A34;border-radius:12px;padding:14px 18px;color:#15662D">Início<br><span style="font-weight:400">lista + total</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px"><span style="color:#6B7570;font-size:16px">→</span><div style="border:1.5px solid #82898A;border-radius:12px;padding:8px 12px">Adicionar devedor <span style="font-weight:400;color:#5F6368">(FAB +)</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="color:#6B7570;font-size:16px">→</span><div style="border:1.5px solid #82898A;border-radius:12px;padding:8px 12px">Detalhe do devedor</div><span style="color:#6B7570;font-size:16px">→</span>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="border:1.5px dashed #197A34;border-radius:12px;padding:6px 10px;color:#197A34">Registrar pagamento <span style="font-weight:400">(modal)</span></div>
+              <div style="border:1.5px dashed #0F7A41;border-radius:12px;padding:6px 10px;color:#0F7A41">Cobrar no WhatsApp <span style="font-weight:400">(sai do app)</span></div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="color:#6B7570;font-size:16px">→</span><div style="border:1.5px solid #82898A;border-radius:12px;padding:8px 12px">Resumo <span style="font-weight:400;color:#5F6368">(aba)</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="color:#6B7570;font-size:16px">→</span><div style="border:1.5px solid #82898A;border-radius:12px;padding:8px 12px">Configurações <span style="font-weight:400;color:#5F6368">(aba)</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="color:#6B7570;font-size:16px">→</span><div style="border:1.5px dashed #197A34;border-radius:12px;padding:8px 12px;color:#15662D">Téo — conversa <span style="font-weight:400">(barra na base)</span></div></div>
+          <div style="display:flex;align-items:center;gap:8px"><span style="color:#6B7570;font-size:16px">→</span><div style="border:1.5px solid #82898A;border-radius:12px;padding:8px 12px">Plano Pro <span style="font-weight:400;color:#5F6368">(Ajustes, ou Téo sem Pro)</span></div></div>
+        </div>
+      </div>
+      <p class="dv-note" style="max-width:640px">Navegação achatada de propósito: tudo a no máx. 2 toques do Início. Abas fixas embaixo (Início · Resumo · Ajustes), alcançáveis com o polegar. O intersticial só aparece ao voltar do 3º pagamento registrado. A barra do Téo fica na base do Início e comanda o app inteiro.</p>
+    </div>
+  </div>
+</section>
+
+<section class="dv-turn" id="t1b">
+  <div class="dv-thd"><a class="dv-tid" href="#t1b">2</a><span class="dv-tname">Design System "Verde Claro" (cores Google) — fluxo completo</span></div>
+
+  <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:20px 24px;margin-bottom:28px;max-width:900px;font:500 12px/1.65 Figtree,sans-serif;color:#5F6368;display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#197A34;"></div>Ação / Recebido<br>#197A34</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#15662D;"></div>par no container<br>#15662D</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#C5221F;"></div>Atrasado / Erro<br>#C5221F</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#B3261E;"></div>destrutivo / par<br>#B3261E</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#F9AB00;"></div>Aviso (só real)<br>#F9AB00</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#0F7A41;"></div>WhatsApp<br>#0F7A41</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#F8F9FA;border:1px solid #E8EAED"></div>Fundo<br>#F8F9FA</div>
+      <div style="display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;width:88px"><div style="width:44px;height:44px;border-radius:12px;background:#202124;"></div>Texto<br>#202124</div>
+    </div>
+    <div><b style="color:#202124">Neutros:</b> #5F6368 texto secundário · #6B7570 dica (mín. 12px) · #82898A borda de campo em repouso (3:1 sobre branco) · #E8EAED divisor e trilha de barra · #F1F3F4 superfície/chip em repouso · #E6F4EA container verde · #FCE8E6 container vermelho · #FFF8E1 container de aviso (texto #7A5900).</div>
+    <div><b style="color:#202124">Tipografia Figtree — escala completa em uso:</b> 12 · 13 · 14 · 15 · 16 · 17 · 18 · 20 · 22 · 24 · 30 · 34 · 38. Papéis: 34–38 números-herói · 30 títulos de onboarding · 20–22 títulos de tela · 24 valor digitado · 17 botões e valores de campo · 15–16 corpo · 13–14 apoio e rótulos · 12 mínimo absoluto (rótulo de aba, legenda de gráfico, nota de rodapé). Pesos: 400 corpo longo · 600 corpo forte · 700 botões e rótulos · 800 títulos e números. Números sempre tabulares.</div>
+    <div><b style="color:#202124">Forma — raio:</b> 12 chips de ícone e caixas de apoio · 16 campos · 18–20 cards · 28 só no topo dos bottom sheets · 999 <b>só</b> em botão, chip e pill (nunca em card, sheet ou imagem). Até 8px é geometria decorativa (barras, pontos, alças), não layout. Botões: 56dp primário · 48dp secundário e de texto · toque mínimo 48dp em tudo (o desenho pode ser menor; a área de toque não). <b>Espaçamento:</b> gap em passos de 4 — 4 · 8 · 12 · 16 · 24 (valores 1–3px só dentro de ícones).</div>
+    <div><b style="color:#202124">Regras de uso:</b> a cor-base vale sobre branco; o par escuro (#15662D, #B3261E, #7A5900) vale sobre o container tonal. Âmbar é só aviso de verdade (<a class="dv-oid" href="#7a">7a</a>); observação usa superfície neutra; erro usa o vermelho. Link/ação = verde #197A34 — o azul saiu da paleta. Ícone #25D366 só dentro do botão do WhatsApp.</div>
+  </div>
+
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="1b" data-screen-label="Onboarding 1">
+      <div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Onboarding 1 — o que o app faz</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:28px 24px 24px;box-sizing:border-box">
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:24px">
+            <svg width="100%" height="220" style="border-radius:20px"><defs><pattern id="st1" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#E6F4EA"></rect><rect width="7" height="14" fill="#D8EEDF"></rect></pattern></defs><rect width="100%" height="100%" fill="url(#st1)" rx="20"></rect><text x="50%" y="50%" text-anchor="middle" fill="#15662D" font-family="monospace" font-size="13">ilustração: amigos + dinheiro</text></svg>
+            <div>
+              <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.15;text-wrap:pretty">Lembre quem te deve, sem constrangimento</div>
+              <div style="font-size:17px;color:#5F6368;line-height:1.5;margin-top:12px">Anote empréstimos para amigos e família, acompanhe os pagamentos e cobre pelo WhatsApp com uma mensagem pronta.</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div style="display:flex;gap:8px;justify-content:center"><div style="width:20px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:6px;height:6px;border-radius:3px;background:#DADCE0"></div><div style="width:6px;height:6px;border-radius:3px;background:#DADCE0"></div><div style="width:6px;height:6px;border-radius:3px;background:#DADCE0"></div></div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Continuar</div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div class="dv-opt" id="1c" data-screen-label="Onboarding 2">
+      <div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Onboarding 2 de 4 — nome (segue em <a class="dv-oid" href="#8a">8a</a>)</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" keyboard="{{ true }}" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:36px 24px 20px;box-sizing:border-box;gap:24px">
+          <div style="display:flex;gap:8px"><div style="width:6px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:20px;height:6px;border-radius:3px;background:#197A34"></div><div style="width:6px;height:6px;border-radius:3px;background:#DADCE0"></div><div style="width:6px;height:6px;border-radius:3px;background:#DADCE0"></div></div>
+          <div style="font-size:30px;font-weight:800;color:#202124;line-height:1.2">Como podemos te chamar?</div>
+          <div style="font-size:15px;color:#5F6368;line-height:1.5;margin-top:-10px">É assim que o app e o Téo vão falar com você.</div>
+          <div style="border:2px solid #197A34;border-radius:16px;padding:16px 18px;font-size:20px;font-weight:600;color:#202124;display:flex;align-items:center">Marina<span style="width:2px;height:24px;background:#197A34;margin-left:2px"></span></div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Continuar</div>
+          <div style="text-align:center;font-size:14px;color:#5F6368">Já tenho conta · <b style="color:#197A34">Entrar</b></div>
+        </div>
+      </x-import>
+    </div>
+
+    <div class="dv-opt" id="1f" data-screen-label="Início vazio">
+      <div class="dv-olabel"><a class="dv-oid" href="#1f">1f</a>Estado vazio — nenhum devedor ainda</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;position:relative">
+          <div style="padding:20px;background:#fff;border-radius:0 0 28px 28px">
+            <div style="font-size:15px;color:#5F6368;font-weight:500">Oi, Marina</div>
+            <div style="font-size:13px;color:#5F6368;margin-top:14px">Ainda tenho a receber</div>
+            <div style="font-size:38px;font-weight:800;color:#6B7570;letter-spacing:-1px">R$ 0,00</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:0 40px;text-align:center">
+            <div style="width:120px;height:120px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:56px;height:56px;border-radius:18px;background:#197A34;color:#fff;font-size:30px;display:flex;align-items:center;justify-content:center">+</div></div>
+            <div style="font-size:22px;font-weight:800;color:#202124">Ninguém te deve por aqui</div>
+            <div style="font-size:15px;color:#5F6368;line-height:1.5;text-wrap:pretty">Quando você emprestar dinheiro, toque no botão verde para anotar. A gente lembra por você.</div>
+          </div>
+          <div style="position:absolute;right:20px;bottom:158px;width:60px;height:60px;border-radius:20px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 6px 16px rgba(25,122,52,.4)">+</div>
+          <div style="padding:10px 16px;background:#F8F9FA">
+            <div style="height:56px;border-radius:999px;background:#fff;border:1.5px solid #82898A;box-shadow:0 4px 14px rgba(0,0,0,.08);display:flex;align-items:center;gap:12px;padding:0 8px 0 14px">
+              <div style="width:30px;height:30px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;flex-shrink:0"><div style="width:12px;height:12px;background:#197A34;transform:rotate(45deg);border-radius:3px"></div></div>
+              <div style="flex:1;font-size:14px;color:#6B7570">Fala: "O João me deve 50 do almoço"</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#197A34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0"><div style="width:9px;height:14px;border-radius:4px;background:#fff"></div><div style="width:14px;height:6px;border:2px solid #fff;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #6B7570;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div></div><span style="font-size:12px;font-weight:600;color:#6B7570">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Sem anúncio no estado vazio (nada para monetizar, e o 1º uso deve ser limpo). A barra do Téo já vive aqui — a primeira dívida pode nascer por voz.</p>
+    </div>
+
+    <div class="dv-opt" id="1g" data-screen-label="Adicionar devedor">
+      <div class="dv-olabel"><a class="dv-oid" href="#1g">1g</a>Adicionar devedor — 4 campos visíveis, sem anúncio</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:16px">
+          <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="font-size:22px;font-weight:800;color:#202124">Nova dívida</div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;flex:1">
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Quem pegou emprestado?</div>
+              <div style="display:flex;gap:8px">
+                <div style="flex:1;border:1.5px solid #82898A;border-radius:16px;padding:15px 16px;font-size:17px;color:#6B7570">Nome</div>
+                <div style="width:68px;border-radius:16px;background:#E6F4EA;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px"><div style="width:16px;height:16px;border-radius:50%;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">Contatos</span></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Quanto?</div>
+              <div style="border:2px solid #197A34;border-radius:16px;padding:15px 16px;font-size:24px;font-weight:800;color:#202124">R$ 450<span style="color:#6B7570;font-weight:600">,00</span></div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1"><div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Quando emprestou?</div><div style="border:1.5px solid #82898A;border-radius:16px;padding:15px 14px;font-size:16px;color:#202124">Hoje, 27/08</div></div>
+              <div style="flex:1"><div style="font-size:13px;font-weight:600;color:#5F6368;margin-bottom:6px">Vai pagar até <span style="font-weight:400">(opcional)</span></div><div style="border:1.5px solid #82898A;border-radius:16px;padding:15px 14px;font-size:16px;color:#6B7570">Escolher data</div></div>
+            </div>
+            <div style="font-size:15px;font-weight:600;color:#197A34;padding:4px 2px">+ Adicionar observação</div>
+          </div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Salvar</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Observação é o 5º campo: colapsado neste link quando está vazio (máx. 4 campos visíveis) e já aberto quando chega preenchido — é o caso de <a class="dv-oid" href="#7a">7a</a>. "Contatos" puxa nome do telefone com 1 toque. O campo "Quanto?" abre teclado numérico (inputType=number).</p>
+    </div>
+
+    <div class="dv-opt" id="1h" data-screen-label="Detalhe do devedor">
+      <div class="dv-olabel"><a class="dv-oid" href="#1h">1h</a>Detalhe do devedor — ações grandes na zona do polegar</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;color:#202124">←</div><div style="width:44px;height:44px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">C</div><div style="flex:1"><div style="font-size:20px;font-weight:800;color:#202124">Carlos Silva</div><div style="font-size:12px;color:#C5221F;font-weight:700">Atrasado · era pra 15/08</div></div><div style="width:48px;height:48px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;color:#202124;font-weight:800;letter-spacing:1px">⋯</div></div>
+          <div style="background:#fff;border-radius:20px;padding:18px">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between">
+              <div><div style="font-size:12px;color:#5F6368;font-weight:600">Falta receber</div><div style="font-size:34px;font-weight:800;color:#C5221F;letter-spacing:-1px;line-height:1.1">R$ 450<span style="font-size:18px;font-weight:700">,00</span></div></div>
+              <span style="background:#FCE8E6;color:#C5221F;font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px">12 dias de atraso</span>
+            </div>
+            <div style="height:10px;border-radius:5px;background:#FCE8E6;overflow:hidden;margin-top:14px"><div style="width:25%;height:100%;border-radius:5px;background:#197A34"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span style="color:#197A34;font-weight:700">pagou R$ 150 (25%)</span><span style="color:#5F6368">de R$ 600</span></div>
+            <div style="display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #F1F3F4">
+              <div style="flex:1"><div style="font-size:12px;color:#6B7570;font-weight:700">EMPRESTADO</div><div style="font-size:14px;font-weight:700;color:#202124">02/06</div></div>
+              <div style="flex:1"><div style="font-size:12px;color:#6B7570;font-weight:700">COMBINADO</div><div style="font-size:14px;font-weight:700;color:#C5221F">15/08</div></div>
+              <div style="flex:1"><div style="font-size:12px;color:#6B7570;font-weight:700">ÚLTIMO PGTO.</div><div style="font-size:14px;font-weight:700;color:#202124">10/07</div></div>
+            </div>
+          </div>
+          <div style="flex:1;overflow:hidden">
+            <div style="font-size:14px;font-weight:700;color:#202124;margin-bottom:8px">Pagamentos</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#fff;border-radius:16px;padding:11px 14px;display:flex;align-items:center;gap:12px"><div style="width:32px;height:32px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">↓</div><div style="flex:1"><div style="font-size:15px;font-weight:700;color:#197A34">+ R$ 100,00</div><div style="font-size:12px;color:#5F6368">10/07 · ficou faltando R$ 450</div></div></div>
+              <div style="background:#fff;border-radius:16px;padding:11px 14px;display:flex;align-items:center;gap:12px"><div style="width:32px;height:32px;border-radius:50%;background:#E6F4EA;color:#197A34;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">↓</div><div style="flex:1"><div style="font-size:15px;font-weight:700;color:#197A34">+ R$ 50,00</div><div style="font-size:12px;color:#5F6368">20/06 · ficou faltando R$ 550</div></div></div>
+            </div>
+            <div style="font-size:13px;color:#5F6368;margin-top:10px;background:#F1F3F4;border-radius:12px;padding:10px 14px">Obs.: emprestei pro conserto do carro.</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="height:58px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Registrar pagamento</div>
+            <div style="height:54px;border-radius:999px;background:#fff;border:2px solid #0F7A41;color:#0F7A41;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700"><div style="width:20px;height:20px;border-radius:50%;background:#25D366"></div>Cobrar pelo WhatsApp</div>
+            <div style="text-align:center;font-size:14px;font-weight:600;color:#5F6368;padding:6px">Marcar como quitado</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">O WhatsApp abre com mensagem pronta: "Oi Carlos! Passando pra lembrar dos R$ 450 que ficaram do dia 02/06. Consegue acertar essa semana?" — editável antes de enviar. Sem anúncio nesta tela. Mesma tela de <a class="dv-oid" href="#7b">7b</a> no estado de 1 dívida — a lista de dívidas colapsa no histórico de pagamentos; "Marcar como quitado" mora sempre neste rodapé.</p>
+    </div>
+
+    <div class="dv-opt" id="1i" data-screen-label="Registrar pagamento">
+      <div class="dv-olabel"><a class="dv-oid" href="#1i">1i</a>Registrar pagamento — modal com atalho "pagou tudo"</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:14px 24px 28px;display:flex;flex-direction:column;gap:16px">
+            <div style="width:40px;height:5px;border-radius:3px;background:#DADCE0;margin:0 auto"></div>
+            <div style="font-size:22px;font-weight:800;color:#202124">Carlos pagou quanto?</div>
+            <div style="border:2px solid #197A34;border-radius:18px;padding:18px;font-size:30px;font-weight:800;color:#202124;text-align:center">R$ 100<span style="color:#6B7570;font-weight:600">,00</span></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span style="background:#E6F4EA;color:#15662D;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;border:2px solid transparent">Pagou tudo · R$ 450</span>
+              <span style="background:#F1F3F4;color:#5F6368;font-size:14px;font-weight:600;padding:11px 18px;border-radius:999px;border:2px solid transparent">Metade · R$ 225</span>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;border:1.5px solid #82898A;border-radius:16px;padding:14px 16px"><span style="font-size:15px;font-weight:600;color:#5F6368">Quando?</span><span style="font-size:16px;font-weight:700;color:#202124">Hoje, 27/08</span></div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Confirmar pagamento</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Bottom sheet: tudo ao alcance do polegar. Nunca há anúncio aqui. Se for o 3º pagamento registrado desde o último anúncio, o intersticial (<a class="dv-oid" href="#1j">1j</a>) aparece DEPOIS de confirmar — nunca antes.</p>
+    </div>
+
+    <div class="dv-opt" id="1j" data-screen-label="Intersticial">
+      <div class="dv-olabel"><a class="dv-oid" href="#1j">1j</a>Anúncio intersticial — máx. 1 a cada 3 pagamentos</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#202124;font-family:Figtree,sans-serif;position:relative">
+          <div style="position:absolute;top:14px;right:14px;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px">✕</div>
+          <div style="position:absolute;top:22px;left:20px;font:12px monospace;color:rgba(255,255,255,.5)">Anúncio · fecha em 5s</div>
+          <div style="flex:1;margin:70px 20px 20px;border-radius:20px;background:repeating-linear-gradient(45deg,#3A3B3E,#3A3B3E 12px,#333437 12px,#333437 24px);display:flex;align-items:center;justify-content:center;font:12px monospace;color:#6B7570">criativo do anúncio intersticial</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Regras: nunca no primeiro uso, nunca antes de uma ação, sempre com "✕" visível desde o início. Frequência controlada por contador local (3 pagamentos).</p>
+    </div>
+
+    <div class="dv-opt" id="1k" data-screen-label="Resumo">
+      <div class="dv-olabel"><a class="dv-oid" href="#1k">1k</a>Resumo — números do mês, com banner</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif">
+          <div style="padding:20px 20px 4px;font-size:22px;font-weight:800;color:#202124">Resumo</div>
+          <div style="flex:1;overflow:hidden;padding:12px 20px 0;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:#fff;border-radius:16px;padding:12px 14px"><div style="font-size:12px;color:#5F6368;font-weight:600">Recebi em agosto</div><div style="font-size:22px;font-weight:800;color:#197A34">R$ 320</div><div style="font-size:12px;color:#197A34;font-weight:700">▲ melhor mês</div></div>
+              <div style="flex:1;background:#fff;border-radius:16px;padding:12px 14px"><div style="font-size:12px;color:#5F6368;font-weight:600">Devedores ativos</div><div style="font-size:22px;font-weight:800;color:#202124">4</div><div style="font-size:12px;color:#C5221F;font-weight:700">1 atrasado</div></div>
+            </div>
+            <div style="background:#fff;border-radius:20px;padding:18px;display:flex;align-items:center;gap:16px">
+              <svg width="110" height="110" viewBox="0 0 110 110"><circle cx="55" cy="55" r="45" fill="none" stroke="#E8EAED" stroke-width="14"></circle><circle cx="55" cy="55" r="45" fill="none" stroke="#197A34" stroke-width="14" stroke-dasharray="107 283" stroke-linecap="round" transform="rotate(-90 55 55)"></circle><text x="55" y="52" text-anchor="middle" font-family="Figtree" font-size="20" font-weight="800" fill="#202124">38%</text><text x="55" y="68" text-anchor="middle" font-family="Figtree" font-size="12" fill="#5F6368">recebido</text></svg>
+              <div style="flex:1;display:flex;flex-direction:column;gap:8px;font-size:14px">
+                <div style="display:flex;justify-content:space-between"><span style="color:#5F6368">Emprestei</span><b style="color:#202124">R$ 2.000</b></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#197A34">● Recebi</span><b style="color:#197A34">R$ 760</b></div>
+                <div style="display:flex;justify-content:space-between"><span style="color:#5F6368">○ Em aberto</span><b style="color:#202124">R$ 1.240</b></div>
+              </div>
+            </div>
+            <div style="background:#fff;border-radius:20px;padding:18px">
+              <div style="font-size:14px;font-weight:700;color:#202124;margin-bottom:12px">Recebi por mês</div>
+              <div style="display:flex;align-items:flex-end;gap:12px;height:90px">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><div style="width:100%;height:30%;border-radius:8px 8px 4px 4px;background:#4C9E68"></div><span style="font-size:12px;color:#5F6368">abr</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><div style="width:100%;height:55%;border-radius:8px 8px 4px 4px;background:#4C9E68"></div><span style="font-size:12px;color:#5F6368">mai</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><div style="width:100%;height:40%;border-radius:8px 8px 4px 4px;background:#4C9E68"></div><span style="font-size:12px;color:#5F6368">jun</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><div style="width:100%;height:70%;border-radius:8px 8px 4px 4px;background:#4C9E68"></div><span style="font-size:12px;color:#5F6368">jul</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><span style="font-size:12px;font-weight:800;color:#197A34">R$ 320</span><div style="width:100%;height:82%;border-radius:8px 8px 4px 4px;background:#197A34"></div><span style="font-size:12px;font-weight:700;color:#197A34">ago</span></div>
+              </div>
+            </div>
+            <div style="background:#fff;border-radius:20px;padding:16px 18px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><span style="font-size:14px;font-weight:700;color:#C5221F">Quem está atrasado</span><span style="font-size:12px;color:#5F6368">R$ 450 · 36% do aberto</span></div>
+              <div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:50%;background:#FCE8E6;color:#C5221F;display:flex;align-items:center;justify-content:center;font-weight:700">C</div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Carlos Silva</div><div style="font-size:12px;color:#5F6368">R$ 450 · 12 dias de atraso</div></div><span style="font-size:13px;font-weight:700;color:#0F7A41">Cobrar →</span></div>
+            </div>
+          </div>
+          <div style="height:50px;background:#F1F3F4;border-top:1px solid #E8EAED;display:flex;align-items:center;justify-content:center;font:12px monospace;color:#5F6368">Anúncio banner adaptativo · largura da tela × 50dp</div>
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#6B7570"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #197A34;box-sizing:border-box"></div><span style="font-size:12px;font-weight:700;color:#197A34">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div><div style="width:18px;height:3px;border-radius:2px;background:#6B7570"></div></div><span style="font-size:12px;font-weight:600;color:#6B7570">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div class="dv-opt" id="1l" data-screen-label="Configurações">
+      <div class="dv-olabel"><a class="dv-oid" href="#1l">1l</a>Configurações — lembretes, conta e Me Deve Pro</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif">
+          <div style="padding:20px 20px 4px;font-size:22px;font-weight:800;color:#202124">Ajustes</div>
+          <div style="flex:1;padding:12px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="background:#fff;border-radius:20px;padding:6px 18px">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Lembretes de cobrança</div><div style="font-size:13px;color:#5F6368">Avisar quando alguém atrasar</div></div><div style="width:52px;height:30px;border-radius:999px;background:#197A34;position:relative"><div style="position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff"></div></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0"><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Lembrar todo dia</div><div style="font-size:13px;color:#5F6368">Às 9h, só se houver atraso</div></div><div style="width:52px;height:30px;border-radius:999px;background:#82898A;position:relative"><div style="position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff"></div></div></div>
+            </div>
+            <div style="background:#fff;border-radius:20px;padding:6px 18px">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#15662D">M</div><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Marina</div><div style="font-size:13px;color:#5F6368">marina@gmail.com · dados na nuvem</div></div></div>
+              <div style="display:flex;align-items:center;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="flex:1;font-size:16px;font-weight:600;color:#202124">Alterar senha</div><span style="color:#6B7570;font-size:18px">›</span></div>
+              <div style="display:flex;align-items:center;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="flex:1;font-size:16px;font-weight:600;color:#202124">Sair da conta</div><span style="color:#6B7570;font-size:18px">›</span></div>
+              <div style="display:flex;align-items:center;padding:14px 0"><div style="flex:1;font-size:16px;font-weight:600;color:#C5221F">Excluir conta</div><span style="color:#6B7570;font-size:18px">›</span></div>
+            </div>
+            <div style="background:#E6F4EA;border-radius:20px;padding:18px">
+              <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:800;color:#15662D">Me Deve Pro</span><span style="background:#197A34;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px">1º MÊS GRÁTIS</span></div>
+              <div style="font-size:13px;color:#15662D;line-height:1.5;margin-top:6px;opacity:.9">Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz</div>
+              <div style="margin-top:14px;height:50px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700">Experimentar 1 mês grátis</div>
+              <div style="font-size:12px;color:#15662D;text-align:center;margin-top:8px">depois R$ 7,99/mês · cancele pelo Google Play</div>
+            </div>
+            <div style="text-align:center;font-size:12px;font-weight:600;color:#5F6368"><u>Termos de Uso</u> · <u>Política de Privacidade</u></div>
+            <div style="text-align:center;font-size:12px;color:#6B7570">Me Deve v1.0 · dados criptografados na nuvem</div>
+          </div>
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#6B7570"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #6B7570;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#197A34"></div><div style="width:18px;height:3px;border-radius:2px;background:#197A34"></div><div style="width:18px;height:3px;border-radius:2px;background:#197A34"></div></div><span style="font-size:12px;font-weight:700;color:#197A34">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">A linha inteira (52dp) é o alvo dos toggles e das setas "›". Termos e Privacidade abrem no navegador — exigência do Play, junto com a exclusão de conta pela web (medeve.app/excluir-conta, linkada também em <a class="dv-oid" href="#9c">9c</a>).</p>
+    </div>
+
+    <div class="dv-opt" id="1m" data-screen-label="Erro">
+      <div class="dv-olabel"><a class="dv-oid" href="#1m">1m</a>Estado de erro — amigável, com saída clara</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#fff;font-family:Figtree,sans-serif;align-items:center;justify-content:center;gap:16px;padding:0 40px;box-sizing:border-box;text-align:center">
+          <div style="width:120px;height:120px;border-radius:50%;background:#FCE8E6;display:flex;align-items:center;justify-content:center"><div style="width:52px;height:52px;border-radius:16px;background:#C5221F;transform:rotate(45deg)"></div></div>
+          <div style="font-size:22px;font-weight:800;color:#202124">Ops, algo deu errado</div>
+          <div style="font-size:15px;color:#5F6368;line-height:1.5;text-wrap:pretty">Não conseguimos falar com a nuvem agora. Suas anotações estão salvas lá — nada se perdeu.</div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;padding:0 40px">Tentar de novo</div>
+          <div style="font-size:14px;font-weight:700;color:#5F6368;padding:12px">Falar com o suporte</div>
+        </div>
+      </x-import>
+      <p class="dv-note">Servidor fora ≠ sem internet: offline mostra "Você está sem internet. Suas anotações continuam salvas — a gente sincroniza quando voltar." "Falar com o suporte" aparece a partir da 2ª falha seguida — ninguém fica preso no Tentar de novo.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="dv-turn" id="t1d">
+  <div class="dv-thd"><a class="dv-tid" href="#t1d">4</a><span class="dv-tname">Componentes principais — régua e estados</span></div>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="1u">
+      <div class="dv-olabel"><a class="dv-oid" href="#1u">1u</a>Régua de componentes — medidas canônicas</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:18px 22px;width:430px;font:400 13px/1.75 Figtree,sans-serif;color:#202124;display:flex;flex-direction:column;gap:4px">
+        <div><b>Botão primário</b> — 56dp · raio 999 · 17/700 branco sobre #197A34</div>
+        <div><b>Botão secundário</b> — 48dp · raio 999 · borda 1,5 #82898A · 15/700</div>
+        <div><b>Botão destrutivo</b> — 56dp · #B3261E · rótulo sempre com o verbo</div>
+        <div><b>Botão de texto</b> — alvo 48dp · 14/700–800</div>
+        <div><b>Campo</b> — raio 16 · repouso borda 1,5 #82898A · foco 2 #197A34 · erro 2 #C5221F + msg 13/700 abaixo</div>
+        <div><b>Chip</b> — pill, 40dp visual (alvo 48) · selecionado: #E6F4EA + borda 2 #197A34 · repouso: #F1F3F4 + borda 2 transparente</div>
+        <div><b>Card de dívida</b> — raio 18 · padding 16 · anatomia de <a class="dv-oid" href="#5b">5b</a></div>
+        <div><b>Toast do Téo</b> — #E6F4EA · ✓ · 14/700 #15662D · ação à direita com alvo 48dp</div>
+        <div><b>Bottom sheet</b> — raio 28 no topo · alça 40×4 · ações na base</div>
+        <div><b>Toggle</b> — 52×30 visual · a linha inteira (56dp) é o alvo · ligado #197A34 · desligado #82898A · desabilitado #E8EAED com pino #F1F3F4</div>
+        <div><b>Barra de abas</b> — 64dp · FAB 60×60 raio 20 · barra do Téo 56dp, mic 48</div>
+        <div style="margin-top:6px;color:#5F6368"><b>Observação em "Nova dívida"</b> — 5º campo permanente na estrutura, colapsado em link quando vazio (<a class="dv-oid" href="#1g">1g</a>) e aberto quando já tem conteúdo (<a class="dv-oid" href="#7a">7a</a>, preenchido pela fala).</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="1t">
+      <div class="dv-olabel"><a class="dv-oid" href="#1t">1t</a>Modal de pagamento — estados</div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;max-width:840px">
+        <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:20px;padding:18px;width:364px;font-family:Figtree,sans-serif;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;color:#5F6368">NORMAL</div>
+          <div style="font-size:22px;font-weight:800;color:#202124">Ana pagou quanto?</div>
+          <div style="border:2px solid #197A34;border-radius:18px;padding:16px;font-size:30px;font-weight:800;color:#202124;text-align:center">R$ 100,00</div>
+          <span style="background:#E6F4EA;color:#15662D;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px;border:2px solid transparent;align-self:flex-start">Pagou tudo · R$ 380</span>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Confirmar pagamento</div>
+        </div>
+        <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:20px;padding:18px;width:364px;font-family:Figtree,sans-serif;display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;color:#C5221F">ATRASADO</div>
+          <div style="font-size:22px;font-weight:800;color:#202124">Carlos pagou quanto?</div>
+          <div style="background:#FCE8E6;color:#C5221F;font-size:12px;font-weight:700;padding:8px 12px;border-radius:12px">12 dias de atraso · faltam R$ 450</div>
+          <div style="border:2px solid #197A34;border-radius:18px;padding:16px;font-size:30px;font-weight:800;color:#202124;text-align:center">R$ 450,00</div>
+          <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Confirmar pagamento</div>
+        </div>
+        <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:20px;padding:18px;width:364px;font-family:Figtree,sans-serif;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center">
+          <div style="font-size:12px;font-weight:700;color:#197A34;align-self:flex-start">QUITADO (após confirmar)</div>
+          <div style="width:64px;height:64px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;color:#197A34;font-size:30px;font-weight:800">✓</div>
+          <div style="font-size:22px;font-weight:800;color:#202124">Dívida quitada!</div>
+          <div style="font-size:13px;color:#5F6368;line-height:1.45">Carlos quitou os R$ 450 que faltavam — R$ 600 recebidos no total. Que tal avisar que está tudo certo?</div>
+          <div style="height:54px;border-radius:999px;background:#fff;border:2px solid #0F7A41;color:#0F7A41;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;width:100%">Agradecer no WhatsApp</div>
+        </div>
+      </div>
+      <p class="dv-note" style="max-width:800px">O estado quitado vira uma celebração + convite para agradecer — reforça o hábito sem culpa. O intersticial nunca interrompe este momento. Spec em escala 1:1 com <a class="dv-oid" href="#1i">1i</a> (botão 56dp, valor 30px).</p>
+    </div>
+
+  </div>
+  <p class="dv-next" style="margin:22px 0 0;font:13px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5)">Sugestões: "protótipo interativo do <a class="dv-oid" href="#5a">5a</a> ao <a class="dv-oid" href="#1i">1i</a>" · "teste um tom escuro"</p>
+</section>
+
+</x-dc>
+</body>
+</html>

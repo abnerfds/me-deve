@@ -1,0 +1,141 @@
+"""Contratos HTTP da lista, do detalhe e dos pagamentos.
+
+Os campos de exibição — valor formatado, percentual, dias de atraso, status — vêm calculados
+daqui. O app **não** recalcula regra de negócio (é a regra de arquitetura da estratégia de
+testes: duas implementações da mesma regra divergem, e a divergência aparece como número
+diferente entre a lista e o detalhe).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from pydantic import BaseModel, Field
+
+
+class PagamentoLido(BaseModel):
+    """Uma linha do histórico de `1h`: "+ R$ 100,00 · 10/07 · ficou faltando R$ 450"."""
+
+    id: str
+    valor_centavos: int
+    valor_formatado: str
+    pago_em: date
+    saldo_apos_centavos: int
+    saldo_apos_formatado: str
+    desfeito: bool
+
+
+class DividaLida(BaseModel):
+    """Uma dívida dentro do detalhe (`7b`: "Conserto do carro R$ 450,00")."""
+
+    id: str
+    valor_centavos: int
+    valor_formatado: str
+    saldo_centavos: int
+    saldo_formatado: str
+    total_pago_centavos: int
+    total_pago_formatado: str
+    percentual_pago: int
+    descricao: str | None
+    emprestado_em: date
+    vence_em: date | None
+    quitada_em: date | None
+    status: str
+    dias_de_atraso: int
+    pagamentos: list[PagamentoLido]
+
+
+class DevedorNaLista(BaseModel):
+    """O card de `5b`. Traz tudo que o card desenha, sem o app precisar de uma segunda chamada."""
+
+    id: str
+    nome: str
+    inicial: str = Field(description="Letra do avatar; `✓` quando quitado")
+    descricao: str | None = Field(description="Observação da dívida mais recente, como em `5a`")
+    data_de_referencia: date = Field(description="Empréstimo mais recente, ou quitação")
+    saldo_centavos: int
+    saldo_formatado: str
+    total_pago_centavos: int
+    total_pago_formatado: str
+    total_emprestado_centavos: int
+    percentual_pago: int
+    status: str
+    dias_de_atraso: int
+    quantidade_de_dividas: int
+    quantidade_atrasadas: int
+
+
+class PaginaDeDevedores(BaseModel):
+    """`5a` — a lista, o topo e o link "Quitados (N) →"."""
+
+    devedores: list[DevedorNaLista]
+    proximo_cursor: str | None
+    total_aberto_centavos: int
+    total_aberto_formatado: str
+    total_recebido_centavos: int
+    total_recebido_formatado: str
+    quantidade_quitados: int
+
+
+class DetalheDoDevedor(BaseModel):
+    """`1h` com uma dívida, `7b` com duas ou mais."""
+
+    id: str
+    nome: str
+    inicial: str
+    status: str
+    dias_de_atraso: int
+    total_aberto_centavos: int
+    total_aberto_formatado: str
+    total_pago_centavos: int
+    total_pago_formatado: str
+    total_emprestado_centavos: int
+    total_emprestado_formatado: str
+    percentual_pago: int
+    dividas: list[DividaLida]
+    mensagem_de_cobranca: str = Field(description="Texto pronto do WhatsApp, editável no app")
+
+
+class PedidoDeDivida(BaseModel):
+    """`1g` — os 4 campos visíveis mais a observação."""
+
+    nome: str
+    valor_centavos: int
+    emprestado_em: date
+    vence_em: date | None = None
+    descricao: str | None = None
+
+
+class PedidoDeEdicaoDeDivida(BaseModel):
+    """`11d` — a pessoa não muda (RN-111)."""
+
+    valor_centavos: int | None = None
+    emprestado_em: date | None = None
+    vence_em: date | None = None
+    limpar_vencimento: bool = False
+    descricao: str | None = None
+
+
+class PedidoDePagamento(BaseModel):
+    """`1i` e `7c`.
+
+    `divida_id` nulo aciona o padrão "mais antiga primeiro" (RN-081); preenchido, o valor vai
+    inteiro para a dívida escolhida (RN-085).
+    """
+
+    valor_centavos: int
+    pago_em: date
+    divida_id: str | None = None
+
+
+class AcaoDesfazivel(BaseModel):
+    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120)."""
+
+    journal_id: str
+    expira_em: date
+
+
+class PagamentoRegistrado(BaseModel):
+    devedor: DetalheDoDevedor
+    quitou: bool = Field(description="`1t` estado QUITADO — dispara a celebração")
+    desfazer: AcaoDesfazivel

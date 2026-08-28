@@ -1,0 +1,233 @@
+"""Tabelas do Postgres — schema `medeve`, e só ele.
+
+Dinheiro é `BigInteger` de centavos em toda parte (RN-020). Status da dívida **não** é coluna:
+é derivado na leitura (RN-054), então não pode ficar defasado.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects import postgresql
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from app.configuracoes import SCHEMA
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(schema=SCHEMA)
+
+
+def _id() -> Mapped[uuid.UUID]:
+    return mapped_column(postgresql.UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+
+def _criado_em() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class Usuario(Base):
+    __tablename__ = "usuarios"
+
+    id: Mapped[uuid.UUID] = _id()
+    nome: Mapped[str] = mapped_column(String(60), nullable=False)
+    email: Mapped[str] = mapped_column(String(320), nullable=False, unique=True)
+    senha_hash: Mapped[str] = mapped_column(Text, nullable=False)
+
+    lembrete_atraso: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    lembrete_diario: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    pro_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    criado_em: Mapped[datetime] = _criado_em()
+
+    devedores: Mapped[list[Devedor]] = relationship(
+        back_populates="usuario", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    __table_args__ = (
+        # RN-003: o e-mail já chega normalizado, mas o banco é a última linha de defesa.
+        CheckConstraint("email = lower(email)", name="ck_usuarios_email_minusculo"),
+        CheckConstraint("char_length(nome) between 1 and 60", name="ck_usuarios_nome"),
+    )
+
+
+class Devedor(Base):
+    __tablename__ = "devedores"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    nome: Mapped[str] = mapped_column(String(60), nullable=False)
+    criado_em: Mapped[datetime] = _criado_em()
+
+    usuario: Mapped[Usuario] = relationship(back_populates="devedores")
+    dividas: Mapped[list[Divida]] = relationship(
+        back_populates="devedor", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    __table_args__ = (
+        # RN-011: nome único por usuário, sem diferenciar maiúsculas.
+        Index(
+            "uq_devedores_usuario_nome",
+            "usuario_id",
+            text("lower(nome)"),
+            unique=True,
+        ),
+        CheckConstraint("char_length(nome) between 1 and 60", name="ck_devedores_nome"),
+    )
+
+
+class Divida(Base):
+    __tablename__ = "dividas"
+
+    id: Mapped[uuid.UUID] = _id()
+    devedor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.devedores.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    valor_centavos: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    descricao: Mapped[str | None] = mapped_column(String(120))
+    emprestado_em: Mapped[date] = mapped_column(Date, nullable=False)
+    vence_em: Mapped[date | None] = mapped_column(Date)
+    criada_em: Mapped[datetime] = _criado_em()
+
+    devedor: Mapped[Devedor] = relationship(back_populates="dividas")
+    pagamentos: Mapped[list[Pagamento]] = relationship(
+        back_populates="divida", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+    __table_args__ = (
+        # RN-021 e RN-023 no banco: o domínio valida antes, o banco impede o impossível.
+        CheckConstraint("valor_centavos > 0", name="ck_dividas_valor_positivo"),
+        CheckConstraint(
+            "vence_em is null or vence_em >= emprestado_em", name="ck_dividas_vencimento"
+        ),
+    )
+
+
+class Pagamento(Base):
+    __tablename__ = "pagamentos"
+
+    id: Mapped[uuid.UUID] = _id()
+    divida_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.dividas.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    valor_centavos: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    pago_em: Mapped[date] = mapped_column(Date, nullable=False)
+    criado_em: Mapped[datetime] = _criado_em()
+    #: RN-032 — pagamento desfeito não é apagado; sai dos cálculos e fica no histórico.
+    desfeito_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    divida: Mapped[Divida] = relationship(back_populates="pagamentos")
+
+    __table_args__ = (CheckConstraint("valor_centavos > 0", name="ck_pagamentos_valor_positivo"),)
+
+
+class JournalAcao(Base):
+    """Registro do que dá para desfazer (RN-120 a RN-122)."""
+
+    __tablename__ = "journal_acoes"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tipo: Mapped[str] = mapped_column(String(40), nullable=False)
+    payload_reversao: Mapped[dict[str, object]] = mapped_column(postgresql.JSONB, nullable=False)
+    criado_em: Mapped[datetime] = _criado_em()
+    revertido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Sessao(Base):
+    """Token de renovação vivo. O hash é guardado, nunca o token (RN-164)."""
+
+    __tablename__ = "sessoes"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revogada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = _criado_em()
+
+
+class TokenDeRedefinicao(Base):
+    """Link de "esqueci minha senha" — uso único, 60 minutos (RN-104)."""
+
+    __tablename__ = "tokens_de_redefinicao"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = _criado_em()
+
+
+class MensagemDoTeo(Base):
+    """Histórico da conversa com o Téo (`3b`)."""
+
+    __tablename__ = "teo_mensagens"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    papel: Mapped[str] = mapped_column(String(16), nullable=False)
+    conteudo: Mapped[str] = mapped_column(Text, nullable=False)
+    criado_em: Mapped[datetime] = _criado_em()
+
+    __table_args__ = (UniqueConstraint("id", "usuario_id", name="uq_teo_mensagens_id_usuario"),)
+
+
+class ComandoDoTeo(Base):
+    """Contador diário de comandos grátis de quem não é Pro (RN-144)."""
+
+    __tablename__ = "teo_comandos"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    #: Dia civil em America/Sao_Paulo — o contador zera na meia-noite daqui (RN-144).
+    dia: Mapped[date] = mapped_column(Date, nullable=False)
+    usados: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+
+    __table_args__ = (UniqueConstraint("usuario_id", "dia", name="uq_teo_comandos_usuario_dia"),)
+
+
+class Assinatura(Base):
+    """Assinatura Pro validada no servidor (RN-140)."""
+
+    __tablename__ = "assinaturas"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_de_compra: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    produto: Mapped[str] = mapped_column(String(80), nullable=False)
+    inicia_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    em_carencia: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    criado_em: Mapped[datetime] = _criado_em()

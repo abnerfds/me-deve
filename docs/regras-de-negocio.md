@@ -1,0 +1,383 @@
+# Regras de negócio — Me Deve
+
+Especificação oficial. Derivada de `design/Me Deve.dc.html` e de `docs/estrategia-de-testes.html`.
+Toda regra tem identificador `RN-xxx` e **pelo menos um teste automatizado que a referencia pelo id**.
+
+O backend é a autoridade: valida tudo. O app espelha as validações apenas para dar boa experiência —
+nenhuma regra vive só no frontend.
+
+---
+
+## 1. Entidades
+
+### 1.1 Usuário
+
+| Campo | Tipo | Limites |
+|---|---|---|
+| `id` | UUID | gerado pelo servidor |
+| `nome` | texto | 1–60 caracteres após `strip`; não pode ficar vazio |
+| `email` | texto | formato válido, normalizado para minúsculas, único |
+| `senha_hash` | texto | Argon2id; a senha em claro nunca é persistida nem registrada em log |
+| `lembrete_atraso` | booleano | padrão `true` |
+| `lembrete_diario` | booleano | padrão `false` |
+| `criado_em` | timestamptz | |
+
+**RN-001** — `email` é único entre usuários não excluídos. Cadastro com e-mail já existente
+responde `409` e o app mostra "Esse e-mail já tem conta · Entrar" (tela `11b`).
+
+**RN-002** — `nome` é obrigatório, 1–60 caracteres depois de remover espaços das pontas.
+
+**RN-003** — `email` é normalizado para minúsculas e sem espaços nas pontas antes de gravar e antes
+de comparar no login. `Marina@Gmail.com` e `marina@gmail.com` são a mesma conta.
+
+**RN-004** — senha tem no mínimo 6 caracteres (telas `8b`, `9a`). Máximo de 128, para limitar o custo
+do hash. Hash com Argon2id; comparação sempre em tempo constante.
+
+### 1.2 Devedor
+
+| Campo | Tipo | Limites |
+|---|---|---|
+| `id` | UUID | |
+| `usuario_id` | UUID | dono |
+| `nome` | texto | 1–60 caracteres após `strip` |
+| `criado_em` | timestamptz | |
+
+**RN-010** — um card na lista é uma pessoa, não uma dívida (`7a`, `7b`). Todas as dívidas da mesma
+pessoa ficam sob o mesmo devedor.
+
+**RN-011** — o nome do devedor é único por usuário. A comparação usa `casefold` sobre o nome com
+os espaços colapsados (`normalizar_nome_para_comparacao`): "  Carlos  Silva " e "carlos silva" são
+a mesma pessoa. Criar dívida para um nome que já existe anexa ao devedor existente e o app
+mostra o aviso de `7a` ("O Carlos já te deve...").
+
+### 1.3 Dívida
+
+| Campo | Tipo | Limites |
+|---|---|---|
+| `id` | UUID | |
+| `devedor_id` | UUID | |
+| `valor_centavos` | inteiro | `> 0`, máximo 99_999_999 (R$ 999.999,99) |
+| `descricao` | texto \| nulo | 0–120 caracteres; o campo "Observação" de `1g` |
+| `criada_em` | timestamptz | desempata a ordem do rateio (RN-081) |
+| `emprestado_em` | date | não pode ser futura |
+| `vence_em` | date \| nulo | opcional ("Vai pagar até"); se presente, `>= emprestado_em` |
+| `quitada_em` | date \| nulo | derivada do último pagamento válido |
+
+**RN-020** — **dinheiro é sempre inteiro em centavos**, do Postgres ao Dart. `float` é proibido em
+qualquer camada. Entrada do usuário em reais é convertida na fronteira e nunca circula como decimal.
+
+**RN-021** — `valor_centavos` é estritamente positivo. Zero e negativo são rejeitados com `422`.
+
+**RN-022** — `emprestado_em` não pode estar no futuro (não se empresta amanhã). Data de hoje é
+válida — é o padrão da tela `1g` ("Hoje, 27/08").
+
+**RN-023** — quando `vence_em` existe, precisa ser maior ou igual a `emprestado_em`.
+
+**RN-024** — a observação tem no máximo 120 caracteres. Vazia ou só com espaços é gravada como
+nula, e o campo volta a ser o link "+ Adicionar observação" de `1g`.
+
+### 1.4 Pagamento
+
+| Campo | Tipo | Limites |
+|---|---|---|
+| `id` | UUID | |
+| `divida_id` | UUID | |
+| `valor_centavos` | inteiro | `> 0` |
+| `pago_em` | date | não pode ser futura, nem anterior a `emprestado_em` da dívida |
+| `criado_em` | timestamptz | |
+| `desfeito_em` | timestamptz \| nulo | pagamento desfeito não conta em nenhum cálculo |
+
+**RN-030** — um pagamento nunca pode exceder o saldo em aberto da dívida. Excesso responde `422` com
+a mensagem de `12d`: "Maior que os R$ {saldo} em aberto — confere o valor?".
+
+**RN-031** — `pago_em` não pode ser futura nem anterior ao `emprestado_em` da dívida.
+
+**RN-032** — pagamento desfeito (`desfeito_em` preenchido) é ignorado em todo cálculo de saldo,
+total recebido, percentual e status. Não é apagado: o histórico permanece auditável.
+
+---
+
+## 2. Cálculos
+
+Todos operam sobre inteiros. Divisão só aparece no cálculo de percentual, com regra de arredondamento
+explícita.
+
+**RN-040** — `total_pago(divida)` = soma de `valor_centavos` dos pagamentos com `desfeito_em IS NULL`.
+
+**RN-041** — `saldo(divida)` = `valor_centavos - total_pago(divida)`. Invariante:
+`0 <= saldo <= valor_centavos`, **verificado na construção do modelo**. Uma dívida sobrepaga não
+pode ser montada: sem essa trava ela ficaria com saldo negativo, nunca quitada (RN-050 compara com
+zero) e eternamente atrasada na lista.
+
+**RN-042** — `percentual_pago(divida)` = `round(total_pago * 100 / valor_centavos)` com
+**arredondamento meio-para-cima** (`ROUND_HALF_UP`), calculado em inteiros. Nunca `float`.
+O domínio é **não negativo** — "quanto já foi pago" nunca é negativo. A fórmula inteira usada é
+`floor(x + 1/2)`, que só coincide com `ROUND_HALF_UP` aí; parte negativa é recusada em vez de
+devolver um número errado em silêncio.
+Confere com o cenário canônico: 140 de 300 = 46,67% exibido como **47%**.
+
+**RN-043** — quando `valor_centavos` é zero o percentual é indefinido; como RN-021 proíbe zero,
+esse caso não pode existir e é testado como invariante.
+
+**RN-044** — para um devedor: `total_emprestado` = soma dos `valor_centavos` de todas as dívidas;
+`total_pago` = soma dos pagamentos válidos; `total_aberto` = soma dos saldos das dívidas **não quitadas**.
+
+**RN-045** — "Ainda tenho a receber" do Início (`5a`) = soma de `total_aberto` de todos os devedores
+do usuário. No cenário canônico: R$ 1.240,00.
+
+**RN-046** — o valor grande à direita do card (`5b`) é o **saldo**, não o valor emprestado. O
+percentual e o "Pago: R$ X" referem-se ao **valor original**. Carlos: emprestou 600, pagou 150,
+o card mostra R$ 450,00 e "Pago: R$ 150,00 (25%)".
+
+---
+
+## 3. Máquina de estados da dívida
+
+Estados: `em_dia`, `atrasada`, `quitada`.
+
+**RN-050** — `quitada` quando `saldo == 0`. É o único estado terminal por valor.
+
+**RN-051** — não quitada e (`vence_em` é nulo **ou** `vence_em >= hoje`) ⇒ `em_dia`.
+
+**RN-052** — não quitada e `vence_em < hoje` ⇒ `atrasada`.
+
+**RN-053** — dívida sem `vence_em` **nunca** fica atrasada, por mais antiga que seja.
+
+### Transições
+
+| De | Para | Disparo |
+|---|---|---|
+| `em_dia` | `atrasada` | passagem do tempo (`hoje` ultrapassa `vence_em`) |
+| `em_dia` | `quitada` | pagamento que zera o saldo, ou "Marcar como quitado" |
+| `atrasada` | `quitada` | idem |
+| `atrasada` | `em_dia` | edição que adia `vence_em` para hoje ou depois |
+| `quitada` | `em_dia` / `atrasada` | desfazer o pagamento que quitou, ou aumentar o valor da dívida |
+
+**RN-054** — a transição para `atrasada` é derivada da data corrente na leitura, **nunca** gravada por
+um job. Não existe estado persistido que possa ficar defasado.
+
+**RN-055** — "Marcar como quitado" (`1h`) encerra a dívida com o que já foi pago: cria um pagamento
+de ajuste no valor exato do saldo (`valor_para_quitar`), com `pago_em = hoje`. Isso mantém RN-041 verdadeiro e deixa o
+encerramento visível no histórico. Desfazer esse pagamento reabre a dívida.
+
+**RN-056** — "Marcar tudo como quitado" (`7b`) aplica RN-055 a cada dívida aberta do devedor,
+em uma única transação: ou todas encerram, ou nenhuma.
+
+---
+
+## 4. Datas e tempo
+
+**RN-060** — o fuso de referência é **America/São_Paulo**. "Hoje" é o dia civil nesse fuso, não UTC.
+
+**RN-061** — o tempo é **injetado** no domínio (um relógio como dependência). `datetime.now()` é
+proibido fora da fronteira de composição.
+
+**RN-062** — `dias_de_atraso(divida, hoje)` = `(hoje - vence_em).days` quando o estado é `atrasada`,
+senão `0`. Carlos, vencimento 15/08 e hoje 27/08, dá **12 dias** — o número de `5a` e `1h`.
+
+**RN-063** — o dia vira à meia-noite de São Paulo. Uma dívida que vence em 15/08 está `em_dia`
+até 23:59:59 de 15/08 e `atrasada` a partir de 00:00:00 de 16/08.
+
+---
+
+## 5. Ordenação e paginação da lista
+
+**RN-070** — a lista do Início traz **só devedores com saldo em aberto**. Quem zerou vai para
+"Quitados" (`11c`).
+
+**RN-071** — ordem: **atrasados primeiro**, depois por data do próximo vencimento crescente.
+Devedores sem nenhum vencimento definido vêm por último, ordenados por `criado_em`. Empates são
+desempatados por `id` para que a ordem seja total e estável entre requisições.
+
+**RN-072** — página de **30 devedores**, com paginação por cursor ao chegar no fim (`12f`).
+O cursor guarda a **chave de ordenação inteira**, não o id. Cursor por id tem um buraco silencioso:
+se aquele devedor sair da lista entre duas páginas (quitou, RN-070), a paginação encerraria sem
+avisar e esconderia todo o resto.
+
+---
+
+## 6. Rateio de pagamento entre dívidas
+
+**RN-080** — quando o devedor tem uma única dívida aberta, o pagamento vai inteiro para ela e a tela
+é o modal simples de `1i`.
+
+**RN-081** — com 2 ou mais dívidas abertas, a tela `7c` oferece escolha. O padrão pré-selecionado é
+**"mais antiga primeiro"**: ordena as dívidas abertas pela chave `(emprestado_em, criada_em, id)`
+— total e estável — e consome o saldo de cada uma até esgotar o valor pago.
+
+**RN-082** — o rateio gera **um pagamento por dívida atingida**, não um pagamento agregado. Cada um
+respeita RN-030 individualmente.
+
+**RN-083** — o total rateado é exatamente o valor informado: `soma(pagamentos gerados) == valor_pago`.
+É o invariante central da propriedade testada com Hypothesis.
+
+**RN-084** — pagamento maior que o total em aberto do devedor é rejeitado com `422` (RN-030 aplicada
+ao agregado).
+
+**RN-085** — quando o usuário escolhe uma dívida específica, o valor vai inteiro para ela e RN-030
+vale contra o saldo daquela dívida.
+
+---
+
+## 7. Propriedade e permissão
+
+**RN-090** — todo recurso pertence a exatamente um usuário, pela cadeia
+`pagamento → dívida → devedor → usuário`.
+
+**RN-091** — acessar recurso de outro usuário responde **404, nunca 403**. `403` confirmaria que o
+recurso existe. Vale para toda rota que recebe id de recurso, sem exceção.
+
+**RN-092** — excluir a conta (`9c`) apaga em cascata devedores, dívidas, pagamentos, conversas com o
+Téo e sessões. É irreversível e exige a senha atual no mesmo pedido.
+
+**RN-093** — a exclusão de conta é permitida mesmo com assinatura Pro ativa; a API não cancela a
+assinatura no Google Play (isso acontece do lado do Play), e a tela avisa o usuário (`9c`).
+
+---
+
+## 8. Autenticação e sessão
+
+**RN-100** — login responde com par de tokens: acesso (curto, 15 minutos) e renovação (longo, 60 dias).
+
+**RN-101** — credencial inválida responde `401` com a mesma mensagem para e-mail inexistente e para
+senha errada. O tempo de resposta não distingue os dois casos (hash é calculado mesmo quando o
+usuário não existe), para não vazar quais e-mails têm conta.
+
+**RN-102** — token de acesso expirado responde `401`; o app renova com o token de renovação sem
+derrubar o usuário (jornada "Sessão" da estratégia de testes).
+
+**RN-103** — "Esqueci minha senha" (`11e`) responde **sempre `202`**, exista ou não a conta — a tela
+sempre vira "Link enviado". Não vaza quais e-mails estão cadastrados.
+
+**RN-104** — o token de redefinição vale por 60 minutos, é de uso único e é invalidado quando a senha
+muda por qualquer caminho.
+
+**RN-105** — alterar a senha (`9a`) exige a senha atual e invalida todos os tokens de renovação
+existentes.
+
+---
+
+## 9. Validação dos formulários
+
+Erro aparece **embaixo do campo, no envio — nunca enquanto digita** (`11b`).
+
+| Tela | Campo | Regra | Mensagem |
+|---|---|---|---|
+| `1c` | nome | RN-002 | "Digite seu nome" |
+| `8a` | e-mail | formato | "Digite um e-mail válido" |
+| `8a` | e-mail | RN-001 | "Esse e-mail já tem conta · Entrar" |
+| `8b` | senha | RN-004 | "A senha precisa ter pelo menos 6 caracteres" |
+| `8c` | senha | RN-101 | "Senha incorreta · Esqueci minha senha" |
+| `1g` | nome | RN-002 | "Digite o nome de quem pegou emprestado" |
+| `1g` | valor | RN-021 | "Digite um valor maior que zero" |
+| `1g` | emprestado em | RN-022 | "A data não pode estar no futuro" |
+| `1g` | vai pagar até | RN-023 | "A data de pagamento não pode ser antes do empréstimo" |
+| `1i`/`7c` | valor | RN-030 | "Maior que os R$ {saldo} em aberto — confere o valor?" |
+| `11d` | valor | RN-110 | "Já recebeu R$ {pago} desta dívida" |
+| `9a` | senha atual | RN-105 | "Senha incorreta" |
+| `9c` | senha | RN-092 | "Senha incorreta" |
+
+**RN-110** — editar uma dívida (`11d`) para um valor **menor que o total já pago** é rejeitado com
+`422` e a mensagem "Já recebeu R$ {pago} desta dívida". Igual ao total pago é aceito: a dívida passa
+a `quitada`.
+
+**RN-111** — editar a dívida não muda a pessoa (`11d`: "a pessoa não muda").
+
+---
+
+## 10. Desfazer
+
+**RN-120** — ações reversíveis executam direto e ficam desfazíveis por **5 minutos** (`12f`):
+registrar pagamento, marcar como quitada, editar vencimento, ligar/desligar lembrete.
+
+**RN-121** — cada ação reversível grava uma entrada de journal com o que é preciso para reverter.
+Desfazer depois de 5 minutos responde `410`.
+
+**RN-122** — desfazer é idempotente: a segunda chamada sobre a mesma entrada responde `410`.
+
+**RN-123** — apagar dívida e excluir conta **não** são desfazíveis; exigem a confirmação destrutiva
+que nomeia a perda (`4c`, `9c`).
+
+---
+
+## 11. Resumo (`1k`)
+
+**RN-130** — "Recebi em {mês}" = soma dos pagamentos válidos com `pago_em` dentro do mês corrente
+em São Paulo. Cenário canônico: R$ 320 em agosto.
+
+**RN-131** — "melhor mês" é verdadeiro quando o mês corrente tem o maior total recebido de toda a
+série. Empate conta como melhor mês.
+
+**RN-132** — "Devedores ativos" = devedores com saldo em aberto. "N atrasado" = quantos deles têm
+ao menos uma dívida atrasada.
+
+**RN-133** — "% recebido" = `round(total_recebido * 100 / total_emprestado)`, mesma regra de RN-042.
+Cenário canônico: 760 de 2.000 = **38%**.
+
+**RN-134** — o gráfico "Recebi por mês" mostra os **6 últimos meses**, incluindo o corrente, com
+meses sem recebimento aparecendo com zero.
+
+---
+
+## 12. Assinatura Pro
+
+**RN-140** — a validação do token de compra do Google Play acontece **só no servidor**. O cliente
+nunca decide se é Pro.
+
+**RN-141** — `pro_ate` guarda o fim do período pago. É Pro quando `pro_ate > agora`.
+
+**RN-142** — cancelou? O Pro segue até o fim do período já pago (`12b`).
+
+**RN-143** — estado de carência (cobrança falhou): benefícios seguem ativos por até 7 dias, com a
+faixa âmbar de `12b`.
+
+**RN-144** — sem Pro, o Téo dá **3 comandos grátis por dia**, contados no fuso de São Paulo, com o
+contador zerando à meia-noite. O 4º comando responde `402` e o app abre o convite de `4f`.
+
+**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`.
+
+---
+
+## 13. Anúncios
+
+**RN-150** — anúncios só em Início e Resumo. Nunca em cadastro, pagamento, estado vazio, erro ou
+detalhe.
+
+**RN-151** — o intersticial aparece no máximo a cada **3 pagamentos** registrados, **depois** de
+confirmar, nunca antes de uma ação e nunca no primeiro uso. O contador é local ao aparelho.
+
+**RN-152** — assinante Pro não vê nenhum anúncio.
+
+---
+
+## 14. Comportamento de erro
+
+**RN-160** — falha de servidor mostra `1m`: "Não conseguimos falar com a nuvem agora. Suas anotações
+estão salvas lá — nada se perdeu."
+
+**RN-161** — **sem internet é diferente de servidor fora**: "Você está sem internet. Suas anotações
+continuam salvas — a gente sincroniza quando voltar." (`12f`)
+
+**RN-162** — "Falar com o suporte" aparece a partir da **2ª falha seguida** (`1m`).
+
+**RN-163** — toda tela que lê dado da nuvem tem estado de carregamento (`11a`). Ações em botão
+mostram spinner ao lado do rótulo, nunca tela cheia.
+
+**RN-164** — nenhuma resposta de erro da API inclui senha, hash, token ou dado de outro usuário.
+
+---
+
+## 15. Téo (agente)
+
+**RN-170** — o loop de tool-use roda **no servidor**. A chave do provedor nunca chega ao cliente.
+
+**RN-171** — padrão de duas fases: para criar e para apagar, a tool devolve apenas uma **proposta
+estruturada**. A execução acontece quando o usuário toca no card de confirmação, por uma chamada
+REST comum que não passa pelo modelo (`4b`, `4c`).
+
+**RN-172** — consequência de RN-171: nenhuma sequência de texto — inclusive um nome de devedor
+malicioso — consegue apagar dados. É a defesa contra injeção de prompt.
+
+**RN-173** — ações reversíveis do Téo executam direto e aparecem com "Desfazer" na conversa (RN-120).
+
+**RN-174** — o Téo enxerga apenas os dados do usuário autenticado. Toda tool aplica RN-091.

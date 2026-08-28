@@ -1,0 +1,115 @@
+"""Validações de entrada — seção 9 de `docs/regras-de-negocio.md`.
+
+O backend é a autoridade: tudo que o app valida na tela é revalidado aqui. As mensagens são as
+mesmas do design, com a acentuação exata.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+from app.dominio import dinheiro
+from app.dominio.erros import ErroDeRegra
+from app.dominio.modelos import Divida
+
+TAMANHO_MAXIMO_NOME = 60
+TAMANHO_MAXIMO_DESCRICAO = 120
+TAMANHO_MINIMO_SENHA = 6
+TAMANHO_MAXIMO_SENHA = 128
+
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
+
+
+def normalizar_nome_para_comparacao(nome: str) -> str:
+    """RN-011 — a forma usada para decidir se duas pessoas são a mesma.
+
+    `casefold` e não `lower`: "MARIA" e "maria" já casam com `lower`, mas só `casefold` trata
+    corretamente casos como "ß" e "SS".
+    """
+    return " ".join(nome.split()).casefold()
+
+
+def exigir_nome(bruto: str, campo: str = "nome", mensagem: str = "Digite seu nome") -> str:
+    """RN-002 — 1 a 60 caracteres depois de tirar os espaços das pontas."""
+    nome = bruto.strip()
+    if not nome:
+        raise ErroDeRegra("RN-002", mensagem, campo)
+    if len(nome) > TAMANHO_MAXIMO_NOME:
+        raise ErroDeRegra(
+            "RN-002", f"O nome pode ter no máximo {TAMANHO_MAXIMO_NOME} caracteres", campo
+        )
+    return nome
+
+
+def normalizar_email(bruto: str) -> str:
+    """RN-003 — minúsculas e sem espaços nas pontas, para gravar e para comparar no login."""
+    return bruto.strip().lower()
+
+
+def exigir_email(bruto: str, campo: str = "email") -> str:
+    """RN-003 — formato válido. A mensagem é a de `11b`."""
+    email = normalizar_email(bruto)
+    if not _EMAIL.match(email):
+        raise ErroDeRegra("RN-003", "Digite um e-mail válido", campo)
+    return email
+
+
+def exigir_senha(bruta: str, campo: str = "senha") -> str:
+    """RN-004 — mínimo de 6 caracteres (`8b`, `9a`), máximo de 128 para limitar o custo do hash."""
+    if len(bruta) < TAMANHO_MINIMO_SENHA:
+        raise ErroDeRegra("RN-004", "A senha precisa ter pelo menos 6 caracteres", campo)
+    if len(bruta) > TAMANHO_MAXIMO_SENHA:
+        raise ErroDeRegra(
+            "RN-004", f"A senha pode ter no máximo {TAMANHO_MAXIMO_SENHA} caracteres", campo
+        )
+    return bruta
+
+
+def exigir_descricao(bruta: str | None) -> str | None:
+    """A observação de `1g` — opcional, até 120 caracteres."""
+    if bruta is None:
+        return None
+    descricao = bruta.strip()
+    if not descricao:
+        return None
+    if len(descricao) > TAMANHO_MAXIMO_DESCRICAO:
+        raise ErroDeRegra(
+            "RN-024",
+            f"A observação pode ter no máximo {TAMANHO_MAXIMO_DESCRICAO} caracteres",
+            "descricao",
+        )
+    return descricao
+
+
+def exigir_datas_da_divida(emprestado_em: date, vence_em: date | None, hoje: date) -> None:
+    """RN-022 e RN-023."""
+    if emprestado_em > hoje:
+        raise ErroDeRegra("RN-022", "A data não pode estar no futuro", "emprestado_em")
+    if vence_em is not None and vence_em < emprestado_em:
+        raise ErroDeRegra(
+            "RN-023", "A data de pagamento não pode ser antes do empréstimo", "vence_em"
+        )
+
+
+def exigir_data_de_pagamento(pago_em: date, divida: Divida, hoje: date) -> None:
+    """RN-031 — nem no futuro, nem antes do empréstimo."""
+    if pago_em > hoje:
+        raise ErroDeRegra("RN-031", "A data não pode estar no futuro", "pago_em")
+    if pago_em < divida.emprestado_em:
+        raise ErroDeRegra("RN-031", "O pagamento não pode ser anterior ao empréstimo", "pago_em")
+
+
+def exigir_novo_valor_da_divida(divida: Divida, novo_valor_centavos: int) -> int:
+    """RN-110 — editar (`11d`) para menos do que já foi pago é recusado.
+
+    Igual ao total pago é aceito: a dívida passa a quitada.
+    """
+    dinheiro.exigir_valor_valido(novo_valor_centavos)
+    if novo_valor_centavos < divida.total_pago:
+        raise ErroDeRegra(
+            "RN-110",
+            f"Já recebeu {dinheiro.formatar_reais(divida.total_pago)} desta dívida",
+            "valor",
+        )
+    return novo_valor_centavos

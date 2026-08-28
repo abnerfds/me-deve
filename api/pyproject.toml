@@ -1,0 +1,127 @@
+[project]
+name = "medeve-api"
+version = "0.1.0"
+description = "API do Me Deve — controle de dívidas a receber"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "argon2-cffi>=23.1",
+    "pyjwt>=2.10",
+    "httpx>=0.28",
+    "google-genai>=0.8",
+    "resend>=2.5",
+    "python-multipart>=0.0.20",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "pytest-randomly>=3.16",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.122",
+    "testcontainers[postgres]>=4.9",
+    "respx>=0.22",
+    "ruff>=0.8",
+    "mypy>=1.14",
+    "mutmut>=3.2",
+    "types-passlib",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+# ----------------------------------------------------------------------------
+# Lint e formatação
+# ----------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "A",        # builtins shadowing
+    "C4",       # comprehensions
+    "DTZ",      # datetime sem timezone
+    "T20",      # print esquecido
+    "SIM",      # simplificações
+    "RUF",
+]
+ignore = [
+    "B008",  # Depends() no default é o idioma do FastAPI
+    "N818",  # exceções têm nome em português; "ErroDeRegra" já diz o que é
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+"app/migrations/*" = ["N999", "E501"]
+
+# ----------------------------------------------------------------------------
+# Type check
+# ----------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.13"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+exclude = ["app/migrations/versions/"]
+
+[[tool.mypy.overrides]]
+module = ["testcontainers.*", "resend.*", "google.genai.*", "mutmut.*"]
+ignore_missing_imports = true
+
+# ----------------------------------------------------------------------------
+# Testes
+# ----------------------------------------------------------------------------
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
+filterwarnings = ["error"]
+markers = [
+    "lento: teste que sobe container próprio",
+]
+
+# ----------------------------------------------------------------------------
+# Cobertura — 100%, conforme docs/estrategia-de-testes.html seção 07
+# ----------------------------------------------------------------------------
+[tool.coverage.run]
+branch = true
+source = ["app"]
+parallel = true
+omit = [
+    "app/migrations/versions/*",   # gerado pelo Alembic
+    "app/__main__.py",             # só chama uvicorn
+]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@(typing\\.)?overload",
+    "class .*\\(Protocol\\):",
+    "raise NotImplementedError",
+]

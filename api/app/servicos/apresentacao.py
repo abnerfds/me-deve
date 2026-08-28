@@ -1,0 +1,161 @@
+"""Transforma os modelos do domínio nos contratos que o app consome.
+
+Aqui mora tudo que a tela mostra pronto — valor formatado, percentual, dias de atraso, texto de
+cobrança. O app desenha; não recalcula regra.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from app.dominio import dinheiro
+from app.dominio.modelos import Devedor, Divida, StatusDivida
+from app.esquemas import devedores as esquemas
+
+
+def _inicial(devedor: Devedor) -> str:
+    """`5b` — quitado ganha ✓ no avatar; o resto usa a primeira letra do nome."""
+    if devedor.quitado and devedor.dividas:
+        return "✓"
+    return devedor.nome.strip()[0].upper()
+
+
+def _divida_de_referencia(devedor: Devedor) -> Divida | None:
+    """A dívida que dá contexto ao card: a mais recente entre as abertas, senão a última quitada."""
+    candidatas = devedor.dividas_abertas() or devedor.dividas
+    if not candidatas:
+        return None
+    return max(candidatas, key=lambda d: (d.emprestado_em, str(d.identificador)))
+
+
+def pagamentos_da_divida(divida: Divida) -> list[esquemas.PagamentoLido]:
+    """Histórico de `1h`, do mais recente para o mais antigo, com o saldo que restou em cada um."""
+    validos = [p for p in divida.pagamentos if p.vale]
+    ordenados = sorted(validos, key=lambda p: (p.pago_em, str(p.identificador)))
+
+    acumulado = 0
+    saldo_apos: dict[str, int] = {}
+    for pagamento in ordenados:
+        acumulado += pagamento.valor_centavos
+        saldo_apos[str(pagamento.identificador)] = divida.valor_centavos - acumulado
+
+    linhas = [
+        esquemas.PagamentoLido(
+            id=str(p.identificador),
+            valor_centavos=p.valor_centavos,
+            valor_formatado=dinheiro.formatar_reais(p.valor_centavos),
+            pago_em=p.pago_em,
+            saldo_apos_centavos=saldo_apos[str(p.identificador)],
+            saldo_apos_formatado=dinheiro.formatar_reais_compacto(saldo_apos[str(p.identificador)]),
+            desfeito=False,
+        )
+        for p in ordenados
+    ]
+    return list(reversed(linhas))
+
+
+def divida_lida(divida: Divida, hoje: date) -> esquemas.DividaLida:
+    return esquemas.DividaLida(
+        id=str(divida.identificador),
+        valor_centavos=divida.valor_centavos,
+        valor_formatado=dinheiro.formatar_reais(divida.valor_centavos),
+        saldo_centavos=divida.saldo,
+        saldo_formatado=dinheiro.formatar_reais(divida.saldo),
+        total_pago_centavos=divida.total_pago,
+        total_pago_formatado=dinheiro.formatar_reais(divida.total_pago),
+        percentual_pago=divida.percentual_pago,
+        descricao=divida.descricao,
+        emprestado_em=divida.emprestado_em,
+        vence_em=divida.vence_em,
+        quitada_em=divida.quitada_em,
+        status=divida.status(hoje).value,
+        dias_de_atraso=divida.dias_de_atraso(hoje),
+        pagamentos=pagamentos_da_divida(divida),
+    )
+
+
+def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
+    """O card de `5b`, com tudo que ele desenha."""
+    referencia = _divida_de_referencia(devedor)
+    quitado = devedor.quitado and bool(devedor.dividas)
+
+    data_de_referencia: date
+    if referencia is None:
+        data_de_referencia = devedor.criado_em.date()
+        descricao = None
+    elif quitado:
+        data_de_referencia = referencia.quitada_em or referencia.emprestado_em
+        descricao = referencia.descricao
+    else:
+        data_de_referencia = referencia.emprestado_em
+        descricao = referencia.descricao
+
+    atrasadas = sum(1 for d in devedor.dividas if d.status(hoje) is StatusDivida.ATRASADA)
+    return esquemas.DevedorNaLista(
+        id=str(devedor.identificador),
+        nome=devedor.nome,
+        inicial=_inicial(devedor),
+        descricao=descricao,
+        data_de_referencia=data_de_referencia,
+        saldo_centavos=devedor.total_aberto,
+        saldo_formatado=dinheiro.formatar_reais(devedor.total_aberto),
+        total_pago_centavos=devedor.total_pago,
+        total_pago_formatado=dinheiro.formatar_reais(devedor.total_pago),
+        total_emprestado_centavos=devedor.total_emprestado,
+        percentual_pago=devedor.percentual_pago if devedor.total_emprestado else 0,
+        status=devedor.status(hoje).value,
+        dias_de_atraso=devedor.dias_de_atraso(hoje),
+        quantidade_de_dividas=len(devedor.dividas),
+        quantidade_atrasadas=atrasadas,
+    )
+
+
+def mensagem_de_cobranca(devedor: Devedor) -> str:
+    """O texto pronto do WhatsApp (`1h`), editável antes de enviar.
+
+    Com uma dívida: "Oi Carlos! Passando pra lembrar dos R$ 450 que ficaram do dia 02/06.
+    Consegue acertar essa semana?"
+    Com duas ou mais, o valor é o total e as observações entram entre parênteses (`7b`).
+    """
+    primeiro_nome = devedor.nome.strip().split(" ")[0]
+    abertas = devedor.dividas_abertas()
+    valor = dinheiro.formatar_reais_compacto(devedor.total_aberto)
+
+    if not abertas:
+        return f"Oi {primeiro_nome}! Tudo certo entre a gente — obrigado por acertar. 🙌"
+
+    mais_antiga = min(abertas, key=lambda d: (d.emprestado_em, str(d.identificador)))
+    dia = mais_antiga.emprestado_em.strftime("%d/%m")
+
+    detalhe = ""
+    if len(abertas) > 1:
+        descricoes = [d.descricao.lower() for d in abertas if d.descricao]
+        if descricoes:
+            detalhe = f" ({' + '.join(descricoes)})"
+
+    return (
+        f"Oi {primeiro_nome}! Passando pra lembrar dos {valor}{detalhe} "
+        f"que ficaram do dia {dia}. Consegue acertar essa semana?"
+    )
+
+
+def detalhe_do_devedor(devedor: Devedor, hoje: date) -> esquemas.DetalheDoDevedor:
+    return esquemas.DetalheDoDevedor(
+        id=str(devedor.identificador),
+        nome=devedor.nome,
+        inicial=_inicial(devedor),
+        status=devedor.status(hoje).value,
+        dias_de_atraso=devedor.dias_de_atraso(hoje),
+        total_aberto_centavos=devedor.total_aberto,
+        total_aberto_formatado=dinheiro.formatar_reais(devedor.total_aberto),
+        total_pago_centavos=devedor.total_pago,
+        total_pago_formatado=dinheiro.formatar_reais(devedor.total_pago),
+        total_emprestado_centavos=devedor.total_emprestado,
+        total_emprestado_formatado=dinheiro.formatar_reais(devedor.total_emprestado),
+        percentual_pago=devedor.percentual_pago if devedor.total_emprestado else 0,
+        dividas=[
+            divida_lida(d, hoje)
+            for d in sorted(devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador)))
+        ],
+        mensagem_de_cobranca=mensagem_de_cobranca(devedor),
+    )

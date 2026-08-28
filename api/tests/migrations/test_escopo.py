@@ -1,0 +1,163 @@
+"""Migrations — protegendo a outra aplicação que divide o Postgres.
+
+Três testes, conforme `docs/estrategia-de-testes.html`:
+1. sobe do zero;
+2. não deriva do modelo;
+3. não invade nada fora do schema `medeve`.
+
+O terceiro é análise de texto e não precisa de banco: é a trava que pega a migration errada
+**antes** de ela chegar perto de um Postgres com dados de outra aplicação.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.autogenerate import compare_metadata
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from sqlalchemy import Connection, inspect, text
+from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.pool import NullPool
+from testcontainers.community.postgres import PostgresContainer
+
+from app.configuracoes import SCHEMA
+from app.infra.tabelas import Base
+from tests.conftest import IMAGEM_POSTGRES, _subir_migrations
+
+DIRETORIO_DAS_MIGRATIONS = Path(__file__).resolve().parents[2] / "app" / "migrations" / "versions"
+
+#: Qualquer referência a um schema que não seja o nosso reprova o teste.
+_SCHEMA_PROIBIDO = re.compile(r"\b(public|information_schema|pg_catalog)\s*\.", re.IGNORECASE)
+
+_OPERACOES_DESTRUTIVAS = ("drop_table", "drop_schema", "drop_index", "drop_constraint")
+
+TABELAS_ESPERADAS = {
+    "usuarios",
+    "devedores",
+    "dividas",
+    "pagamentos",
+    "journal_acoes",
+    "sessoes",
+    "tokens_de_redefinicao",
+    "teo_mensagens",
+    "teo_comandos",
+    "assinaturas",
+}
+
+
+def _arquivos_de_migration() -> list[Path]:
+    return sorted(p for p in DIRETORIO_DAS_MIGRATIONS.glob("*.py") if p.name != "__init__.py")
+
+
+def test_existe_ao_menos_uma_migration() -> None:
+    """Sem isto, os dois testes abaixo passariam por vacuidade."""
+    assert _arquivos_de_migration()
+
+
+@pytest.mark.parametrize("arquivo", _arquivos_de_migration(), ids=lambda p: p.name)
+def test_migration_nao_referencia_schema_de_fora(arquivo: Path) -> None:
+    """O Postgres é compartilhado: nenhuma migration pode olhar para fora de `medeve`."""
+    corpo = arquivo.read_text(encoding="utf-8")
+    achado = _SCHEMA_PROIBIDO.search(corpo)
+    assert achado is None, f"{arquivo.name} referencia schema fora de '{SCHEMA}': {achado}"
+
+
+@pytest.mark.parametrize("arquivo", _arquivos_de_migration(), ids=lambda p: p.name)
+def test_operacao_destrutiva_so_dentro_do_nosso_schema(arquivo: Path) -> None:
+    """`drop_*` sem `schema=medeve` explícito derrubaria tabela da outra aplicação."""
+    corpo = arquivo.read_text(encoding="utf-8")
+    for operacao in _OPERACOES_DESTRUTIVAS:
+        for chamada in re.finditer(rf"{operacao}\((.*?)\)", corpo, re.DOTALL):
+            argumentos = chamada.group(1)
+            assert "schema=" in argumentos or "ESQUEMA" in argumentos, (
+                f"{arquivo.name}: {operacao} sem schema explícito — {argumentos[:80]}"
+            )
+
+
+def test_toda_tabela_do_modelo_tem_o_schema_medeve() -> None:
+    """A `MetaData` inteira precisa nascer presa ao schema; um `schema=None` vaza para o public."""
+    for tabela in Base.metadata.tables.values():
+        assert tabela.schema == SCHEMA, f"{tabela.name} está fora de '{SCHEMA}'"
+
+
+# ---------------------------------------------------------------------------
+# Testes com banco: sobe do zero e não deriva
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.lento
+def test_sobe_do_zero_em_banco_vazio() -> None:
+    """Banco limpo, `upgrade head`, e as dez tabelas existem — só dentro de `medeve`."""
+
+    async def _verificar(url: str) -> None:
+        motor = create_async_engine(url, poolclass=NullPool)
+        try:
+            async with motor.begin() as conexao:
+                await conexao.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
+            await asyncio.to_thread(_subir_migrations, url)
+            async with motor.connect() as conexao:
+                tabelas = await conexao.run_sync(
+                    lambda sync: set(inspect(sync).get_table_names(schema=SCHEMA))
+                )
+                no_public = await conexao.run_sync(
+                    lambda sync: set(inspect(sync).get_table_names(schema="public"))
+                )
+        finally:
+            await motor.dispose()
+
+        assert tabelas >= TABELAS_ESPERADAS
+        assert "alembic_version" in tabelas
+        assert no_public == set(), f"a migration criou tabela no public: {no_public}"
+
+    with PostgresContainer(IMAGEM_POSTGRES, driver="asyncpg") as container:
+        asyncio.run(_verificar(container.get_connection_url()))
+
+
+def _diferencas(sync: Connection) -> list[object]:
+    contexto = MigrationContext.configure(
+        sync,
+        opts={
+            "include_schemas": True,
+            "version_table_schema": SCHEMA,
+            "include_object": lambda obj, nome, tipo, reflexo, comparar: (
+                obj.schema == SCHEMA if tipo == "table" else True
+            ),
+        },
+    )
+    return list(compare_metadata(contexto, Base.metadata))
+
+
+@pytest.mark.lento
+async def test_migrations_nao_derivam_dos_modelos(engine: object) -> None:
+    """Depois do `upgrade`, comparar modelos com o banco precisa dar vazio.
+
+    Se der com conteúdo, alguém mexeu no modelo e esqueceu a migration — e o app ia quebrar em
+    produção, não aqui. A comparação é só de leitura: não gera nem aplica nada.
+    """
+    from sqlalchemy.ext.asyncio import AsyncEngine
+
+    assert isinstance(engine, AsyncEngine)
+    async with engine.connect() as conexao:
+        diferencas = await conexao.run_sync(_diferencas)
+    assert diferencas == [], f"modelo e migrations divergiram: {diferencas}"
+
+
+def test_configuracao_do_alembic_esta_presa_ao_schema() -> None:
+    """`version_table_schema` errado põe a tabela de controle no public da outra aplicação."""
+    configuracao = Config("alembic.ini")
+    assert configuracao.get_main_option("script_location") == "app/migrations"
+    env = (Path("app") / "migrations" / "env.py").read_text(encoding="utf-8")
+    assert "version_table_schema=SCHEMA" in env
+    assert "include_object=incluir_objeto" in env
+    assert "include_schemas=True" in env
+
+
+def test_comando_de_upgrade_existe() -> None:
+    """Guarda contra renomear `_subir_migrations` e deixar o conftest apontando para o nada."""
+    assert callable(command.upgrade)
+    assert callable(_subir_migrations)
