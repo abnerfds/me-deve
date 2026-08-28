@@ -1,0 +1,122 @@
+# Plano e checklist
+
+Inventário completo do que o projeto precisa ter, com o estado de cada item.
+`[x]` pronto e verificado · `[ ]` pendente.
+
+Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras-de-negocio.md`.
+
+---
+
+## Estado hoje
+
+| | Cobertura | Testes | Lint | Tipos |
+|---|---|---|---|---|
+| API | **100%** linha e branch | 226 | ruff limpo | mypy strict limpo |
+| App | **100%** linha | 115 | analyze limpo | — |
+
+APK de debug construindo. Suíte da API verde em três seeds diferentes de `pytest-randomly`.
+
+---
+
+## Fase 1 — Fundação
+
+- [x] Monorepo `api/` + `app/`, `.gitignore`, `.env.exemplo`
+- [x] `uv` com Python 3.13 fixado, ruff, mypy strict, pytest
+- [x] Testcontainers: Postgres de sessão, migrations uma vez, isolamento por rollback
+- [x] Flutter em `br.com.medeve.app`, Figtree nos cinco pesos
+- [x] `scripts/cobertura_app.py` — gate de 100% que também confere a lista de arquivos
+- [x] CI em `.github/workflows/ci.yml`: API, app e contrato
+- [x] README que sobe tudo em máquina limpa
+
+## Fase 2 — Domínio (100% coberto)
+
+- [x] Dinheiro em centavos, formatação pt-BR, percentual ROUND_HALF_UP (RN-020 a RN-024, RN-042)
+- [x] Relógio injetado, fuso `America/Sao_Paulo` (RN-060 a RN-063)
+- [x] Saldo, status e dias de atraso, com invariante verificado na construção (RN-040 a RN-055)
+- [x] Rateio "mais antiga primeiro", com propriedade em Hypothesis (RN-080 a RN-085)
+- [x] Ordenação e paginação por chave completa (RN-070 a RN-072)
+- [x] Agregações do Resumo (RN-130 a RN-134)
+- [x] Validações de formulário com as mensagens exatas do design (seção 9)
+
+## Fase 3 — Persistência
+
+- [x] Dez tabelas no schema `medeve`, dinheiro em `BIGINT`
+- [x] Migration inicial escrita à mão
+- [x] Três testes: sobe do zero · sem deriva · não invade fora do schema
+
+## Fase 4 — API
+
+- [x] Cadastro, login, renovação, esqueci/redefinir, trocar senha, sair, excluir conta
+- [x] Devedores: lista com cursor, quitados, detalhe, apagar
+- [x] Dívidas: criar, editar, apagar, quitar
+- [x] Pagamentos com rateio e escolha de dívida
+- [x] Desfazer: pagamento, quitação, vencimento e lembrete (RN-120 a RN-123)
+- [x] Resumo e configurações
+- [x] Exportação CSV do histórico, atrás do Pro (RN-145)
+- [x] Varredura de isolamento sobre as 9 rotas com id de recurso, com teste de completude
+- [x] Formato único de erro, verificado no contrato
+- [ ] Validação do token de compra do Google Play (RN-140 a RN-143)
+- [ ] Notificações de lembrete (depende do projeto Firebase)
+- [ ] PDF do histórico (`11f`) — o CSV já está no ar
+
+## Fase 5 — Frontend
+
+### Design system
+- [x] Tokens de cor, tipografia e medida, com teste que confere contraste AA e escala
+- [x] Botões: primário, secundário, destrutivo, texto, WhatsApp; anel de foco de `12d`
+- [x] Campo, chip, toggle, alvo de toque de 48dp
+- [x] Card de dívida (`5b`) nos três estados, barra de progresso, skeleton (`11a`)
+- [ ] Bottom sheet, toast do Téo, barra de abas, FAB, barra do Téo
+
+### Telas
+- [x] `1b` Onboarding 1 — o que o app faz
+- [x] `1c` Onboarding 2 — nome
+- [x] `8a` Onboarding 3 — e-mail
+- [x] `8b` Onboarding 4 — senha
+- [x] `8c` Entrar
+- [x] `11e` Esqueci minha senha, com o estado de confirmação
+- [x] `11b` Erros de validação (aplicado em `8a`, `8b`, `8c`)
+- [ ] `1f` Estado vazio
+- [ ] `5a` Início · `12a` Início Pro
+- [ ] `11a` Skeleton do Início (componente pronto, tela não)
+- [ ] `1m` Erro de servidor · estado offline
+- [ ] `1g` Adicionar devedor · `7a` Nova dívida para quem já deve
+- [ ] `1h` Detalhe · `7b` Detalhe com duas dívidas
+- [ ] `11d` Editar dívida · `4e` Menu "⋯"
+- [ ] `1i` Registrar pagamento · `7c` Escolher dívida · `1t` Estados do modal
+- [ ] `12d` Estados desabilitado, foco e erro de valor
+- [ ] `1k` Resumo
+- [ ] `11c` Quitados · `11f` Compartilhar histórico
+- [ ] `1l` Configurações · `9a` Alterar senha · `9b` Sair · `9c` Excluir conta
+- [ ] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
+- [ ] `3b` Conversa com o Téo · `3c` Ouvindo
+- [ ] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
+- [ ] `12e` Ícones com nome acessível (convenção definida, aplicada nas telas prontas)
+
+## Fase 6 — Integração
+
+- [x] Client Dart gerado do OpenAPI, versionado, com job de CI que reprova divergência
+- [x] Erro de rede distinto de servidor fora (RN-161)
+- [x] Jornada de primeiro uso e de login, contra API roteirizada
+- [ ] Golden test em container Docker com Flutter fixado
+- [ ] Jornadas `integration_test` em emulador contra a API real
+- [ ] Smoke test em produção após o deploy
+- [ ] Mutation testing noturno (`mutmut`) no domínio
+- [ ] Avaliação do Téo contra o modelo real, noturna
+
+## Téo
+
+- [ ] Loop de tool-use server-side com Gemini atrás de interface de provedor (RN-170)
+- [ ] Padrão de duas fases para criar e apagar (RN-171, RN-172)
+- [ ] Contador de comandos grátis por dia (RN-144)
+- [ ] Testes: execução das tools · contrato dos schemas · mecânica do loop
+
+## Pendências de infra (dependem do usuário)
+
+- [ ] Confirmar a major do Postgres da VM — hoje fixada em 16
+- [ ] Usuário de banco restrito ao schema `medeve`; enquanto não existir, `--autogenerate` proibido
+- [ ] Verificar se o backup do Postgres cobre este banco
+- [ ] Projeto Firebase para FCM
+- [ ] IDs reais de AdMob e produto no Play Console
+- [ ] Chaves de Gemini e Resend em produção
+- [ ] Segredo de deploy na VM
