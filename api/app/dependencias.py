@@ -13,6 +13,7 @@ from app.configuracoes import Configuracoes, obter_configuracoes
 from app.dominio.relogio import Relogio, RelogioDoSistema
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, obter_correio
+from app.infra.play import VerificadorDePlay, obter_verificador
 from app.teo.provedor import ProvedorDeModelo, ProvedorGemini
 
 _NAO_AUTENTICADO = HTTPException(
@@ -57,11 +58,17 @@ def obter_provedor(configuracoes: Config) -> ProvedorDeModelo:
     return ProvedorGemini(configuracoes)
 
 
+def obter_verificador_do_play(configuracoes: Config) -> VerificadorDePlay:
+    """Quem confere a compra é o Google, a partir daqui (RN-140)."""
+    return obter_verificador(configuracoes)
+
+
 Sessao = Annotated[AsyncSession, Depends(obter_sessao)]
 Config = Annotated[Configuracoes, Depends(obter_configuracoes)]
 Agora = Annotated[Relogio, Depends(obter_relogio)]
 CorreioAtual = Annotated[Correio, Depends(obter_correio_configurado)]
 ProvedorAtual = Annotated[ProvedorDeModelo, Depends(obter_provedor)]
+VerificadorAtual = Annotated[VerificadorDePlay, Depends(obter_verificador_do_play)]
 
 
 async def obter_usuario(

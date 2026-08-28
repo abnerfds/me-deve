@@ -5,9 +5,15 @@ from __future__ import annotations
 import pytest
 
 from app.configuracoes import SCHEMA, Configuracoes, obter_configuracoes
-from app.dependencias import obter_correio_configurado, obter_provedor, obter_relogio
+from app.dependencias import (
+    obter_correio_configurado,
+    obter_provedor,
+    obter_relogio,
+    obter_verificador_do_play,
+)
 from app.dominio.relogio import RelogioDoSistema
 from app.infra.email import CorreioDoResend, CorreioSilencioso
+from app.infra.play import VerificadorIndisponivel
 from app.teo.provedor import ProvedorGemini
 
 
@@ -57,3 +63,12 @@ def test_provedor_padrao_e_o_gemini() -> None:
         jwt_segredo="um-segredo-com-pelo-menos-32-caracteres",
     )
     assert isinstance(obter_provedor(configuracoes), ProvedorGemini)
+
+
+def test_verificador_padrao_recusa_sem_credencial() -> None:
+    """RN-140 — sem a credencial do Play, ninguém vira Pro; o padrão é recusar."""
+    configuracoes = Configuracoes(
+        banco_url="postgresql+asyncpg://x/y",
+        jwt_segredo="um-segredo-com-pelo-menos-32-caracteres",
+    )
+    assert isinstance(obter_verificador_do_play(configuracoes), VerificadorIndisponivel)

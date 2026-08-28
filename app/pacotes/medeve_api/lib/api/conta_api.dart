@@ -303,7 +303,7 @@ class ContaApi {
 
   /// Ler Configuracoes
   ///
-  /// `1l` — o card de conta e o estado do Pro.
+  /// `1l` — o card de conta e o estado do Pro, com a carência de `12b` (RN-143).
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -342,7 +342,7 @@ class ContaApi {
 
   /// Ler Configuracoes
   ///
-  /// `1l` — o card de conta e o estado do Pro.
+  /// `1l` — o card de conta e o estado do Pro, com a carência de `12b` (RN-143).
   ///
   /// Parameters:
   ///
@@ -576,5 +576,70 @@ class ContaApi {
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+  }
+
+  /// Validar Assinatura
+  ///
+  /// RN-140 — o token da compra é conferido no Google, nunca no aparelho.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [PedidoDeCompra] pedidoDeCompra (required):
+  ///
+  /// * [String] authorization:
+  Future<Response> validarAssinaturaWithHttpInfo(PedidoDeCompra pedidoDeCompra, { String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/assinatura/validar';
+
+    // ignore: prefer_final_locals
+    Object? postBody = pedidoDeCompra;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Validar Assinatura
+  ///
+  /// RN-140 — o token da compra é conferido no Google, nunca no aparelho.
+  ///
+  /// Parameters:
+  ///
+  /// * [PedidoDeCompra] pedidoDeCompra (required):
+  ///
+  /// * [String] authorization:
+  Future<Perfil?> validarAssinatura(PedidoDeCompra pedidoDeCompra, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await validarAssinaturaWithHttpInfo(pedidoDeCompra, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Perfil',) as Perfil;
+    
+    }
+    return null;
   }
 }

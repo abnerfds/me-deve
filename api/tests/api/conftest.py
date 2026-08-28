@@ -21,9 +21,11 @@ from app.dependencias import (
     obter_provedor,
     obter_relogio,
     obter_sessao,
+    obter_verificador_do_play,
 )
 from app.dominio.relogio import Relogio
 from app.infra.email import CorreioSilencioso
+from app.infra.play import CompraDoPlay, PlayIndisponivel
 from app.principal import criar_app
 from tests.dominio import cenario
 from tests.teo.roteiro import ProvedorRoteirizado
@@ -68,6 +70,28 @@ def correio() -> CorreioSilencioso:
     return CorreioSilencioso()
 
 
+class VerificadorRoteirizado:
+    """O Google Play de mentira. Nenhum teste fala com a loja."""
+
+    def __init__(self) -> None:
+        self.resposta: CompraDoPlay | Exception = PlayIndisponivel("nada roteirizado")
+        self.consultados: list[str] = []
+
+    def responder_com(self, resposta: CompraDoPlay | Exception) -> None:
+        self.resposta = resposta
+
+    async def consultar(self, token_de_compra: str) -> CompraDoPlay:
+        self.consultados.append(token_de_compra)
+        if isinstance(self.resposta, Exception):
+            raise self.resposta
+        return self.resposta
+
+
+@pytest.fixture
+def play() -> VerificadorRoteirizado:
+    return VerificadorRoteirizado()
+
+
 @pytest.fixture
 def provedor() -> ProvedorRoteirizado:
     """O modelo é roteirizado em toda a suíte: a chave do Gemini nunca sai do servidor, e o
@@ -82,6 +106,7 @@ def aplicacao(
     configuracoes: Configuracoes,
     correio: CorreioSilencioso,
     provedor: ProvedorRoteirizado,
+    play: VerificadorRoteirizado,
 ) -> FastAPI:
     app = criar_app()
 
@@ -93,6 +118,7 @@ def aplicacao(
     app.dependency_overrides[obter_configuracoes] = lambda: configuracoes
     app.dependency_overrides[obter_correio_configurado] = lambda: correio
     app.dependency_overrides[obter_provedor] = lambda: provedor
+    app.dependency_overrides[obter_verificador_do_play] = lambda: play
     return app
 
 

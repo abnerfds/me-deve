@@ -219,6 +219,8 @@ class ApiClient {
           return PaginaDeDevedores.fromJson(value);
         case 'PedidoDeCadastro':
           return PedidoDeCadastro.fromJson(value);
+        case 'PedidoDeCompra':
+          return PedidoDeCompra.fromJson(value);
         case 'PedidoDeConfiguracoes':
           return PedidoDeConfiguracoes.fromJson(value);
         case 'PedidoDeDivida':

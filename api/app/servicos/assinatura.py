@@ -1,0 +1,98 @@
+"""Assinatura Me Deve Pro (RN-140 a RN-143).
+
+O app manda o token que o Google Play devolveu na compra; quem confere é aqui. `pro_ate` guarda
+o fim do período pago, e é ele que decide o que a pessoa vê — cancelar no Play não corta nada
+antes da hora (RN-142).
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.dominio.erros import ErroDeRegra, ServicoIndisponivel
+from app.dominio.relogio import Relogio
+from app.esquemas import assinatura as esquemas
+from app.esquemas import autenticacao as esquemas_conta
+from app.infra import tabelas
+from app.infra.play import CompraInvalida, PlayIndisponivel, VerificadorDePlay
+from app.servicos import autenticacao
+
+
+async def assinatura_atual(
+    sessao: AsyncSession, usuario_id: uuid.UUID
+) -> tabelas.Assinatura | None:
+    """A última assinatura registrada — é dela que sai o estado de carência de `12b`."""
+    linha: tabelas.Assinatura | None = await sessao.scalar(
+        select(tabelas.Assinatura)
+        .where(tabelas.Assinatura.usuario_id == usuario_id)
+        .order_by(tabelas.Assinatura.expira_em.desc())
+        .limit(1)
+    )
+    return linha
+
+
+async def em_carencia(sessao: AsyncSession, usuario_id: uuid.UUID) -> bool:
+    """RN-143."""
+    atual = await assinatura_atual(sessao, usuario_id)
+    return atual is not None and atual.em_carencia
+
+
+async def validar(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    pedido: esquemas.PedidoDeCompra,
+    relogio: Relogio,
+    verificador: VerificadorDePlay,
+) -> esquemas_conta.Perfil:
+    """RN-140 — o cliente nunca decide se é Pro; o Google responde e o servidor grava."""
+    try:
+        compra = await verificador.consultar(pedido.token_de_compra)
+    except CompraInvalida as erro:
+        raise ErroDeRegra(
+            "RN-140",
+            "Não conseguimos confirmar essa compra no Google Play.",
+            "token_de_compra",
+        ) from erro
+    except PlayIndisponivel as erro:
+        # Nada é revogado quando o Google não responde: a assinatura que já existe segue valendo.
+        raise ServicoIndisponivel from erro
+
+    agora = relogio.agora()
+    existente = await sessao.scalar(
+        select(tabelas.Assinatura).where(
+            tabelas.Assinatura.token_de_compra == pedido.token_de_compra
+        )
+    )
+    if existente is not None and existente.usuario_id != usuario.id:
+        # O mesmo token em duas contas seria uma assinatura dando Pro para duas pessoas.
+        raise ErroDeRegra(
+            "RN-140",
+            "Essa compra já está ligada a outra conta.",
+            "token_de_compra",
+        )
+
+    if existente is None:
+        existente = tabelas.Assinatura(
+            id=uuid.uuid4(),
+            usuario_id=usuario.id,
+            token_de_compra=pedido.token_de_compra,
+            produto=compra.produto or pedido.produto,
+            inicia_em=agora,
+            expira_em=compra.expira_em,
+            em_carencia=compra.em_carencia,
+            criado_em=agora,
+        )
+        sessao.add(existente)
+    else:
+        existente.produto = compra.produto or pedido.produto
+        existente.expira_em = compra.expira_em
+        existente.em_carencia = compra.em_carencia
+
+    # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não.
+    usuario.pro_ate = compra.expira_em
+    await sessao.flush()
+
+    return autenticacao.montar_perfil(usuario, agora, em_carencia=compra.em_carencia)

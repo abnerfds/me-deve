@@ -13,7 +13,13 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from app.dominio.erros import ErroDeRegra, ForaDoPrazo, NaoEncontrado, PrecisaSerPro
+from app.dominio.erros import (
+    ErroDeRegra,
+    ForaDoPrazo,
+    NaoEncontrado,
+    PrecisaSerPro,
+    ServicoIndisponivel,
+)
 from app.esquemas.erros import ErroDaApi
 from app.rotas import autenticacao, devedores, teo
 
@@ -132,6 +138,17 @@ def criar_app() -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
             content=_corpo(erro.mensagem, regra=erro.regra),
+        )
+
+    @app.exception_handler(ServicoIndisponivel)
+    async def _indisponivel(_: Request, __: ServicoIndisponivel) -> JSONResponse:
+        # 503, não 500: dá para tentar de novo, e nada do que já existe foi revogado.
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content=_corpo(
+                "Não conseguimos falar com o Google Play agora. Tente de novo em instantes.",
+                regra="RN-140",
+            ),
         )
 
     @app.get("/saude", tags=["operação"])

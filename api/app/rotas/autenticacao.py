@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Response, status
 
-from app.dependencias import Agora, Config, CorreioAtual, Sessao, UsuarioAtual
+from app.dependencias import (
+    Agora,
+    Config,
+    CorreioAtual,
+    Sessao,
+    UsuarioAtual,
+    VerificadorAtual,
+)
+from app.esquemas import assinatura as esquemas_assinatura
 from app.esquemas import autenticacao as esquemas
+from app.servicos import assinatura
 from app.servicos import autenticacao as servico
 
 rotas = APIRouter(tags=["conta"])
@@ -97,9 +106,29 @@ async def excluir_conta(
 
 
 @rotas.get("/configuracoes")
-async def ler_configuracoes(usuario: UsuarioAtual, relogio: Agora) -> esquemas.Perfil:
-    """`1l` — o card de conta e o estado do Pro."""
-    return servico.montar_perfil(usuario, relogio.agora())
+async def ler_configuracoes(
+    sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.Perfil:
+    """`1l` — o card de conta e o estado do Pro, com a carência de `12b` (RN-143)."""
+    return servico.montar_perfil(
+        usuario,
+        relogio.agora(),
+        em_carencia=await assinatura.em_carencia(sessao, usuario.id),
+    )
+
+
+@rotas.post("/assinatura/validar")
+async def validar_assinatura(
+    pedido: esquemas_assinatura.PedidoDeCompra,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    verificador: VerificadorAtual,
+) -> esquemas.Perfil:
+    """RN-140 — o token da compra é conferido no Google, nunca no aparelho."""
+    perfil = await assinatura.validar(sessao, usuario, pedido, relogio, verificador)
+    await sessao.commit()
+    return perfil
 
 
 @rotas.patch("/configuracoes")

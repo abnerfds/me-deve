@@ -55,7 +55,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] Exportação CSV do histórico, atrás do Pro (RN-145)
 - [x] Varredura de isolamento sobre as 9 rotas com id de recurso, com teste de completude
 - [x] Formato único de erro, verificado no contrato
-- [ ] Validação do token de compra do Google Play (RN-140 a RN-143)
+- [x] Validação do token de compra do Google Play (RN-140 a RN-143)
 - [ ] Notificações de lembrete (depende do projeto Firebase)
 - [ ] PDF do histórico (`11f`) — o CSV já está no ar
 

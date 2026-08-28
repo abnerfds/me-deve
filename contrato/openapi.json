@@ -854,6 +854,29 @@
         "title": "PedidoDeCadastro",
         "type": "object"
       },
+      "PedidoDeCompra": {
+        "description": "O que o Play devolve ao app depois da compra. A validação é toda no servidor (RN-140).",
+        "properties": {
+          "produto": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Produto",
+            "type": "string"
+          },
+          "token_de_compra": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Token De Compra",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token_de_compra",
+          "produto"
+        ],
+        "title": "PedidoDeCompra",
+        "type": "object"
+      },
       "PedidoDeConfiguracoes": {
         "description": "`1l` — os dois toggles de lembrete.",
         "properties": {
@@ -1364,6 +1387,66 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/assinatura/validar": {
+      "post": {
+        "description": "RN-140 — o token da compra é conferido no Google, nunca no aparelho.",
+        "operationId": "validar_assinatura",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeCompra"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validar Assinatura",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
     "/auth/cadastro": {
       "post": {
         "description": "Fim do onboarding — `1c` + `8a` + `8b`.",
@@ -1711,7 +1794,7 @@
     },
     "/configuracoes": {
       "get": {
-        "description": "`1l` — o card de conta e o estado do Pro.",
+        "description": "`1l` — o card de conta e o estado do Pro, com a carência de `12b` (RN-143).",
         "operationId": "ler_configuracoes",
         "parameters": [
           {

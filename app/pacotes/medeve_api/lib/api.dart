@@ -51,6 +51,7 @@ part 'model/pagamento_lido.dart';
 part 'model/pagamento_registrado.dart';
 part 'model/pagina_de_devedores.dart';
 part 'model/pedido_de_cadastro.dart';
+part 'model/pedido_de_compra.dart';
 part 'model/pedido_de_configuracoes.dart';
 part 'model/pedido_de_divida.dart';
 part 'model/pedido_de_edicao_de_divida.dart';

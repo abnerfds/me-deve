@@ -6,6 +6,7 @@ propósito — chave com padrão silencioso é chave que vai para produção sem
 
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 
 from pydantic import Field
@@ -35,6 +36,16 @@ class Configuracoes(BaseSettings):
 
     comandos_gratis_do_teo_por_dia: int = 3
     dias_de_carencia_da_assinatura: int = 7
+
+    #: Pacote publicado e a conta de serviço que consulta a compra (RN-140). Sem a credencial,
+    #: a validação recusa — nunca concede Pro por omissão.
+    play_pacote: str = "br.com.medeve.app"
+    play_conta_de_servico: str = ""
+
+    @property
+    def conta_de_servico_do_play(self) -> dict[str, str]:
+        """A credencial vem como JSON numa variável de ambiente, não como arquivo no disco."""
+        return dict(json.loads(self.play_conta_de_servico))
 
 
 @lru_cache(maxsize=1)

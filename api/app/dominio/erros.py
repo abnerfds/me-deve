@@ -47,3 +47,11 @@ class PrecisaSerPro(Exception):
         super().__init__(mensagem)
         self.regra = regra
         self.mensagem = mensagem
+
+
+class ServicoIndisponivel(Exception):
+    """Um serviço de fora não respondeu (Google Play, provedor do modelo).
+
+    Vira 503, não 500: o pedido pode ser repetido, e nada do que já existe é revogado por causa
+    de uma indisponibilidade alheia.
+    """

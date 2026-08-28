@@ -26,8 +26,10 @@ from app.servicos import journal
 _CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha senha", "senha")
 
 
-def montar_perfil(usuario: tabelas.Usuario, agora: datetime) -> esquemas.Perfil:
-    """O card de conta de `1l` e o estado Pro de `12b` (RN-141)."""
+def montar_perfil(
+    usuario: tabelas.Usuario, agora: datetime, em_carencia: bool = False
+) -> esquemas.Perfil:
+    """O card de conta de `1l` e o estado Pro de `12b` (RN-141, RN-143)."""
     pro = usuario.pro_ate is not None and usuario.pro_ate > agora
     return esquemas.Perfil(
         id=str(usuario.id),
@@ -37,7 +39,7 @@ def montar_perfil(usuario: tabelas.Usuario, agora: datetime) -> esquemas.Perfil:
         lembrete_diario=usuario.lembrete_diario,
         pro=pro,
         pro_ate=usuario.pro_ate,
-        em_carencia=False,
+        em_carencia=pro and em_carencia,
     )
 
 
