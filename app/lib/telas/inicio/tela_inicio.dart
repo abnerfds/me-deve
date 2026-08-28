@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
-import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
+import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
@@ -60,7 +60,14 @@ class TelaInicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (estado == EstadoDoInicio.erro) return _erro();
+    if (estado == EstadoDoInicio.erro) {
+      return TelaDeErro(
+        semInternet: semInternet,
+        falhasSeguidas: falhasSeguidas,
+        aoTentarDeNovo: aoTentarDeNovo,
+        aoFalarComSuporte: aoFalarComSuporte,
+      );
+    }
 
     return Scaffold(
       backgroundColor: Cores.fundo,
@@ -180,35 +187,6 @@ class TelaInicio extends StatelessWidget {
 
   String _diaEMes(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
-
-  Widget _erro() {
-    return Scaffold(
-      backgroundColor: Cores.superficie,
-      body: SafeArea(
-        child: EstadoIlustrado(
-          titulo: semInternet ? 'Você está sem internet' : 'Ops, algo deu errado',
-          descricao: semInternet
-              ? 'Suas anotações continuam salvas — a gente sincroniza quando voltar.'
-              : 'Não conseguimos falar com a nuvem agora. Suas anotações estão salvas lá — '
-                  'nada se perdeu.',
-          icone: semInternet ? Icons.wifi_off : Icons.priority_high,
-          corDoCirculo: Cores.containerVermelho,
-          corDaForma: Cores.erro,
-          acoes: [
-            BotaoMeDeve.primario(rotulo: 'Tentar de novo', aoTocar: aoTentarDeNovo),
-            // Ninguém fica preso no "Tentar de novo": a partir da 2ª falha seguida aparece
-            // uma saída (`1m`).
-            if (falhasSeguidas >= 2)
-              BotaoDeTexto(
-                rotulo: 'Falar com o suporte',
-                cor: Cores.textoSecundario,
-                aoTocar: aoFalarComSuporte,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// `11a` — o skeleton do Início. Toda tela com dado da nuvem tem este estado.

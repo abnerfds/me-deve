@@ -1,0 +1,324 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../cores.dart';
+import '../medidas.dart';
+import '../tipografia.dart';
+
+/// Um dos dois cartões pequenos do topo do Resumo (`1k`).
+class CartaoDeNumero extends StatelessWidget {
+  const CartaoDeNumero({
+    required this.rotulo,
+    required this.numero,
+    required this.rodape,
+    required this.corDoNumero,
+    required this.corDoRodape,
+    super.key,
+  });
+
+  final String rotulo;
+  final String numero;
+
+  /// "▲ melhor mês" ou "1 atrasado". Vazio esconde a linha.
+  final String rodape;
+
+  final Color corDoNumero;
+  final Color corDoRodape;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: const BoxDecoration(
+        color: Cores.superficie,
+        borderRadius: Medidas.raioCampoBorda,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            rotulo,
+            style: Tipos.rotuloDoSaldo,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          Text(
+            numero,
+            style: Tipos.numeroDoResumo.copyWith(color: corDoNumero),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (rodape.isNotEmpty)
+            Text(
+              rodape,
+              style: Tipos.statusDoCard.copyWith(color: corDoRodape),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A rosca de "% recebido" do Resumo (`1k`): 110dp, traço de 14, cantos arredondados.
+class RoscaDoResumo extends StatelessWidget {
+  const RoscaDoResumo({required this.percentual, this.lado = 110, super.key});
+
+  final int percentual;
+  final double lado;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$percentual por cento do emprestado já recebido',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: lado,
+        height: lado,
+        child: CustomPaint(
+          painter: _PintorDaRosca(percentual: percentual),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('$percentual%', style: Tipos.percentualDaRosca),
+                Text('recebido', style: Tipos.minimo),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PintorDaRosca extends CustomPainter {
+  const _PintorDaRosca({required this.percentual});
+
+  final int percentual;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const traco = 14.0;
+    final centro = Offset(size.width / 2, size.height / 2);
+    final raio = (size.width - traco) / 2;
+
+    final trilha = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = traco
+      ..color = Cores.divisor;
+    canvas.drawCircle(centro, raio, trilha);
+
+    if (percentual <= 0) return;
+
+    final arco = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = traco
+      ..strokeCap = StrokeCap.round
+      ..color = Cores.acao;
+    canvas.drawArc(
+      Rect.fromCircle(center: centro, radius: raio),
+      -math.pi / 2,
+      2 * math.pi * (percentual.clamp(0, 100) / 100),
+      false,
+      arco,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PintorDaRosca anterior) => anterior.percentual != percentual;
+}
+
+/// Uma barra do gráfico "Recebi por mês" (`1k`).
+class MesDoGrafico {
+  const MesDoGrafico({
+    required this.rotulo,
+    required this.valorFormatado,
+    required this.centavos,
+    this.corrente = false,
+  });
+
+  /// "abr", "mai"…
+  final String rotulo;
+
+  /// "R$ 320" — só o mês corrente mostra o valor acima da barra.
+  final String valorFormatado;
+
+  final int centavos;
+
+  /// O mês corrente é o único em verde forte, com o valor acima.
+  final bool corrente;
+}
+
+/// O gráfico "Recebi por mês" (`1k`): seis barras, a corrente destacada.
+class GraficoDeMeses extends StatelessWidget {
+  const GraficoDeMeses({required this.meses, super.key});
+
+  final List<MesDoGrafico> meses;
+
+  @override
+  Widget build(BuildContext context) {
+    final maior = meses.fold<int>(0, (maximo, m) => math.max(maximo, m.centavos));
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: const BoxDecoration(
+        color: Cores.superficie,
+        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Recebi por mês', style: Tipos.tituloDaLista),
+          const SizedBox(height: Medidas.espaco12),
+          SizedBox(
+            height: 90,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < meses.length; i++) ...[
+                  if (i > 0) const SizedBox(width: Medidas.espaco12),
+                  Expanded(child: _Barra(mes: meses[i], maior: maior)),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Barra extends StatelessWidget {
+  const _Barra({required this.mes, required this.maior});
+
+  final MesDoGrafico mes;
+  final int maior;
+
+  @override
+  Widget build(BuildContext context) {
+    // Mês sem recebimento ainda aparece no eixo, com um traço mínimo (RN-134).
+    final fracao = maior == 0 ? 0.0 : mes.centavos / maior;
+    final cor = mes.corrente ? Cores.acao : Cores.barraGrafico;
+
+    return Semantics(
+      container: true,
+      label: '${mes.rotulo}: ${mes.valorFormatado}',
+      excludeSemantics: true,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (mes.corrente)
+            Text(
+              mes.valorFormatado,
+              style: Tipos.valorDoMes,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          const SizedBox(height: Medidas.espaco4),
+          Flexible(
+            child: FractionallySizedBox(
+              heightFactor: fracao.clamp(0.02, 1.0),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: cor,
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(8),
+                    bottom: Radius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: Medidas.espaco4),
+          Text(
+            mes.rotulo,
+            style: mes.corrente
+                ? Tipos.minimoForte.copyWith(color: Cores.acao)
+                : Tipos.minimo.copyWith(color: Cores.textoSecundario),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma linha da lista "Quem está atrasado" (`1k`), com o atalho "Cobrar →".
+class LinhaDeAtrasado extends StatelessWidget {
+  const LinhaDeAtrasado({
+    required this.nome,
+    required this.inicial,
+    required this.detalhe,
+    required this.aoCobrar,
+    super.key,
+  });
+
+  final String nome;
+  final String inicial;
+
+  /// "R$ 450 · 12 dias de atraso".
+  final String detalhe;
+
+  final VoidCallback aoCobrar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Cobrar $nome, $detalhe',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: aoCobrar,
+        borderRadius: Medidas.raioCampoBorda,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Cores.containerVermelho,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  inicial,
+                  style: Tipos.inicialDoAvatar.copyWith(color: Cores.erro),
+                ),
+              ),
+              const SizedBox(width: Medidas.espaco12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      nome,
+                      style: Tipos.itemDeMenu,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      detalhe,
+                      style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Medidas.espaco8),
+              Text('Cobrar →', style: Tipos.linkDeCobrar),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

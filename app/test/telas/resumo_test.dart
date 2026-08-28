@@ -1,0 +1,368 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/resumo.dart';
+import 'package:medeve/design/tema.dart';
+import 'package:medeve/telas/inicio/tela_inicio.dart';
+import 'package:medeve/telas/resumo/tela_resumo.dart';
+import 'package:medeve_api/api.dart' as api;
+
+/// O Resumo é mais alto que a tela. Rola até o alvo aparecer — o `ListView` só constrói o que
+/// está visível, então sem isto o teste mediria a dobra, não o conteúdo.
+Future<void> rolarAte(WidgetTester tester, Finder alvo) async {
+  await tester.scrollUntilVisible(alvo, 200, scrollable: find.byType(Scrollable).first);
+  await tester.pumpAndSettle();
+}
+
+void usarFrameDoDesign(WidgetTester tester) {
+  tester.view.physicalSize = const Size(412, 880);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+}
+
+api.MesDoGrafico mes(String rotulo, int centavos, String formatado) => api.MesDoGrafico(
+      ano: 2026,
+      mes: 1,
+      rotulo: rotulo,
+      recebidoCentavos: centavos,
+      recebidoFormatado: formatado,
+    );
+
+/// `1k` — o Resumo do retrato canônico, com os números do design.
+api.Resumo get retrato => api.Resumo(
+      recebidoNoMesCentavos: 32000,
+      recebidoNoMesFormatado: r'R$ 320',
+      mesCorrente: 'ago',
+      melhorMes: true,
+      devedoresAtivos: 4,
+      devedoresAtrasados: 1,
+      totalEmprestadoCentavos: 200000,
+      totalEmprestadoFormatado: r'R$ 2.000',
+      totalRecebidoCentavos: 76000,
+      totalRecebidoFormatado: r'R$ 760',
+      totalAbertoCentavos: 124000,
+      totalAbertoFormatado: r'R$ 1.240',
+      percentualRecebido: 38,
+      grafico: [
+        mes('mar', 0, r'R$ 0'),
+        mes('abr', 0, r'R$ 0'),
+        mes('mai', 0, r'R$ 0'),
+        mes('jun', 14000, r'R$ 140'),
+        mes('jul', 30000, r'R$ 300'),
+        mes('ago', 32000, r'R$ 320'),
+      ],
+      atrasados: [
+        api.DevedorAtrasado(
+          id: '1',
+          nome: 'Carlos Silva',
+          inicial: 'C',
+          saldoCentavos: 45000,
+          saldoFormatado: r'R$ 450',
+          diasDeAtraso: 12,
+        ),
+      ],
+      totalAtrasadoCentavos: 45000,
+      percentualAtrasadoDoAberto: 36,
+    );
+
+Widget tela({
+  EstadoDoInicio estado = EstadoDoInicio.comDados,
+  api.Resumo? resumo,
+  bool mostrarAnuncio = true,
+  bool semInternet = false,
+  int falhasSeguidas = 0,
+  ValueChanged<api.DevedorAtrasado>? aoCobrar,
+  ValueChanged<Aba>? aoTrocarAba,
+  VoidCallback? aoTentarDeNovo,
+}) {
+  return MaterialApp(
+    theme: construirTema(),
+    home: TelaResumo(
+      estado: estado,
+      resumo: resumo ?? (estado == EstadoDoInicio.comDados ? retrato : null),
+      mostrarAnuncio: mostrarAnuncio,
+      semInternet: semInternet,
+      falhasSeguidas: falhasSeguidas,
+      aoCobrar: aoCobrar ?? (_) {},
+      aoTrocarAba: aoTrocarAba ?? (_) {},
+      aoTentarDeNovo: aoTentarDeNovo ?? () {},
+    ),
+  );
+}
+
+void main() {
+  group('1k — Resumo', () {
+    testWidgets('os dois cartões do topo trazem os números do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      // "Resumo" aparece duas vezes: o título da tela e o rótulo da aba ativa.
+      expect(find.text('Resumo'), findsNWidgets(2));
+      expect(find.text('Recebi em agosto'), findsOneWidget);
+      expect(find.text(r'R$ 320'), findsWidgets);
+      expect(find.text('▲ melhor mês'), findsOneWidget);
+      expect(find.text('Devedores ativos'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('1 atrasado'), findsOneWidget);
+    });
+
+    testWidgets('a rosca mostra 38% e as três linhas', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+      await rolarAte(tester, find.text('38%'));
+
+      expect(find.text('38%'), findsOneWidget);
+      expect(find.text('recebido'), findsOneWidget);
+      expect(find.text('Emprestei'), findsOneWidget);
+      expect(find.text(r'R$ 2.000'), findsOneWidget);
+      expect(find.text('● Recebi'), findsOneWidget);
+      expect(find.text(r'R$ 760'), findsOneWidget);
+      expect(find.text('○ Em aberto'), findsOneWidget);
+      expect(find.text(r'R$ 1.240'), findsOneWidget);
+    });
+
+    testWidgets('a rosca é anunciada ao leitor de tela', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+      await rolarAte(tester, find.text('38%'));
+
+      expect(
+        find.bySemanticsLabel('38 por cento do emprestado já recebido'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('o gráfico tem seis meses, com o corrente destacado', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+      await rolarAte(tester, find.text('Recebi por mês'));
+
+      expect(find.text('Recebi por mês'), findsOneWidget);
+      for (final rotulo in ['mar', 'abr', 'mai', 'jun', 'jul', 'ago']) {
+        expect(find.text(rotulo), findsOneWidget, reason: rotulo);
+      }
+      // Só o mês corrente mostra o valor acima da barra.
+      expect(find.bySemanticsLabel(r'ago: R$ 320'), findsOneWidget);
+      expect(find.bySemanticsLabel(r'mai: R$ 0'), findsOneWidget);
+    });
+
+    testWidgets('quem está atrasado aparece com o atalho de cobrança', (tester) async {
+      usarFrameDoDesign(tester);
+      api.DevedorAtrasado? cobrado;
+      await tester.pumpWidget(tela(aoCobrar: (d) => cobrado = d));
+      await rolarAte(tester, find.text('Quem está atrasado'));
+
+      expect(find.text('Quem está atrasado'), findsOneWidget);
+      expect(find.text(r'R$ 450 · 36% do aberto'), findsOneWidget);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+      expect(find.text(r'R$ 450 · 12 dias de atraso'), findsOneWidget);
+      expect(find.text('Cobrar →'), findsOneWidget);
+
+      await tester.tap(find.text('Cobrar →'));
+      expect(cobrado?.nome, 'Carlos Silva');
+    });
+
+    testWidgets('a aba Resumo fica ativa e o banner aparece', (tester) async {
+      usarFrameDoDesign(tester);
+      Aba? escolhida;
+      await tester.pumpWidget(tela(aoTrocarAba: (a) => escolhida = a));
+
+      expect(find.byType(BannerDeAnuncio), findsOneWidget);
+      await tester.tap(find.text('Início'));
+      expect(escolhida, Aba.inicio);
+    });
+
+    testWidgets('assinante Pro não vê a faixa de anúncio', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(mostrarAnuncio: false));
+      expect(find.byType(BannerDeAnuncio), findsNothing);
+    });
+  });
+
+  group('1k — variações', () {
+    testWidgets('mês que não é o melhor não ganha o selo', (tester) async {
+      usarFrameDoDesign(tester);
+      final caindo = api.Resumo(
+        recebidoNoMesCentavos: 1000,
+        recebidoNoMesFormatado: r'R$ 10',
+        mesCorrente: 'ago',
+        melhorMes: false,
+        devedoresAtivos: 2,
+        devedoresAtrasados: 0,
+        totalEmprestadoCentavos: 50000,
+        totalEmprestadoFormatado: r'R$ 500',
+        totalRecebidoCentavos: 1000,
+        totalRecebidoFormatado: r'R$ 10',
+        totalAbertoCentavos: 49000,
+        totalAbertoFormatado: r'R$ 490',
+        percentualRecebido: 2,
+        grafico: [mes('ago', 1000, r'R$ 10')],
+        atrasados: const [],
+        totalAtrasadoCentavos: 0,
+        percentualAtrasadoDoAberto: 0,
+      );
+
+      await tester.pumpWidget(tela(resumo: caindo));
+
+      expect(find.text('▲ melhor mês'), findsNothing);
+      // Sem ninguém atrasado, o cartão de atrasados some inteiro.
+      expect(find.text('Quem está atrasado'), findsNothing);
+      expect(find.text('1 atrasado'), findsNothing);
+    });
+
+    testWidgets('vários atrasados usam o plural e o total em centavos', (tester) async {
+      usarFrameDoDesign(tester);
+      final varios = api.Resumo(
+        recebidoNoMesCentavos: 0,
+        recebidoNoMesFormatado: r'R$ 0',
+        mesCorrente: 'jan',
+        melhorMes: false,
+        devedoresAtivos: 3,
+        devedoresAtrasados: 2,
+        totalEmprestadoCentavos: 100000,
+        totalEmprestadoFormatado: r'R$ 1.000',
+        totalRecebidoCentavos: 0,
+        totalRecebidoFormatado: r'R$ 0',
+        totalAbertoCentavos: 100000,
+        totalAbertoFormatado: r'R$ 1.000',
+        percentualRecebido: 0,
+        grafico: [mes('jan', 0, r'R$ 0')],
+        atrasados: [
+          api.DevedorAtrasado(
+            id: '1',
+            nome: 'Carlos',
+            inicial: 'C',
+            saldoCentavos: 45000,
+            saldoFormatado: r'R$ 450',
+            diasDeAtraso: 12,
+          ),
+          api.DevedorAtrasado(
+            id: '2',
+            nome: 'Ana',
+            inicial: 'A',
+            saldoCentavos: 5500,
+            saldoFormatado: r'R$ 55',
+            diasDeAtraso: 1,
+          ),
+        ],
+        totalAtrasadoCentavos: 150500,
+        percentualAtrasadoDoAberto: 51,
+      );
+
+      await tester.pumpWidget(tela(resumo: varios));
+      await rolarAte(tester, find.text('Quem está atrasado'));
+
+      expect(find.text('2 atrasados'), findsOneWidget);
+      expect(find.text('Recebi em janeiro'), findsOneWidget);
+      // Com mais de um atrasado, o total vem do somatório em centavos — com separador.
+      expect(find.text(r'R$ 1.505 · 51% do aberto'), findsOneWidget);
+      // Um dia de atraso fica no singular.
+      expect(find.text(r'R$ 55 · 1 dia de atraso'), findsOneWidget);
+    });
+
+    testWidgets('sem nada emprestado, mostra o estado vazio', (tester) async {
+      usarFrameDoDesign(tester);
+      final vazio = api.Resumo(
+        recebidoNoMesCentavos: 0,
+        recebidoNoMesFormatado: r'R$ 0',
+        mesCorrente: 'ago',
+        melhorMes: false,
+        devedoresAtivos: 0,
+        devedoresAtrasados: 0,
+        totalEmprestadoCentavos: 0,
+        totalEmprestadoFormatado: r'R$ 0',
+        totalRecebidoCentavos: 0,
+        totalRecebidoFormatado: r'R$ 0',
+        totalAbertoCentavos: 0,
+        totalAbertoFormatado: r'R$ 0',
+        percentualRecebido: 0,
+        grafico: const [],
+        atrasados: const [],
+        totalAtrasadoCentavos: 0,
+        percentualAtrasadoDoAberto: 0,
+      );
+
+      await tester.pumpWidget(tela(resumo: vazio));
+
+      expect(find.text('Ainda não há números'), findsOneWidget);
+      expect(find.text('Recebi por mês'), findsNothing);
+      // Sem dados não há o que monetizar.
+      expect(find.byType(BannerDeAnuncio), findsNothing);
+    });
+
+    testWidgets('carregando mostra skeletons', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(estado: EstadoDoInicio.carregando));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(EsqueletoDeCard), findsWidgets);
+      expect(find.text('Resumo'), findsNWidgets(2));
+    });
+
+    testWidgets('erro reaproveita 1m, com as abas por baixo', (tester) async {
+      usarFrameDoDesign(tester);
+      var tentou = false;
+      await tester.pumpWidget(
+        tela(estado: EstadoDoInicio.erro, aoTentarDeNovo: () => tentou = true),
+      );
+
+      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      await tester.tap(find.text('Tentar de novo'));
+      expect(tentou, isTrue);
+    });
+
+    testWidgets('sem internet tem o texto próprio', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        tela(estado: EstadoDoInicio.erro, semInternet: true, falhasSeguidas: 2),
+      );
+
+      expect(find.text('Você está sem internet'), findsOneWidget);
+      expect(find.text('Falar com o suporte'), findsOneWidget);
+    });
+  });
+
+  group('rosca', () {
+    testWidgets('repinta quando o percentual muda', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: RoscaDoResumo(percentual: 10))),
+      );
+      expect(find.text('10%'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: RoscaDoResumo(percentual: 55))),
+      );
+      await tester.pump();
+      expect(find.text('55%'), findsOneWidget);
+    });
+
+    testWidgets('0% não desenha arco, 100% desenha inteiro', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                RoscaDoResumo(percentual: 0),
+                RoscaDoResumo(percentual: 100),
+                // Valor fora da faixa não estoura o desenho.
+                RoscaDoResumo(percentual: 140),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(find.text('140%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

@@ -221,6 +221,45 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
+  /// 22/800 — os números dos dois cartões do topo do Resumo (`1k`).
+  static final numeroDoResumo = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    fontFeatures: _tabular,
+  );
+
+  /// 20/800 — o percentual dentro da rosca (`1k`).
+  static final percentualDaRosca = _base.copyWith(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    fontFeatures: _tabular,
+  );
+
+  /// 12/800 — o valor acima da barra do mês corrente (`1k`).
+  static final valorDoMes = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    color: Cores.acao,
+    fontFeatures: _tabular,
+  );
+
+  /// 13/700 — o atalho "Cobrar →" (`1k`), no verde do WhatsApp.
+  static final linkDeCobrar = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: Cores.whatsapp,
+  );
+
+  /// 14/400 — as linhas "Emprestei · Recebi · Em aberto" ao lado da rosca (`1k`).
+  static final linhaDaRosca = _base.copyWith(fontSize: 14, color: Cores.textoSecundario);
+
+  /// 14/700 — os valores dessas linhas.
+  static final valorDaRosca = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tabular,
+  );
+
   /// 15/700 — o nome no cartão fixo de `11d`.
   static final nomeFixo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 

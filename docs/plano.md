@@ -12,7 +12,7 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
 | API | **100%** linha e branch | 301 | ruff limpo | mypy strict limpo |
-| App | **100%** linha | 226 | analyze limpo | — |
+| App | **100%** linha | 241 | analyze limpo | — |
 
 APK de debug construindo. Suíte da API verde em três seeds diferentes de `pytest-randomly`.
 
@@ -69,6 +69,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] Barra de abas, FAB, barra do Téo, banner, topo do Início, estado ilustrado
 - [x] Campos do formulário: texto, dinheiro em centavos, data, contatos, aviso âmbar
 - [x] Cartão de saldo, régua de datas, linha de pagamento, linha de dívida, observação
+- [x] Menu "⋯", confirmação destrutiva, tela de erro, rosca e gráfico de meses
 - [x] Bottom sheet com alça, véu e valor grande
 - [ ] Toast do Téo
 
@@ -89,7 +90,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `11d` Editar dívida · `4e` Menu "⋯" · `4c` Confirmação destrutiva
 - [x] `1i` Registrar pagamento · `7c` Escolher dívida · `1t` Estados do modal
 - [ ] `12d` Estados desabilitado, foco e erro de valor
-- [ ] `1k` Resumo
+- [x] `1k` Resumo
 - [ ] `11c` Quitados · `11f` Compartilhar histórico
 - [ ] `1l` Configurações · `9a` Alterar senha · `9b` Sair · `9c` Excluir conta
 - [ ] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
