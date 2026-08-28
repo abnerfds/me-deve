@@ -147,6 +147,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
               onTap: _desabilitado ? null : widget.aoTocar,
               borderRadius: Medidas.raioPillBorda,
               child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
                 height: altura,
                 decoration: BoxDecoration(
                   borderRadius: Medidas.raioPillBorda,
@@ -163,7 +164,17 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                       Icon(widget.icone, size: 20, color: corDoTexto),
                       const SizedBox(width: Medidas.espaco8),
                     ],
-                    Text(widget.rotulo, style: estilo),
+                    // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
+                    // estourar a linha numa tela estreita.
+                    Flexible(
+                      child: Text(
+                        widget.rotulo,
+                        style: estilo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                     if (widget.carregando) ...[
                       const SizedBox(width: Medidas.espaco12),
                       SizedBox(

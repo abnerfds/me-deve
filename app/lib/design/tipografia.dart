@@ -139,6 +139,33 @@ abstract final class Tipos {
   /// 14/400 — a dica dentro da barra do Téo (`5a`).
   static final dicaDoTeo = _base.copyWith(fontSize: 14, color: Cores.dica);
 
+  /// 13/600 — rótulo acima do campo no formulário (`1g`).
+  static final rotuloDeCampo = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: Cores.textoSecundario,
+  );
+
+  /// 17/400 — o texto digitado nos campos de `1g`.
+  static final valorDeCampo = _base.copyWith(fontSize: 17);
+
+  /// 16/400 — os campos de data, um pouco menores por virem lado a lado (`1g`).
+  static final dataDeCampo = _base.copyWith(fontSize: 16);
+
+  /// 13/400 — o texto do aviso âmbar (`7a`).
+  static final avisoAmbar = _base.copyWith(
+    fontSize: 13,
+    height: 1.45,
+    color: Cores.avisoEscura,
+  );
+
+  /// 15/600 — "+ Adicionar observação" (`1g`).
+  static final linkDeFormulario = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    color: Cores.acao,
+  );
+
   /// 22/800 — título dos estados ilustrados (`1f`, `1m`).
   static final tituloDeEstado = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
 

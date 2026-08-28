@@ -48,6 +48,9 @@ abstract final class Medidas {
   /// `5a` — a barra do card e a do topo têm 8dp, raio 4.
   static const alturaBarraDeProgresso = 8.0;
 
+  /// Altura de um campo do formulário (`1g`): 15 + 17 + 15, arredondado.
+  static const alturaCampo = 54.0;
+
   /// Avatar do card (`5a`).
   static const ladoAvatar = 46.0;
 
