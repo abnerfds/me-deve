@@ -1,0 +1,240 @@
+import 'package:flutter/material.dart';
+
+import '../cores.dart';
+import '../medidas.dart';
+import '../tipografia.dart';
+
+/// Um bloco branco de Ajustes (`1l`): raio 20, linhas separadas por divisor fino.
+class GrupoDeAjustes extends StatelessWidget {
+  const GrupoDeAjustes({required this.linhas, super.key});
+
+  final List<Widget> linhas;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Cores.superficie,
+        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+      child: Column(
+        children: [
+          for (var i = 0; i < linhas.length; i++)
+            Container(
+              decoration: i == linhas.length - 1
+                  ? null
+                  : const BoxDecoration(
+                      border: Border(bottom: BorderSide(color: Cores.superficieApoio)),
+                    ),
+              child: linhas[i],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Linha com seta "›" (`1l`). A linha inteira é o alvo, não só a seta.
+class LinhaComSeta extends StatelessWidget {
+  const LinhaComSeta({
+    required this.titulo,
+    required this.aoTocar,
+    this.destrutiva = false,
+    super.key,
+  });
+
+  final String titulo;
+  final VoidCallback aoTocar;
+
+  /// "Excluir conta" em vermelho — mas a confirmação é que decide (`9c`).
+  final bool destrutiva;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: titulo,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: aoTocar,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Medidas.alturaLinhaDeAjuste),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  titulo,
+                  style: Tipos.linhaDeAjuste.copyWith(
+                    color: destrutiva ? Cores.erro : Cores.texto,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 20, color: Cores.dica),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A linha do perfil no topo do bloco de conta (`1l`).
+class LinhaDoPerfil extends StatelessWidget {
+  const LinhaDoPerfil({
+    required this.nome,
+    required this.email,
+    super.key,
+  });
+
+  final String nome;
+  final String email;
+
+  @override
+  Widget build(BuildContext context) {
+    final inicial = nome.trim().isEmpty ? '?' : nome.trim()[0].toUpperCase();
+    return Semantics(
+      container: true,
+      label: '$nome, $email, dados na nuvem',
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Medidas.alturaLinhaDeAjuste),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                color: Cores.containerVerde,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                inicial,
+                style: Tipos.inicialDoPerfil,
+              ),
+            ),
+            const SizedBox(width: Medidas.espaco12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    nome,
+                    style: Tipos.linhaDeAjuste,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    '$email · dados na nuvem',
+                    style: Tipos.status.copyWith(color: Cores.textoSecundario),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O card do Me Deve Pro em Ajustes (`1l`). Vira o card de assinatura ativa em `12b`.
+class CardDoPro extends StatelessWidget {
+  const CardDoPro({required this.aoAssinar, super.key});
+
+  final VoidCallback aoAssinar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: const BoxDecoration(
+        color: Cores.containerVerde,
+        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Me Deve Pro',
+                  style: Tipos.tituloDoPro,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: Medidas.espaco8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: const BoxDecoration(
+                  color: Cores.acao,
+                  borderRadius: Medidas.raioPillBorda,
+                ),
+                child: Text(
+                  '1º MÊS GRÁTIS',
+                  style: Tipos.selo.copyWith(color: Cores.branco),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz',
+            style: Tipos.descricaoDoPro,
+          ),
+          const SizedBox(height: 14),
+          _BotaoDoPro(rotulo: 'Experimentar 1 mês grátis', aoTocar: aoAssinar),
+          const SizedBox(height: Medidas.espaco8),
+          Center(
+            child: Text(
+              'depois R\$ 7,99/mês · cancele pelo Google Play',
+              style: Tipos.minimo.copyWith(color: Cores.acaoEscura),
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Botão de 50dp do card do Pro — mais baixo que o primário de 56, como no desenho.
+class _BotaoDoPro extends StatelessWidget {
+  const _BotaoDoPro({required this.rotulo, required this.aoTocar});
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Cores.acao,
+      borderRadius: Medidas.raioPillBorda,
+      child: InkWell(
+        onTap: aoTocar,
+        borderRadius: Medidas.raioPillBorda,
+        child: Container(
+          height: 50,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+          alignment: Alignment.center,
+          child: Text(
+            rotulo,
+            style: Tipos.botaoDoPro,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+    );
+  }
+}

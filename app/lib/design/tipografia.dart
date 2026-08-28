@@ -293,6 +293,46 @@ abstract final class Tipos {
     color: Cores.textoSecundario,
   );
 
+  /// 15/700 — "Digite sua senha pra confirmar" (`9c`).
+  static final rotuloDeCampoDeConta = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// 16/600 — as linhas de Ajustes (`1l`).
+  static final linhaDeAjuste = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
+
+  /// 16/800 — a inicial no avatar do perfil (`1l`).
+  static final inicialDoPerfil = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    color: Cores.acaoEscura,
+  );
+
+  /// 17/800 — "Me Deve Pro" (`1l`).
+  static final tituloDoPro = _base.copyWith(
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    color: Cores.acaoEscura,
+  );
+
+  /// 12/800 — o selo "1º MÊS GRÁTIS" (`1l`, `2a`).
+  static final selo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w800);
+
+  /// 13/400 — a lista de benefícios do card do Pro (`1l`).
+  static final descricaoDoPro = _base.copyWith(
+    fontSize: 13,
+    height: 1.5,
+    color: Cores.acaoEscura,
+  );
+
+  /// 16/700 — o botão do card do Pro (`1l`).
+  static final botaoDoPro = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: Cores.branco,
+  );
+
   /// 18/800 — título do sheet de compartilhar (`11f`).
   static final tituloDoSheet = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w800);
 

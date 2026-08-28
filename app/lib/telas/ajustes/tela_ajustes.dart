@@ -1,0 +1,197 @@
+import 'package:flutter/material.dart';
+import 'package:medeve_api/api.dart';
+
+import '../../design/componentes/ajustes.dart';
+import '../../design/componentes/campos.dart';
+import '../../design/componentes/cartoes.dart';
+import '../../design/componentes/erro.dart';
+import '../../design/componentes/inicio.dart';
+import '../../design/cores.dart';
+import '../../design/medidas.dart';
+import '../../design/tipografia.dart';
+import '../inicio/tela_inicio.dart';
+
+/// `1l` — Ajustes: lembretes, conta e Me Deve Pro.
+///
+/// Não há anúncio aqui: a faixa só aparece em Início e Resumo (RN-150).
+class TelaAjustes extends StatelessWidget {
+  const TelaAjustes({
+    required this.estado,
+    required this.aoMudarLembreteDeAtraso,
+    required this.aoMudarLembreteDiario,
+    required this.aoAlterarSenha,
+    required this.aoSair,
+    required this.aoExcluirConta,
+    required this.aoAbrirPro,
+    required this.aoAbrirTermos,
+    required this.aoAbrirPrivacidade,
+    required this.aoTrocarAba,
+    required this.aoTentarDeNovo,
+    this.perfil,
+    this.versao = '1.0',
+    this.semInternet = false,
+    this.falhasSeguidas = 0,
+    this.aoFalarComSuporte,
+    super.key,
+  });
+
+  final EstadoDoInicio estado;
+  final Perfil? perfil;
+
+  final ValueChanged<bool> aoMudarLembreteDeAtraso;
+  final ValueChanged<bool> aoMudarLembreteDiario;
+  final VoidCallback aoAlterarSenha;
+  final VoidCallback aoSair;
+  final VoidCallback aoExcluirConta;
+  final VoidCallback aoAbrirPro;
+  final VoidCallback aoAbrirTermos;
+  final VoidCallback aoAbrirPrivacidade;
+  final ValueChanged<Aba> aoTrocarAba;
+  final VoidCallback aoTentarDeNovo;
+
+  final String versao;
+  final bool semInternet;
+  final int falhasSeguidas;
+  final VoidCallback? aoFalarComSuporte;
+
+  @override
+  Widget build(BuildContext context) {
+    if (estado == EstadoDoInicio.erro) {
+      return TelaDeErro(
+        semInternet: semInternet,
+        falhasSeguidas: falhasSeguidas,
+        aoTentarDeNovo: aoTentarDeNovo,
+        aoFalarComSuporte: aoFalarComSuporte,
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Cores.fundo,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              child: Text('Ajustes', style: Tipos.tituloTela),
+            ),
+            Expanded(child: _miolo()),
+            BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _miolo() {
+    final dados = perfil;
+    if (estado == EstadoDoInicio.carregando || dados == null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        children: const [
+          EsqueletoDeCard(),
+          SizedBox(height: Medidas.espaco12),
+          EsqueletoDeCard(),
+        ],
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      children: [
+        GrupoDeAjustes(
+          linhas: [
+            LinhaComToggle(
+              titulo: 'Lembretes de cobrança',
+              descricao: 'Avisar quando alguém atrasar',
+              ligado: dados.lembreteAtraso,
+              aoMudar: aoMudarLembreteDeAtraso,
+            ),
+            LinhaComToggle(
+              titulo: 'Lembrar todo dia',
+              descricao: 'Às 9h, só se houver atraso',
+              ligado: dados.lembreteDiario,
+              aoMudar: aoMudarLembreteDiario,
+            ),
+          ],
+        ),
+        const SizedBox(height: Medidas.espaco12),
+        GrupoDeAjustes(
+          linhas: [
+            LinhaDoPerfil(nome: dados.nome, email: dados.email),
+            LinhaComSeta(titulo: 'Alterar senha', aoTocar: aoAlterarSenha),
+            LinhaComSeta(titulo: 'Sair da conta', aoTocar: aoSair),
+            LinhaComSeta(
+              titulo: 'Excluir conta',
+              destrutiva: true,
+              aoTocar: aoExcluirConta,
+            ),
+          ],
+        ),
+        const SizedBox(height: Medidas.espaco12),
+        // Com assinatura ativa, o convite dá lugar ao card de `12b` (RN-141).
+        if (!dados.pro) CardDoPro(aoAssinar: aoAbrirPro),
+        if (!dados.pro) const SizedBox(height: Medidas.espaco12),
+        _rodape(),
+      ],
+    );
+  }
+
+  Widget _rodape() {
+    return Column(
+      children: [
+        // Wrap, não Row: com fonte grande do sistema os dois links quebram em duas
+        // linhas em vez de estourar a largura.
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _LinkDoRodape(rotulo: 'Termos de Uso', aoTocar: aoAbrirTermos),
+            Text(' · ', style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario)),
+            _LinkDoRodape(rotulo: 'Política de Privacidade', aoTocar: aoAbrirPrivacidade),
+          ],
+        ),
+        const SizedBox(height: Medidas.espaco4),
+        Text(
+          'Me Deve v$versao · dados criptografados na nuvem',
+          style: Tipos.minimo,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// Termos e Privacidade abrem no navegador — exigência do Play, junto com a exclusão de conta
+/// pela web (`1l`, `12f`).
+class _LinkDoRodape extends StatelessWidget {
+  const _LinkDoRodape({required this.rotulo, required this.aoTocar});
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      link: true,
+      label: rotulo,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+          child: Text(
+            rotulo,
+            style: Tipos.minimoForte.copyWith(
+              color: Cores.textoSecundario,
+              decoration: TextDecoration.underline,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
