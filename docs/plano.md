@@ -12,7 +12,7 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
 | API | **100%** linha e branch | 301 | ruff limpo | mypy strict limpo |
-| App | **100%** linha | 208 | analyze limpo | — |
+| App | **100%** linha | 226 | analyze limpo | — |
 
 APK de debug construindo. Suíte da API verde em três seeds diferentes de `pytest-randomly`.
 
@@ -86,7 +86,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `1m` Erro de servidor · estado offline
 - [x] `1g` Adicionar devedor · `7a` Nova dívida para quem já deve
 - [x] `1h` Detalhe · `7b` Detalhe com duas dívidas
-- [ ] `11d` Editar dívida · `4e` Menu "⋯"
+- [x] `11d` Editar dívida · `4e` Menu "⋯" · `4c` Confirmação destrutiva
 - [x] `1i` Registrar pagamento · `7c` Escolher dívida · `1t` Estados do modal
 - [ ] `12d` Estados desabilitado, foco e erro de valor
 - [ ] `1k` Resumo

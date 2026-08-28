@@ -221,6 +221,15 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
+  /// 15/700 — o nome no cartão fixo de `11d`.
+  static final nomeFixo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// 16/800 — o nome no cabeçalho do menu "⋯" (`4e`).
+  static final nomeNoMenu = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w800);
+
+  /// 15/600 — o título de cada item do menu (`4e`).
+  static final itemDeMenu = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
+
   /// 13/400 — o texto da celebração de quitação (`1t`).
   static final avisoDeQuitacao = _base.copyWith(
     fontSize: 13,
