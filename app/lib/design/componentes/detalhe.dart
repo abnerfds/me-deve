@@ -1,0 +1,473 @@
+import 'package:flutter/material.dart';
+
+import '../cores.dart';
+import '../medidas.dart';
+import '../tipografia.dart';
+import 'cartoes.dart';
+
+/// Cabeçalho do detalhe (`1h`, `7b`): seta, avatar, nome, resumo do estado e o menu "⋯".
+class CabecalhoDoDevedor extends StatelessWidget {
+  const CabecalhoDoDevedor({
+    required this.nome,
+    required this.inicial,
+    required this.resumo,
+    required this.status,
+    required this.aoVoltar,
+    required this.aoAbrirMenu,
+    super.key,
+  });
+
+  final String nome;
+  final String inicial;
+
+  /// "Atrasado · era pra 15/08" ou "2 dívidas · 1 atrasada".
+  final String resumo;
+
+  final StatusVisual status;
+  final VoidCallback aoVoltar;
+  final VoidCallback aoAbrirMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _Redondo(
+          rotulo: 'Voltar',
+          icone: Icons.arrow_back,
+          aoTocar: aoVoltar,
+        ),
+        const SizedBox(width: Medidas.espaco12),
+        Avatar(inicial: inicial, status: status, lado: 44),
+        const SizedBox(width: Medidas.espaco12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                nome,
+                style: Tipos.nomeDoDevedor,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                resumo,
+                style: Tipos.resumoDoDevedor.copyWith(color: corDoStatus(status)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: Medidas.espaco8),
+        _Redondo(
+          rotulo: 'Mais opções',
+          icone: Icons.more_horiz,
+          aoTocar: aoAbrirMenu,
+        ),
+      ],
+    );
+  }
+}
+
+class _Redondo extends StatelessWidget {
+  const _Redondo({required this.rotulo, required this.icone, required this.aoTocar});
+
+  final String rotulo;
+  final IconData icone;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotulo,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: aoTocar,
+        radius: Medidas.alvoMinimo / 2,
+        child: Container(
+          width: Medidas.alvoMinimo,
+          height: Medidas.alvoMinimo,
+          decoration: const BoxDecoration(color: Cores.superficie, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Icon(icone, size: 20, color: Cores.texto),
+        ),
+      ),
+    );
+  }
+}
+
+/// O cartão de saldo do detalhe (`1h` com uma dívida, `7b` com duas ou mais).
+///
+/// Com uma dívida vem a pílula de atraso e a régua de datas; com duas ou mais, só o total —
+/// as datas vivem dentro de cada dívida.
+class CartaoDeSaldo extends StatelessWidget {
+  const CartaoDeSaldo({
+    required this.rotulo,
+    required this.valorFormatado,
+    required this.percentual,
+    required this.status,
+    required this.legendaEsquerda,
+    required this.legendaDireita,
+    this.pilulaDeAtraso,
+    this.datas,
+    super.key,
+  });
+
+  /// "Falta receber" ou "Falta receber no total".
+  final String rotulo;
+
+  final String valorFormatado;
+  final int percentual;
+  final StatusVisual status;
+
+  /// "pagou R$ 150 (25%)".
+  final String legendaEsquerda;
+
+  /// "de R$ 600" ou "de R$ 630 emprestados".
+  final String legendaDireita;
+
+  /// "12 dias de atraso" — só quando há atraso.
+  final String? pilulaDeAtraso;
+
+  /// A régua EMPRESTADO · COMBINADO · ÚLTIMO PGTO. de `1h`.
+  final List<DataDoDetalhe>? datas;
+
+  @override
+  Widget build(BuildContext context) {
+    final partes = valorFormatado.split(',');
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: const BoxDecoration(
+        color: Cores.superficie,
+        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(rotulo, style: Tipos.rotuloDoSaldo),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: partes.first,
+                            style: Tipos.heroiMenor.copyWith(
+                              color: status == StatusVisual.emDia
+                                  ? Cores.texto
+                                  : corDoStatus(status),
+                            ),
+                          ),
+                          TextSpan(
+                            text: partes.length > 1 ? ',${partes[1]}' : '',
+                            style: Tipos.centavosDoSaldo.copyWith(
+                              color: status == StatusVisual.emDia
+                                  ? Cores.texto
+                                  : corDoStatus(status),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (pilulaDeAtraso != null) ...[
+                const SizedBox(width: Medidas.espaco8),
+                _Pilula(texto: pilulaDeAtraso!),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          BarraDeProgresso(
+            percentual: percentual,
+            status: status,
+            rotulo: legendaEsquerda,
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Text(
+                  legendaEsquerda,
+                  style: Tipos.legendaDaBarra.copyWith(
+                    color: Cores.acao,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: Medidas.espaco8),
+              Flexible(
+                child: Text(
+                  legendaDireita,
+                  style: Tipos.legendaDaBarra.copyWith(
+                    color: Cores.textoSecundario,
+                    fontWeight: FontWeight.w400,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ],
+          ),
+          if (datas != null && datas!.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.only(top: Medidas.espaco12),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Cores.superficieApoio)),
+              ),
+              child: Row(
+                children: [
+                  for (final data in datas!)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(data.rotulo, style: Tipos.rotuloDaRegua),
+                          Text(
+                            data.valor,
+                            style: Tipos.valorDaRegua.copyWith(
+                              color: data.emAtraso ? Cores.erro : Cores.texto,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Uma coluna da régua de datas de `1h`.
+class DataDoDetalhe {
+  const DataDoDetalhe({
+    required this.rotulo,
+    required this.valor,
+    this.emAtraso = false,
+  });
+
+  /// "EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO."
+  final String rotulo;
+  final String valor;
+  final bool emAtraso;
+}
+
+class _Pilula extends StatelessWidget {
+  const _Pilula({required this.texto});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12, vertical: 5),
+      decoration: const BoxDecoration(
+        color: Cores.containerVermelho,
+        borderRadius: Medidas.raioPillBorda,
+      ),
+      child: Text(
+        texto,
+        style: Tipos.statusDoCard.copyWith(color: Cores.erro),
+      ),
+    );
+  }
+}
+
+/// Uma linha do histórico de pagamentos (`1h`).
+class LinhaDePagamento extends StatelessWidget {
+  const LinhaDePagamento({
+    required this.valorFormatado,
+    required this.detalhe,
+    super.key,
+  });
+
+  /// "+ R$ 100,00".
+  final String valorFormatado;
+
+  /// "10/07 · ficou faltando R$ 450".
+  final String detalhe;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: 'Pagamento de $valorFormatado, $detalhe',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: const BoxDecoration(
+          color: Cores.superficie,
+          borderRadius: Medidas.raioCampoBorda,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: const BoxDecoration(
+                color: Cores.containerVerde,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: const Icon(Icons.arrow_downward, size: 18, color: Cores.acao),
+            ),
+            const SizedBox(width: Medidas.espaco12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '+ $valorFormatado',
+                    style: Tipos.valorDoPagamento,
+                  ),
+                  Text(detalhe, style: Tipos.minimo.copyWith(color: Cores.textoSecundario)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Um item da lista "Dívidas (2)" de `7b`.
+class LinhaDeDivida extends StatelessWidget {
+  const LinhaDeDivida({
+    required this.titulo,
+    required this.valorFormatado,
+    required this.datas,
+    required this.textoDeStatus,
+    required this.percentual,
+    required this.status,
+    required this.aoTocar,
+    super.key,
+  });
+
+  /// A observação, ou "Sem observação" quando a dívida não tem uma.
+  final String titulo;
+
+  final String valorFormatado;
+
+  /// "02/06 · era pra 15/08" ou "hoje, 27/08".
+  final String datas;
+
+  final String textoDeStatus;
+  final int percentual;
+  final StatusVisual status;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '$titulo, $valorFormatado, $textoDeStatus',
+      excludeSemantics: true,
+      child: Material(
+        color: Cores.superficie,
+        borderRadius: Medidas.raioCampoBorda,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioCampoBorda,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        style: Tipos.tituloDaDivida,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: Medidas.espaco8),
+                    Text(
+                      valorFormatado,
+                      style: Tipos.valorDaDivida.copyWith(
+                        color: status == StatusVisual.emDia
+                            ? Cores.texto
+                            : corDoStatus(status),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        datas,
+                        style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: Medidas.espaco8),
+                    Text(
+                      textoDeStatus,
+                      style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                BarraDeProgresso(
+                  percentual: percentual,
+                  status: status,
+                  rotulo: '$titulo: pago $percentual por cento',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A caixa de observação no pé do histórico (`1h`).
+class CaixaDeObservacao extends StatelessWidget {
+  const CaixaDeObservacao({required this.texto, super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: const BoxDecoration(
+        color: Cores.superficieApoio,
+        borderRadius: Medidas.raioApoioBorda,
+      ),
+      child: Text(
+        'Obs.: $texto',
+        style: Tipos.status.copyWith(color: Cores.textoSecundario),
+      ),
+    );
+  }
+}

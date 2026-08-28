@@ -25,6 +25,9 @@ abstract final class Medidas {
 
   static const alturaBotaoPrimario = 56.0;
   static const alturaBotaoSecundario = 48.0;
+
+  /// `1h` — o botão do WhatsApp fica entre o primário e o secundário.
+  static const alturaBotaoWhatsApp = 54.0;
   static const alturaChipVisual = 40.0;
   static const alturaBarraDeAbas = 64.0;
   static const alturaBarraDoTeo = 56.0;

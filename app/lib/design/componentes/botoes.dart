@@ -227,7 +227,8 @@ class BotaoDeTexto extends StatelessWidget {
   }
 }
 
-/// Botão "Cobrar pelo WhatsApp" (`1h`). O ícone verde-claro só existe aqui dentro.
+/// Botão "Cobrar pelo WhatsApp" (`1h`): 54dp, contornado — branco com borda 2 verde-WhatsApp,
+/// não sólido. O ícone verde-claro só existe aqui dentro.
 class BotaoWhatsApp extends StatelessWidget {
   const BotaoWhatsApp({required this.aoTocar, super.key});
 
@@ -236,22 +237,38 @@ class BotaoWhatsApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Cores.whatsapp,
+      color: Cores.superficie,
       borderRadius: Medidas.raioPillBorda,
       child: InkWell(
         onTap: aoTocar,
         borderRadius: Medidas.raioPillBorda,
-        child: SizedBox(
-          height: Medidas.alturaBotaoPrimario,
+        child: Container(
+          height: Medidas.alturaBotaoWhatsApp,
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+          decoration: BoxDecoration(
+            borderRadius: Medidas.raioPillBorda,
+            border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.chat_bubble, size: 20, color: Cores.whatsappIcone),
+              Container(
+                width: 20,
+                height: 20,
+                decoration: const BoxDecoration(
+                  color: Cores.whatsappIcone,
+                  shape: BoxShape.circle,
+                ),
+              ),
               const SizedBox(width: Medidas.espaco8),
-              Text(
-                'Cobrar pelo WhatsApp',
-                style: Tipos.botao.copyWith(color: Cores.branco),
+              Flexible(
+                child: Text(
+                  'Cobrar pelo WhatsApp',
+                  style: Tipos.botaoWhatsApp,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

@@ -137,14 +137,25 @@ void main() {
       expect(tocou, isTrue);
     });
 
-    testWidgets('WhatsApp usa o verde próprio e o ícone só dentro dele', (tester) async {
-      await tester.pumpWidget(montar(BotaoWhatsApp(aoTocar: () {})));
+    testWidgets('WhatsApp é contornado, com o verde próprio e o ícone só dentro dele',
+        (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(montar(BotaoWhatsApp(aoTocar: () => tocou = true)));
 
-      final material = tester.widget<Material>(
-        find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
+      // `1h` — branco com borda verde-WhatsApp, 54dp; não é um botão sólido.
+      final caixa = tester.widget<Container>(
+        find.descendant(of: find.byType(BotaoWhatsApp), matching: find.byType(Container)).first,
       );
-      expect(material.color, Cores.whatsapp);
-      expect(find.text('Cobrar pelo WhatsApp'), findsOneWidget);
+      final decoracao = caixa.decoration! as BoxDecoration;
+      expect(decoracao.border!.top.color, Cores.whatsapp);
+      expect(tester.getSize(find.byType(InkWell).first).height, 54);
+      expect(
+        tester.widget<Text>(find.text('Cobrar pelo WhatsApp')).style?.color,
+        Cores.whatsapp,
+      );
+
+      await tester.tap(find.text('Cobrar pelo WhatsApp'));
+      expect(tocou, isTrue);
     });
 
     testWidgets('alvo de toque garante 48dp para desenho menor', (tester) async {

@@ -139,6 +139,54 @@ abstract final class Tipos {
   /// 14/400 — a dica dentro da barra do Téo (`5a`).
   static final dicaDoTeo = _base.copyWith(fontSize: 14, color: Cores.dica);
 
+  /// 20/800 — nome no cabeçalho do detalhe (`1h`).
+  static final nomeDoDevedor = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
+
+  /// 12/700 — "Atrasado · era pra 15/08" abaixo do nome (`1h`).
+  static final resumoDoDevedor = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
+
+  /// 12/600 — "Falta receber" acima do número (`1h`).
+  static final rotuloDoSaldo = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: Cores.textoSecundario,
+  );
+
+  /// 18/700 — os centavos do saldo do detalhe, menores que os reais (`1h`).
+  static final centavosDoSaldo = _base.copyWith(
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tabular,
+  );
+
+  /// 12/700 — "EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO." (`1h`).
+  static final rotuloDaRegua = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: Cores.dica,
+  );
+
+  /// 14/700 — as datas da régua (`1h`).
+  static final valorDaRegua = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 15/700 — "+ R$ 100,00" no histórico (`1h`).
+  static final valorDoPagamento = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+    color: Cores.acao,
+    fontFeatures: _tabular,
+  );
+
+  /// 15/700 — "Conserto do carro" na lista de dívidas (`7b`).
+  static final tituloDaDivida = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// 16/800 — o valor de cada dívida (`7b`).
+  static final valorDaDivida = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    fontFeatures: _tabular,
+  );
+
   /// 13/600 — rótulo acima do campo no formulário (`1g`).
   static final rotuloDeCampo = _base.copyWith(
     fontSize: 13,
@@ -198,6 +246,13 @@ abstract final class Tipos {
 
   /// 17/700 — rótulo de botão primário e valor de campo.
   static final botao = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
+
+  /// 16/700 — "Cobrar pelo WhatsApp" (`1h`), no verde próprio dele.
+  static final botaoWhatsApp = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: Cores.whatsapp,
+  );
 
   /// 16/400 — corpo.
   static final corpo = _base.copyWith(fontSize: 16, height: 1.45);
