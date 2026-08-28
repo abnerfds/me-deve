@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../cores.dart';
@@ -693,6 +695,130 @@ class _BotaoDeVoz extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// O toast do Téo (`1u`): verde claro, "✓", ação à direita com alvo de 48dp.
+///
+/// Entra com fade subindo 8dp em 180ms e se fecha sozinho. É o aviso das ações rápidas — as que
+/// acontecem fora da conversa, pela barra do Téo no Início.
+class ToastDoTeo extends StatefulWidget {
+  const ToastDoTeo({
+    required this.mensagem,
+    required this.aoFechar,
+    this.rotuloDaAcao,
+    this.aoTocarNaAcao,
+    this.duracao = const Duration(seconds: 6),
+    super.key,
+  });
+
+  final String mensagem;
+
+  /// Chamado quando o toast sai — por tempo ou porque a ação foi usada.
+  final VoidCallback aoFechar;
+
+  /// "Desfazer" (RN-120), "Ver na lista"…
+  final String? rotuloDaAcao;
+  final VoidCallback? aoTocarNaAcao;
+
+  /// Quanto tempo o toast fica na tela. O "Desfazer" continua valendo por 5 minutos depois
+  /// disso (RN-120) — o que some é o aviso, não a chance de desfazer.
+  final Duration duracao;
+
+  @override
+  State<ToastDoTeo> createState() => _ToastDoTeoState();
+}
+
+class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateMixin {
+  late final AnimationController _animacao = AnimationController(
+    vsync: this,
+    duration: Tempos.toast,
+  );
+
+  Timer? _relogio;
+
+  @override
+  void initState() {
+    super.initState();
+    _animacao.forward();
+    _relogio = Timer(widget.duracao, _sair);
+  }
+
+  @override
+  void dispose() {
+    // O toast pode sair antes da hora — quando a tela troca, por exemplo. O timer vai junto.
+    _relogio?.cancel();
+    _animacao.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sair() async {
+    _relogio?.cancel();
+    if (!mounted) return;
+    await _animacao.reverse();
+    if (!mounted) return;
+    widget.aoFechar();
+  }
+
+  void _usarAcao() {
+    widget.aoTocarNaAcao?.call();
+    unawaited(_sair());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _animacao,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          // 8dp para cima em 180ms, na altura do toast: ~0,14 da própria altura.
+          begin: const Offset(0, 0.14),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: _animacao, curve: Curves.decelerate)),
+        child: Semantics(
+          container: true,
+          liveRegion: true,
+          label: widget.mensagem,
+          child: Container(
+            padding: const EdgeInsets.only(left: 14, right: 4),
+            decoration: const BoxDecoration(
+              color: Cores.containerVerde,
+              borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCampo)),
+            ),
+            child: Row(
+              children: [
+                Text('✓', style: Tipos.acaoDoFeito.copyWith(decoration: TextDecoration.none)),
+                const SizedBox(width: Medidas.espaco8),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Text(widget.mensagem, style: Tipos.tituloDoFeito),
+                  ),
+                ),
+                if (widget.rotuloDaAcao != null) ...[
+                  const SizedBox(width: Medidas.espaco8),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: widget.rotuloDaAcao,
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: _usarAcao,
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        alignment: Alignment.center,
+                        child: Text(widget.rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

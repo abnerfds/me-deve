@@ -717,4 +717,106 @@ void main() {
       expect(usou, isFalse);
     });
   });
+
+  group('1u — toast do Téo', () {
+    testWidgets('entra com fade e some sozinho', (tester) async {
+      usarFrameDoDesign(tester);
+      var fechou = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            body: ToastDoTeo(
+              mensagem: r'Pagamento de R$ 100,00 anotado',
+              duracao: const Duration(seconds: 2),
+              aoFechar: () => fechou = true,
+            ),
+          ),
+        ),
+      );
+
+      // Nasce transparente e sobe: o movimento de 180ms de `12f`.
+      final fade = find.descendant(
+        of: find.byType(ToastDoTeo),
+        matching: find.byType(FadeTransition),
+      );
+      expect(tester.widget<FadeTransition>(fade.first).opacity.value, 0);
+      await tester.pump(const Duration(milliseconds: 180));
+      expect(tester.widget<FadeTransition>(fade.first).opacity.value, 1);
+      expect(find.text(r'Pagamento de R$ 100,00 anotado'), findsOneWidget);
+      expect(fechou, isFalse);
+
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(fechou, isTrue);
+    });
+
+    testWidgets('RN-120 — a ação fica à direita, com alvo de 48dp', (tester) async {
+      usarFrameDoDesign(tester);
+      var desfez = false;
+      var fechou = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            body: ToastDoTeo(
+              mensagem: 'Rafael Costa quitado',
+              rotuloDaAcao: 'Desfazer',
+              aoTocarNaAcao: () => desfez = true,
+              aoFechar: () => fechou = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 180));
+
+      expect(tester.getSize(find.text('Desfazer')).height, lessThan(48));
+      final alvo = find.ancestor(
+        of: find.text('Desfazer'),
+        matching: find.byType(InkWell),
+      );
+      expect(tester.getSize(alvo.first).height, greaterThanOrEqualTo(48));
+
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+      expect(desfez, isTrue);
+      // Usada a ação, o toast sai — não fica um "Desfazer" que já foi usado na tela.
+      expect(fechou, isTrue);
+    });
+
+    testWidgets('sem ação, é só o aviso', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            body: ToastDoTeo(mensagem: 'Lembrete diário desligado', aoFechar: () {}),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 180));
+
+      expect(find.text('Lembrete diário desligado'), findsOneWidget);
+      expect(find.byType(InkWell), findsNothing);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(milliseconds: 180));
+    });
+
+    testWidgets('sair da tela antes do tempo não estoura', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            body: ToastDoTeo(mensagem: 'Anotado', aoFechar: () {}),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 180));
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 8));
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

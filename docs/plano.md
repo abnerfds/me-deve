@@ -71,7 +71,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] Cartão de saldo, régua de datas, linha de pagamento, linha de dívida, observação
 - [x] Menu "⋯", confirmação destrutiva, tela de erro, rosca e gráfico de meses
 - [x] Bottom sheet com alça, véu e valor grande
-- [ ] Toast do Téo
+- [x] Toast do Téo
 
 ### Telas
 - [x] `1b` Onboarding 1 — o que o app faz
