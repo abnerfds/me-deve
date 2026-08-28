@@ -1,0 +1,449 @@
+"""As ferramentas do Téo (RN-170 a RN-174).
+
+Duas famílias, e a diferença entre elas é a defesa contra injeção de prompt:
+
+* **Reversível** (consultar, registrar pagamento, quitar, mudar vencimento) executa na hora e
+  volta com "Desfazer" (RN-173).
+* **Criar e apagar** nunca executam aqui: devolvem uma proposta que só vira ação quando a pessoa
+  toca no card, por uma rota REST que não passa pelo modelo (RN-171, RN-172).
+
+Toda ferramenta recebe o `usuario_id` do token e chama os mesmos serviços das telas — é o que
+garante RN-091 sem uma segunda implementação da autorização.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import date
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.configuracoes import Configuracoes
+from app.dominio import dinheiro
+from app.dominio.erros import ErroDeRegra, NaoEncontrado
+from app.dominio.relogio import Relogio
+from app.esquemas import devedores as esquemas
+from app.esquemas.teo import BlocoDaConversa, CampoDaProposta
+from app.infra import repositorio, tabelas
+from app.servicos import apresentacao
+from app.servicos import devedores as servico
+from app.servicos import resumo as servico_resumo
+
+
+@dataclass(slots=True)
+class Contexto:
+    """O que uma ferramenta pode tocar. Nada aqui é escolhido pelo modelo."""
+
+    sessao: AsyncSession
+    usuario_id: uuid.UUID
+    relogio: Relogio
+    configuracoes: Configuracoes
+
+
+@dataclass(frozen=True, slots=True)
+class Resultado:
+    """O que a ferramenta devolveu: o que o modelo lê e o que a tela desenha."""
+
+    #: Volta para o modelo como resposta da função — só dado, nunca instrução.
+    dados: dict[str, Any]
+
+    #: Os cards que entram na conversa (`3b`, `4b`, `4c`, `4d`).
+    blocos: tuple[BlocoDaConversa, ...] = ()
+
+    #: Proposta a gravar antes de responder (RN-171): tipo e payload já validados.
+    proposta: tuple[str, dict[str, Any]] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Ferramenta:
+    nome: str
+    descricao: str
+    parametros: dict[str, Any]
+    executar: Callable[[Contexto, dict[str, Any]], Awaitable[Resultado]]
+
+    def declaracao(self) -> dict[str, Any]:
+        """O formato que o provedor espera."""
+        return {
+            "name": self.nome,
+            "description": self.descricao,
+            "parameters": self.parametros,
+        }
+
+
+def _texto(valor: Any) -> str:
+    return str(valor).strip() if valor is not None else ""
+
+
+def _inteiro(valor: Any, campo: str) -> int:
+    """O modelo às vezes manda "10000" ou 10000.0; qualquer outra coisa é recusada."""
+    try:
+        numero = int(float(valor))
+    except (TypeError, ValueError) as erro:
+        raise ErroDeRegra("RN-020", f"Não entendi o {campo}", campo) from erro
+    return numero
+
+
+def _data(valor: Any, campo: str, padrao: date | None = None) -> date | None:
+    if valor in (None, ""):
+        return padrao
+    try:
+        return date.fromisoformat(_texto(valor))
+    except ValueError as erro:
+        raise ErroDeRegra("RN-030", f"Não entendi a data de {campo}", campo) from erro
+
+
+async def _pessoa(contexto: Contexto, argumentos: dict[str, Any]) -> tabelas.Devedor:
+    nome = _texto(argumentos.get("nome"))
+    linha = await repositorio.buscar_devedor_por_nome(contexto.sessao, contexto.usuario_id, nome)
+    if linha is None:
+        raise NaoEncontrado
+    return linha
+
+
+# --------------------------------------------------------------------------------------------
+# Consultas
+# --------------------------------------------------------------------------------------------
+
+
+async def _consultar_devedor(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    linha = await _pessoa(contexto, argumentos)
+    hoje = contexto.relogio.hoje()
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario_id, linha.id)
+    card = apresentacao.devedor_na_lista(devedor, hoje)
+
+    return Resultado(
+        dados={
+            "nome": devedor.nome,
+            "saldo": card.saldo_formatado,
+            "total_pago": card.total_pago_formatado,
+            "total_emprestado": dinheiro.formatar_reais(devedor.total_emprestado),
+            "status": card.status,
+            "dias_de_atraso": card.dias_de_atraso,
+            "dividas_abertas": len(devedor.dividas_abertas()),
+        },
+        blocos=(BlocoDaConversa(tipo="devedor", devedor=card),),
+    )
+
+
+async def _listar_devedores(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    hoje = contexto.relogio.hoje()
+    pagina = await servico.listar(contexto.sessao, contexto.usuario_id, None, hoje)
+    return Resultado(
+        dados={
+            "total_aberto": pagina.total_aberto_formatado,
+            "total_recebido": pagina.total_recebido_formatado,
+            "devedores": [
+                {
+                    "nome": d.nome,
+                    "saldo": d.saldo_formatado,
+                    "status": d.status,
+                    "dias_de_atraso": d.dias_de_atraso,
+                }
+                for d in pagina.devedores
+            ],
+        }
+    )
+
+
+async def _resumo_do_mes(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    resumo = await servico_resumo.calcular(
+        contexto.sessao, contexto.usuario_id, contexto.relogio.hoje()
+    )
+    return Resultado(
+        dados={
+            "recebido_no_mes": resumo.recebido_no_mes_formatado,
+            "mes": resumo.mes_corrente,
+            "melhor_mes": resumo.melhor_mes,
+            "devedores_ativos": resumo.devedores_ativos,
+            "devedores_atrasados": resumo.devedores_atrasados,
+            "total_emprestado": resumo.total_emprestado_formatado,
+            "total_recebido": resumo.total_recebido_formatado,
+        },
+        blocos=(BlocoDaConversa(tipo="resumo", resumo=resumo),),
+    )
+
+
+# --------------------------------------------------------------------------------------------
+# Ações reversíveis — executam direto e voltam com "Desfazer" (RN-173)
+# --------------------------------------------------------------------------------------------
+
+
+async def _registrar_pagamento(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    linha = await _pessoa(contexto, argumentos)
+    valor = _inteiro(argumentos.get("valor_centavos"), "valor")
+    pago_em = _data(argumentos.get("pago_em"), "pagamento", contexto.relogio.hoje())
+    assert pago_em is not None
+
+    registrado = await servico.registrar_pagamento(
+        contexto.sessao,
+        contexto.usuario_id,
+        linha.id,
+        esquemas.PedidoDePagamento(valor_centavos=valor, pago_em=pago_em),
+        contexto.relogio,
+        contexto.configuracoes,
+    )
+    detalhe = registrado.devedor
+    titulo = f"Pagamento de {dinheiro.formatar_reais(valor)} anotado"
+    return Resultado(
+        dados={
+            "nome": detalhe.nome,
+            "saldo": detalhe.total_aberto_formatado,
+            "quitou": registrado.quitou,
+        },
+        blocos=(
+            BlocoDaConversa(
+                tipo="feito",
+                titulo=titulo,
+                detalhe=(
+                    f"{detalhe.nome} quitou tudo"
+                    if registrado.quitou
+                    else f"{detalhe.nome} · faltam {detalhe.total_aberto_formatado}"
+                ),
+                journal_id=registrado.desfazer.journal_id,
+            ),
+        ),
+    )
+
+
+async def _quitar_devedor(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    linha = await _pessoa(contexto, argumentos)
+    registrado = await servico.quitar(
+        contexto.sessao,
+        contexto.usuario_id,
+        linha.id,
+        None,
+        contexto.relogio,
+        contexto.configuracoes,
+    )
+    detalhe = registrado.devedor
+    return Resultado(
+        dados={"nome": detalhe.nome, "total_recebido": detalhe.total_pago_formatado},
+        blocos=(
+            BlocoDaConversa(
+                tipo="feito",
+                titulo=f"{detalhe.nome} quitado",
+                detalhe=f"{detalhe.total_pago_formatado} recebidos no total",
+                journal_id=registrado.desfazer.journal_id,
+            ),
+        ),
+    )
+
+
+async def _mudar_vencimento(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    linha = await _pessoa(contexto, argumentos)
+    hoje = contexto.relogio.hoje()
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario_id, linha.id)
+    abertas = devedor.dividas_abertas()
+    if len(abertas) != 1:
+        # Com duas dívidas abertas, mudar "o vencimento do João" é ambíguo — quem escolhe é a
+        # pessoa, na tela de editar (`11d`), não o modelo.
+        raise ErroDeRegra(
+            "RN-111",
+            f"{devedor.nome} tem mais de uma dívida em aberto — abra o detalhe para escolher",
+            "divida_id",
+        )
+
+    vence_em = _data(argumentos.get("vence_em"), "vencimento")
+    editada = await servico.editar_divida(
+        contexto.sessao,
+        contexto.usuario_id,
+        abertas[0].identificador,
+        esquemas.PedidoDeEdicaoDeDivida(vence_em=vence_em),
+        contexto.relogio,
+        contexto.configuracoes,
+    )
+    quando = "sem data" if vence_em is None else vence_em.strftime("%d/%m")
+    return Resultado(
+        dados={"nome": editada.devedor.nome, "vence_em": quando, "hoje": hoje.isoformat()},
+        blocos=(
+            BlocoDaConversa(
+                tipo="feito",
+                titulo="Vencimento atualizado",
+                detalhe=f"{editada.devedor.nome} · agora até {quando}",
+                journal_id=editada.desfazer.journal_id if editada.desfazer else None,
+            ),
+        ),
+    )
+
+
+# --------------------------------------------------------------------------------------------
+# Duas fases — o modelo propõe, o toque executa (RN-171)
+# --------------------------------------------------------------------------------------------
+
+
+async def _criar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    hoje = contexto.relogio.hoje()
+    nome = _texto(argumentos.get("nome"))
+    valor = _inteiro(argumentos.get("valor_centavos"), "valor")
+    emprestado_em = _data(argumentos.get("emprestado_em"), "empréstimo", hoje)
+    assert emprestado_em is not None
+    vence_em = _data(argumentos.get("vence_em"), "vencimento")
+    descricao = _texto(argumentos.get("descricao")) or None
+
+    # Valida agora para a proposta nunca prometer o que a confirmação vai recusar.
+    pedido = esquemas.PedidoDeDivida(
+        nome=nome,
+        valor_centavos=valor,
+        emprestado_em=emprestado_em,
+        vence_em=vence_em,
+        descricao=descricao,
+    )
+    ja_existe = await repositorio.buscar_devedor_por_nome(
+        contexto.sessao, contexto.usuario_id, nome
+    )
+
+    campos = [
+        CampoDaProposta(rotulo="Valor", valor=dinheiro.formatar_reais(valor)),
+        CampoDaProposta(
+            rotulo="Emprestado em",
+            valor=emprestado_em.strftime("%d/%m"),
+            nota="hoje" if emprestado_em == hoje else None,
+        ),
+        CampoDaProposta(
+            rotulo="Pagar até",
+            valor="sem data" if vence_em is None else vence_em.strftime("%d/%m"),
+        ),
+    ]
+    if descricao:
+        campos.append(CampoDaProposta(rotulo="Observação", valor=descricao))
+
+    return Resultado(
+        dados={"proposta": "criar_divida", "nome": nome, "aguardando_confirmacao": True},
+        blocos=(
+            BlocoDaConversa(
+                tipo="proposta",
+                titulo="Entendi assim — confere?",
+                detalhe=nome,
+                campos=campos,
+                rotulo_da_acao="Criar dívida",
+                aviso=None if ja_existe is None else f"{nome} já está na sua lista",
+            ),
+        ),
+        proposta=("criar_divida", pedido.model_dump(mode="json")),
+    )
+
+
+async def _apagar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    linha = await _pessoa(contexto, argumentos)
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario_id, linha.id)
+    abertas = devedor.dividas_abertas()
+    if len(abertas) != 1:
+        raise ErroDeRegra(
+            "RN-123",
+            f"{devedor.nome} tem mais de uma dívida — abra o detalhe para escolher qual apagar",
+            "divida_id",
+        )
+
+    divida = abertas[0]
+    valor = dinheiro.formatar_reais(divida.valor_centavos)
+    return Resultado(
+        dados={"proposta": "apagar_divida", "nome": devedor.nome, "aguardando_confirmacao": True},
+        blocos=(
+            BlocoDaConversa(
+                tipo="confirmacao",
+                titulo="Tem certeza?",
+                aviso=(
+                    f"Isso apaga a dívida de {valor} de {devedor.nome} e o histórico dela. "
+                    "Não dá pra desfazer."
+                ),
+                rotulo_da_acao="Apagar dívida",
+            ),
+        ),
+        proposta=("apagar_divida", {"divida_id": str(divida.identificador)}),
+    )
+
+
+_NOME = {
+    "type": "object",
+    "properties": {"nome": {"type": "string", "description": "Nome da pessoa"}},
+    "required": ["nome"],
+}
+
+CATALOGO: tuple[Ferramenta, ...] = (
+    Ferramenta(
+        nome="consultar_devedor",
+        descricao="Quanto uma pessoa deve, quanto já pagou e se está atrasada.",
+        parametros=_NOME,
+        executar=_consultar_devedor,
+    ),
+    Ferramenta(
+        nome="listar_devedores",
+        descricao="Todo mundo que deve, com saldo e atraso.",
+        parametros={"type": "object", "properties": {}},
+        executar=_listar_devedores,
+    ),
+    Ferramenta(
+        nome="resumo_do_mes",
+        descricao="Recebido no mês, melhor mês, quantos devem e quantos estão atrasados.",
+        parametros={"type": "object", "properties": {}},
+        executar=_resumo_do_mes,
+    ),
+    Ferramenta(
+        nome="registrar_pagamento",
+        descricao=(
+            "Anota um pagamento que a pessoa fez. O valor vai em centavos: cem reais é 10000."
+        ),
+        parametros={
+            "type": "object",
+            "properties": {
+                "nome": {"type": "string"},
+                "valor_centavos": {"type": "integer"},
+                "pago_em": {"type": "string", "description": "AAAA-MM-DD; padrão é hoje"},
+            },
+            "required": ["nome", "valor_centavos"],
+        },
+        executar=_registrar_pagamento,
+    ),
+    Ferramenta(
+        nome="quitar_devedor",
+        descricao="Encerra tudo que a pessoa deve com o que já foi pago.",
+        parametros=_NOME,
+        executar=_quitar_devedor,
+    ),
+    Ferramenta(
+        nome="mudar_vencimento",
+        descricao="Muda a data de pagamento da dívida em aberto da pessoa.",
+        parametros={
+            "type": "object",
+            "properties": {
+                "nome": {"type": "string"},
+                "vence_em": {"type": "string", "description": "AAAA-MM-DD, ou vazio para tirar"},
+            },
+            "required": ["nome"],
+        },
+        executar=_mudar_vencimento,
+    ),
+    Ferramenta(
+        nome="criar_divida",
+        descricao=(
+            "Propõe uma dívida nova. NÃO cria: devolve uma proposta para a pessoa confirmar."
+        ),
+        parametros={
+            "type": "object",
+            "properties": {
+                "nome": {"type": "string"},
+                "valor_centavos": {"type": "integer"},
+                "emprestado_em": {"type": "string", "description": "AAAA-MM-DD; padrão é hoje"},
+                "vence_em": {"type": "string", "description": "AAAA-MM-DD"},
+                "descricao": {"type": "string"},
+            },
+            "required": ["nome", "valor_centavos"],
+        },
+        executar=_criar_divida,
+    ),
+    Ferramenta(
+        nome="apagar_divida",
+        descricao=(
+            "Propõe apagar a dívida em aberto da pessoa. NÃO apaga: devolve uma confirmação."
+        ),
+        parametros=_NOME,
+        executar=_apagar_divida,
+    ),
+)
+
+POR_NOME: dict[str, Ferramenta] = {f.nome: f for f in CATALOGO}
+
+DECLARACOES: list[dict[str, Any]] = [f.declaracao() for f in CATALOGO]

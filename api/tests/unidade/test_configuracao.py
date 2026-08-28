@@ -5,9 +5,10 @@ from __future__ import annotations
 import pytest
 
 from app.configuracoes import SCHEMA, Configuracoes, obter_configuracoes
-from app.dependencias import obter_correio_configurado, obter_relogio
+from app.dependencias import obter_correio_configurado, obter_provedor, obter_relogio
 from app.dominio.relogio import RelogioDoSistema
 from app.infra.email import CorreioDoResend, CorreioSilencioso
+from app.teo.provedor import ProvedorGemini
 
 
 def test_schema_e_o_do_me_deve() -> None:
@@ -47,3 +48,12 @@ def test_correio_padrao_segue_a_configuracao() -> None:
     )
     assert isinstance(obter_correio_configurado(sem_chave), CorreioSilencioso)
     assert isinstance(obter_correio_configurado(com_chave), CorreioDoResend)
+
+
+def test_provedor_padrao_e_o_gemini() -> None:
+    """RN-170 — o provedor real só é montado aqui, no servidor; o teste usa o roteirizado."""
+    configuracoes = Configuracoes(
+        banco_url="postgresql+asyncpg://x/y",
+        jwt_segredo="um-segredo-com-pelo-menos-32-caracteres",
+    )
+    assert isinstance(obter_provedor(configuracoes), ProvedorGemini)

@@ -21,6 +21,154 @@
         "title": "AcaoDesfazivel",
         "type": "object"
       },
+      "BlocoDaConversa": {
+        "description": "Um pedaço da resposta do Téo. O app desenha conforme `tipo`.",
+        "properties": {
+          "aviso": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aviso"
+          },
+          "campos": {
+            "items": {
+              "$ref": "#/components/schemas/CampoDaProposta"
+            },
+            "title": "Campos",
+            "type": "array"
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe"
+          },
+          "devedor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevedorNaLista"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "journal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Journal Id"
+          },
+          "proposta_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposta Id"
+          },
+          "resumo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Resumo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rotulo_da_acao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotulo Da Acao"
+          },
+          "texto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          },
+          "titulo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titulo"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "BlocoDaConversa",
+        "type": "object"
+      },
+      "CampoDaProposta": {
+        "description": "Uma linha do card \"Entendi assim — confere?\" (`4b`).",
+        "properties": {
+          "nota": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nota"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          },
+          "valor": {
+            "title": "Valor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rotulo",
+          "valor"
+        ],
+        "title": "CampoDaProposta",
+        "type": "object"
+      },
       "ConfiguracoesAtualizadas": {
         "description": "`1l` — ligar/desligar lembrete é reversível por 5 minutos (RN-120).",
         "properties": {
@@ -454,6 +602,70 @@
         "title": "ErroDaApi",
         "type": "object"
       },
+      "HistoricoDoTeo": {
+        "description": "O que `3b` mostra ao abrir.",
+        "properties": {
+          "comandos_gratis_restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comandos Gratis Restantes"
+          },
+          "mensagens": {
+            "items": {
+              "$ref": "#/components/schemas/MensagemDaConversa"
+            },
+            "title": "Mensagens",
+            "type": "array"
+          },
+          "pro": {
+            "title": "Pro",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mensagens",
+          "pro"
+        ],
+        "title": "HistoricoDoTeo",
+        "type": "object"
+      },
+      "MensagemDaConversa": {
+        "description": "Uma fala do histórico (`3b`): a da pessoa ou a do Téo.",
+        "properties": {
+          "blocos": {
+            "items": {
+              "$ref": "#/components/schemas/BlocoDaConversa"
+            },
+            "title": "Blocos",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "papel": {
+            "title": "Papel",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "papel",
+          "texto"
+        ],
+        "title": "MensagemDaConversa",
+        "type": "object"
+      },
       "MesDoGrafico": {
         "description": "Uma barra de \"Recebi por mês\".",
         "properties": {
@@ -824,6 +1036,22 @@
         "title": "PedidoDeLogin",
         "type": "object"
       },
+      "PedidoDeMensagem": {
+        "description": "O que a pessoa disse — ditado em `3c` ou digitado em `12c`.",
+        "properties": {
+          "texto": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texto"
+        ],
+        "title": "PedidoDeMensagem",
+        "type": "object"
+      },
       "PedidoDePagamento": {
         "description": "`1i` e `7c`.\n\n`divida_id` nulo aciona o padrão \"mais antiga primeiro\" (RN-081); preenchido, o valor vai\ninteiro para a dívida escolhida (RN-085).",
         "properties": {
@@ -962,6 +1190,44 @@
           "em_carencia"
         ],
         "title": "Perfil",
+        "type": "object"
+      },
+      "RespostaDoTeo": {
+        "description": "A resposta pronta para desenhar.",
+        "properties": {
+          "blocos": {
+            "items": {
+              "$ref": "#/components/schemas/BlocoDaConversa"
+            },
+            "title": "Blocos",
+            "type": "array"
+          },
+          "comandos_gratis_restantes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comandos Gratis Restantes"
+          },
+          "mensagem_id": {
+            "title": "Mensagem Id",
+            "type": "string"
+          },
+          "pro": {
+            "title": "Pro",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mensagem_id",
+          "blocos",
+          "pro"
+        ],
+        "title": "RespostaDoTeo",
         "type": "object"
       },
       "Resumo": {
@@ -2332,6 +2598,174 @@
         "summary": "Saude",
         "tags": [
           "operação"
+        ]
+      }
+    },
+    "/teo/mensagens": {
+      "get": {
+        "description": "`3b` ao abrir — e o contador de `12c` no cabeçalho.",
+        "operationId": "historico",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricoDoTeo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Historico",
+        "tags": [
+          "teo"
+        ]
+      },
+      "post": {
+        "description": "Sem Pro e sem comando grátis sobrando, responde 402 e o app abre `4f` (RN-144).",
+        "operationId": "falar",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeMensagem"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDoTeo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Falar",
+        "tags": [
+          "teo"
+        ]
+      }
+    },
+    "/teo/propostas/{proposta_id}/confirmar": {
+      "post": {
+        "description": "O toque no card de `4b`/`4c`. Não passa pelo modelo — é o que sustenta RN-172.",
+        "operationId": "confirmar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposta_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposta Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaDoTeo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmar",
+        "tags": [
+          "teo"
         ]
       }
     }

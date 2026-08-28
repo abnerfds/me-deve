@@ -16,11 +16,17 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
 
 from app.configuracoes import Configuracoes, obter_configuracoes
-from app.dependencias import obter_correio_configurado, obter_relogio, obter_sessao
+from app.dependencias import (
+    obter_correio_configurado,
+    obter_provedor,
+    obter_relogio,
+    obter_sessao,
+)
 from app.dominio.relogio import Relogio
 from app.infra.email import CorreioSilencioso
 from app.principal import criar_app
 from tests.dominio import cenario
+from tests.teo.roteiro import ProvedorRoteirizado
 
 #: Segredo só de teste — 40 caracteres para satisfazer o mínimo da configuração.
 SEGREDO_DE_TESTE = "segredo-de-teste-que-nao-vai-para-lugar-nenhum"
@@ -63,11 +69,19 @@ def correio() -> CorreioSilencioso:
 
 
 @pytest.fixture
+def provedor() -> ProvedorRoteirizado:
+    """O modelo é roteirizado em toda a suíte: a chave do Gemini nunca sai do servidor, e o
+    teste não pode depender de rede nem de resposta variável."""
+    return ProvedorRoteirizado()
+
+
+@pytest.fixture
 def aplicacao(
     sessao_da_api: AsyncSession,
     relogio: Relogio,
     configuracoes: Configuracoes,
     correio: CorreioSilencioso,
+    provedor: ProvedorRoteirizado,
 ) -> FastAPI:
     app = criar_app()
 
@@ -78,6 +92,7 @@ def aplicacao(
     app.dependency_overrides[obter_relogio] = lambda: relogio
     app.dependency_overrides[obter_configuracoes] = lambda: configuracoes
     app.dependency_overrides[obter_correio_configurado] = lambda: correio
+    app.dependency_overrides[obter_provedor] = lambda: provedor
     return app
 
 

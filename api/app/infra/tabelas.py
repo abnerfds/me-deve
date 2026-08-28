@@ -16,6 +16,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     MetaData,
     String,
@@ -197,6 +198,10 @@ class MensagemDoTeo(Base):
     conteudo: Mapped[str] = mapped_column(Text, nullable=False)
     criado_em: Mapped[datetime] = _criado_em()
 
+    #: Ordem de inserção. `criado_em` não serve para ordenar a conversa: a pergunta e a resposta
+    #: nascem no mesmo instante, e com relógio fixo elas empatam — a conversa aparecia trocada.
+    ordem: Mapped[int] = mapped_column(BigInteger, Identity(), nullable=False)
+
     __table_args__ = (UniqueConstraint("id", "usuario_id", name="uq_teo_mensagens_id_usuario"),)
 
 
@@ -214,6 +219,31 @@ class ComandoDoTeo(Base):
     usados: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
 
     __table_args__ = (UniqueConstraint("usuario_id", "dia", name="uq_teo_comandos_usuario_dia"),)
+
+
+class PropostaDoTeo(Base):
+    """Proposta do padrão de duas fases (RN-171).
+
+    O modelo só escreve aqui: quem executa é o toque do usuário no card, por uma rota REST que
+    não passa pelo provedor (RN-172). Por isso o payload é fechado e validado na confirmação.
+    """
+
+    __tablename__ = "teo_propostas"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tipo: Mapped[str] = mapped_column(String(32), nullable=False)
+    payload: Mapped[dict[str, object]] = mapped_column(postgresql.JSONB, nullable=False)
+    criada_em: Mapped[datetime] = _criado_em()
+    confirmada_em: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    __table_args__ = (
+        UniqueConstraint("id", "usuario_id", name="uq_teo_propostas_id_usuario"),
+    )
 
 
 class Assinatura(Base):

@@ -35,4 +35,15 @@ class ForaDoPrazo(Exception):
 
 
 class PrecisaSerPro(Exception):
-    """Recurso exclusivo de assinante (RN-144, RN-145)."""
+    """Recurso exclusivo de assinante (RN-144, RN-145).
+
+    A regra vem junto porque as duas portas levam a telas diferentes: RN-145 abre o convite do
+    plano a partir da exportação (`11f`), RN-144 abre `4f`, com o contador de comandos grátis.
+    """
+
+    def __init__(
+        self, regra: str = "RN-145", mensagem: str = "Isso faz parte do Me Deve Pro."
+    ) -> None:
+        super().__init__(mensagem)
+        self.regra = regra
+        self.mensagem = mensagem

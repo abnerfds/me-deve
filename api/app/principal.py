@@ -15,7 +15,7 @@ from fastapi.routing import APIRoute
 
 from app.dominio.erros import ErroDeRegra, ForaDoPrazo, NaoEncontrado, PrecisaSerPro
 from app.esquemas.erros import ErroDaApi
-from app.rotas import autenticacao, devedores
+from app.rotas import autenticacao, devedores, teo
 
 #: Regras cuja violação é conflito de estado, não entrada inválida.
 _CONFLITOS = {"RN-001"}
@@ -128,10 +128,10 @@ def criar_app() -> FastAPI:
         )
 
     @app.exception_handler(PrecisaSerPro)
-    async def _pro(_: Request, __: PrecisaSerPro) -> JSONResponse:
+    async def _pro(_: Request, erro: PrecisaSerPro) -> JSONResponse:
         return JSONResponse(
             status_code=status.HTTP_402_PAYMENT_REQUIRED,
-            content=_corpo("Isso faz parte do Me Deve Pro.", regra="RN-145"),
+            content=_corpo(erro.mensagem, regra=erro.regra),
         )
 
     @app.get("/saude", tags=["operação"])
@@ -141,6 +141,7 @@ def criar_app() -> FastAPI:
 
     app.include_router(autenticacao.rotas)
     app.include_router(devedores.rotas)
+    app.include_router(teo.rotas)
 
     def openapi() -> dict[str, Any]:
         if not app.openapi_schema:

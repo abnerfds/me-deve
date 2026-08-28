@@ -13,6 +13,7 @@ from app.configuracoes import Configuracoes, obter_configuracoes
 from app.dominio.relogio import Relogio, RelogioDoSistema
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, obter_correio
+from app.teo.provedor import ProvedorDeModelo, ProvedorGemini
 
 _NAO_AUTENTICADO = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -51,10 +52,16 @@ def obter_correio_configurado(configuracoes: Config) -> Correio:
     return obter_correio(configuracoes)
 
 
+def obter_provedor(configuracoes: Config) -> ProvedorDeModelo:
+    """A chave do modelo fica aqui, no servidor, e só aqui (RN-170)."""
+    return ProvedorGemini(configuracoes)
+
+
 Sessao = Annotated[AsyncSession, Depends(obter_sessao)]
 Config = Annotated[Configuracoes, Depends(obter_configuracoes)]
 Agora = Annotated[Relogio, Depends(obter_relogio)]
 CorreioAtual = Annotated[Correio, Depends(obter_correio_configurado)]
+ProvedorAtual = Annotated[ProvedorDeModelo, Depends(obter_provedor)]
 
 
 async def obter_usuario(

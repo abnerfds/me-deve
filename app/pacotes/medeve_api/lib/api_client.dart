@@ -185,6 +185,10 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AcaoDesfazivel':
           return AcaoDesfazivel.fromJson(value);
+        case 'BlocoDaConversa':
+          return BlocoDaConversa.fromJson(value);
+        case 'CampoDaProposta':
+          return CampoDaProposta.fromJson(value);
         case 'ConfiguracoesAtualizadas':
           return ConfiguracoesAtualizadas.fromJson(value);
         case 'ContaCriada':
@@ -201,6 +205,10 @@ class ApiClient {
           return DividaLida.fromJson(value);
         case 'ErroDaApi':
           return ErroDaApi.fromJson(value);
+        case 'HistoricoDoTeo':
+          return HistoricoDoTeo.fromJson(value);
+        case 'MensagemDaConversa':
+          return MensagemDaConversa.fromJson(value);
         case 'MesDoGrafico':
           return MesDoGrafico.fromJson(value);
         case 'PagamentoLido':
@@ -223,6 +231,8 @@ class ApiClient {
           return PedidoDeExclusaoDeConta.fromJson(value);
         case 'PedidoDeLogin':
           return PedidoDeLogin.fromJson(value);
+        case 'PedidoDeMensagem':
+          return PedidoDeMensagem.fromJson(value);
         case 'PedidoDePagamento':
           return PedidoDePagamento.fromJson(value);
         case 'PedidoDeRedefinicao':
@@ -233,6 +243,8 @@ class ApiClient {
           return PedidoDeTrocaDeSenha.fromJson(value);
         case 'Perfil':
           return Perfil.fromJson(value);
+        case 'RespostaDoTeo':
+          return RespostaDoTeo.fromJson(value);
         case 'Resumo':
           return Resumo.fromJson(value);
         case 'Sessao':

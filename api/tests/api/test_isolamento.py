@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from httpx import AsyncClient
 
 from tests.api.conftest import Conta
+from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar
 
 #: Toda rota que recebe id de recurso no caminho. Método, rota e corpo mínimo válido.
 ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
@@ -33,14 +34,17 @@ ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/dividas/{divida_id}/quitar", None),
     ("POST", "/journal/{journal_id}/desfazer", None),
     ("GET", "/exportacoes/{devedor_id}.csv", None),
+    ("POST", "/teo/propostas/{proposta_id}/confirmar", None),
 ]
 
 #: Parâmetros de caminho que não são recurso de ninguém — ficam fora da varredura.
 _PARAMETROS_IGNORADOS: set[str] = set()
 
 
-async def _montar_recursos(cliente: AsyncClient, dono: Conta) -> dict[str, str]:
-    """Cria um devedor, uma dívida e um pagamento pertencentes a `dono`."""
+async def _montar_recursos(
+    cliente: AsyncClient, dono: Conta, provedor: ProvedorRoteirizado
+) -> dict[str, str]:
+    """Cria um devedor, uma dívida, um pagamento e uma proposta do Téo pertencentes a `dono`."""
     resposta = await cliente.post(
         "/dividas",
         json={
@@ -62,10 +66,19 @@ async def _montar_recursos(cliente: AsyncClient, dono: Conta) -> dict[str, str]:
     )
     assert pagamento.status_code == 201, pagamento.text
 
+    provedor.responder_com(
+        chamar("criar_divida", nome="Bianca Ramos", valor_centavos=8000), falar("Confere?")
+    )
+    conversa = await cliente.post(
+        "/teo/mensagens", json={"texto": "a Bianca pegou 80"}, headers=dono.cabecalho
+    )
+    assert conversa.status_code == 200, conversa.text
+
     return {
         "devedor_id": devedor["id"],
         "divida_id": devedor["dividas"][0]["id"],
         "journal_id": pagamento.json()["desfazer"]["journal_id"],
+        "proposta_id": conversa.json()["blocos"][1]["proposta_id"],
     }
 
 
@@ -76,12 +89,13 @@ async def test_ninguem_alcanca_recurso_de_outro_usuario(
     cliente: AsyncClient,
     marina: Conta,
     bob: Conta,
+    provedor: ProvedorRoteirizado,
     metodo: str,
     rota: str,
     corpo: dict[str, Any] | None,
 ) -> None:
     """RN-091 — o Bob nunca vê nem toca no que é da Marina."""
-    recursos = await _montar_recursos(cliente, marina)
+    recursos = await _montar_recursos(cliente, marina, provedor)
     caminho = rota.format(**recursos)
 
     resposta = await cliente.request(metodo, caminho, json=corpo, headers=bob.cabecalho)
@@ -96,12 +110,13 @@ async def test_ninguem_alcanca_recurso_de_outro_usuario(
 async def test_dono_alcanca_o_proprio_recurso(
     cliente: AsyncClient,
     marina: Conta,
+    provedor: ProvedorRoteirizado,
     metodo: str,
     rota: str,
     corpo: dict[str, Any] | None,
 ) -> None:
     """Contraprova: sem isto, uma rota quebrada passaria na varredura devolvendo 404 para todos."""
-    recursos = await _montar_recursos(cliente, marina)
+    recursos = await _montar_recursos(cliente, marina, provedor)
     caminho = rota.format(**recursos)
 
     resposta = await cliente.request(metodo, caminho, json=corpo, headers=marina.cabecalho)
@@ -118,12 +133,13 @@ async def test_dono_alcanca_o_proprio_recurso(
 async def test_sem_token_nao_se_alcanca_nada(
     cliente: AsyncClient,
     marina: Conta,
+    provedor: ProvedorRoteirizado,
     metodo: str,
     rota: str,
     corpo: dict[str, Any] | None,
 ) -> None:
     """Rota com recurso sem autenticação responde 401 — nunca vaza por falta de cabeçalho."""
-    recursos = await _montar_recursos(cliente, marina)
+    recursos = await _montar_recursos(cliente, marina, provedor)
     resposta = await cliente.request(metodo, rota.format(**recursos), json=corpo)
     assert resposta.status_code == 401
 
