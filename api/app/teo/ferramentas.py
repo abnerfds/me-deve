@@ -319,7 +319,8 @@ async def _criar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resul
                 detalhe=nome,
                 campos=campos,
                 rotulo_da_acao="Criar dívida",
-                aviso=None if ja_existe is None else f"{nome} já está na sua lista",
+                # Curto de propósito: o nome já está no card, logo ao lado.
+                aviso=None if ja_existe is None else "já está na sua lista",
             ),
         ),
         proposta=("criar_divida", pedido.model_dump(mode="json")),

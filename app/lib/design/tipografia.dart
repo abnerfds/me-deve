@@ -482,6 +482,101 @@ abstract final class Tipos {
     color: Cores.acaoEscura,
   );
 
+  /// 15/400 — o texto dentro do balão da conversa (`3b`).
+  static final balao = _base.copyWith(fontSize: 15, height: 1.45);
+
+  /// 15/400 branco — o balão da pessoa (`3b`).
+  static final balaoDaPessoa = _base.copyWith(fontSize: 15, height: 1.4, color: Cores.branco);
+
+  /// 17/800 — "Téo" no cabeçalho da conversa (`3b`).
+  static final nomeDoTeo = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
+
+  /// 12/700 verde — "incluído no Pro" e o contador de `12c`.
+  static final situacaoDoTeo = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: Cores.acao,
+  );
+
+  /// 14/700 — o nome no card do devedor dentro da conversa (`3b`).
+  static final nomeNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 14/800 — o valor no card do devedor dentro da conversa (`3b`).
+  static final valorNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
+
+  /// 14/700 — os chips de ação da conversa: "Cobrar no WhatsApp", "Criar dívida" (`3b`, `4b`).
+  static final chipDaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 14/700 — o título do card verde de ação feita (`4c`).
+  static final tituloDoFeito = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: Cores.acaoEscura,
+  );
+
+  /// 12/400 — a segunda linha do card de ação feita (`4c`).
+  static final detalheDoFeito = _base.copyWith(fontSize: 12, color: Cores.acaoEscura);
+
+  /// 14/800 sublinhado — "Desfazer" dentro do card verde (`3b`, `4c`).
+  static final acaoDoFeito = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    color: Cores.acaoEscura,
+    decoration: TextDecoration.underline,
+  );
+
+  /// 15/700 — o nome no topo do card de proposta (`4b`).
+  static final nomeDaProposta = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// 13/400 — o rótulo de um campo da proposta (`4b`).
+  static final rotuloDaProposta = _base.copyWith(fontSize: 13, color: Cores.textoSecundario);
+
+  /// 13/700 — o valor de um campo da proposta (`4b`).
+  static final valorDaProposta = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
+
+  /// 14/800 vermelho — "Tem certeza?" dentro da conversa (`4c`).
+  static final tituloDaConfirmacao = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w800,
+    color: Cores.erro,
+  );
+
+  /// 13/400 — o aviso da confirmação na conversa (`4c`).
+  static final avisoDaConfirmacao = _base.copyWith(
+    fontSize: 13,
+    height: 1.45,
+    color: Cores.destrutiva,
+  );
+
+  /// 13/700 verde com espaçamento — "TÉO ESTÁ OUVINDO…" (`3c`).
+  static final estadoDeEscuta = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: Cores.acao,
+    letterSpacing: 0.5,
+  );
+
+  /// 22/700 — a transcrição ao vivo (`3c`).
+  static final transcricao = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    height: 1.35,
+  );
+
+  /// 22/800 — o título do convite do Téo (`4f`).
+  static final tituloDoConvite = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    height: 1.25,
+  );
+
+  /// 14/400 — a explicação do convite (`4f`).
+  static final corpoDoConvite = _base.copyWith(
+    fontSize: 14,
+    height: 1.5,
+    color: Cores.textoSecundario,
+  );
+
   /// 12 monoespaçado — o contador do intersticial (`1j`), que imita o rótulo da rede.
   static final rotuloDeAnuncio = const TextStyle(
     fontSize: 12,

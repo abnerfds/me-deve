@@ -94,8 +94,8 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `11c` Quitados · `11f` Compartilhar histórico
 - [x] `1l` Configurações · `9a` Alterar senha · `9b` Sair · `9c` Excluir conta
 - [x] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
-- [ ] `3b` Conversa com o Téo · `3c` Ouvindo
-- [ ] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
+- [x] `3b` Conversa com o Téo · `3c` Ouvindo
+- [x] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
 - [x] `12e` Ícones com nome acessível (convenção definida, aplicada nas telas prontas)
 
 ## Fase 6 — Integração
@@ -111,10 +111,10 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 
 ## Téo
 
-- [ ] Loop de tool-use server-side com Gemini atrás de interface de provedor (RN-170)
-- [ ] Padrão de duas fases para criar e apagar (RN-171, RN-172)
-- [ ] Contador de comandos grátis por dia (RN-144)
-- [ ] Testes: execução das tools · contrato dos schemas · mecânica do loop
+- [x] Loop de tool-use server-side com Gemini atrás de interface de provedor (RN-170)
+- [x] Padrão de duas fases para criar e apagar (RN-171, RN-172)
+- [x] Contador de comandos grátis por dia (RN-144)
+- [x] Testes: execução das tools · contrato dos schemas · mecânica do loop
 
 ## Pendências de infra (dependem do usuário)
 

@@ -155,9 +155,13 @@ class MesDoGrafico {
 
 /// O gráfico "Recebi por mês" (`1k`): seis barras, a corrente destacada.
 class GraficoDeMeses extends StatelessWidget {
-  const GraficoDeMeses({required this.meses, super.key});
+  const GraficoDeMeses({required this.meses, this.compacto = false, super.key});
 
   final List<MesDoGrafico> meses;
+
+  /// Dentro da conversa (`4d`) o gráfico entra sem título e mais baixo: ali ele ilustra a
+  /// resposta do Téo, não é a tela do Resumo.
+  final bool compacto;
 
   @override
   Widget build(BuildContext context) {
@@ -173,10 +177,12 @@ class GraficoDeMeses extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Recebi por mês', style: Tipos.tituloDaLista),
-          const SizedBox(height: Medidas.espaco12),
+          if (!compacto) ...[
+            Text('Recebi por mês', style: Tipos.tituloDaLista),
+            const SizedBox(height: Medidas.espaco12),
+          ],
           SizedBox(
-            height: 90,
+            height: compacto ? 70 : 90,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

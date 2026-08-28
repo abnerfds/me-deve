@@ -1,0 +1,242 @@
+import 'package:flutter/material.dart';
+
+import '../../design/componentes/sheet.dart';
+import '../../design/componentes/teo.dart';
+import '../../design/cores.dart';
+import '../../design/icones.dart';
+import '../../design/medidas.dart';
+import '../../design/tipografia.dart';
+
+/// `3c` — o Téo ouvindo, com a transcrição ao vivo.
+///
+/// Toque simples abre e toque envia (WCAG 2.5.1): segurar é atalho, nunca obrigação. Tudo na
+/// metade de baixo, na zona do polegar.
+class SheetDeEscuta extends StatelessWidget {
+  const SheetDeEscuta({
+    required this.transcricao,
+    required this.aoEnviar,
+    required this.aoCancelar,
+    required this.aoDigitar,
+    super.key,
+  });
+
+  /// O que o reconhecimento entendeu até agora. Vazio no primeiro instante.
+  final String transcricao;
+
+  final VoidCallback aoEnviar;
+  final VoidCallback aoCancelar;
+
+  /// O "Aa" troca para o teclado sem perder o que já foi dito.
+  final VoidCallback aoDigitar;
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetMeDeve(
+      children: [
+        Center(child: Text('TÉO ESTÁ OUVINDO…', style: Tipos.estadoDeEscuta)),
+        const SizedBox(height: Medidas.espaco16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 60),
+          child: Semantics(
+            liveRegion: true,
+            label: transcricao.isEmpty ? 'Ouvindo' : transcricao,
+            excludeSemantics: true,
+            child: Text(
+              transcricao.isEmpty ? 'Pode falar…' : '"$transcricao"',
+              style: transcricao.isEmpty
+                  ? Tipos.transcricao.copyWith(color: Cores.dica)
+                  : Tipos.transcricao,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+        const SizedBox(height: Medidas.espaco16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _BotaoRedondo(
+              rotulo: 'Cancelar',
+              aoTocar: aoCancelar,
+              child: Icon(Icones.fechar.desenho, size: 20, color: Cores.textoSecundario),
+            ),
+            const SizedBox(width: Medidas.espaco24),
+            _BotaoDeEnviarPorVoz(aoTocar: aoEnviar),
+            const SizedBox(width: Medidas.espaco24),
+            _BotaoRedondo(
+              rotulo: Icones.teclado.nome,
+              aoTocar: aoDigitar,
+              child: Text('Aa', style: Tipos.rotulo.copyWith(color: Cores.textoSecundario)),
+            ),
+          ],
+        ),
+        const SizedBox(height: Medidas.espaco16),
+        Center(
+          child: Text(
+            'Toque no verde pra enviar · ✕ cancela · "Aa" muda pra teclado',
+            style: Tipos.status,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Os dois botões de 52dp das pontas (`3c`).
+class _BotaoRedondo extends StatelessWidget {
+  const _BotaoRedondo({
+    required this.rotulo,
+    required this.aoTocar,
+    required this.child,
+  });
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotulo,
+      excludeSemantics: true,
+      child: InkResponse(
+        onTap: aoTocar,
+        radius: 26,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: const BoxDecoration(
+            color: Cores.superficieApoio,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// O botão verde grande do meio: 88dp com o anel de 12dp do desenho.
+class _BotaoDeEnviarPorVoz extends StatelessWidget {
+  const _BotaoDeEnviarPorVoz({required this.aoTocar});
+
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Enviar o que eu falei',
+      excludeSemantics: true,
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Cores.containerVerde,
+          shape: BoxShape.circle,
+        ),
+        padding: const EdgeInsets.all(12),
+        child: InkResponse(
+          onTap: aoTocar,
+          radius: 44,
+          child: Container(
+            width: 88,
+            height: 88,
+            decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Icon(Icones.microfone.desenho, size: 40, color: Cores.branco),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `12c` — o pedido de permissão do microfone, quando a pessoa toca no mic sem ter concedido.
+///
+/// Sem permissão o Téo continua inteiro por texto: isto é um convite, não um bloqueio.
+class SheetDePermissaoDeMicrofone extends StatelessWidget {
+  const SheetDePermissaoDeMicrofone({
+    required this.aoPermitir,
+    required this.aoDigitar,
+    this.negadaDeVez = false,
+    super.key,
+  });
+
+  final VoidCallback aoPermitir;
+  final VoidCallback aoDigitar;
+
+  /// "Não perguntar de novo": o sistema não mostra mais o pedido; o caminho é os Ajustes.
+  final bool negadaDeVez;
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetMeDeve(
+      children: [
+        const Center(child: LosangoDoTeo(lado: 72)),
+        const SizedBox(height: Medidas.espaco16),
+        Text(
+          negadaDeVez
+              ? 'Ative o microfone nos Ajustes do Android'
+              : 'Deixa o Téo ouvir você?',
+          style: Tipos.tituloDoSheet,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: Medidas.espaco8),
+        Text(
+          'Sem microfone, o Téo continua inteiro por texto — é só digitar.',
+          style: Tipos.corpoLongo,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: Medidas.espaco24),
+        _AcaoDaPermissao(
+          rotulo: negadaDeVez ? 'Abrir ajustes' : 'Permitir',
+          aoTocar: aoPermitir,
+        ),
+        const SizedBox(height: Medidas.espaco8),
+        Center(
+          child: InkWell(
+            onTap: aoDigitar,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: Medidas.espaco8),
+              child: Text('Prefiro digitar', style: Tipos.acaoTexto),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AcaoDaPermissao extends StatelessWidget {
+  const _AcaoDaPermissao({required this.rotulo, required this.aoTocar});
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotulo,
+      excludeSemantics: true,
+      child: Material(
+        color: Cores.acao,
+        borderRadius: Medidas.raioPillBorda,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            height: Medidas.alturaBotaoPrimario,
+            width: double.infinity,
+            alignment: Alignment.center,
+            child: Text(rotulo, style: Tipos.botao.copyWith(color: Cores.branco)),
+          ),
+        ),
+      ),
+    );
+  }
+}

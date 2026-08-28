@@ -1,0 +1,331 @@
+import 'package:flutter/material.dart';
+import 'package:medeve_api/api.dart';
+
+import '../../design/componentes/cartoes.dart';
+import '../../design/componentes/erro.dart';
+import '../../design/componentes/resumo.dart' as componentes;
+import '../../design/componentes/teo.dart';
+import '../../design/cores.dart';
+import '../../design/medidas.dart';
+import '../inicio/tela_inicio.dart';
+
+/// `3b` — a conversa com o Téo, e com ela `4b`, `4c`, `4d` e o cabeçalho sem Pro de `12c`.
+///
+/// A tela só desenha o que o servidor mandou: cada bloco vira um card. Nenhuma regra de negócio
+/// mora aqui — nem a de duas fases, que é decidida no servidor (RN-171).
+class TelaDaConversa extends StatefulWidget {
+  const TelaDaConversa({
+    required this.estado,
+    required this.mensagens,
+    required this.aoEnviar,
+    required this.aoFalar,
+    required this.aoVoltar,
+    required this.aoTentarDeNovo,
+    required this.aoDesfazer,
+    required this.aoConfirmarProposta,
+    required this.aoCancelarProposta,
+    required this.aoCobrarNoWhatsApp,
+    required this.aoVerDetalhe,
+    required this.aoVerResumo,
+    this.pro = false,
+    this.comandosGratisRestantes,
+    this.aoAssinar,
+    this.enviando = false,
+    this.microfoneDisponivel = true,
+    this.semInternet = false,
+    this.falhasSeguidas = 0,
+    this.aoFalarComSuporte,
+    super.key,
+  });
+
+  final EstadoDoInicio estado;
+  final List<MensagemDaConversa> mensagens;
+
+  final ValueChanged<String> aoEnviar;
+  final VoidCallback aoFalar;
+  final VoidCallback aoVoltar;
+  final VoidCallback aoTentarDeNovo;
+
+  /// RN-173 — o "Desfazer" do card verde é o mesmo journal das telas.
+  final ValueChanged<String> aoDesfazer;
+
+  /// A segunda fase (RN-171): só o toque executa.
+  final ValueChanged<String> aoConfirmarProposta;
+  final ValueChanged<String> aoCancelarProposta;
+
+  final ValueChanged<DevedorNaLista> aoCobrarNoWhatsApp;
+  final ValueChanged<DevedorNaLista> aoVerDetalhe;
+  final VoidCallback aoVerResumo;
+
+  final bool pro;
+
+  /// `12c` — o contador substitui o "incluído no Pro" em quem ainda não assina.
+  final int? comandosGratisRestantes;
+  final VoidCallback? aoAssinar;
+
+  final bool enviando;
+  final bool microfoneDisponivel;
+  final bool semInternet;
+  final int falhasSeguidas;
+  final VoidCallback? aoFalarComSuporte;
+
+  @override
+  State<TelaDaConversa> createState() => _TelaDaConversaState();
+}
+
+class _TelaDaConversaState extends State<TelaDaConversa> {
+  final _texto = TextEditingController();
+
+  @override
+  void dispose() {
+    _texto.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    final texto = _texto.text.trim();
+    if (texto.isEmpty || widget.enviando) return;
+    _texto.clear();
+    widget.aoEnviar(texto);
+  }
+
+  String get _situacao {
+    final restantes = widget.comandosGratisRestantes;
+    if (widget.pro || restantes == null) return 'incluído no Pro';
+    final usados = 3 - restantes;
+    return '$usados de 3 comandos grátis hoje';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.estado == EstadoDoInicio.erro) {
+      return TelaDeErro(
+        semInternet: widget.semInternet,
+        falhasSeguidas: widget.falhasSeguidas,
+        aoTentarDeNovo: widget.aoTentarDeNovo,
+        aoFalarComSuporte: widget.aoFalarComSuporte,
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Cores.superficie,
+      body: SafeArea(
+        child: Column(
+          children: [
+            CabecalhoDoTeo(
+              situacao: _situacao,
+              aoVoltar: widget.aoVoltar,
+              aoAssinar: widget.pro ? null : widget.aoAssinar,
+            ),
+            Expanded(child: _miolo()),
+            CampoDaConversa(
+              controlador: _texto,
+              aoEnviar: _enviar,
+              aoFalar: widget.aoFalar,
+              microfoneDisponivel: widget.microfoneDisponivel,
+              enviando: widget.enviando,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _miolo() {
+    if (widget.estado == EstadoDoInicio.carregando) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        children: const [
+          EsqueletoDeCard(),
+          SizedBox(height: Medidas.espaco12),
+          EsqueletoDeCard(),
+        ],
+      );
+    }
+
+    if (widget.mensagens.isEmpty) {
+      return _primeiraVez();
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      itemCount: widget.mensagens.length,
+      separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
+      itemBuilder: (contexto, indice) => _mensagem(widget.mensagens[indice]),
+    );
+  }
+
+  /// Conversa vazia: a frase que ensina o primeiro comando, sem parecer erro.
+  Widget _primeiraVez() {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      children: [
+        RespostaDoTeoNaConversa(
+          filhos: [
+            const BalaoDoTeo(
+              texto: 'Oi! Diga o que aconteceu — por exemplo: '
+                  '"Anota que o Carlos pagou 100".',
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _mensagem(MensagemDaConversa mensagem) {
+    if (mensagem.papel == 'usuario') {
+      return BalaoDaPessoa(texto: mensagem.texto);
+    }
+
+    return RespostaDoTeoNaConversa(
+      filhos: [
+        if (mensagem.texto.isNotEmpty) BalaoDoTeo(texto: mensagem.texto),
+        for (final bloco in mensagem.blocos) ..._bloco(bloco),
+      ],
+    );
+  }
+
+  List<Widget> _bloco(BlocoDaConversa bloco) {
+    switch (bloco.tipo) {
+      case 'texto':
+        return [BalaoDoTeo(texto: bloco.texto ?? '')];
+      case 'devedor':
+        return _devedor(bloco);
+      case 'resumo':
+        return _resumo(bloco);
+      case 'feito':
+        return [
+          FeitoNaConversa(
+            titulo: bloco.titulo ?? '',
+            detalhe: bloco.detalhe ?? '',
+            rotuloDaAcao: bloco.journalId == null ? null : 'Desfazer',
+            aoTocarNaAcao:
+                bloco.journalId == null ? null : () => widget.aoDesfazer(bloco.journalId!),
+          ),
+        ];
+      case 'proposta':
+        return _proposta(bloco);
+      case 'confirmacao':
+        return _confirmacao(bloco);
+    }
+    // Bloco de um tipo que este app ainda não conhece: melhor não desenhar nada do que
+    // desenhar errado. O texto da resposta já explicou o que aconteceu.
+    return const [];
+  }
+
+  List<Widget> _devedor(BlocoDaConversa bloco) {
+    final devedor = bloco.devedor;
+    if (devedor == null) return const [];
+
+    return [
+      DevedorNaConversa(
+        nome: devedor.nome,
+        inicial: devedor.inicial,
+        saldo: devedor.saldoFormatado,
+        percentualPago: devedor.percentualPago,
+        atrasado: devedor.status == 'atrasada',
+      ),
+      AcoesDaConversa(
+        chips: [
+          ChipDaConversa(
+            rotulo: 'Cobrar no WhatsApp',
+            cor: Cores.whatsapp,
+            aoTocar: () => widget.aoCobrarNoWhatsApp(devedor),
+          ),
+          ChipDaConversa(
+            rotulo: 'Ver detalhe',
+            aoTocar: () => widget.aoVerDetalhe(devedor),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _resumo(BlocoDaConversa bloco) {
+    final resumo = bloco.resumo;
+    if (resumo == null) return const [];
+
+    return [
+      componentes.GraficoDeMeses(
+        compacto: true,
+        meses: [
+          for (final mes in resumo.grafico)
+            componentes.MesDoGrafico(
+              rotulo: mes.rotulo,
+              valorFormatado: mes.recebidoFormatado,
+              centavos: mes.recebidoCentavos,
+              corrente: mes.rotulo == resumo.mesCorrente,
+            ),
+        ],
+      ),
+      AcoesDaConversa(
+        chips: [
+          ChipDaConversa(rotulo: 'Ver resumo completo', aoTocar: widget.aoVerResumo),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _proposta(BlocoDaConversa bloco) {
+    final id = bloco.propostaId;
+    if (id == null) return const [];
+
+    return [
+      PropostaNaConversa(
+        nome: bloco.detalhe ?? '',
+        inicial: _inicial(bloco.detalhe ?? ''),
+        nota: bloco.aviso,
+        linhas: [
+          for (final campo in bloco.campos)
+            LinhaDaProposta(rotulo: campo.rotulo, valor: campo.valor),
+        ],
+      ),
+      AcoesDaConversa(
+        chips: [
+          ChipDaConversa(
+            rotulo: 'Corrigir',
+            aoTocar: () => widget.aoCancelarProposta(id),
+          ),
+          ChipDaConversa(
+            rotulo: bloco.rotuloDaAcao ?? 'Confirmar',
+            cor: Cores.acao,
+            preenchido: true,
+            aoTocar: () => widget.aoConfirmarProposta(id),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  List<Widget> _confirmacao(BlocoDaConversa bloco) {
+    final id = bloco.propostaId;
+    if (id == null) return const [];
+
+    return [
+      ConfirmacaoNaConversa(
+        titulo: bloco.titulo ?? '',
+        aviso: bloco.aviso ?? '',
+      ),
+      AcoesDaConversa(
+        chips: [
+          ChipDaConversa(
+            rotulo: 'Cancelar',
+            cor: Cores.borda,
+            aoTocar: () => widget.aoCancelarProposta(id),
+          ),
+          ChipDaConversa(
+            rotulo: bloco.rotuloDaAcao ?? 'Apagar',
+            cor: Cores.destrutiva,
+            preenchido: true,
+            aoTocar: () => widget.aoConfirmarProposta(id),
+          ),
+        ],
+      ),
+    ];
+  }
+
+  String _inicial(String nome) {
+    final limpo = nome.trim();
+    return limpo.isEmpty ? '?' : limpo[0].toUpperCase();
+  }
+}

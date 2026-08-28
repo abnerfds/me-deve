@@ -395,7 +395,7 @@ async def test_proposta_para_quem_ja_deve_avisa_e_soma(
         chamar("criar_divida", nome="Carlos Silva", valor_centavos=5000), falar("Confere?")
     )
     proposta = (await _falar(cliente, marina, "Carlos pegou mais 50")).json()["blocos"][1]
-    assert proposta["aviso"] == "Carlos Silva já está na sua lista"
+    assert proposta["aviso"] == "já está na sua lista"
 
     corpo = (
         await cliente.post(

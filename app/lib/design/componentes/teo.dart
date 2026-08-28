@@ -1,0 +1,698 @@
+import 'package:flutter/material.dart';
+
+import '../cores.dart';
+import '../icones.dart';
+import '../medidas.dart';
+import '../tipografia.dart';
+
+/// O losango verde é a marca do Téo (`12e`) — nunca um ícone de robô.
+class LosangoDoTeo extends StatelessWidget {
+  const LosangoDoTeo({this.lado = 30, super.key});
+
+  final double lado;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: lado,
+      height: lado,
+      decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
+      alignment: Alignment.center,
+      child: Transform.rotate(
+        angle: 0.7853981633974483, // 45°
+        child: Container(
+          width: lado * 0.4,
+          height: lado * 0.4,
+          decoration: BoxDecoration(
+            color: Cores.acao,
+            borderRadius: BorderRadius.circular(lado * 0.1),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O cabeçalho da conversa (`3b`).
+///
+/// A linha de baixo diz "incluído no Pro" para assinante e o contador de comandos grátis para
+/// quem ainda não é (`12c`) — nesse caso, com o atalho para o plano.
+class CabecalhoDoTeo extends StatelessWidget {
+  const CabecalhoDoTeo({
+    required this.situacao,
+    required this.aoVoltar,
+    this.aoAssinar,
+    super.key,
+  });
+
+  final String situacao;
+  final VoidCallback aoVoltar;
+
+  /// Nulo em quem é Pro: não há nada a vender.
+  final VoidCallback? aoAssinar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Cores.superficieApoio)),
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            container: true,
+            button: true,
+            label: Icones.voltar.nome,
+            excludeSemantics: true,
+            child: InkResponse(
+              onTap: aoVoltar,
+              radius: Medidas.alvoMinimo / 2,
+              child: Container(
+                width: Medidas.alvoMinimo,
+                height: Medidas.alvoMinimo,
+                decoration: const BoxDecoration(
+                  color: Cores.superficieApoio,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
+              ),
+            ),
+          ),
+          const SizedBox(width: Medidas.espaco12),
+          const LosangoDoTeo(lado: 40),
+          const SizedBox(width: Medidas.espaco12),
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: 'Téo, $situacao',
+              excludeSemantics: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Téo', style: Tipos.nomeDoTeo),
+                  Text(
+                    situacao,
+                    style: Tipos.situacaoDoTeo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (aoAssinar != null) ...[
+            const SizedBox(width: Medidas.espaco8),
+            _PilhaDeAssinar(aoTocar: aoAssinar!),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// "Assinar Pro" no cabeçalho de quem não é assinante (`12c`).
+class _PilhaDeAssinar extends StatelessWidget {
+  const _PilhaDeAssinar({required this.aoTocar});
+
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Assinar Pro',
+      excludeSemantics: true,
+      child: Material(
+        color: Cores.acao,
+        borderRadius: Medidas.raioPillBorda,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(
+              'Assinar Pro',
+              style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O balão da pessoa: verde, à direita, canto de baixo cortado (`3b`).
+class BalaoDaPessoa extends StatelessWidget {
+  const BalaoDaPessoa({required this.texto, super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 300),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
+          decoration: const BoxDecoration(
+            color: Cores.acao,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(6),
+            ),
+          ),
+          child: Text(texto, style: Tipos.balaoDaPessoa),
+        ),
+      ),
+    );
+  }
+}
+
+/// O balão do Téo: cinza claro, à esquerda (`3b`).
+class BalaoDoTeo extends StatelessWidget {
+  const BalaoDoTeo({required this.texto, super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
+      decoration: const BoxDecoration(
+        color: Cores.fundo,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+          bottomLeft: Radius.circular(6),
+          bottomRight: Radius.circular(20),
+        ),
+      ),
+      child: Text(texto, style: Tipos.balao),
+    );
+  }
+}
+
+/// Envelope de uma resposta do Téo: balão e cards, alinhados à esquerda (`3b`).
+class RespostaDoTeoNaConversa extends StatelessWidget {
+  const RespostaDoTeoNaConversa({required this.filhos, super.key});
+
+  final List<Widget> filhos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < filhos.length; i++) ...[
+              if (i > 0) const SizedBox(height: Medidas.espaco8),
+              filhos[i],
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Chip de ação da conversa: "Cobrar no WhatsApp", "Criar dívida", "Cancelar" (`3b`, `4b`, `4c`).
+class ChipDaConversa extends StatelessWidget {
+  const ChipDaConversa({
+    required this.rotulo,
+    required this.aoTocar,
+    this.cor = Cores.textoSecundario,
+    this.preenchido = false,
+    super.key,
+  });
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+
+  /// A cor da borda e do texto — ou do fundo, quando preenchido.
+  final Color cor;
+
+  /// O chip da ação principal (`Criar dívida`, `Apagar dívida`) é chapado.
+  final bool preenchido;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotulo,
+      excludeSemantics: true,
+      child: Material(
+        color: preenchido ? cor : Colors.transparent,
+        borderRadius: Medidas.raioPillBorda,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: Medidas.raioPillBorda,
+              border: preenchido
+                  ? null
+                  : Border.all(color: cor, width: Medidas.bordaCampoRepouso),
+            ),
+            child: Text(
+              rotulo,
+              style: Tipos.chipDaConversa.copyWith(
+                color: preenchido ? Cores.branco : cor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A fileira de chips embaixo de uma resposta. Quebra a linha em vez de estourar a largura.
+class AcoesDaConversa extends StatelessWidget {
+  const AcoesDaConversa({required this.chips, super.key});
+
+  final List<Widget> chips;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(spacing: Medidas.espaco8, runSpacing: Medidas.espaco8, children: chips);
+  }
+}
+
+/// O card do devedor dentro da conversa (`3b`): avatar, nome, régua de progresso e saldo.
+class DevedorNaConversa extends StatelessWidget {
+  const DevedorNaConversa({
+    required this.nome,
+    required this.inicial,
+    required this.saldo,
+    required this.percentualPago,
+    required this.atrasado,
+    super.key,
+  });
+
+  final String nome;
+  final String inicial;
+  final String saldo;
+  final int percentualPago;
+
+  /// Vermelho quando está atrasado, verde quando está em dia — a mesma leitura de `5b`.
+  final bool atrasado;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = atrasado ? Cores.erro : Cores.acao;
+    final fundoDoAvatar = atrasado ? Cores.containerVermelho : Cores.containerVerde;
+
+    return Semantics(
+      container: true,
+      label: '$nome, $saldo, $percentualPago por cento pago',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Cores.superficie,
+          border: Border.all(color: Cores.divisor),
+          borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCampo)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(color: fundoDoAvatar, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Text(inicial, style: Tipos.nomeNaConversa.copyWith(color: cor)),
+            ),
+            const SizedBox(width: Medidas.espaco8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    nome,
+                    style: Tipos.nomeNaConversa,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: percentualPago / 100,
+                      minHeight: 6,
+                      backgroundColor: fundoDoAvatar,
+                      valueColor: const AlwaysStoppedAnimation(Cores.acao),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Medidas.espaco8),
+            Text(saldo, style: Tipos.valorNaConversa.copyWith(color: cor)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O card verde de ação concluída (`3b`, `4c`, `4d`).
+///
+/// A ação da direita muda com o caso: "Desfazer" no que é reversível (RN-173), "Ver na lista"
+/// depois de criar, "Compartilhar" depois de exportar.
+class FeitoNaConversa extends StatelessWidget {
+  const FeitoNaConversa({
+    required this.titulo,
+    required this.detalhe,
+    this.rotuloDaAcao,
+    this.aoTocarNaAcao,
+    super.key,
+  });
+
+  final String titulo;
+  final String detalhe;
+  final String? rotuloDaAcao;
+  final VoidCallback? aoTocarNaAcao;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$titulo, $detalhe',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: const BoxDecoration(
+          color: Cores.containerVerde,
+          borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCampo)),
+        ),
+        child: Row(
+          children: [
+            Text('✓', style: Tipos.acaoDoFeito.copyWith(decoration: TextDecoration.none)),
+            const SizedBox(width: Medidas.espaco8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(titulo, style: Tipos.tituloDoFeito),
+                  Text(detalhe, style: Tipos.detalheDoFeito),
+                ],
+              ),
+            ),
+            if (rotuloDaAcao != null && aoTocarNaAcao != null) ...[
+              const SizedBox(width: Medidas.espaco8),
+              Semantics(
+                container: true,
+                button: true,
+                label: rotuloDaAcao,
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: aoTocarNaAcao,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+                    child: Text(rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Uma linha "rótulo · valor" do card de proposta (`4b`).
+class LinhaDaProposta extends StatelessWidget {
+  const LinhaDaProposta({required this.rotulo, required this.valor, super.key});
+
+  final String rotulo;
+  final String valor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Text(rotulo, style: Tipos.rotuloDaProposta),
+        const Spacer(),
+        Flexible(
+          child: Text(
+            valor,
+            style: Tipos.valorDaProposta,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// O card "Entendi assim — confere?" (`4b`). Nada acontece até a pessoa tocar em "Criar dívida"
+/// — é a primeira metade do padrão de duas fases (RN-171).
+class PropostaNaConversa extends StatelessWidget {
+  const PropostaNaConversa({
+    required this.nome,
+    required this.inicial,
+    required this.linhas,
+    this.nota,
+    super.key,
+  });
+
+  final String nome;
+  final String inicial;
+  final List<Widget> linhas;
+
+  /// "dos contatos", "já está na sua lista".
+  final String? nota;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Cores.superficie,
+        border: Border.all(color: Cores.acao, width: Medidas.bordaCampoRepouso),
+        borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: const BoxDecoration(
+                  color: Cores.containerVerde,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  inicial,
+                  style: Tipos.nomeDaProposta.copyWith(color: Cores.acao),
+                ),
+              ),
+              const SizedBox(width: Medidas.espaco8),
+              Expanded(
+                child: Text(
+                  nome,
+                  style: Tipos.nomeDaProposta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (nota != null) ...[
+                const SizedBox(width: Medidas.espaco8),
+                Flexible(
+                  child: Text(
+                    nota!,
+                    style: Tipos.minimo,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          for (final linha in linhas) ...[
+            const SizedBox(height: Medidas.espaco8),
+            linha,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// O card "Tem certeza?" da conversa (`4c`): vermelho, com a perda nomeada.
+class ConfirmacaoNaConversa extends StatelessWidget {
+  const ConfirmacaoNaConversa({required this.titulo, required this.aviso, super.key});
+
+  final String titulo;
+  final String aviso;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '$titulo $aviso',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
+        decoration: const BoxDecoration(
+          color: Cores.containerVermelho,
+          borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCard)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titulo, style: Tipos.tituloDaConfirmacao),
+            const SizedBox(height: Medidas.espaco4),
+            Text(aviso, style: Tipos.avisoDaConfirmacao),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A barra de escrever da conversa (`3b`): fala **ou** digita, sempre as duas.
+class CampoDaConversa extends StatelessWidget {
+  const CampoDaConversa({
+    required this.controlador,
+    required this.aoEnviar,
+    required this.aoFalar,
+    this.microfoneDisponivel = true,
+    this.enviando = false,
+    super.key,
+  });
+
+  final TextEditingController controlador;
+  final VoidCallback aoEnviar;
+  final VoidCallback aoFalar;
+
+  /// `12c` — sem permissão de microfone, a conversa segue inteira por texto.
+  final bool microfoneDisponivel;
+
+  final bool enviando;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      child: Container(
+        height: Medidas.alturaCampo,
+        padding: const EdgeInsets.only(left: Medidas.espaco16, right: 3),
+        decoration: BoxDecoration(
+          color: Cores.fundo,
+          borderRadius: Medidas.raioPillBorda,
+          border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: controlador,
+                onSubmitted: (_) => aoEnviar(),
+                textInputAction: TextInputAction.send,
+                style: Tipos.dicaDoTeo.copyWith(color: Cores.texto),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  hintText: 'Fale ou digite…',
+                  hintStyle: Tipos.dicaDoTeo,
+                ),
+              ),
+            ),
+            const SizedBox(width: Medidas.espaco8),
+            _BotaoDeVoz(
+              microfoneDisponivel: microfoneDisponivel,
+              enviando: enviando,
+              controlador: controlador,
+              aoEnviar: aoEnviar,
+              aoFalar: aoFalar,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O botão redondo da barra: microfone com o campo vazio, "enviar" com texto digitado.
+class _BotaoDeVoz extends StatelessWidget {
+  const _BotaoDeVoz({
+    required this.microfoneDisponivel,
+    required this.enviando,
+    required this.controlador,
+    required this.aoEnviar,
+    required this.aoFalar,
+  });
+
+  final bool microfoneDisponivel;
+  final bool enviando;
+  final TextEditingController controlador;
+  final VoidCallback aoEnviar;
+  final VoidCallback aoFalar;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controlador,
+      builder: (contexto, valor, _) {
+        final tem = valor.text.trim().isNotEmpty;
+        final icone = tem
+            ? Icones.enviar
+            : (microfoneDisponivel ? Icones.microfone : Icones.teclado);
+
+        return Semantics(
+          container: true,
+          button: true,
+          label: icone.nome,
+          excludeSemantics: true,
+          child: InkResponse(
+            onTap: enviando ? null : (tem ? aoEnviar : aoFalar),
+            radius: Medidas.ladoMic / 2,
+            child: Container(
+              width: Medidas.ladoMic,
+              height: Medidas.ladoMic,
+              decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: enviando
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        valueColor: AlwaysStoppedAnimation(Cores.branco),
+                      ),
+                    )
+                  : Icon(icone.desenho, size: 22, color: Cores.branco),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
