@@ -93,6 +93,26 @@ def test_openapi_tem_uma_forma_so_de_erro(aplicacao: FastAPI) -> None:
                 )
 
 
+def test_resposta_sem_corpo_nao_declara_corpo(aplicacao: FastAPI) -> None:
+    """`schema: {}` vira `Object` no client Dart, e o client não sabe desserializar isso.
+
+    O sintoma é cruel: um 202 bem-sucedido de "esqueci minha senha" virava mensagem de erro na
+    tela, sem nenhum log dizendo o porquê.
+    """
+    esquema = aplicacao.openapi()
+    for caminho, operacoes in esquema["paths"].items():
+        for metodo, operacao in operacoes.items():
+            for codigo, resposta in operacao.get("responses", {}).items():
+                if not codigo.startswith("2"):
+                    continue
+                conteudo = resposta.get("content", {}).get("application/json")
+                if conteudo is None:
+                    continue
+                assert conteudo["schema"] != {}, (
+                    f"{metodo.upper()} {caminho} declara corpo vazio em {codigo}"
+                )
+
+
 def test_openapi_e_estavel_entre_chamadas(aplicacao: FastAPI) -> None:
     """O esquema é memorizado; se mudasse a cada chamada, o job de contrato oscilaria."""
     assert aplicacao.openapi() == aplicacao.openapi()

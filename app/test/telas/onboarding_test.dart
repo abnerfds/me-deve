@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/tema.dart';
+import 'package:medeve/telas/onboarding/boas_vindas.dart';
+import 'package:medeve/telas/onboarding/entrar.dart';
+import 'package:medeve/telas/onboarding/passos.dart';
+
+/// Envolve a tela no tema real do app — o mesmo que roda em produção.
+Widget montar(Widget tela) => MaterialApp(theme: construirTema(), home: tela);
+
+void main() {
+  group('1b — Onboarding 1', () {
+    testWidgets('mostra o texto exato do desenho', (tester) async {
+      await tester.pumpWidget(montar(TelaBoasVindas(aoContinuar: () {})));
+
+      expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
+      expect(
+        find.text(
+          'Anote empréstimos para amigos e família, acompanhe os pagamentos '
+          'e cobre pelo WhatsApp com uma mensagem pronta.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Continuar'), findsOneWidget);
+    });
+
+    testWidgets('o botão avança', (tester) async {
+      var avancou = false;
+      await tester.pumpWidget(montar(TelaBoasVindas(aoContinuar: () => avancou = true)));
+
+      await tester.tap(find.text('Continuar'));
+      expect(avancou, isTrue);
+    });
+
+    testWidgets('anuncia o passo 1 de 4 para o leitor de tela', (tester) async {
+      await tester.pumpWidget(montar(TelaBoasVindas(aoContinuar: () {})));
+      expect(find.bySemanticsLabel('Passo 1 de 4'), findsOneWidget);
+    });
+  });
+
+  group('1c — nome', () {
+    testWidgets('mostra título, subtítulo e o link para entrar', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaNome(valorInicial: '', aoContinuar: (_) {}, aoEntrar: () {})),
+      );
+
+      expect(find.text('Como podemos te chamar?'), findsOneWidget);
+      expect(find.text('É assim que o app e o Téo vão falar com você.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo 2 de 4'), findsOneWidget);
+      expect(find.bySemanticsLabel('Já tenho conta, entrar'), findsOneWidget);
+    });
+
+    testWidgets('nome vazio mostra o erro no envio, não antes', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaNome(valorInicial: '', aoContinuar: (_) {}, aoEntrar: () {})),
+      );
+
+      // `11b` — nada de erro enquanto digita.
+      await tester.enterText(find.byType(TextField), ' ');
+      await tester.pump();
+      expect(find.text('Digite seu nome'), findsNothing);
+
+      await tester.tap(find.text('Continuar'));
+      await tester.pump();
+      expect(find.text('Digite seu nome'), findsOneWidget);
+    });
+
+    testWidgets('nome válido segue com os espaços das pontas removidos', (tester) async {
+      String? recebido;
+      await tester.pumpWidget(
+        montar(
+          TelaNome(valorInicial: '', aoContinuar: (n) => recebido = n, aoEntrar: () {}),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), '  Marina  ');
+      await tester.tap(find.text('Continuar'));
+      expect(recebido, 'Marina');
+    });
+  });
+
+  group('8a — e-mail', () {
+    testWidgets('mostra o texto do desenho e o passo 3', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaEmail(valorInicial: '', aoContinuar: (_) {}, aoVoltar: () {})),
+      );
+
+      expect(find.text('E o seu e-mail?'), findsOneWidget);
+      expect(
+        find.text('Suas dívidas ficam salvas na nuvem — trocou de celular, está tudo lá.'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Passo 3 de 4'), findsOneWidget);
+    });
+
+    testWidgets('e-mail sem domínio mostra a mensagem de 11b', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaEmail(valorInicial: '', aoContinuar: (_) {}, aoVoltar: () {})),
+      );
+
+      await tester.enterText(find.byType(TextField), 'marina@gmail');
+      await tester.tap(find.text('Continuar'));
+      await tester.pump();
+
+      expect(find.text('Digite um e-mail válido'), findsOneWidget);
+    });
+
+    testWidgets('e-mail válido segue', (tester) async {
+      String? recebido;
+      await tester.pumpWidget(
+        montar(
+          TelaEmail(valorInicial: '', aoContinuar: (e) => recebido = e, aoVoltar: () {}),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.tap(find.text('Continuar'));
+      expect(recebido, 'marina@gmail.com');
+    });
+  });
+
+  group('8b — senha', () {
+    testWidgets('mostra o texto do desenho, o passo 4 e o aviso de termos', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})),
+      );
+
+      expect(find.text('Crie uma senha'), findsOneWidget);
+      expect(
+        find.text('Pelo menos 6 caracteres. Só você acessa suas dívidas.'),
+        findsOneWidget,
+      );
+      expect(find.text('Criar conta'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo 4 de 4'), findsOneWidget);
+      expect(find.textContaining('Termos de Uso'), findsOneWidget);
+    });
+
+    testWidgets('senha curta mostra a mensagem de 8b', (tester) async {
+      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})));
+
+      await tester.enterText(find.byType(TextField), '12345');
+      await tester.tap(find.text('Criar conta'));
+      await tester.pump();
+
+      expect(find.text('A senha precisa ter pelo menos 6 caracteres'), findsOneWidget);
+    });
+
+    testWidgets('senha de 6 caracteres é aceita', (tester) async {
+      String? recebida;
+      await tester.pumpWidget(
+        montar(TelaSenha(aoCriarConta: (s) => recebida = s, aoVoltar: () {})),
+      );
+
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.tap(find.text('Criar conta'));
+      expect(recebida, '123456');
+    });
+
+    testWidgets('erro do servidor aparece embaixo do campo', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          TelaSenha(
+            aoCriarConta: (_) {},
+            aoVoltar: () {},
+            erroDoServidor: 'Esse e-mail já tem conta · Entrar',
+          ),
+        ),
+      );
+
+      expect(find.text('Esse e-mail já tem conta · Entrar'), findsOneWidget);
+    });
+
+    testWidgets('estado de envio mostra o spinner ao lado do rótulo', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {}, enviando: true)),
+      );
+
+      // `11a` — spinner no botão, nunca tela cheia de loading.
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.text('Criar conta'), findsOneWidget);
+    });
+
+    testWidgets('a senha começa oculta e o olho revela', (tester) async {
+      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})));
+
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      await tester.tap(find.bySemanticsLabel('Mostrar senha'));
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+    });
+  });
+
+  group('8c — entrar', () {
+    Widget tela({
+      String? erro,
+      String? campo,
+      bool enviando = false,
+      void Function(String, String)? aoEntrar,
+    }) {
+      return montar(
+        TelaEntrar(
+          aoEntrar: aoEntrar ?? (_, __) {},
+          aoCriarConta: () {},
+          aoEsquecerSenha: () {},
+          erroDoServidor: erro,
+          campoComErro: campo,
+          enviando: enviando,
+        ),
+      );
+    }
+
+    testWidgets('mostra o texto exato do desenho', (tester) async {
+      await tester.pumpWidget(tela());
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(find.text('Entre pra abrir suas dívidas em qualquer aparelho.'), findsOneWidget);
+      expect(find.text('Esqueci minha senha'), findsOneWidget);
+      expect(find.text('Entrar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Primeira vez aqui? Criar conta'), findsOneWidget);
+    });
+
+    testWidgets('não mostra indicador de passo — não faz parte do onboarding', (tester) async {
+      await tester.pumpWidget(tela());
+      expect(find.bySemanticsLabel(RegExp(r'^Passo ')), findsNothing);
+    });
+
+    testWidgets('credencial errada aparece embaixo da senha', (tester) async {
+      await tester.pumpWidget(
+        tela(erro: 'Senha incorreta · Esqueci minha senha', campo: 'senha'),
+      );
+      expect(find.text('Senha incorreta · Esqueci minha senha'), findsOneWidget);
+    });
+
+    testWidgets('envia e-mail e senha', (tester) async {
+      String? email;
+      String? senha;
+      await tester.pumpWidget(
+        tela(aoEntrar: (e, s) {
+          email = e;
+          senha = s;
+        }),
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
+      await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.tap(find.text('Entrar'));
+
+      expect(email, 'marina@gmail.com');
+      expect(senha, 'senha-boa');
+    });
+  });
+
+  group('8c — validação local', () {
+    testWidgets('e-mail inválido no login não vai à rede', (tester) async {
+      var foi = false;
+      await tester.pumpWidget(
+        montar(
+          TelaEntrar(
+            aoEntrar: (_, __) => foi = true,
+            aoCriarConta: () {},
+            aoEsquecerSenha: () {},
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'marina@gmail');
+      await tester.tap(find.text('Entrar'));
+      await tester.pump();
+
+      expect(find.text('Digite um e-mail válido'), findsOneWidget);
+      expect(foi, isFalse);
+    });
+
+    testWidgets('o campo confirma pelo teclado', (tester) async {
+      String? senha;
+      await tester.pumpWidget(
+        montar(
+          TelaEntrar(
+            aoEntrar: (_, s) => senha = s,
+            aoCriarConta: () {},
+            aoEsquecerSenha: () {},
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
+      await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      expect(senha, 'senha-boa');
+    });
+  });
+
+  group('11e — esqueci minha senha', () {
+    testWidgets('e-mail inválido mostra o erro e não envia', (tester) async {
+      var enviou = false;
+      await tester.pumpWidget(
+        montar(
+          TelaEsqueciSenha(
+            aoEnviarLink: (_) => enviou = true,
+            aoVoltar: () {},
+            aoAbrirEmail: () {},
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'marina@');
+      await tester.tap(find.text('Enviar link'));
+      await tester.pump();
+
+      expect(find.text('Digite um e-mail válido'), findsOneWidget);
+      expect(enviou, isFalse);
+    });
+
+    testWidgets('e-mail válido envia o link', (tester) async {
+      String? recebido;
+      await tester.pumpWidget(
+        montar(
+          TelaEsqueciSenha(
+            aoEnviarLink: (e) => recebido = e,
+            aoVoltar: () {},
+            aoAbrirEmail: () {},
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      expect(recebido, 'marina@gmail.com');
+    });
+
+    testWidgets('a confirmação leva de volta ao entrar', (tester) async {
+      var abriu = false;
+      var voltou = false;
+      await tester.pumpWidget(
+        montar(
+          TelaEsqueciSenha(
+            aoEnviarLink: (_) {},
+            aoVoltar: () => voltou = true,
+            aoAbrirEmail: () => abriu = true,
+            enviado: true,
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir e-mail'));
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      expect(abriu, isTrue);
+      expect(voltou, isTrue);
+    });
+
+    testWidgets('mostra o texto do desenho', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          TelaEsqueciSenha(
+            aoEnviarLink: (_) {},
+            aoVoltar: () {},
+            aoAbrirEmail: () {},
+          ),
+        ),
+      );
+
+      expect(find.text('Esqueceu a senha?'), findsOneWidget);
+      expect(
+        find.text('Digite seu e-mail e a gente manda um link pra criar uma nova.'),
+        findsOneWidget,
+      );
+      expect(find.text('Enviar link'), findsOneWidget);
+      expect(find.bySemanticsLabel('Voltar'), findsOneWidget);
+    });
+
+    testWidgets('depois do envio a mesma tela vira confirmação', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          TelaEsqueciSenha(
+            aoEnviarLink: (_) {},
+            aoVoltar: () {},
+            aoAbrirEmail: () {},
+            enviado: true,
+          ),
+        ),
+      );
+
+      expect(find.text('Link enviado'), findsOneWidget);
+      expect(find.text('Abrir e-mail'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    });
+  });
+}

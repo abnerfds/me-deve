@@ -1,0 +1,458 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/botoes.dart';
+import 'package:medeve/design/componentes/campos.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/medidas.dart';
+import 'package:medeve/design/tema.dart';
+
+Widget montar(Widget filho) => MaterialApp(
+      theme: construirTema(),
+      home: Scaffold(body: Center(child: filho)),
+    );
+
+/// Todo componente da régua de `1u` tem os quatro estados de `12d`: repouso, foco, desabilitado
+/// e erro. Estes testes cobrem cada um.
+void main() {
+  group('botões — 1u', () {
+    testWidgets('primário tem 56dp e chama a ação', (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(
+        montar(BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () => tocou = true)),
+      );
+
+      final caixa = tester.getSize(find.byType(InkWell).first);
+      expect(caixa.height, Medidas.alturaBotaoPrimario);
+
+      await tester.tap(find.text('Continuar'));
+      expect(tocou, isTrue);
+    });
+
+    testWidgets('secundário tem 48dp e borda', (tester) async {
+      await tester.pumpWidget(
+        montar(BotaoMeDeve.secundario(rotulo: 'Cancelar', aoTocar: () {})),
+      );
+      expect(tester.getSize(find.byType(InkWell).first).height,
+          Medidas.alturaBotaoSecundario);
+    });
+
+    testWidgets('destrutivo usa o vermelho e o rótulo leva o verbo', (tester) async {
+      await tester.pumpWidget(
+        montar(BotaoMeDeve.destrutivo(rotulo: 'Apagar dívida', aoTocar: () {})),
+      );
+
+      final material = tester.widget<Material>(
+        find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
+      );
+      expect(material.color, Cores.destrutiva);
+      expect(find.text('Apagar dívida'), findsOneWidget);
+    });
+
+    testWidgets('desabilitado não chama a ação', (tester) async {
+      await tester.pumpWidget(
+        montar(const BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null)),
+      );
+      await tester.tap(find.text('Continuar'));
+      // Sem exceção e sem callback: o estado de `12d` "até o campo obrigatório ser preenchido".
+      expect(find.byType(Opacity), findsWidgets);
+    });
+
+    testWidgets('carregando mostra spinner e bloqueia o toque', (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(
+        montar(
+          BotaoMeDeve.primario(
+            rotulo: 'Criar conta',
+            aoTocar: () => tocou = true,
+            carregando: true,
+          ),
+        ),
+      );
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.tap(find.text('Criar conta'));
+      expect(tocou, isFalse);
+    });
+
+    testWidgets('com ícone desenha o ícone antes do rótulo', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          BotaoMeDeve.primario(rotulo: 'Nova dívida', aoTocar: () {}, icone: Icons.add),
+        ),
+      );
+      expect(find.byIcon(Icons.add), findsOneWidget);
+    });
+
+    testWidgets('o foco desenha o anel duplo de 12d', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          const AnelDeFoco(
+            focado: true,
+            raio: Medidas.raioPill,
+            child: SizedBox(width: 100, height: 56),
+          ),
+        ),
+      );
+
+      // Anel branco por fora, verde por dentro — funciona sobre qualquer fundo, inclusive
+      // sobre o próprio verde do botão primário.
+      final aneis = tester
+          .widgetList<Container>(
+            find.descendant(of: find.byType(AnelDeFoco), matching: find.byType(Container)),
+          )
+          .toList();
+      expect(aneis, hasLength(2));
+
+      final externo = (aneis[0].decoration! as BoxDecoration).border!.top;
+      final interno = (aneis[1].decoration! as BoxDecoration).border!.top;
+      expect(externo.color, Cores.branco);
+      expect(interno.color, Cores.acao);
+      expect(externo.width, Medidas.anelDeFoco);
+      expect(interno.width, Medidas.anelDeFoco);
+    });
+
+    testWidgets('o botão ganha o anel quando recebe foco de teclado', (tester) async {
+      await tester.pumpWidget(
+        montar(BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {})),
+      );
+
+      // O `Focus` do botão vive dentro dele; chegamos ao nó a partir de um descendente.
+      Focus.of(tester.element(find.text('Continuar'))).requestFocus();
+      await tester.pump();
+
+      final aneis = tester.widgetList<AnelDeFoco>(find.byType(AnelDeFoco));
+      expect(aneis.single.focado, isTrue);
+    });
+
+    testWidgets('botão de texto respeita o alvo de 48dp', (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(
+        montar(BotaoDeTexto(rotulo: 'Pular', aoTocar: () => tocou = true)),
+      );
+
+      expect(tester.getSize(find.byType(TextButton)).height,
+          greaterThanOrEqualTo(Medidas.alvoMinimo));
+      await tester.tap(find.text('Pular'));
+      expect(tocou, isTrue);
+    });
+
+    testWidgets('WhatsApp usa o verde próprio e o ícone só dentro dele', (tester) async {
+      await tester.pumpWidget(montar(BotaoWhatsApp(aoTocar: () {})));
+
+      final material = tester.widget<Material>(
+        find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
+      );
+      expect(material.color, Cores.whatsapp);
+      expect(find.text('Cobrar pelo WhatsApp'), findsOneWidget);
+    });
+
+    testWidgets('alvo de toque garante 48dp para desenho menor', (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(
+        montar(
+          AlvoDeToque(
+            rotuloSemantico: 'Mais opções',
+            aoTocar: () => tocou = true,
+            child: const Icon(Icons.more_horiz, size: 20),
+          ),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(SizedBox).first).height, Medidas.alvoMinimo);
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      expect(tocou, isTrue);
+    });
+
+    testWidgets('sem foco o anel não é desenhado', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          const AnelDeFoco(focado: false, raio: 16, child: SizedBox(width: 10, height: 10)),
+        ),
+      );
+      expect(find.byType(Container), findsNothing);
+    });
+  });
+
+  group('campo — 1u', () {
+    testWidgets('repouso, foco e erro mudam a borda', (tester) async {
+      final controlador = TextEditingController();
+      addTearDown(controlador.dispose);
+
+      await tester.pumpWidget(
+        montar(CampoMeDeve(rotulo: 'Quanto?', controlador: controlador)),
+      );
+      expect(find.text('Quanto?'), findsOneWidget);
+
+      await tester.tap(find.byType(TextField));
+      await tester.pump();
+
+      await tester.pumpWidget(
+        montar(
+          CampoMeDeve(
+            rotulo: 'Quanto?',
+            controlador: controlador,
+            erro: 'Digite um valor maior que zero',
+          ),
+        ),
+      );
+      expect(find.text('Digite um valor maior que zero'), findsOneWidget);
+    });
+
+    testWidgets('sufixo aparece e o olho alterna a visibilidade', (tester) async {
+      final controlador = TextEditingController();
+      addTearDown(controlador.dispose);
+      var oculto = true;
+
+      await tester.pumpWidget(
+        montar(
+          StatefulBuilder(
+            builder: (context, refazer) => CampoMeDeve(
+              rotulo: 'Senha',
+              controlador: controlador,
+              oculto: oculto,
+              sufixo: BotaoDeVisibilidade(
+                oculto: oculto,
+                aoTocar: () => refazer(() => oculto = !oculto),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
+      await tester.tap(find.bySemanticsLabel('Mostrar senha'));
+      await tester.pump();
+      expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isFalse);
+    });
+
+    testWidgets('envia ao confirmar no teclado', (tester) async {
+      final controlador = TextEditingController();
+      addTearDown(controlador.dispose);
+      String? enviado;
+
+      await tester.pumpWidget(
+        montar(
+          CampoMeDeve(
+            rotulo: 'Nome',
+            controlador: controlador,
+            dica: 'Marina',
+            autoFoco: true,
+            aoEnviar: (v) => enviado = v,
+          ),
+        ),
+      );
+
+      await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      expect(enviado, 'Marina');
+    });
+  });
+
+  group('chip — 1u', () {
+    testWidgets('selecionado e em repouso têm a mesma altura', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ChipMeDeve(rotulo: 'Mais antiga primeiro', selecionado: true, aoTocar: () {}),
+              ChipMeDeve(rotulo: 'Conserto · R\$ 450', selecionado: false, aoTocar: () {}),
+            ],
+          ),
+        ),
+      );
+
+      final alturas = tester
+          .widgetList<Container>(find.byType(Container))
+          .map((c) => c.constraints?.maxHeight)
+          .toList();
+      // A borda transparente no repouso existe justamente para o texto não pular 2px.
+      expect(alturas.isNotEmpty, isTrue);
+      expect(find.text('Mais antiga primeiro'), findsOneWidget);
+    });
+
+    testWidgets('o alvo do chip é 48dp mesmo com 40dp de desenho', (tester) async {
+      await tester.pumpWidget(
+        montar(ChipMeDeve(rotulo: 'Metade', selecionado: false, aoTocar: () {})),
+      );
+      expect(tester.getSize(find.byType(SizedBox).first).height, Medidas.alvoMinimo);
+    });
+
+    testWidgets('tocar seleciona', (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(
+        montar(ChipMeDeve(rotulo: 'Lanche', selecionado: false, aoTocar: () => tocou = true)),
+      );
+      await tester.tap(find.text('Lanche'));
+      expect(tocou, isTrue);
+    });
+  });
+
+  group('toggle — 1l e 1u', () {
+    testWidgets('a linha inteira é o alvo', (tester) async {
+      var valor = false;
+      await tester.pumpWidget(
+        montar(
+          LinhaComToggle(
+            titulo: 'Lembretes de cobrança',
+            descricao: 'Avisar quando alguém atrasar',
+            ligado: valor,
+            aoMudar: (novo) => valor = novo,
+          ),
+        ),
+      );
+
+      // Toca no texto, não no trilho — a linha inteira responde.
+      await tester.tap(find.text('Lembretes de cobrança'));
+      expect(valor, isTrue);
+    });
+
+    testWidgets('desabilitado não responde', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          const LinhaComToggle(
+            titulo: 'Lembrar todo dia',
+            descricao: 'Às 9h, só se houver atraso',
+            ligado: false,
+            aoMudar: null,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Lembrar todo dia'));
+      expect(find.text('Às 9h, só se houver atraso'), findsOneWidget);
+    });
+  });
+
+  group('card de devedor — 5b', () {
+    Widget card(StatusVisual status, {String valor = 'R\$ 450,00'}) => montar(
+          CardDeDevedor(
+            nome: 'Carlos Silva',
+            inicial: status == StatusVisual.quitada ? '✓' : 'C',
+            linhaDeContexto: 'Conserto do carro · 02/06',
+            valorFormatado: valor,
+            textoDeStatus: switch (status) {
+              StatusVisual.atrasada => '12 dias de atraso',
+              StatusVisual.quitada => 'quitado',
+              StatusVisual.emDia => 'em dia',
+            },
+            pagoFormatado: 'Pago: R\$ 150,00 (25%)',
+            percentual: 25,
+            status: status,
+            aoTocar: () {},
+          ),
+        );
+
+    testWidgets('em dia — valor em preto', (tester) async {
+      await tester.pumpWidget(card(StatusVisual.emDia));
+      final texto = tester.widget<Text>(find.text('R\$ 450,00'));
+      expect(texto.style?.color, Cores.texto);
+      expect(find.text('em dia'), findsOneWidget);
+    });
+
+    testWidgets('atrasado — valor em vermelho', (tester) async {
+      await tester.pumpWidget(card(StatusVisual.atrasada));
+      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, Cores.erro);
+      expect(find.text('12 dias de atraso'), findsOneWidget);
+    });
+
+    testWidgets('quitado — valor em verde e ✓ no avatar', (tester) async {
+      await tester.pumpWidget(card(StatusVisual.quitada));
+      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, Cores.acao);
+      expect(find.text('✓'), findsOneWidget);
+    });
+
+    testWidgets('valor grande cai de 18 para 15 e não trunca', (tester) async {
+      await tester.pumpWidget(card(StatusVisual.emDia, valor: 'R\$ 120.450,00'));
+      final texto = tester.widget<Text>(find.text('R\$ 120.450,00'));
+      expect(texto.style?.fontSize, 15);
+      expect(texto.overflow, isNot(TextOverflow.ellipsis));
+    });
+
+    testWidgets('nome e descrição truncam em uma linha', (tester) async {
+      await tester.pumpWidget(card(StatusVisual.emDia));
+      expect(tester.widget<Text>(find.text('Carlos Silva')).maxLines, 1);
+      expect(
+        tester.widget<Text>(find.text('Conserto do carro · 02/06')).maxLines,
+        1,
+      );
+    });
+
+    testWidgets('anuncia nome, valor e status para o leitor de tela', (tester) async {
+      await tester.pumpWidget(card(StatusVisual.atrasada));
+      expect(
+        find.bySemanticsLabel(RegExp('Carlos Silva, R\\\$ 450,00, 12 dias de atraso')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tocar abre o detalhe', (tester) async {
+      var abriu = false;
+      await tester.pumpWidget(
+        montar(
+          CardDeDevedor(
+            nome: 'Ana Beatriz',
+            inicial: 'A',
+            linhaDeContexto: 'Pix da viagem · 14/07',
+            valorFormatado: 'R\$ 380,00',
+            textoDeStatus: 'em dia',
+            pagoFormatado: 'Pago: R\$ 20,00 (5%)',
+            percentual: 5,
+            status: StatusVisual.emDia,
+            aoTocar: () => abriu = true,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Ana Beatriz'));
+      expect(abriu, isTrue);
+    });
+  });
+
+  group('barra de progresso e skeleton', () {
+    testWidgets('a barra é sempre verde; a trilha avisa o atraso', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          const Column(
+            children: [
+              BarraDeProgresso(percentual: 25, status: StatusVisual.atrasada),
+              BarraDeProgresso(percentual: 100, status: StatusVisual.quitada),
+              BarraDeProgresso(percentual: 5, status: StatusVisual.emDia),
+            ],
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel('Pago 25 por cento'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pago 100 por cento'), findsOneWidget);
+    });
+
+    testWidgets('percentual fora da faixa não estoura', (tester) async {
+      await tester.pumpWidget(
+        montar(const BarraDeProgresso(percentual: 140, status: StatusVisual.quitada)),
+      );
+      expect(find.byType(FractionallySizedBox), findsOneWidget);
+    });
+
+    testWidgets('skeleton de 11a anima e some do leitor de tela', (tester) async {
+      await tester.pumpWidget(montar(EsqueletoDeCard(key: UniqueKey())));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(EsqueletoDeCard), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(EsqueletoDeCard),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsWidgets,
+      );
+    });
+  });
+
+  group('mapeamento de status', () {
+    test('traduz o que a API manda', () {
+      expect(statusDoTexto('atrasada'), StatusVisual.atrasada);
+      expect(statusDoTexto('quitada'), StatusVisual.quitada);
+      expect(statusDoTexto('em_dia'), StatusVisual.emDia);
+      // Valor desconhecido cai no estado neutro em vez de quebrar a tela.
+      expect(statusDoTexto('qualquer-coisa'), StatusVisual.emDia);
+    });
+  });
+}

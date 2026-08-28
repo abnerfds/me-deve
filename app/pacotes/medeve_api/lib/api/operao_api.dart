@@ -21,7 +21,7 @@ class OperaoApi {
   /// Usado pelo health check do deploy e pelo smoke test.
   ///
   /// Note: This method returns the HTTP [Response].
-  Future<Response> saudeSaudeGetWithHttpInfo({ Future<void>? abortTrigger, }) async {
+  Future<Response> saudeWithHttpInfo({ Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/saude';
 
@@ -50,8 +50,8 @@ class OperaoApi {
   /// Saude
   ///
   /// Usado pelo health check do deploy e pelo smoke test.
-  Future<Map<String, String?>?> saudeSaudeGet({ Future<void>? abortTrigger, }) async {
-    final response = await saudeSaudeGetWithHttpInfo(abortTrigger: abortTrigger,);
+  Future<Map<String, String?>?> saude({ Future<void>? abortTrigger, }) async {
+    final response = await saudeWithHttpInfo(abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

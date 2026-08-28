@@ -1,0 +1,119 @@
+# Decisões
+
+Tudo que foi decidido fora do que os documentos-fonte já diziam. Cada item traz o motivo, para
+que dê para discordar com informação — e não só descobrir depois.
+
+Fontes-mãe: `design/Me Deve.dc.html` (layout), `docs/estrategia-de-testes.html` (testes),
+`docs/regras-de-negocio.md` (regras derivadas dos dois).
+
+---
+
+## Produto e plataforma
+
+**Nome do pacote Android: `br.com.medeve.app`.** É permanente depois da primeira publicação na
+Play Store. `br.com.medeve` é o domínio do produto; `app` separa o aplicativo de um eventual
+serviço futuro no mesmo domínio.
+
+**Tema escuro fora do v1.** Já era decisão consciente registrada em `12f`. Os pares de token de
+`1b` deixam a derivação pronta para quando entrar.
+
+**Fonte Figtree empacotada, não baixada em tempo de execução.** Cinco pesos estáticos (400, 500,
+600, 700, 800) em `app/assets/fontes`. Baixar do Google Fonts na primeira abertura deixaria o
+texto pular de fonte na tela e tornaria o golden test dependente de rede.
+
+---
+
+## Backend
+
+**Python 3.13 fixado em `.python-version`.** O `uv` escolheria a versão mais nova disponível na
+máquina; com o arquivo, CI e desenvolvimento rodam a mesma.
+
+**Postgres 16 nos testes.** A versão da VM do usuário ainda não foi confirmada. Fixamos 16 e
+trocamos quando souber: testar numa major e rodar em outra devolve exatamente a classe de bug
+que a suíte existe para pegar.
+
+**Migrations escritas à mão, sem `--autogenerate`.** O Postgres é compartilhado com outra
+aplicação e o usuário de banco restrito ao schema `medeve` ainda não existe. Enquanto não
+existir, `--autogenerate` fica proibido — ele emite `DROP TABLE` para tudo que não reconhece.
+O `compare_metadata` continua sendo usado **em leitura** no teste de deriva, que é seguro.
+
+**A ordenação da lista acontece em Python, não em SQL.** O status da dívida é derivado da data
+corrente (RN-054), o que tornaria a ordenação em SQL difícil de manter em sincronia com o
+domínio. Um usuário tem dezenas de devedores, não milhões: carregar tudo e ordenar no domínio
+mantém a regra num lugar só e testável sem banco.
+
+**A ordem da lista usa a data do empréstimo antes de `criado_em`.** RN-071 dizia só `criado_em`.
+Entre duas pessoas sem data combinada, o que o usuário vê no card é a data do empréstimo — então
+é por ela que ele consegue prever a ordem. Também é o que reproduz exatamente `5a`.
+
+**Formato único de erro (`ErroDaApi`).** O `HTTPValidationError` do FastAPI tem `loc` como
+`anyOf[string, integer]`, e o gerador de client Dart produz código que não compila para esse
+tipo. Em vez de contornar no cliente, unificamos: erro de payload sai com a mesma forma de erro
+de regra. O app ganha um caminho só de tratamento e o contrato passa a dizer a verdade.
+
+**Respostas sem corpo não declaram corpo.** Uma rota que devolve `Response` aparecia com
+`schema: {}`, que o gerador traduz como `Object` — e o client não sabe desserializar isso. O
+sintoma era cruel: um 202 bem-sucedido de "esqueci minha senha" virava erro na tela.
+
+**`operationId` é o nome da função.** Sem isso o client Dart teria métodos como
+`renovarAuthRenovarPost`. Com isso, `conta.renovar(...)`.
+
+**Exportação em CSV antes do PDF.** `2a` e `1l` prometem "CSV e PDF ilimitados"; `11f` desenha o
+PDF. O CSV entrega o recurso Pro sem depender do WeasyPrint, que ainda não está instalado. O PDF
+entra junto com a fase do Téo.
+
+---
+
+## App
+
+**Riverpod e navegação por estado, sem GoRouter por enquanto.** A navegação de `1a` é achatada —
+tudo a no máximo dois toques do Início — e o fluxo de conta é linear. Um roteador declarativo
+entra quando as abas existirem.
+
+**A conta só nasce no último passo do onboarding.** Os passos 2 a 4 guardam o rascunho em
+memória; nada vai à rede antes de `8b`. É o que permite voltar e corrigir o e-mail sem deixar
+conta pela metade no banco.
+
+**5xx e falha de conexão viram "servidor fora", não erro de campo.** Não há campo culpado num
+500, e a mensagem vazia embaixo de um campo é pior que nenhuma mensagem.
+
+---
+
+## Testes
+
+**`concurrency = ["thread", "greenlet"]` no coverage.** SQLAlchemy async atravessa um greenlet a
+cada `await` de banco. Sem isso, tudo que roda depois da primeira consulta fica fora da medição —
+a cobertura marcava 85% onde havia 100%, e mentia de forma **seletiva**, que é o pior tipo.
+
+**O gate de cobertura do app confere a lista de arquivos, não só o percentual.** O `lcov.info` só
+lista arquivos que algum teste importou: um arquivo sem nenhum teste simplesmente não aparece, e
+a conta daria 100% ignorando-o. `scripts/cobertura_app.py` compara o relatório com o disco.
+
+**`scripts/cobertura_app.py` no lugar do `lcov`.** O `lcov` não está instalado nesta máquina e
+seria mais uma dependência de sistema no CI. O formato é simples o bastante para ler em Python, e
+assim a lista de exclusões fica visível no repositório em vez de escondida numa linha de comando.
+
+**A expiração do token é conferida contra o relógio injetado, não o do sistema.** Deixar a PyJWT
+olhar o relógio da máquina faria a suíte depender da data em que ela roda: todo token emitido
+pelo relógio fixo do cenário canônico nasceria expirado.
+
+**Loop de evento de sessão único no pytest.** `asyncio_default_test_loop_scope = "session"`: o
+engine é criado uma vez por sessão e uma conexão asyncpg não atravessa loops.
+
+**Exclusões de cobertura declaradas.** No backend: `migrations/versions/*` e `migrations/env.py`
+(gerado e executado dentro do Alembic), `__main__.py`. No app: o client gerado, `main.dart` e os
+dois arquivos só de constantes, cujos valores são verificados em `test/design/tokens_test.dart`.
+Uma exclusão a mais no Dart: `CofreSeguro`, adaptador de três linhas sobre o plugin de
+armazenamento seguro — cobrir exigiria simular o canal nativo, o que testaria o simulador.
+
+---
+
+## O que depende de credencial ou conta que só o usuário cria
+
+Não é escolha de escopo. Entram com identificadores de teste e variável de ambiente:
+
+- projeto Firebase para FCM — notificações locais até existir;
+- IDs reais de AdMob e o fluxo de compra real no Play Console;
+- chaves de Gemini e Resend em produção;
+- usuário Postgres restrito ao schema `medeve` no banco compartilhado;
+- segredo de deploy na VM.

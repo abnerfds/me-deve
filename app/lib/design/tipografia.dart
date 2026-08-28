@@ -43,6 +43,36 @@ abstract final class Tipos {
     height: 1.2,
   );
 
+  /// 30/800 com entrelinha 1,15 — o título de `1b`, que ocupa duas linhas.
+  static final tituloBoasVindas = _base.copyWith(
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    height: 1.15,
+  );
+
+  /// 20/600 — o texto digitado no campo do onboarding (`1c`, `8a`, `8b`).
+  static final campoDeOnboarding = _base.copyWith(
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// 17/600 — o campo de `8c`, menor que o dos passos do onboarding.
+  static final campoDeLogin = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
+
+  /// 15/400 — subtítulo dos passos do onboarding, colado no título.
+  static final subtituloOnboarding = _base.copyWith(
+    fontSize: 15,
+    height: 1.5,
+    color: Cores.textoSecundario,
+  );
+
+  /// 17/400 — o corpo maior de `1b`, a única tela sem campo.
+  static final corpoOnboarding = _base.copyWith(
+    fontSize: 17,
+    height: 1.5,
+    color: Cores.textoSecundario,
+  );
+
   /// 24/800 — o valor digitado no modal de pagamento (`1i`).
   static final valorDigitado = _base.copyWith(
     fontSize: 24,

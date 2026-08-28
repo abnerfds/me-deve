@@ -1,0 +1,261 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../design/componentes/botoes.dart';
+import '../../design/componentes/onboarding.dart';
+import '../../design/cores.dart';
+import '../../design/tipografia.dart';
+
+/// `1c` — Onboarding 2 de 4: nome.
+class TelaNome extends StatefulWidget {
+  const TelaNome({
+    required this.valorInicial,
+    required this.aoContinuar,
+    required this.aoEntrar,
+    super.key,
+  });
+
+  final String valorInicial;
+  final ValueChanged<String> aoContinuar;
+  final VoidCallback aoEntrar;
+
+  @override
+  State<TelaNome> createState() => _TelaNomeState();
+}
+
+class _TelaNomeState extends State<TelaNome> {
+  late final _controlador = TextEditingController(text: widget.valorInicial);
+  String? _erro;
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    // `11b` — a validação acontece no envio, nunca enquanto digita.
+    final nome = _controlador.text.trim();
+    if (nome.isEmpty) {
+      setState(() => _erro = 'Digite seu nome');
+      return;
+    }
+    setState(() => _erro = null);
+    widget.aoContinuar(nome);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MolduraDeOnboarding(
+      passo: 2,
+      titulo: 'Como podemos te chamar?',
+      subtitulo: 'É assim que o app e o Téo vão falar com você.',
+      campos: [
+        CampoDeOnboarding(
+          controlador: _controlador,
+          dica: 'Marina',
+          rotuloSemantico: 'Seu nome',
+          erro: _erro,
+          capitalizacao: TextCapitalization.words,
+          aoEnviar: _enviar,
+        ),
+      ],
+      acao: BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: _enviar),
+      rodape: Center(
+        child: Semantics(
+          button: true,
+          label: 'Já tenho conta, entrar',
+          // O rótulo já diz tudo; sem isto o leitor de tela
+          // repetiria o texto em dois nós.
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: widget.aoEntrar,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              child: Text.rich(
+                TextSpan(
+                  style: Tipos.apoio,
+                  children: [
+                    const TextSpan(text: 'Já tenho conta · '),
+                    TextSpan(
+                      text: 'Entrar',
+                      style: Tipos.apoio.copyWith(
+                        color: Cores.acao,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `8a` — Onboarding 3 de 4: e-mail.
+class TelaEmail extends StatefulWidget {
+  const TelaEmail({
+    required this.valorInicial,
+    required this.aoContinuar,
+    required this.aoVoltar,
+    super.key,
+  });
+
+  final String valorInicial;
+  final ValueChanged<String> aoContinuar;
+  final VoidCallback aoVoltar;
+
+  @override
+  State<TelaEmail> createState() => _TelaEmailState();
+}
+
+class _TelaEmailState extends State<TelaEmail> {
+  late final _controlador = TextEditingController(text: widget.valorInicial);
+  String? _erro;
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    final email = _controlador.text.trim();
+    if (!emailParecValido(email)) {
+      setState(() => _erro = 'Digite um e-mail válido');
+      return;
+    }
+    setState(() => _erro = null);
+    widget.aoContinuar(email);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MolduraDeOnboarding(
+      passo: 3,
+      aoVoltar: widget.aoVoltar,
+      titulo: 'E o seu e-mail?',
+      subtitulo: 'Suas dívidas ficam salvas na nuvem — trocou de celular, está tudo lá.',
+      campos: [
+        CampoDeOnboarding(
+          controlador: _controlador,
+          dica: 'marina@gmail.com',
+          rotuloSemantico: 'Seu e-mail',
+          erro: _erro,
+          tipoDeTeclado: TextInputType.emailAddress,
+          formatadores: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
+          aoEnviar: _enviar,
+        ),
+      ],
+      acao: BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: _enviar),
+    );
+  }
+}
+
+/// `8b` — Onboarding 4 de 4: senha. É aqui que a conta nasce.
+class TelaSenha extends StatefulWidget {
+  const TelaSenha({
+    required this.aoCriarConta,
+    required this.aoVoltar,
+    this.erroDoServidor,
+    this.enviando = false,
+    super.key,
+  });
+
+  /// Chamado com a senha já validada localmente; o backend revalida (RN-004).
+  final ValueChanged<String> aoCriarConta;
+  final VoidCallback aoVoltar;
+
+  /// Mensagem vinda da API — "Esse e-mail já tem conta · Entrar", por exemplo (RN-001).
+  final String? erroDoServidor;
+
+  final bool enviando;
+
+  @override
+  State<TelaSenha> createState() => _TelaSenhaState();
+}
+
+class _TelaSenhaState extends State<TelaSenha> {
+  final _controlador = TextEditingController();
+  String? _erroLocal;
+
+  @override
+  void dispose() {
+    _controlador.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    final senha = _controlador.text;
+    if (senha.length < 6) {
+      setState(() => _erroLocal = 'A senha precisa ter pelo menos 6 caracteres');
+      return;
+    }
+    setState(() => _erroLocal = null);
+    widget.aoCriarConta(senha);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MolduraDeOnboarding(
+      passo: 4,
+      aoVoltar: widget.aoVoltar,
+      titulo: 'Crie uma senha',
+      subtitulo: 'Pelo menos 6 caracteres. Só você acessa suas dívidas.',
+      campos: [
+        CampoDeOnboarding(
+          controlador: _controlador,
+          dica: '••••••',
+          rotuloSemantico: 'Sua senha',
+          erro: _erroLocal ?? widget.erroDoServidor,
+          oculto: true,
+          aoEnviar: _enviar,
+        ),
+      ],
+      acao: BotaoMeDeve.primario(
+        rotulo: 'Criar conta',
+        carregando: widget.enviando,
+        aoTocar: _enviar,
+      ),
+      rodape: Center(
+        child: Text.rich(
+          textAlign: TextAlign.center,
+          TextSpan(
+            style: Tipos.minimo.copyWith(height: 1.5),
+            children: [
+              const TextSpan(text: 'Criando a conta, você aceita os '),
+              TextSpan(
+                text: 'Termos de Uso',
+                style: Tipos.minimo.copyWith(
+                  height: 1.5,
+                  color: Cores.textoSecundario,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const TextSpan(text: ' e a '),
+              TextSpan(
+                text: 'Privacidade',
+                style: Tipos.minimo.copyWith(
+                  height: 1.5,
+                  color: Cores.textoSecundario,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const TextSpan(text: '.'),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Espelha a validação do backend (RN-003). O servidor continua sendo a autoridade — isto aqui
+/// só evita uma ida à rede para avisar o óbvio.
+bool emailParecValido(String bruto) {
+  final email = bruto.trim();
+  return RegExp(r'^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$').hasMatch(email);
+}

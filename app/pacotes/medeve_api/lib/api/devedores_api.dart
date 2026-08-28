@@ -27,7 +27,7 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<Response> apagarDevedorDevedoresDevedorIdDeleteWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> apagarDevedorWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores/{devedor_id}'
       .replaceAll('{devedor_id}', devedorId);
@@ -67,8 +67,8 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<void> apagarDevedorDevedoresDevedorIdDelete(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await apagarDevedorDevedoresDevedorIdDeleteWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> apagarDevedor(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await apagarDevedorWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -85,7 +85,7 @@ class DevedoresApi {
   /// * [String] dividaId (required):
   ///
   /// * [String] authorization:
-  Future<Response> apagarDividaDividasDividaIdDeleteWithHttpInfo(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> apagarDividaWithHttpInfo(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/dividas/{divida_id}'
       .replaceAll('{divida_id}', dividaId);
@@ -125,8 +125,8 @@ class DevedoresApi {
   /// * [String] dividaId (required):
   ///
   /// * [String] authorization:
-  Future<void> apagarDividaDividasDividaIdDelete(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await apagarDividaDividasDividaIdDeleteWithHttpInfo(dividaId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> apagarDivida(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await apagarDividaWithHttpInfo(dividaId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -143,7 +143,7 @@ class DevedoresApi {
   /// * [PedidoDeDivida] pedidoDeDivida (required):
   ///
   /// * [String] authorization:
-  Future<Response> criarDividaDividasPostWithHttpInfo(PedidoDeDivida pedidoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> criarDividaWithHttpInfo(PedidoDeDivida pedidoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/dividas';
 
@@ -182,8 +182,8 @@ class DevedoresApi {
   /// * [PedidoDeDivida] pedidoDeDivida (required):
   ///
   /// * [String] authorization:
-  Future<DetalheDoDevedor?> criarDividaDividasPost(PedidoDeDivida pedidoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await criarDividaDividasPostWithHttpInfo(pedidoDeDivida, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<DetalheDoDevedor?> criarDivida(PedidoDeDivida pedidoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await criarDividaWithHttpInfo(pedidoDeDivida, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -208,7 +208,7 @@ class DevedoresApi {
   /// * [String] journalId (required):
   ///
   /// * [String] authorization:
-  Future<Response> desfazerJournalJournalIdDesfazerPostWithHttpInfo(String journalId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> desfazerWithHttpInfo(String journalId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/journal/{journal_id}/desfazer'
       .replaceAll('{journal_id}', journalId);
@@ -248,8 +248,8 @@ class DevedoresApi {
   /// * [String] journalId (required):
   ///
   /// * [String] authorization:
-  Future<void> desfazerJournalJournalIdDesfazerPost(String journalId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await desfazerJournalJournalIdDesfazerPostWithHttpInfo(journalId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> desfazer(String journalId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await desfazerWithHttpInfo(journalId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -266,7 +266,7 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<Response> detalharDevedoresDevedorIdGetWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> detalharWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores/{devedor_id}'
       .replaceAll('{devedor_id}', devedorId);
@@ -306,8 +306,8 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<DetalheDoDevedor?> detalharDevedoresDevedorIdGet(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await detalharDevedoresDevedorIdGetWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<DetalheDoDevedor?> detalhar(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await detalharWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -334,7 +334,7 @@ class DevedoresApi {
   /// * [PedidoDeEdicaoDeDivida] pedidoDeEdicaoDeDivida (required):
   ///
   /// * [String] authorization:
-  Future<Response> editarDividaDividasDividaIdPatchWithHttpInfo(String dividaId, PedidoDeEdicaoDeDivida pedidoDeEdicaoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> editarDividaWithHttpInfo(String dividaId, PedidoDeEdicaoDeDivida pedidoDeEdicaoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/dividas/{divida_id}'
       .replaceAll('{divida_id}', dividaId);
@@ -376,8 +376,8 @@ class DevedoresApi {
   /// * [PedidoDeEdicaoDeDivida] pedidoDeEdicaoDeDivida (required):
   ///
   /// * [String] authorization:
-  Future<DividaEditada?> editarDividaDividasDividaIdPatch(String dividaId, PedidoDeEdicaoDeDivida pedidoDeEdicaoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await editarDividaDividasDividaIdPatchWithHttpInfo(dividaId, pedidoDeEdicaoDeDivida, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<DividaEditada?> editarDivida(String dividaId, PedidoDeEdicaoDeDivida pedidoDeEdicaoDeDivida, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await editarDividaWithHttpInfo(dividaId, pedidoDeEdicaoDeDivida, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -402,7 +402,7 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<Response> exportarHistoricoExportacoesDevedorIdCsvGetWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> exportarHistoricoWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/exportacoes/{devedor_id}.csv'
       .replaceAll('{devedor_id}', devedorId);
@@ -442,8 +442,8 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<void> exportarHistoricoExportacoesDevedorIdCsvGet(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await exportarHistoricoExportacoesDevedorIdCsvGetWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> exportarHistorico(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await exportarHistoricoWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -460,7 +460,7 @@ class DevedoresApi {
   /// * [String] cursor:
   ///
   /// * [String] authorization:
-  Future<Response> listarDevedoresGetWithHttpInfo({ String? cursor, String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> listarWithHttpInfo({ String? cursor, String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores';
 
@@ -503,8 +503,8 @@ class DevedoresApi {
   /// * [String] cursor:
   ///
   /// * [String] authorization:
-  Future<PaginaDeDevedores?> listarDevedoresGet({ String? cursor, String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await listarDevedoresGetWithHttpInfo(cursor: cursor, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<PaginaDeDevedores?> listar({ String? cursor, String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await listarWithHttpInfo(cursor: cursor, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -527,7 +527,7 @@ class DevedoresApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<Response> listarQuitadosDevedoresQuitadosGetWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> listarQuitadosWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores/quitados';
 
@@ -564,8 +564,8 @@ class DevedoresApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<List<DevedorNaLista>?> listarQuitadosDevedoresQuitadosGet({ String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await listarQuitadosDevedoresQuitadosGetWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
+  Future<List<DevedorNaLista>?> listarQuitados({ String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await listarQuitadosWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -593,7 +593,7 @@ class DevedoresApi {
   /// * [String] dividaId (required):
   ///
   /// * [String] authorization:
-  Future<Response> quitarDividaDividasDividaIdQuitarPostWithHttpInfo(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> quitarDividaWithHttpInfo(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/dividas/{divida_id}/quitar'
       .replaceAll('{divida_id}', dividaId);
@@ -633,8 +633,8 @@ class DevedoresApi {
   /// * [String] dividaId (required):
   ///
   /// * [String] authorization:
-  Future<PagamentoRegistrado?> quitarDividaDividasDividaIdQuitarPost(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await quitarDividaDividasDividaIdQuitarPostWithHttpInfo(dividaId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<PagamentoRegistrado?> quitarDivida(String dividaId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await quitarDividaWithHttpInfo(dividaId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -659,7 +659,7 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<Response> quitarTudoDevedoresDevedorIdQuitarPostWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> quitarTudoWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores/{devedor_id}/quitar'
       .replaceAll('{devedor_id}', devedorId);
@@ -699,8 +699,8 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<PagamentoRegistrado?> quitarTudoDevedoresDevedorIdQuitarPost(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await quitarTudoDevedoresDevedorIdQuitarPostWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<PagamentoRegistrado?> quitarTudo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await quitarTudoWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -727,7 +727,7 @@ class DevedoresApi {
   /// * [PedidoDePagamento] pedidoDePagamento (required):
   ///
   /// * [String] authorization:
-  Future<Response> registrarPagamentoDevedoresDevedorIdPagamentosPostWithHttpInfo(String devedorId, PedidoDePagamento pedidoDePagamento, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> registrarPagamentoWithHttpInfo(String devedorId, PedidoDePagamento pedidoDePagamento, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores/{devedor_id}/pagamentos'
       .replaceAll('{devedor_id}', devedorId);
@@ -769,8 +769,8 @@ class DevedoresApi {
   /// * [PedidoDePagamento] pedidoDePagamento (required):
   ///
   /// * [String] authorization:
-  Future<PagamentoRegistrado?> registrarPagamentoDevedoresDevedorIdPagamentosPost(String devedorId, PedidoDePagamento pedidoDePagamento, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await registrarPagamentoDevedoresDevedorIdPagamentosPostWithHttpInfo(devedorId, pedidoDePagamento, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<PagamentoRegistrado?> registrarPagamento(String devedorId, PedidoDePagamento pedidoDePagamento, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await registrarPagamentoWithHttpInfo(devedorId, pedidoDePagamento, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -793,7 +793,7 @@ class DevedoresApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<Response> resumoResumoGetWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> resumoWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/resumo';
 
@@ -830,8 +830,8 @@ class DevedoresApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<Resumo?> resumoResumoGet({ String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await resumoResumoGetWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
+  Future<Resumo?> resumo({ String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await resumoWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

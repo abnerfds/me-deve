@@ -27,7 +27,7 @@ class ContaApi {
   /// * [PedidoDeConfiguracoes] pedidoDeConfiguracoes (required):
   ///
   /// * [String] authorization:
-  Future<Response> atualizarConfiguracoesConfiguracoesPatchWithHttpInfo(PedidoDeConfiguracoes pedidoDeConfiguracoes, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> atualizarConfiguracoesWithHttpInfo(PedidoDeConfiguracoes pedidoDeConfiguracoes, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/configuracoes';
 
@@ -66,8 +66,8 @@ class ContaApi {
   /// * [PedidoDeConfiguracoes] pedidoDeConfiguracoes (required):
   ///
   /// * [String] authorization:
-  Future<ConfiguracoesAtualizadas?> atualizarConfiguracoesConfiguracoesPatch(PedidoDeConfiguracoes pedidoDeConfiguracoes, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await atualizarConfiguracoesConfiguracoesPatchWithHttpInfo(pedidoDeConfiguracoes, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<ConfiguracoesAtualizadas?> atualizarConfiguracoes(PedidoDeConfiguracoes pedidoDeConfiguracoes, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await atualizarConfiguracoesWithHttpInfo(pedidoDeConfiguracoes, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -90,7 +90,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeCadastro] pedidoDeCadastro (required):
-  Future<Response> cadastrarAuthCadastroPostWithHttpInfo(PedidoDeCadastro pedidoDeCadastro, { Future<void>? abortTrigger, }) async {
+  Future<Response> cadastrarWithHttpInfo(PedidoDeCadastro pedidoDeCadastro, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/cadastro';
 
@@ -123,8 +123,8 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeCadastro] pedidoDeCadastro (required):
-  Future<ContaCriada?> cadastrarAuthCadastroPost(PedidoDeCadastro pedidoDeCadastro, { Future<void>? abortTrigger, }) async {
-    final response = await cadastrarAuthCadastroPostWithHttpInfo(pedidoDeCadastro, abortTrigger: abortTrigger,);
+  Future<ContaCriada?> cadastrar(PedidoDeCadastro pedidoDeCadastro, { Future<void>? abortTrigger, }) async {
+    final response = await cadastrarWithHttpInfo(pedidoDeCadastro, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -147,7 +147,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeLogin] pedidoDeLogin (required):
-  Future<Response> entrarAuthLoginPostWithHttpInfo(PedidoDeLogin pedidoDeLogin, { Future<void>? abortTrigger, }) async {
+  Future<Response> entrarWithHttpInfo(PedidoDeLogin pedidoDeLogin, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/login';
 
@@ -180,8 +180,8 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeLogin] pedidoDeLogin (required):
-  Future<ContaCriada?> entrarAuthLoginPost(PedidoDeLogin pedidoDeLogin, { Future<void>? abortTrigger, }) async {
-    final response = await entrarAuthLoginPostWithHttpInfo(pedidoDeLogin, abortTrigger: abortTrigger,);
+  Future<ContaCriada?> entrar(PedidoDeLogin pedidoDeLogin, { Future<void>? abortTrigger, }) async {
+    final response = await entrarWithHttpInfo(pedidoDeLogin, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -204,7 +204,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeEsquecimento] pedidoDeEsquecimento (required):
-  Future<Response> esquecerSenhaAuthEsqueciSenhaPostWithHttpInfo(PedidoDeEsquecimento pedidoDeEsquecimento, { Future<void>? abortTrigger, }) async {
+  Future<Response> esquecerSenhaWithHttpInfo(PedidoDeEsquecimento pedidoDeEsquecimento, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/esqueci-senha';
 
@@ -237,19 +237,11 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeEsquecimento] pedidoDeEsquecimento (required):
-  Future<Object?> esquecerSenhaAuthEsqueciSenhaPost(PedidoDeEsquecimento pedidoDeEsquecimento, { Future<void>? abortTrigger, }) async {
-    final response = await esquecerSenhaAuthEsqueciSenhaPostWithHttpInfo(pedidoDeEsquecimento, abortTrigger: abortTrigger,);
+  Future<void> esquecerSenha(PedidoDeEsquecimento pedidoDeEsquecimento, { Future<void>? abortTrigger, }) async {
+    final response = await esquecerSenhaWithHttpInfo(pedidoDeEsquecimento, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
-    // When a remote server returns no body with a status of 204, we shall not decode it.
-    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
-    // FormatException when trying to decode an empty string.
-    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'Object',) as Object;
-    
-    }
-    return null;
   }
 
   /// Excluir Conta
@@ -263,7 +255,7 @@ class ContaApi {
   /// * [PedidoDeExclusaoDeConta] pedidoDeExclusaoDeConta (required):
   ///
   /// * [String] authorization:
-  Future<Response> excluirContaAuthContaExcluirPostWithHttpInfo(PedidoDeExclusaoDeConta pedidoDeExclusaoDeConta, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> excluirContaWithHttpInfo(PedidoDeExclusaoDeConta pedidoDeExclusaoDeConta, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/conta/excluir';
 
@@ -302,8 +294,8 @@ class ContaApi {
   /// * [PedidoDeExclusaoDeConta] pedidoDeExclusaoDeConta (required):
   ///
   /// * [String] authorization:
-  Future<void> excluirContaAuthContaExcluirPost(PedidoDeExclusaoDeConta pedidoDeExclusaoDeConta, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await excluirContaAuthContaExcluirPostWithHttpInfo(pedidoDeExclusaoDeConta, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> excluirConta(PedidoDeExclusaoDeConta pedidoDeExclusaoDeConta, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await excluirContaWithHttpInfo(pedidoDeExclusaoDeConta, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -318,7 +310,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<Response> lerConfiguracoesConfiguracoesGetWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> lerConfiguracoesWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/configuracoes';
 
@@ -355,8 +347,8 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<Perfil?> lerConfiguracoesConfiguracoesGet({ String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await lerConfiguracoesConfiguracoesGetWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
+  Future<Perfil?> lerConfiguracoes({ String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await lerConfiguracoesWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -379,7 +371,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeRedefinicao] pedidoDeRedefinicao (required):
-  Future<Response> redefinirAuthRedefinirPostWithHttpInfo(PedidoDeRedefinicao pedidoDeRedefinicao, { Future<void>? abortTrigger, }) async {
+  Future<Response> redefinirWithHttpInfo(PedidoDeRedefinicao pedidoDeRedefinicao, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/redefinir';
 
@@ -412,8 +404,8 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeRedefinicao] pedidoDeRedefinicao (required):
-  Future<void> redefinirAuthRedefinirPost(PedidoDeRedefinicao pedidoDeRedefinicao, { Future<void>? abortTrigger, }) async {
-    final response = await redefinirAuthRedefinirPostWithHttpInfo(pedidoDeRedefinicao, abortTrigger: abortTrigger,);
+  Future<void> redefinir(PedidoDeRedefinicao pedidoDeRedefinicao, { Future<void>? abortTrigger, }) async {
+    final response = await redefinirWithHttpInfo(pedidoDeRedefinicao, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -428,7 +420,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeRenovacao] pedidoDeRenovacao (required):
-  Future<Response> renovarAuthRenovarPostWithHttpInfo(PedidoDeRenovacao pedidoDeRenovacao, { Future<void>? abortTrigger, }) async {
+  Future<Response> renovarWithHttpInfo(PedidoDeRenovacao pedidoDeRenovacao, { Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/renovar';
 
@@ -461,8 +453,8 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [PedidoDeRenovacao] pedidoDeRenovacao (required):
-  Future<Sessao?> renovarAuthRenovarPost(PedidoDeRenovacao pedidoDeRenovacao, { Future<void>? abortTrigger, }) async {
-    final response = await renovarAuthRenovarPostWithHttpInfo(pedidoDeRenovacao, abortTrigger: abortTrigger,);
+  Future<Sessao?> renovar(PedidoDeRenovacao pedidoDeRenovacao, { Future<void>? abortTrigger, }) async {
+    final response = await renovarWithHttpInfo(pedidoDeRenovacao, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -485,7 +477,7 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<Response> sairAuthSairPostWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> sairWithHttpInfo({ String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/sair';
 
@@ -522,8 +514,8 @@ class ContaApi {
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<void> sairAuthSairPost({ String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await sairAuthSairPostWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> sair({ String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await sairWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
@@ -540,7 +532,7 @@ class ContaApi {
   /// * [PedidoDeTrocaDeSenha] pedidoDeTrocaDeSenha (required):
   ///
   /// * [String] authorization:
-  Future<Response> trocarSenhaAuthSenhaPatchWithHttpInfo(PedidoDeTrocaDeSenha pedidoDeTrocaDeSenha, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> trocarSenhaWithHttpInfo(PedidoDeTrocaDeSenha pedidoDeTrocaDeSenha, { String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/auth/senha';
 
@@ -579,8 +571,8 @@ class ContaApi {
   /// * [PedidoDeTrocaDeSenha] pedidoDeTrocaDeSenha (required):
   ///
   /// * [String] authorization:
-  Future<void> trocarSenhaAuthSenhaPatch(PedidoDeTrocaDeSenha pedidoDeTrocaDeSenha, { String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await trocarSenhaAuthSenhaPatchWithHttpInfo(pedidoDeTrocaDeSenha, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<void> trocarSenha(PedidoDeTrocaDeSenha pedidoDeTrocaDeSenha, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await trocarSenhaWithHttpInfo(pedidoDeTrocaDeSenha, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

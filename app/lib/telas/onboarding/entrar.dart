@@ -1,0 +1,241 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../design/componentes/botoes.dart';
+import '../../design/componentes/onboarding.dart';
+import '../../design/cores.dart';
+import '../../design/medidas.dart';
+import '../../design/tipografia.dart';
+import 'passos.dart';
+
+/// `8c` — "Bom te ver de novo". Chega-se aqui pelo link "Já tenho conta" de `1c`.
+class TelaEntrar extends StatefulWidget {
+  const TelaEntrar({
+    required this.aoEntrar,
+    required this.aoCriarConta,
+    required this.aoEsquecerSenha,
+    this.erroDoServidor,
+    this.campoComErro,
+    this.enviando = false,
+    super.key,
+  });
+
+  final void Function(String email, String senha) aoEntrar;
+  final VoidCallback aoCriarConta;
+  final VoidCallback aoEsquecerSenha;
+
+  /// "Senha incorreta · Esqueci minha senha" (RN-101).
+  final String? erroDoServidor;
+
+  /// Qual campo a mensagem do servidor acompanha.
+  final String? campoComErro;
+
+  final bool enviando;
+
+  @override
+  State<TelaEntrar> createState() => _TelaEntrarState();
+}
+
+class _TelaEntrarState extends State<TelaEntrar> {
+  final _email = TextEditingController();
+  final _senha = TextEditingController();
+  String? _erroDoEmail;
+  String? _erroDaSenha;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _senha.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    final email = _email.text.trim();
+    if (!emailParecValido(email)) {
+      setState(() {
+        _erroDoEmail = 'Digite um e-mail válido';
+        _erroDaSenha = null;
+      });
+      return;
+    }
+    setState(() {
+      _erroDoEmail = null;
+      _erroDaSenha = null;
+    });
+    widget.aoEntrar(email, _senha.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // O erro do servidor vem com o campo ao qual se prende (`11b`).
+    final erroDoEmail = _erroDoEmail ??
+        (widget.campoComErro == 'email' ? widget.erroDoServidor : null);
+    final erroDaSenha = _erroDaSenha ??
+        (widget.campoComErro != 'email' ? widget.erroDoServidor : null);
+
+    return MolduraDeOnboarding(
+      espacoEntreBlocos: Medidas.espaco16,
+      espacoDoSubtitulo: 10,
+      titulo: 'Bom te ver de novo',
+      subtitulo: 'Entre pra abrir suas dívidas em qualquer aparelho.',
+      campos: [
+        CampoDeOnboarding(
+          controlador: _email,
+          dica: 'marina@gmail.com',
+          rotuloSemantico: 'Seu e-mail',
+          erro: erroDoEmail,
+          compacto: true,
+          autoFoco: false,
+          tipoDeTeclado: TextInputType.emailAddress,
+          formatadores: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
+        ),
+        CampoDeOnboarding(
+          controlador: _senha,
+          dica: '••••••',
+          rotuloSemantico: 'Sua senha',
+          erro: erroDaSenha,
+          oculto: true,
+          compacto: true,
+          aoEnviar: _enviar,
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Semantics(
+            button: true,
+            label: 'Esqueci minha senha',
+            child: InkWell(
+              onTap: widget.aoEsquecerSenha,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+              ),
+            ),
+          ),
+        ),
+      ],
+      acao: BotaoMeDeve.primario(
+        rotulo: 'Entrar',
+        carregando: widget.enviando,
+        aoTocar: _enviar,
+      ),
+      rodape: Center(
+        child: Semantics(
+          button: true,
+          label: 'Primeira vez aqui? Criar conta',
+          // O rótulo já diz tudo; sem isto o leitor de tela
+          // repetiria o texto em dois nós.
+          excludeSemantics: true,
+          child: InkWell(
+            onTap: widget.aoCriarConta,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+              child: Text.rich(
+                TextSpan(
+                  style: Tipos.apoio,
+                  children: [
+                    const TextSpan(text: 'Primeira vez aqui? '),
+                    TextSpan(
+                      text: 'Criar conta',
+                      style: Tipos.apoio.copyWith(
+                        color: Cores.acao,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `11e` — "Esqueceu a senha?".
+///
+/// Depois do envio a mesma tela vira confirmação: "Link enviado — confere tua caixa de entrada",
+/// com o botão "Abrir e-mail". A API responde 202 exista ou não a conta (RN-103), então esta
+/// tela **nunca** revela se o e-mail está cadastrado.
+class TelaEsqueciSenha extends StatefulWidget {
+  const TelaEsqueciSenha({
+    required this.aoEnviarLink,
+    required this.aoVoltar,
+    required this.aoAbrirEmail,
+    this.enviado = false,
+    this.enviando = false,
+    this.erroDoServidor,
+    super.key,
+  });
+
+  final ValueChanged<String> aoEnviarLink;
+  final VoidCallback aoVoltar;
+  final VoidCallback aoAbrirEmail;
+  final bool enviado;
+  final bool enviando;
+
+  /// Falha de rede — sem isto o toque no botão não daria retorno nenhum.
+  final String? erroDoServidor;
+
+  @override
+  State<TelaEsqueciSenha> createState() => _TelaEsqueciSenhaState();
+}
+
+class _TelaEsqueciSenhaState extends State<TelaEsqueciSenha> {
+  final _email = TextEditingController();
+  String? _erro;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  void _enviar() {
+    final email = _email.text.trim();
+    if (!emailParecValido(email)) {
+      setState(() => _erro = 'Digite um e-mail válido');
+      return;
+    }
+    setState(() => _erro = null);
+    widget.aoEnviarLink(email);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.enviado) {
+      return MolduraDeOnboarding(
+        aoVoltar: widget.aoVoltar,
+        titulo: 'Link enviado',
+        subtitulo: 'Confere tua caixa de entrada — o link vale por 1 hora.',
+        campos: const [],
+        acao: BotaoMeDeve.primario(
+          rotulo: 'Abrir e-mail',
+          aoTocar: widget.aoAbrirEmail,
+        ),
+      );
+    }
+
+    return MolduraDeOnboarding(
+      aoVoltar: widget.aoVoltar,
+      titulo: 'Esqueceu a senha?',
+      subtitulo: 'Digite seu e-mail e a gente manda um link pra criar uma nova.',
+      campos: [
+        CampoDeOnboarding(
+          controlador: _email,
+          dica: 'marina@gmail.com',
+          rotuloSemantico: 'Seu e-mail',
+          erro: _erro ?? widget.erroDoServidor,
+          tipoDeTeclado: TextInputType.emailAddress,
+          formatadores: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
+          aoEnviar: _enviar,
+        ),
+      ],
+      acao: BotaoMeDeve.primario(
+        rotulo: 'Enviar link',
+        carregando: widget.enviando,
+        aoTocar: _enviar,
+      ),
+    );
+  }
+}

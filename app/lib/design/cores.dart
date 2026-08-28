@@ -58,5 +58,8 @@ abstract final class Cores {
   /// Barras do gráfico do Resumo (`1k`). 3,3:1 — passa como gráfico não textual.
   static const barraGrafico = Color(0xFF4C9E68);
 
+  /// Ponto inativo do indicador de passo do onboarding (`1b`).
+  static const pontoInativo = Color(0xFFDADCE0);
+
   static const branco = Color(0xFFFFFFFF);
 }

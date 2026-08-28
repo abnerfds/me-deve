@@ -11,6 +11,7 @@ from typing import Any
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 
 from app.dominio.erros import ErroDeRegra, ForaDoPrazo, NaoEncontrado, PrecisaSerPro
 from app.esquemas.erros import ErroDaApi
@@ -27,13 +28,18 @@ def _corpo(mensagem: str, campo: str | None = None, regra: str | None = None) ->
     return {"mensagem": mensagem, "campo": campo, "regra": regra}
 
 
-def _unificar_erros_no_contrato(esquema: dict[str, Any]) -> dict[str, Any]:
-    """Troca o `HTTPValidationError` do FastAPI pelo nosso `ErroDaApi` no OpenAPI.
+def _ajustar_contrato(esquema: dict[str, Any]) -> dict[str, Any]:
+    """Deixa o OpenAPI dizer a verdade sobre o que a API responde.
 
-    Duas razões. A primeira é honestidade: o handler abaixo devolve `ErroDaApi` também para erro
-    de payload, então o contrato precisa dizer isso. A segunda é prática: o `loc` do FastAPI é
-    uma lista de `anyOf[string, integer]`, e o gerador de client Dart produz código que nem
-    compila para esse tipo.
+    **Erros.** Todo 4xx passa a apontar para `ErroDaApi`. Duas razões: o handler abaixo devolve
+    essa forma também para erro de payload, então o contrato precisa refletir isso; e o `loc` do
+    `HTTPValidationError` é `anyOf[string, integer]`, que faz o gerador de client Dart produzir
+    código que nem compila.
+
+    **Respostas sem corpo.** Uma rota que devolve `Response` sem conteúdo aparece com
+    `schema: {}`, e o gerador traduz isso como `Object` — que o client não sabe desserializar,
+    transformando um 202 bem-sucedido em erro na tela. Sem corpo no contrato, o método gerado
+    vira `Future<void>`, que é o que a rota de fato faz.
     """
     referencia = {"$ref": "#/components/schemas/ErroDaApi"}
     for operacoes in esquema.get("paths", {}).values():
@@ -42,6 +48,9 @@ def _unificar_erros_no_contrato(esquema: dict[str, Any]) -> dict[str, Any]:
             for codigo, resposta in respostas.items():
                 if codigo.startswith("4") and "content" in resposta:
                     resposta["content"] = {"application/json": {"schema": referencia}}
+                    continue
+                if codigo.startswith("2") and _sem_corpo(resposta):
+                    resposta.pop("content", None)
     componentes = esquema.get("components", {}).get("schemas", {})
     for morto in ("HTTPValidationError", "ValidationError", "LocationInner"):
         componentes.pop(morto, None)
@@ -49,8 +58,23 @@ def _unificar_erros_no_contrato(esquema: dict[str, Any]) -> dict[str, Any]:
     return esquema
 
 
+def _identificador_da_rota(rota: APIRoute) -> str:
+    """O nome da função vira o `operationId`.
+
+    O padrão do FastAPI concatena nome, caminho e método, e o gerador transforma isso em nomes
+    como `renovarAuthRenovarPost`. Com o nome da função, o client Dart fica `conta.renovar(...)`.
+    """
+    return rota.name
+
+
+def _sem_corpo(resposta: dict[str, Any]) -> bool:
+    conteudo = resposta.get("content", {}).get("application/json", {})
+    return bool(conteudo.get("schema") == {})
+
+
 def criar_app() -> FastAPI:
     app = FastAPI(
+        generate_unique_id_function=_identificador_da_rota,
         title="Me Deve",
         version="1.0.0",
         summary="Controle de dívidas a receber",
@@ -120,7 +144,7 @@ def criar_app() -> FastAPI:
 
     def openapi() -> dict[str, Any]:
         if not app.openapi_schema:
-            app.openapi_schema = _unificar_erros_no_contrato(padrao())
+            app.openapi_schema = _ajustar_contrato(padrao())
         return app.openapi_schema
 
     padrao = app.openapi
