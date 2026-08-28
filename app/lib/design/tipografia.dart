@@ -293,6 +293,9 @@ abstract final class Tipos {
     color: Cores.textoSecundario,
   );
 
+  /// 18/800 — título do sheet de compartilhar (`11f`).
+  static final tituloDoSheet = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w800);
+
   /// 22/800 — título dos estados ilustrados (`1f`, `1m`).
   static final tituloDeEstado = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
 

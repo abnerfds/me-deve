@@ -12,7 +12,7 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
 | API | **100%** linha e branch | 301 | ruff limpo | mypy strict limpo |
-| App | **100%** linha | 241 | analyze limpo | — |
+| App | **100%** linha | 256 | analyze limpo | — |
 
 APK de debug construindo. Suíte da API verde em três seeds diferentes de `pytest-randomly`.
 
@@ -91,7 +91,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `1i` Registrar pagamento · `7c` Escolher dívida · `1t` Estados do modal
 - [ ] `12d` Estados desabilitado, foco e erro de valor
 - [x] `1k` Resumo
-- [ ] `11c` Quitados · `11f` Compartilhar histórico
+- [x] `11c` Quitados · `11f` Compartilhar histórico
 - [ ] `1l` Configurações · `9a` Alterar senha · `9b` Sair · `9c` Excluir conta
 - [ ] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
 - [ ] `3b` Conversa com o Téo · `3c` Ouvindo

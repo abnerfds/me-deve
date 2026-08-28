@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+
+import '../../design/componentes/botoes.dart';
+import '../../design/componentes/sheet.dart';
+import '../../design/cores.dart';
+import '../../design/medidas.dart';
+import '../../design/tipografia.dart';
+
+/// `11f` — Compartilhar histórico. Item do menu `4e`.
+///
+/// Exportar é recurso Pro (RN-145); sem assinatura, quem chama abre o convite do plano (`4f`)
+/// em vez deste sheet.
+class SheetDeCompartilhar extends StatelessWidget {
+  const SheetDeCompartilhar({
+    required this.nomeDoArquivo,
+    required this.resumo,
+    required this.aoMandarNoWhatsApp,
+    required this.aoSalvarNoCelular,
+    this.formato = 'PDF',
+    this.gerando = false,
+    super.key,
+  });
+
+  /// "Carlos-Silva-historico.pdf".
+  final String nomeDoArquivo;
+
+  /// "2 dívidas · 3 pagamentos · gerado agora".
+  final String resumo;
+
+  final VoidCallback aoMandarNoWhatsApp;
+  final VoidCallback aoSalvarNoCelular;
+
+  /// "PDF" ou "CSV" — os dois formatos que o Pro libera (`2a`).
+  final String formato;
+
+  final bool gerando;
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetMeDeve(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      children: [
+        Text('Compartilhar histórico', style: Tipos.tituloDoSheet),
+        const SizedBox(height: Medidas.espaco16),
+        _arquivo(),
+        const SizedBox(height: Medidas.espaco16),
+        _BotaoDeEnvio(
+          rotulo: 'Mandar no WhatsApp',
+          carregando: gerando,
+          aoTocar: aoMandarNoWhatsApp,
+        ),
+        const SizedBox(height: Medidas.espaco8),
+        BotaoMeDeve.secundario(
+          rotulo: 'Salvar no celular',
+          aoTocar: gerando ? null : aoSalvarNoCelular,
+        ),
+      ],
+    );
+  }
+
+  Widget _arquivo() {
+    return Semantics(
+      container: true,
+      label: '$formato: $nomeDoArquivo. $resumo',
+      excludeSemantics: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: const BoxDecoration(
+          color: Cores.fundo,
+          borderRadius: Medidas.raioCampoBorda,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Cores.containerVermelho,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                formato,
+                style: Tipos.minimoForte.copyWith(
+                  color: Cores.erro,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: Medidas.espaco12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nomeDoArquivo,
+                    style: Tipos.tituloDaDivida,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    resumo,
+                    style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O botão de envio de `11f`: sólido no verde do WhatsApp, 56dp.
+class _BotaoDeEnvio extends StatelessWidget {
+  const _BotaoDeEnvio({
+    required this.rotulo,
+    required this.aoTocar,
+    required this.carregando,
+  });
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+  final bool carregando;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Cores.whatsapp,
+      borderRadius: Medidas.raioPillBorda,
+      child: InkWell(
+        onTap: carregando ? null : aoTocar,
+        borderRadius: Medidas.raioPillBorda,
+        child: Container(
+          height: Medidas.alturaBotaoPrimario,
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  rotulo,
+                  style: Tipos.botao.copyWith(color: Cores.branco),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (carregando) ...[
+                const SizedBox(width: Medidas.espaco12),
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    valueColor: AlwaysStoppedAnimation(Cores.branco),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
