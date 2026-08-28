@@ -11,9 +11,14 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dominio import modelos
+from app.dominio import modelos, validacoes
 from app.dominio.erros import NaoEncontrado
 from app.infra import tabelas
+
+#: Relê do banco em vez de devolver o que já está no identity map da sessão.
+#: Sem isto, uma leitura logo depois de inserir uma dívida devolveria a coleção antiga do
+#: devedor — o total da tela ficaria defasado dentro da mesma requisição.
+_SEMPRE_FRESCO = {"populate_existing": True}
 
 
 def _para_pagamento(linha: tabelas.Pagamento) -> modelos.Pagamento:
@@ -61,7 +66,11 @@ async def carregar_devedores(
     Carregar tudo é deliberado: um usuário tem dezenas de devedores, não milhões, e assim a
     ordenação de RN-071 — que depende de estado derivado — fica no domínio, testável sem banco.
     """
-    consulta = select(tabelas.Devedor).where(tabelas.Devedor.usuario_id == usuario_id)
+    consulta = (
+        select(tabelas.Devedor)
+        .where(tabelas.Devedor.usuario_id == usuario_id)
+        .execution_options(**_SEMPRE_FRESCO)
+    )
     linhas = (await sessao.scalars(consulta)).unique().all()
     return tuple(para_devedor(linha) for linha in linhas)
 
@@ -70,8 +79,10 @@ async def buscar_linha_do_devedor(
     sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID
 ) -> tabelas.Devedor:
     """RN-091 — o filtro por dono faz parte da consulta; ausente vira `NaoEncontrado` (404)."""
-    consulta = select(tabelas.Devedor).where(
-        tabelas.Devedor.id == devedor_id, tabelas.Devedor.usuario_id == usuario_id
+    consulta = (
+        select(tabelas.Devedor)
+        .where(tabelas.Devedor.id == devedor_id, tabelas.Devedor.usuario_id == usuario_id)
+        .execution_options(**_SEMPRE_FRESCO)
     )
     linha = (await sessao.scalars(consulta)).unique().one_or_none()
     if linha is None:
@@ -93,6 +104,7 @@ async def buscar_linha_da_divida(
         select(tabelas.Divida)
         .join(tabelas.Devedor, tabelas.Divida.devedor_id == tabelas.Devedor.id)
         .where(tabelas.Divida.id == divida_id, tabelas.Devedor.usuario_id == usuario_id)
+        .execution_options(**_SEMPRE_FRESCO)
     )
     linha = (await sessao.scalars(consulta)).unique().one_or_none()
     if linha is None:
@@ -115,6 +127,7 @@ async def buscar_linha_do_pagamento(
         .join(tabelas.Divida, tabelas.Pagamento.divida_id == tabelas.Divida.id)
         .join(tabelas.Devedor, tabelas.Divida.devedor_id == tabelas.Devedor.id)
         .where(tabelas.Pagamento.id == pagamento_id, tabelas.Devedor.usuario_id == usuario_id)
+        .execution_options(**_SEMPRE_FRESCO)
     )
     linha = (await sessao.scalars(consulta)).unique().one_or_none()
     if linha is None:
@@ -126,8 +139,12 @@ async def buscar_devedor_por_nome(
     sessao: AsyncSession, usuario_id: uuid.UUID, nome: str
 ) -> tabelas.Devedor | None:
     """RN-011 — comparação sem diferenciar maiúsculas, para `7a` reconhecer quem já deve."""
-    consulta = select(tabelas.Devedor).where(
-        tabelas.Devedor.usuario_id == usuario_id,
-        func.lower(tabelas.Devedor.nome) == nome.lower(),
+    consulta = (
+        select(tabelas.Devedor)
+        .where(
+            tabelas.Devedor.usuario_id == usuario_id,
+            func.lower(tabelas.Devedor.nome) == validacoes.normalizar_nome_para_comparacao(nome),
+        )
+        .execution_options(**_SEMPRE_FRESCO)
     )
     return (await sessao.scalars(consulta)).unique().one_or_none()

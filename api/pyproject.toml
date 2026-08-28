@@ -95,7 +95,10 @@ ignore_missing_imports = true
 # ----------------------------------------------------------------------------
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# Fixtures e testes compartilham o mesmo event loop: o engine é criado uma vez por sessão e
+# uma conexão asyncpg não atravessa loops.
 asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
 addopts = "-q --strict-markers --strict-config"
 filterwarnings = ["error"]

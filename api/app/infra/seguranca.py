@@ -79,18 +79,32 @@ def gerar_token_de_acesso(
     return jwt.encode(corpo, configuracoes.jwt_segredo, algorithm=ALGORITMO), expira
 
 
-def ler_token_de_acesso(token: str, configuracoes: Configuracoes) -> UUID | None:
-    """Devolve o id do usuário, ou `None` quando o token é inválido ou expirou (RN-102)."""
+def ler_token_de_acesso(token: str, configuracoes: Configuracoes, agora: datetime) -> UUID | None:
+    """Devolve o id do usuário, ou `None` quando o token é inválido ou expirou (RN-102).
+
+    A expiração é conferida contra o **relógio injetado**, não contra o relógio da máquina
+    (RN-061). Deixar a PyJWT olhar o relógio do sistema faria a suíte depender da data em que
+    ela roda: um token emitido pelo relógio fixo do cenário canônico nasceria expirado.
+    """
     try:
-        corpo = jwt.decode(token, configuracoes.jwt_segredo, algorithms=[ALGORITMO])
+        corpo = jwt.decode(
+            token,
+            configuracoes.jwt_segredo,
+            algorithms=[ALGORITMO],
+            options={"verify_exp": False},
+        )
     except jwt.PyJWTError:
         return None
     if corpo.get("tipo") != "acesso":
         return None
     try:
-        return UUID(str(corpo["sub"]))
-    except (KeyError, ValueError):
+        expira = int(corpo["exp"])
+        identificador = UUID(str(corpo["sub"]))
+    except (KeyError, TypeError, ValueError):
         return None
+    if agora.timestamp() >= expira:
+        return None
+    return identificador
 
 
 def gerar_token_opaco() -> str:

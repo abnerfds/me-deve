@@ -186,8 +186,11 @@ até 23:59:59 de 15/08 e `atrasada` a partir de 00:00:00 de 16/08.
 "Quitados" (`11c`).
 
 **RN-071** — ordem: **atrasados primeiro**, depois por data do próximo vencimento crescente.
-Devedores sem nenhum vencimento definido vêm por último, ordenados por `criado_em`. Empates são
-desempatados por `id` para que a ordem seja total e estável entre requisições.
+Devedores sem nenhum vencimento definido vêm por último. Entre iguais, ordena pela data do
+**empréstimo aberto mais antigo** — é o que o card mostra, então é o que o usuário consegue
+prever —, depois por `criado_em` e por `id`, para que a ordem seja total e estável entre
+requisições. No cenário canônico isso produz exatamente a ordem desenhada em `5a`:
+Carlos (atrasado), Ana (14/07), João (20/07), Mariana (10/08).
 
 **RN-072** — página de **30 devedores**, com paginação por cursor ao chegar no fim (`12f`).
 O cursor guarda a **chave de ordenação inteira**, não o id. Cursor por id tem um buraco silencioso:

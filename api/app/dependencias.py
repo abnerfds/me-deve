@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.configuracoes import Configuracoes, obter_configuracoes
 from app.dominio.relogio import Relogio, RelogioDoSistema
 from app.infra import seguranca, tabelas
+from app.infra.email import Correio, obter_correio
 
 _NAO_AUTENTICADO = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -43,21 +44,30 @@ async def obter_sessao() -> AsyncIterator[AsyncSession]:
         yield sessao
 
 
+def obter_correio_configurado(configuracoes: Config) -> Correio:
+    """Sobrescrita nos testes, para o e-mail nunca sair de verdade."""
+    return obter_correio(configuracoes)
+
+
 Sessao = Annotated[AsyncSession, Depends(obter_sessao)]
 Config = Annotated[Configuracoes, Depends(obter_configuracoes)]
 Agora = Annotated[Relogio, Depends(obter_relogio)]
+CorreioAtual = Annotated[Correio, Depends(obter_correio_configurado)]
 
 
 async def obter_usuario(
     sessao: Sessao,
     configuracoes: Config,
+    relogio: Agora,
     authorization: Annotated[str | None, Header()] = None,
 ) -> tabelas.Usuario:
     """Resolve o portador do token. Token ausente, inválido ou expirado responde 401 (RN-102)."""
     if authorization is None or not authorization.lower().startswith("bearer "):
         raise _NAO_AUTENTICADO
 
-    usuario_id = seguranca.ler_token_de_acesso(authorization[7:].strip(), configuracoes)
+    usuario_id = seguranca.ler_token_de_acesso(
+        authorization[7:].strip(), configuracoes, relogio.agora()
+    )
     if usuario_id is None:
         raise _NAO_AUTENTICADO
 

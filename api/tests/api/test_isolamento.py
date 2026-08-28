@@ -1,0 +1,158 @@
+"""A varredura que protege contra a única falha realmente catastrófica: ler a dívida de outro.
+
+Não confie em revisão de código para isso. A varredura é parametrizada sobre **todas** as rotas
+que recebem id de recurso, e o teste de completude reprova quando alguém adiciona uma rota nova
+e esquece de incluí-la aqui.
+
+RN-091: a resposta é **404, nunca 403** — 403 confirmaria que o recurso existe.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from httpx import AsyncClient
+
+from tests.api.conftest import Conta
+
+#: Toda rota que recebe id de recurso no caminho. Método, rota e corpo mínimo válido.
+ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
+    ("GET", "/devedores/{devedor_id}", None),
+    ("DELETE", "/devedores/{devedor_id}", None),
+    (
+        "POST",
+        "/devedores/{devedor_id}/pagamentos",
+        {"valor_centavos": 100, "pago_em": "2026-08-27"},
+    ),
+    ("POST", "/devedores/{devedor_id}/quitar", None),
+    ("PATCH", "/dividas/{divida_id}", {"valor_centavos": 70000}),
+    ("DELETE", "/dividas/{divida_id}", None),
+    ("POST", "/dividas/{divida_id}/quitar", None),
+    ("POST", "/journal/{journal_id}/desfazer", None),
+]
+
+#: Parâmetros de caminho que não são recurso de ninguém — ficam fora da varredura.
+_PARAMETROS_IGNORADOS: set[str] = set()
+
+
+async def _montar_recursos(cliente: AsyncClient, dono: Conta) -> dict[str, str]:
+    """Cria um devedor, uma dívida e um pagamento pertencentes a `dono`."""
+    resposta = await cliente.post(
+        "/dividas",
+        json={
+            "nome": "Carlos Silva",
+            "valor_centavos": 60000,
+            "emprestado_em": "2026-06-02",
+            "vence_em": "2026-08-15",
+            "descricao": "Conserto do carro",
+        },
+        headers=dono.cabecalho,
+    )
+    assert resposta.status_code == 201, resposta.text
+    devedor = resposta.json()
+
+    pagamento = await cliente.post(
+        f"/devedores/{devedor['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=dono.cabecalho,
+    )
+    assert pagamento.status_code == 201, pagamento.text
+
+    return {
+        "devedor_id": devedor["id"],
+        "divida_id": devedor["dividas"][0]["id"],
+        "journal_id": pagamento.json()["desfazer"]["journal_id"],
+    }
+
+
+@pytest.mark.parametrize(
+    ("metodo", "rota", "corpo"), ROTAS_COM_RECURSO, ids=lambda v: v if isinstance(v, str) else ""
+)
+async def test_ninguem_alcanca_recurso_de_outro_usuario(
+    cliente: AsyncClient,
+    marina: Conta,
+    bob: Conta,
+    metodo: str,
+    rota: str,
+    corpo: dict[str, Any] | None,
+) -> None:
+    """RN-091 — o Bob nunca vê nem toca no que é da Marina."""
+    recursos = await _montar_recursos(cliente, marina)
+    caminho = rota.format(**recursos)
+
+    resposta = await cliente.request(metodo, caminho, json=corpo, headers=bob.cabecalho)
+
+    assert resposta.status_code == 404, f"{metodo} {caminho} devolveu {resposta.status_code}"
+    assert resposta.json()["regra"] == "RN-091"
+
+
+@pytest.mark.parametrize(
+    ("metodo", "rota", "corpo"), ROTAS_COM_RECURSO, ids=lambda v: v if isinstance(v, str) else ""
+)
+async def test_dono_alcanca_o_proprio_recurso(
+    cliente: AsyncClient,
+    marina: Conta,
+    metodo: str,
+    rota: str,
+    corpo: dict[str, Any] | None,
+) -> None:
+    """Contraprova: sem isto, uma rota quebrada passaria na varredura devolvendo 404 para todos."""
+    recursos = await _montar_recursos(cliente, marina)
+    caminho = rota.format(**recursos)
+
+    resposta = await cliente.request(metodo, caminho, json=corpo, headers=marina.cabecalho)
+
+    assert resposta.status_code < 400, f"{metodo} {caminho}: {resposta.text}"
+
+
+@pytest.mark.parametrize(
+    ("metodo", "rota", "corpo"), ROTAS_COM_RECURSO, ids=lambda v: v if isinstance(v, str) else ""
+)
+async def test_sem_token_nao_se_alcanca_nada(
+    cliente: AsyncClient,
+    marina: Conta,
+    metodo: str,
+    rota: str,
+    corpo: dict[str, Any] | None,
+) -> None:
+    """Rota com recurso sem autenticação responde 401 — nunca vaza por falta de cabeçalho."""
+    recursos = await _montar_recursos(cliente, marina)
+    resposta = await cliente.request(metodo, rota.format(**recursos), json=corpo)
+    assert resposta.status_code == 401
+
+
+def test_toda_rota_com_id_de_recurso_esta_na_varredura(aplicacao: FastAPI) -> None:
+    """O teste de completude.
+
+    Sem ele, a varredura vira uma lista que envelhece: alguém adiciona um endpoint com id no
+    caminho, esquece de incluir aqui, e o buraco passa despercebido.
+
+    A lista de rotas vem do **OpenAPI** — a mesma fonte de onde o client Dart é gerado —, e não
+    de `app.routes`, que nas versões recentes do FastAPI não achata os routers incluídos e
+    devolveria um conjunto vazio (isto é, um teste que passa sem verificar nada).
+    """
+    declaradas = {(metodo, rota) for metodo, rota, _ in ROTAS_COM_RECURSO}
+
+    registradas: set[tuple[str, str]] = set()
+    for caminho, operacoes in aplicacao.openapi()["paths"].items():
+        parametros = set(re.findall(r"\{(\w+)\}", caminho))
+        if not parametros or parametros <= _PARAMETROS_IGNORADOS:
+            continue
+        for metodo in operacoes:
+            registradas.add((metodo.upper(), caminho))
+
+    assert registradas, (
+        "nenhuma rota com id de recurso encontrada — o teste não está verificando nada"
+    )
+
+    faltando = registradas - declaradas
+    assert not faltando, (
+        "rotas com id de recurso fora da varredura de isolamento — "
+        f"inclua em ROTAS_COM_RECURSO: {sorted(faltando)}"
+    )
+
+    sobrando = declaradas - registradas
+    assert not sobrando, f"rotas na varredura que não existem mais: {sorted(sobrando)}"

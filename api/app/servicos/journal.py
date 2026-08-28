@@ -1,0 +1,119 @@
+"""Desfazer — RN-120 a RN-123.
+
+Ação reversível executa direto e fica desfazível por 5 minutos; o app desenha o "Desfazer" na
+conversa do Téo (`3b`, `4c`) e no toast. Apagar dívida e excluir conta não passam por aqui: têm
+a confirmação destrutiva que nomeia a perda.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime, timedelta
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.configuracoes import Configuracoes
+from app.dominio.erros import ForaDoPrazo, NaoEncontrado
+from app.infra import tabelas
+
+
+class TipoDeAcao(StrEnum):
+    """O que pode ser desfeito. Cada tipo sabe reverter a si mesmo."""
+
+    PAGAMENTO = "pagamento"
+    QUITACAO = "quitacao"
+    VENCIMENTO = "vencimento"
+    LEMBRETE = "lembrete"
+
+
+async def registrar(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    tipo: TipoDeAcao,
+    payload: dict[str, Any],
+    agora: datetime,
+) -> tabelas.JournalAcao:
+    """Grava o que é preciso para reverter (RN-121)."""
+    acao = tabelas.JournalAcao(
+        id=uuid.uuid4(),
+        usuario_id=usuario_id,
+        tipo=tipo.value,
+        payload_reversao=payload,
+        criado_em=agora,
+    )
+    sessao.add(acao)
+    await sessao.flush()
+    return acao
+
+
+def expira_em(acao: tabelas.JournalAcao, configuracoes: Configuracoes) -> datetime:
+    return acao.criado_em + timedelta(minutes=configuracoes.minutos_para_desfazer)
+
+
+async def desfazer(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    journal_id: uuid.UUID,
+    agora: datetime,
+    configuracoes: Configuracoes,
+) -> TipoDeAcao:
+    """Reverte a ação. Fora da janela ou já revertida responde 410 (RN-121, RN-122).
+
+    Idempotente por construção: a segunda chamada encontra `revertido_em` preenchido e recusa,
+    em vez de reverter duas vezes.
+    """
+    consulta = select(tabelas.JournalAcao).where(
+        tabelas.JournalAcao.id == journal_id,
+        tabelas.JournalAcao.usuario_id == usuario_id,
+    )
+    acao = (await sessao.scalars(consulta)).one_or_none()
+    if acao is None:
+        raise NaoEncontrado
+    if acao.revertido_em is not None or agora > expira_em(acao, configuracoes):
+        raise ForaDoPrazo
+
+    tipo = TipoDeAcao(acao.tipo)
+    if tipo in (TipoDeAcao.PAGAMENTO, TipoDeAcao.QUITACAO):
+        await _reverter_pagamentos(sessao, acao.payload_reversao, agora)
+    elif tipo is TipoDeAcao.VENCIMENTO:
+        await _reverter_vencimento(sessao, acao.payload_reversao)
+    else:
+        await _reverter_lembrete(sessao, usuario_id, acao.payload_reversao)
+
+    acao.revertido_em = agora
+    await sessao.flush()
+    return tipo
+
+
+async def _reverter_pagamentos(
+    sessao: AsyncSession, payload: dict[str, Any], agora: datetime
+) -> None:
+    """RN-032 — o pagamento não é apagado; sai dos cálculos e fica no histórico."""
+    identificadores = [uuid.UUID(i) for i in payload["pagamentos"]]
+    await sessao.execute(
+        update(tabelas.Pagamento)
+        .where(tabelas.Pagamento.id.in_(identificadores))
+        .values(desfeito_em=agora)
+    )
+
+
+async def _reverter_vencimento(sessao: AsyncSession, payload: dict[str, Any]) -> None:
+    anterior = payload["vence_em_anterior"]
+    await sessao.execute(
+        update(tabelas.Divida)
+        .where(tabelas.Divida.id == uuid.UUID(payload["divida_id"]))
+        .values(vence_em=None if anterior is None else date.fromisoformat(str(anterior)))
+    )
+
+
+async def _reverter_lembrete(
+    sessao: AsyncSession, usuario_id: uuid.UUID, payload: dict[str, Any]
+) -> None:
+    await sessao.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.id == usuario_id)
+        .values(**{str(payload["campo"]): bool(payload["valor_anterior"])})
+    )

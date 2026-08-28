@@ -192,6 +192,12 @@ class Devedor:
         return min(datas) if datas else None
 
     @property
+    def primeiro_emprestimo(self) -> date | None:
+        """Data do empréstimo aberto mais antigo — critério de ordem em RN-071."""
+        datas = [d.emprestado_em for d in self.dividas_abertas()]
+        return min(datas) if datas else None
+
+    @property
     def quitado_em(self) -> date | None:
         """Quando a última dívida foi zerada — ordena a tela `11c`."""
         datas = [d.quitada_em for d in self.dividas if d.quitada_em is not None]

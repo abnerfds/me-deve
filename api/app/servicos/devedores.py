@@ -1,0 +1,270 @@
+"""Casos de uso da lista, do detalhe, das dívidas e dos pagamentos.
+
+Toda escrita valida pelo domínio antes de tocar o banco, e toda leitura passa pelo repositório,
+que já filtra pelo dono (RN-091).
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass
+from datetime import date
+
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.configuracoes import Configuracoes
+from app.dominio import dinheiro, modelos, ordenacao, rateio, validacoes
+from app.dominio.erros import ErroDeRegra
+from app.dominio.relogio import Relogio
+from app.esquemas import devedores as esquemas
+from app.infra import repositorio, tabelas
+from app.servicos import apresentacao, journal
+
+
+@dataclass(frozen=True, slots=True)
+class DividaCriada:
+    detalhe: esquemas.DetalheDoDevedor
+    devedor_ja_existia: bool
+
+
+async def listar(
+    sessao: AsyncSession, usuario_id: uuid.UUID, cursor: str | None, hoje: date
+) -> esquemas.PaginaDeDevedores:
+    """`5a` — a lista, o topo e o link "Quitados (N) →"."""
+    todos = await repositorio.carregar_devedores(sessao, usuario_id)
+    abertos = ordenacao.ordenar_para_lista(todos, hoje)
+    pagina, proximo = ordenacao.paginar(abertos, cursor, hoje)
+
+    total_aberto = sum(d.total_aberto for d in todos)
+    total_recebido = sum(d.total_pago for d in todos)
+    return esquemas.PaginaDeDevedores(
+        devedores=[apresentacao.devedor_na_lista(d, hoje) for d in pagina],
+        proximo_cursor=proximo,
+        total_aberto_centavos=total_aberto,
+        total_aberto_formatado=dinheiro.formatar_reais(total_aberto),
+        total_recebido_centavos=total_recebido,
+        total_recebido_formatado=dinheiro.formatar_reais(total_recebido),
+        quantidade_quitados=len(ordenacao.ordenar_quitados(todos)),
+    )
+
+
+async def listar_quitados(
+    sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date
+) -> list[esquemas.DevedorNaLista]:
+    """`11c` — quem já acertou, fora da lista principal."""
+    todos = await repositorio.carregar_devedores(sessao, usuario_id)
+    return [apresentacao.devedor_na_lista(d, hoje) for d in ordenacao.ordenar_quitados(todos)]
+
+
+async def detalhar(
+    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID, hoje: date
+) -> esquemas.DetalheDoDevedor:
+    """`1h` com uma dívida, `7b` com duas ou mais."""
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    return apresentacao.detalhe_do_devedor(devedor, hoje)
+
+
+async def criar_divida(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    pedido: esquemas.PedidoDeDivida,
+    relogio: Relogio,
+) -> DividaCriada:
+    """`1g` e `7a` — nome novo cria a pessoa; nome que já existe anexa à conta dela (RN-011)."""
+    hoje = relogio.hoje()
+    nome = validacoes.exigir_nome(pedido.nome, "nome", "Digite o nome de quem pegou emprestado")
+    dinheiro.exigir_valor_valido(pedido.valor_centavos)
+    validacoes.exigir_datas_da_divida(pedido.emprestado_em, pedido.vence_em, hoje)
+    descricao = validacoes.exigir_descricao(pedido.descricao)
+
+    linha = await repositorio.buscar_devedor_por_nome(sessao, usuario_id, nome)
+    ja_existia = linha is not None
+    if linha is None:
+        linha = tabelas.Devedor(
+            id=uuid.uuid4(), usuario_id=usuario_id, nome=nome, criado_em=relogio.agora()
+        )
+        sessao.add(linha)
+        await sessao.flush()
+
+    sessao.add(
+        tabelas.Divida(
+            id=uuid.uuid4(),
+            devedor_id=linha.id,
+            valor_centavos=pedido.valor_centavos,
+            descricao=descricao,
+            emprestado_em=pedido.emprestado_em,
+            vence_em=pedido.vence_em,
+            criada_em=relogio.agora(),
+        )
+    )
+    await sessao.flush()
+
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, linha.id)
+    return DividaCriada(apresentacao.detalhe_do_devedor(devedor, hoje), ja_existia)
+
+
+async def editar_divida(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    divida_id: uuid.UUID,
+    pedido: esquemas.PedidoDeEdicaoDeDivida,
+    relogio: Relogio,
+) -> esquemas.DetalheDoDevedor:
+    """`11d` — valor, datas e observação. A pessoa não muda (RN-111)."""
+    hoje = relogio.hoje()
+    linha = await repositorio.buscar_linha_da_divida(sessao, usuario_id, divida_id)
+    atual = await repositorio.carregar_divida(sessao, usuario_id, divida_id)
+
+    if pedido.valor_centavos is not None:
+        linha.valor_centavos = validacoes.exigir_novo_valor_da_divida(atual, pedido.valor_centavos)
+    if pedido.emprestado_em is not None:
+        linha.emprestado_em = pedido.emprestado_em
+    if pedido.limpar_vencimento:
+        linha.vence_em = None
+    elif pedido.vence_em is not None:
+        linha.vence_em = pedido.vence_em
+    if pedido.descricao is not None:
+        linha.descricao = validacoes.exigir_descricao(pedido.descricao)
+
+    validacoes.exigir_datas_da_divida(linha.emprestado_em, linha.vence_em, hoje)
+    await sessao.flush()
+
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, linha.devedor_id)
+    return apresentacao.detalhe_do_devedor(devedor, hoje)
+
+
+async def apagar_divida(sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID) -> None:
+    """RN-123 — sem volta; a confirmação de `4c` acontece no app antes de chegar aqui."""
+    linha = await repositorio.buscar_linha_da_divida(sessao, usuario_id, divida_id)
+    await sessao.execute(delete(tabelas.Divida).where(tabelas.Divida.id == linha.id))
+    await sessao.flush()
+
+
+async def apagar_devedor(
+    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID
+) -> None:
+    """Apaga a pessoa e tudo dela. RN-123."""
+    linha = await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_id)
+    await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == linha.id))
+    await sessao.flush()
+
+
+def _parcelas(
+    devedor: modelos.Devedor, pedido: esquemas.PedidoDePagamento
+) -> tuple[rateio.ParcelaDoRateio, ...]:
+    """RN-080 a RN-085 — padrão "mais antiga primeiro", ou a dívida escolhida em `7c`."""
+    if pedido.divida_id is None:
+        return rateio.ratear(devedor, pedido.valor_centavos)
+
+    escolhida = next(
+        (d for d in devedor.dividas_abertas() if str(d.identificador) == pedido.divida_id),
+        None,
+    )
+    if escolhida is None:
+        raise ErroDeRegra("RN-085", "Essa dívida não está em aberto", "divida_id")
+    return rateio.ratear_em_divida(escolhida, pedido.valor_centavos)
+
+
+async def registrar_pagamento(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    devedor_id: uuid.UUID,
+    pedido: esquemas.PedidoDePagamento,
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> esquemas.PagamentoRegistrado:
+    """`1i` e `7c` — registra e devolve a ação desfazível (RN-120)."""
+    hoje = relogio.hoje()
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    parcelas = _parcelas(devedor, pedido)
+
+    por_id = {d.identificador: d for d in devedor.dividas}
+    criados: list[str] = []
+    for parcela in parcelas:
+        validacoes.exigir_data_de_pagamento(pedido.pago_em, por_id[parcela.divida_id], hoje)
+        pagamento = tabelas.Pagamento(
+            id=uuid.uuid4(),
+            divida_id=parcela.divida_id,
+            valor_centavos=parcela.valor_centavos,
+            pago_em=pedido.pago_em,
+            criado_em=relogio.agora(),
+        )
+        sessao.add(pagamento)
+        criados.append(str(pagamento.id))
+    await sessao.flush()
+
+    acao = await journal.registrar(
+        sessao,
+        usuario_id,
+        journal.TipoDeAcao.PAGAMENTO,
+        {"pagamentos": criados},
+        relogio.agora(),
+    )
+
+    atualizado = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    return esquemas.PagamentoRegistrado(
+        devedor=apresentacao.detalhe_do_devedor(atualizado, hoje),
+        quitou=atualizado.quitado,
+        desfazer=esquemas.AcaoDesfazivel(
+            journal_id=str(acao.id),
+            expira_em=journal.expira_em(acao, configuracoes).date(),
+        ),
+    )
+
+
+async def quitar(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    devedor_id: uuid.UUID,
+    divida_id: uuid.UUID | None,
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> esquemas.PagamentoRegistrado:
+    """RN-055 e RN-056.
+
+    Encerra com o que já foi pago: cria um pagamento de ajuste no valor exato do saldo. Sem esse
+    ajuste, `total_pago + saldo == valor` deixaria de valer e o histórico não explicaria o
+    encerramento. `divida_id` nulo é o "Marcar tudo como quitado" de `7b`, numa transação só.
+    """
+    hoje = relogio.hoje()
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+
+    alvos = devedor.dividas_abertas()
+    if divida_id is not None:
+        alvos = tuple(d for d in alvos if d.identificador == divida_id)
+        if not alvos:
+            raise ErroDeRegra("RN-055", "Essa dívida já está quitada", "divida_id")
+    if not alvos:
+        raise ErroDeRegra("RN-055", "Não há nada em aberto para quitar", "divida_id")
+
+    criados: list[str] = []
+    for divida in alvos:
+        pagamento = tabelas.Pagamento(
+            id=uuid.uuid4(),
+            divida_id=divida.identificador,
+            valor_centavos=divida.valor_para_quitar,
+            pago_em=hoje,
+            criado_em=relogio.agora(),
+        )
+        sessao.add(pagamento)
+        criados.append(str(pagamento.id))
+    await sessao.flush()
+
+    acao = await journal.registrar(
+        sessao,
+        usuario_id,
+        journal.TipoDeAcao.QUITACAO,
+        {"pagamentos": criados},
+        relogio.agora(),
+    )
+
+    atualizado = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    return esquemas.PagamentoRegistrado(
+        devedor=apresentacao.detalhe_do_devedor(atualizado, hoje),
+        quitou=True,
+        desfazer=esquemas.AcaoDesfazivel(
+            journal_id=str(acao.id),
+            expira_em=journal.expira_em(acao, configuracoes).date(),
+        ),
+    )

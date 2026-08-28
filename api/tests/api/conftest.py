@@ -1,0 +1,135 @@
+"""Cliente HTTP de teste — app real, Postgres real, relógio parado.
+
+Só três coisas são falsas aqui: o relógio (RN-061), o correio e, mais adiante, o provedor do
+Téo. Banco, rotas, autenticação e serialização são os de produção — é o que faz o verde desta
+camada significar alguma coisa.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from typing import Any
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker
+
+from app.configuracoes import Configuracoes
+from app.dependencias import (
+    obter_configuracoes,
+    obter_correio_configurado,
+    obter_relogio,
+    obter_sessao,
+)
+from app.dominio.relogio import Relogio
+from app.infra.email import CorreioSilencioso
+from app.principal import criar_app
+from tests.dominio import cenario
+
+#: Segredo só de teste — 40 caracteres para satisfazer o mínimo da configuração.
+SEGREDO_DE_TESTE = "segredo-de-teste-que-nao-vai-para-lugar-nenhum"
+
+
+@pytest.fixture
+def configuracoes() -> Configuracoes:
+    return Configuracoes(
+        banco_url="postgresql+asyncpg://nao-usado/nao-usado",
+        jwt_segredo=SEGREDO_DE_TESTE,
+    )
+
+
+@pytest.fixture
+def relogio() -> Relogio:
+    """O instante do retrato canônico do design: 27/08/2026, 10h30 em São Paulo."""
+    return cenario.RELOGIO
+
+
+@pytest.fixture
+async def sessao_da_api(conexao: AsyncConnection) -> AsyncIterator[AsyncSession]:
+    """Sessão presa à transação do teste.
+
+    `join_transaction_mode="create_savepoint"` faz o `commit()` das rotas soltar um savepoint em
+    vez de gravar de verdade — o rollback do teste continua limpando tudo.
+    """
+    fabrica = async_sessionmaker(
+        bind=conexao,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
+    async with fabrica() as s:
+        yield s
+
+
+@pytest.fixture
+def correio() -> CorreioSilencioso:
+    """Guarda o que "seria enviado". Rede nunca é tocada em teste."""
+    return CorreioSilencioso()
+
+
+@pytest.fixture
+def aplicacao(
+    sessao_da_api: AsyncSession,
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+    correio: CorreioSilencioso,
+) -> FastAPI:
+    app = criar_app()
+
+    async def _sessao() -> AsyncIterator[AsyncSession]:
+        yield sessao_da_api
+
+    app.dependency_overrides[obter_sessao] = _sessao
+    app.dependency_overrides[obter_relogio] = lambda: relogio
+    app.dependency_overrides[obter_configuracoes] = lambda: configuracoes
+    app.dependency_overrides[obter_correio_configurado] = lambda: correio
+    return app
+
+
+@pytest.fixture
+async def cliente(aplicacao: FastAPI) -> AsyncIterator[AsyncClient]:
+    transporte = ASGITransport(app=aplicacao)
+    async with AsyncClient(transport=transporte, base_url="http://teste") as c:
+        yield c
+
+
+class Conta:
+    """Uma conta criada de verdade, com o cabeçalho pronto."""
+
+    def __init__(self, dados: dict[str, Any]) -> None:
+        self.id: str = dados["perfil"]["id"]
+        self.nome: str = dados["perfil"]["nome"]
+        self.email: str = dados["perfil"]["email"]
+        self.token: str = dados["sessao"]["token_de_acesso"]
+        self.token_de_renovacao: str = dados["sessao"]["token_de_renovacao"]
+
+    @property
+    def cabecalho(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.token}"}
+
+
+async def criar_conta(
+    cliente: AsyncClient, email: str = "marina@gmail.com", senha: str = "senha-boa"
+) -> Conta:
+    resposta = await cliente.post(
+        "/auth/cadastro", json={"nome": "Marina", "email": email, "senha": senha}
+    )
+    assert resposta.status_code == 201, resposta.text
+    return Conta(resposta.json())
+
+
+@pytest.fixture
+async def marina(cliente: AsyncClient) -> Conta:
+    return await criar_conta(cliente, "marina@gmail.com")
+
+
+@pytest.fixture
+async def bob(cliente: AsyncClient) -> Conta:
+    """O invasor das varreduras de isolamento."""
+    return await criar_conta(cliente, "bob@gmail.com")
+
+
+def token_do_link(correio: CorreioSilencioso) -> str:
+    """Extrai o token do link do último e-mail — é o que o usuário faz ao clicar."""
+    _, link = correio.enviados[-1]
+    return link.split("?t=", 1)[1]

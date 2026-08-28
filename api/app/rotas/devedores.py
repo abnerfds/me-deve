@@ -1,0 +1,156 @@
+"""Rotas da lista, do detalhe, das dívidas, dos pagamentos e do desfazer."""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Response, status
+
+from app.dependencias import Agora, Config, Sessao, UsuarioAtual
+from app.esquemas import devedores as esquemas
+from app.esquemas import resumo as esquemas_resumo
+from app.infra import repositorio
+from app.servicos import devedores as servico
+from app.servicos import journal
+from app.servicos import resumo as servico_resumo
+
+rotas = APIRouter(tags=["devedores"])
+
+
+@rotas.get("/devedores")
+async def listar(
+    sessao: Sessao, usuario: UsuarioAtual, relogio: Agora, cursor: str | None = None
+) -> esquemas.PaginaDeDevedores:
+    """`5a` — Início. `1f` é esta rota devolvendo lista vazia."""
+    return await servico.listar(sessao, usuario.id, cursor, relogio.hoje())
+
+
+@rotas.get("/devedores/quitados")
+async def listar_quitados(
+    sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> list[esquemas.DevedorNaLista]:
+    """`11c`."""
+    return await servico.listar_quitados(sessao, usuario.id, relogio.hoje())
+
+
+@rotas.get("/devedores/{devedor_id}")
+async def detalhar(
+    devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.DetalheDoDevedor:
+    """`1h` e `7b`."""
+    return await servico.detalhar(sessao, usuario.id, devedor_id, relogio.hoje())
+
+
+@rotas.delete("/devedores/{devedor_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def apagar_devedor(devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual) -> Response:
+    """RN-123 — sem volta."""
+    await servico.apagar_devedor(sessao, usuario.id, devedor_id)
+    await sessao.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@rotas.post("/devedores/{devedor_id}/pagamentos", status_code=status.HTTP_201_CREATED)
+async def registrar_pagamento(
+    devedor_id: uuid.UUID,
+    pedido: esquemas.PedidoDePagamento,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    cfg: Config,
+) -> esquemas.PagamentoRegistrado:
+    """`1i` e `7c`."""
+    registro = await servico.registrar_pagamento(
+        sessao, usuario.id, devedor_id, pedido, relogio, cfg
+    )
+    await sessao.commit()
+    return registro
+
+
+@rotas.post("/devedores/{devedor_id}/quitar", status_code=status.HTTP_201_CREATED)
+async def quitar_tudo(
+    devedor_id: uuid.UUID,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    cfg: Config,
+) -> esquemas.PagamentoRegistrado:
+    """`7b` — "Marcar tudo como quitado" (RN-056), numa transação só."""
+    registro = await servico.quitar(sessao, usuario.id, devedor_id, None, relogio, cfg)
+    await sessao.commit()
+    return registro
+
+
+@rotas.post("/dividas", status_code=status.HTTP_201_CREATED)
+async def criar_divida(
+    pedido: esquemas.PedidoDeDivida,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    resposta: Response,
+) -> esquemas.DetalheDoDevedor:
+    """`1g` e `7a`.
+
+    O cabeçalho `X-Devedor-Ja-Existia` diz ao app se deve mostrar o aviso de `7a` ("O Carlos já
+    te deve...") e trocar o rótulo do botão para "Adicionar às dívidas".
+    """
+    criada = await servico.criar_divida(sessao, usuario.id, pedido, relogio)
+    await sessao.commit()
+    resposta.headers["X-Devedor-Ja-Existia"] = "1" if criada.devedor_ja_existia else "0"
+    return criada.detalhe
+
+
+@rotas.patch("/dividas/{divida_id}")
+async def editar_divida(
+    divida_id: uuid.UUID,
+    pedido: esquemas.PedidoDeEdicaoDeDivida,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+) -> esquemas.DetalheDoDevedor:
+    """`11d`."""
+    detalhe = await servico.editar_divida(sessao, usuario.id, divida_id, pedido, relogio)
+    await sessao.commit()
+    return detalhe
+
+
+@rotas.delete("/dividas/{divida_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def apagar_divida(divida_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual) -> Response:
+    """Item "Apagar dívida" do menu `4e`. RN-123."""
+    await servico.apagar_divida(sessao, usuario.id, divida_id)
+    await sessao.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@rotas.post("/dividas/{divida_id}/quitar", status_code=status.HTTP_201_CREATED)
+async def quitar_divida(
+    divida_id: uuid.UUID,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    cfg: Config,
+) -> esquemas.PagamentoRegistrado:
+    """ "Marcar como quitada" do menu `4e` — RN-055."""
+    linha = await repositorio.buscar_linha_da_divida(sessao, usuario.id, divida_id)
+    registro = await servico.quitar(sessao, usuario.id, linha.devedor_id, divida_id, relogio, cfg)
+    await sessao.commit()
+    return registro
+
+
+@rotas.post("/journal/{journal_id}/desfazer", status_code=status.HTTP_204_NO_CONTENT)
+async def desfazer(
+    journal_id: uuid.UUID,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    cfg: Config,
+) -> Response:
+    """O "Desfazer" do toast e da conversa do Téo — RN-120 a RN-122."""
+    await journal.desfazer(sessao, usuario.id, journal_id, relogio.agora(), cfg)
+    await sessao.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@rotas.get("/resumo")
+async def resumo(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> esquemas_resumo.Resumo:
+    """`1k`."""
+    return await servico_resumo.calcular(sessao, usuario.id, relogio.hoje())

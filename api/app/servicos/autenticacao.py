@@ -1,0 +1,269 @@
+"""Conta e sessão — RN-001 a RN-004, RN-092, RN-100 a RN-105.
+
+Duas regras guiam este módulo:
+- nenhuma resposta revela quais e-mails têm conta (RN-101, RN-103);
+- senha em claro nunca sai daqui — nem para log, nem para exceção (RN-164).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timedelta
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.configuracoes import Configuracoes
+from app.dominio import validacoes
+from app.dominio.erros import ErroDeRegra, NaoEncontrado
+from app.dominio.relogio import Relogio
+from app.esquemas import autenticacao as esquemas
+from app.infra import seguranca, tabelas
+from app.infra.email import Correio
+
+_CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha senha", "senha")
+
+
+def montar_perfil(usuario: tabelas.Usuario, agora: datetime) -> esquemas.Perfil:
+    """O card de conta de `1l` e o estado Pro de `12b` (RN-141)."""
+    pro = usuario.pro_ate is not None and usuario.pro_ate > agora
+    return esquemas.Perfil(
+        id=str(usuario.id),
+        nome=usuario.nome,
+        email=usuario.email,
+        lembrete_atraso=usuario.lembrete_atraso,
+        lembrete_diario=usuario.lembrete_diario,
+        pro=pro,
+        pro_ate=usuario.pro_ate,
+        em_carencia=False,
+    )
+
+
+async def _abrir_sessao(
+    sessao: AsyncSession, usuario: tabelas.Usuario, relogio: Relogio, cfg: Configuracoes
+) -> esquemas.Sessao:
+    """RN-100 — par de tokens. Do de renovação guardamos só o hash (RN-164)."""
+    agora = relogio.agora()
+    acesso, expira = seguranca.gerar_token_de_acesso(usuario.id, agora, cfg)
+    renovacao = seguranca.gerar_token_opaco()
+    sessao.add(
+        tabelas.Sessao(
+            id=uuid.uuid4(),
+            usuario_id=usuario.id,
+            token_hash=seguranca.resumir_token(renovacao),
+            expira_em=agora + timedelta(days=cfg.dias_do_token_de_renovacao),
+            criado_em=agora,
+        )
+    )
+    await sessao.flush()
+    return esquemas.Sessao(token_de_acesso=acesso, token_de_renovacao=renovacao, expira_em=expira)
+
+
+async def cadastrar(
+    sessao: AsyncSession,
+    pedido: esquemas.PedidoDeCadastro,
+    relogio: Relogio,
+    cfg: Configuracoes,
+) -> esquemas.ContaCriada:
+    """`1c` + `8a` + `8b`. E-mail repetido responde 409 com a mensagem de `11b` (RN-001)."""
+    nome = validacoes.exigir_nome(pedido.nome)
+    email = validacoes.exigir_email(pedido.email)
+    senha = validacoes.exigir_senha(pedido.senha)
+
+    usuario = tabelas.Usuario(
+        id=uuid.uuid4(),
+        nome=nome,
+        email=email,
+        senha_hash=seguranca.gerar_hash_de_senha(senha),
+        criado_em=relogio.agora(),
+    )
+    sessao.add(usuario)
+    try:
+        await sessao.flush()
+    except IntegrityError as erro:
+        await sessao.rollback()
+        raise ErroDeRegra("RN-001", "Esse e-mail já tem conta · Entrar", "email") from erro
+
+    return esquemas.ContaCriada(
+        sessao=await _abrir_sessao(sessao, usuario, relogio, cfg),
+        perfil=montar_perfil(usuario, relogio.agora()),
+    )
+
+
+async def entrar(
+    sessao: AsyncSession,
+    pedido: esquemas.PedidoDeLogin,
+    relogio: Relogio,
+    cfg: Configuracoes,
+) -> esquemas.ContaCriada:
+    """`8c`.
+
+    RN-101: e-mail inexistente e senha errada respondem a mesma coisa, e o hash é conferido
+    mesmo sem usuário, para o tempo de resposta não revelar quais e-mails têm conta.
+    """
+    email = validacoes.normalizar_email(pedido.email)
+    usuario = await sessao.scalar(select(tabelas.Usuario).where(tabelas.Usuario.email == email))
+    confere = seguranca.conferir_senha(
+        pedido.senha, usuario.senha_hash if usuario is not None else None
+    )
+    if usuario is None or not confere:
+        raise _CREDENCIAL_INVALIDA
+
+    if seguranca.precisa_reprocessar(usuario.senha_hash):
+        usuario.senha_hash = seguranca.gerar_hash_de_senha(pedido.senha)
+
+    return esquemas.ContaCriada(
+        sessao=await _abrir_sessao(sessao, usuario, relogio, cfg),
+        perfil=montar_perfil(usuario, relogio.agora()),
+    )
+
+
+async def renovar(
+    sessao: AsyncSession, token: str, relogio: Relogio, cfg: Configuracoes
+) -> esquemas.Sessao:
+    """RN-102 — o app renova sozinho, sem jogar o usuário para fora."""
+    agora = relogio.agora()
+    linha = await sessao.scalar(
+        select(tabelas.Sessao).where(tabelas.Sessao.token_hash == seguranca.resumir_token(token))
+    )
+    if linha is None or linha.revogada_em is not None or linha.expira_em <= agora:
+        raise _CREDENCIAL_INVALIDA
+
+    usuario = await sessao.get(tabelas.Usuario, linha.usuario_id)
+    if usuario is None:  # pragma: no cover -- a FK com CASCADE torna este estado inalcançável
+        raise _CREDENCIAL_INVALIDA
+
+    linha.revogada_em = agora
+    return await _abrir_sessao(sessao, usuario, relogio, cfg)
+
+
+async def esquecer_senha(
+    sessao: AsyncSession,
+    email_bruto: str,
+    relogio: Relogio,
+    cfg: Configuracoes,
+    correio: Correio,
+) -> None:
+    """`11e` — RN-103: responde 202 sempre, exista ou não a conta.
+
+    A tela sempre vira "Link enviado". Quem não tem conta simplesmente não recebe e-mail.
+    """
+    email = validacoes.normalizar_email(email_bruto)
+    usuario = await sessao.scalar(select(tabelas.Usuario).where(tabelas.Usuario.email == email))
+    if usuario is None:
+        return
+
+    token = seguranca.gerar_token_opaco()
+    sessao.add(
+        tabelas.TokenDeRedefinicao(
+            id=uuid.uuid4(),
+            usuario_id=usuario.id,
+            token_hash=seguranca.resumir_token(token),
+            expira_em=relogio.agora() + timedelta(minutes=cfg.minutos_do_token_de_redefinicao),
+            criado_em=relogio.agora(),
+        )
+    )
+    await sessao.flush()
+    await correio.enviar_link_de_redefinicao(email, f"{cfg.url_do_app}/nova-senha?t={token}")
+
+
+async def redefinir_senha(
+    sessao: AsyncSession, pedido: esquemas.PedidoDeRedefinicao, relogio: Relogio
+) -> None:
+    """RN-104 — uso único, 60 minutos, e derruba todas as sessões vivas."""
+    agora = relogio.agora()
+    nova = validacoes.exigir_senha(pedido.nova_senha, "nova_senha")
+
+    linha = await sessao.scalar(
+        select(tabelas.TokenDeRedefinicao).where(
+            tabelas.TokenDeRedefinicao.token_hash == seguranca.resumir_token(pedido.token)
+        )
+    )
+    if linha is None or linha.usado_em is not None or linha.expira_em <= agora:
+        raise ErroDeRegra("RN-104", "Esse link expirou. Peça um novo.", "token")
+
+    linha.usado_em = agora
+    await _trocar_senha_e_derrubar_sessoes(sessao, linha.usuario_id, nova, agora)
+
+
+async def trocar_senha(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    pedido: esquemas.PedidoDeTrocaDeSenha,
+    relogio: Relogio,
+) -> None:
+    """`9a` — RN-105: exige a senha atual e invalida as sessões existentes."""
+    if not seguranca.conferir_senha(pedido.senha_atual, usuario.senha_hash):
+        raise ErroDeRegra("RN-105", "Senha incorreta", "senha_atual")
+    nova = validacoes.exigir_senha(pedido.nova_senha, "nova_senha")
+    await _trocar_senha_e_derrubar_sessoes(sessao, usuario.id, nova, relogio.agora())
+
+
+async def _trocar_senha_e_derrubar_sessoes(
+    sessao: AsyncSession, usuario_id: uuid.UUID, nova_senha: str, agora: datetime
+) -> None:
+    await sessao.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.id == usuario_id)
+        .values(senha_hash=seguranca.gerar_hash_de_senha(nova_senha))
+    )
+    await sessao.execute(
+        update(tabelas.Sessao)
+        .where(tabelas.Sessao.usuario_id == usuario_id, tabelas.Sessao.revogada_em.is_(None))
+        .values(revogada_em=agora)
+    )
+    # RN-104 — trocar a senha por qualquer caminho invalida os links de redefinição pendentes.
+    await sessao.execute(
+        update(tabelas.TokenDeRedefinicao)
+        .where(
+            tabelas.TokenDeRedefinicao.usuario_id == usuario_id,
+            tabelas.TokenDeRedefinicao.usado_em.is_(None),
+        )
+        .values(usado_em=agora)
+    )
+    await sessao.flush()
+
+
+async def sair(sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime) -> None:
+    """`9b` — "Suas dívidas continuam salvas na nuvem"."""
+    await sessao.execute(
+        update(tabelas.Sessao)
+        .where(tabelas.Sessao.usuario_id == usuario_id, tabelas.Sessao.revogada_em.is_(None))
+        .values(revogada_em=agora)
+    )
+    await sessao.flush()
+
+
+async def excluir_conta(sessao: AsyncSession, usuario: tabelas.Usuario, senha: str) -> None:
+    """`9c` — RN-092: apaga tudo em cascata, e exige a senha no mesmo pedido.
+
+    RN-093: é permitido mesmo com Pro ativo; o cancelamento acontece do lado do Google Play, e
+    a tela avisa isso.
+    """
+    if not seguranca.conferir_senha(senha, usuario.senha_hash):
+        raise ErroDeRegra("RN-092", "Senha incorreta", "senha")
+    await sessao.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario.id))
+    await sessao.flush()
+
+
+async def atualizar_configuracoes(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    pedido: esquemas.PedidoDeConfiguracoes,
+    relogio: Relogio,
+) -> esquemas.Perfil:
+    """`1l` — os dois toggles de lembrete."""
+    if pedido.lembrete_atraso is not None:
+        usuario.lembrete_atraso = pedido.lembrete_atraso
+    if pedido.lembrete_diario is not None:
+        usuario.lembrete_diario = pedido.lembrete_diario
+    await sessao.flush()
+    return montar_perfil(usuario, relogio.agora())
+
+
+async def buscar_usuario(sessao: AsyncSession, usuario_id: uuid.UUID) -> tabelas.Usuario:
+    usuario = await sessao.get(tabelas.Usuario, usuario_id)
+    if usuario is None:
+        raise NaoEncontrado
+    return usuario

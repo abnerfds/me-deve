@@ -20,10 +20,12 @@ from app.dominio.modelos import Devedor, StatusDivida
 #: Tamanho da página da lista (RN-072).
 TAMANHO_DA_PAGINA = 30
 
-#: Chave de ordenação: (atrasado?, sem vencimento?, vencimento, criação, id).
+#: Chave: (atrasado?, sem vencimento?, vencimento, primeiro empréstimo, criação, id).
 #: O segundo campo separa "não tem vencimento" de "tem vencimento muito distante" — sentinela de
 #: data colidiria com uma data real no teto do calendário.
-Chave = tuple[int, int, date, datetime, str]
+#: O empréstimo entra antes da criação porque é o que o usuário vê no card: entre duas pessoas
+#: sem data combinada, aparece antes quem pegou emprestado antes.
+Chave = tuple[int, int, date, date, datetime, str]
 
 _SEM_DATA = date.min
 
@@ -36,6 +38,7 @@ def chave_de_ordenacao(devedor: Devedor, hoje: date) -> Chave:
         0 if atrasado else 1,
         1 if vencimento is None else 0,
         vencimento or _SEM_DATA,
+        devedor.primeiro_emprestimo or _SEM_DATA,
         devedor.criado_em.replace(tzinfo=None),
         str(devedor.identificador),
     )
@@ -43,7 +46,14 @@ def chave_de_ordenacao(devedor: Devedor, hoje: date) -> Chave:
 
 def _codificar(chave: Chave) -> str:
     bruto = "|".join(
-        [str(chave[0]), str(chave[1]), chave[2].isoformat(), chave[3].isoformat(), chave[4]]
+        [
+            str(chave[0]),
+            str(chave[1]),
+            chave[2].isoformat(),
+            chave[3].isoformat(),
+            chave[4].isoformat(),
+            chave[5],
+        ]
     )
     return base64.urlsafe_b64encode(bruto.encode("utf-8")).decode("ascii")
 
@@ -52,11 +62,12 @@ def decodificar_cursor(cursor: str) -> Chave | None:
     """Devolve `None` para cursor corrompido — a lista recomeça em vez de estourar 500."""
     try:
         bruto = base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8")
-        atraso, sem_vencimento, vencimento, criacao, identificador = bruto.split("|")
+        atraso, sem_venc, vencimento, emprestimo, criacao, identificador = bruto.split("|")
         return (
             int(atraso),
-            int(sem_vencimento),
+            int(sem_venc),
             date.fromisoformat(vencimento),
+            date.fromisoformat(emprestimo),
             datetime.fromisoformat(criacao),
             identificador,
         )

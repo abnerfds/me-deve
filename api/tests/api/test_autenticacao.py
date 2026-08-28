@@ -1,0 +1,427 @@
+"""Conta e sessão pela API — RN-001 a RN-004, RN-092, RN-100 a RN-105.
+
+As mensagens são comparadas com o texto exato de `11b`, `8b`, `9a` e `9c`.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+import pytest
+from fastapi import FastAPI
+from httpx import AsyncClient
+
+from app.dependencias import obter_relogio
+from app.dominio.relogio import FUSO, RelogioFixo
+from app.infra.email import CorreioSilencioso
+from tests.api.conftest import Conta, criar_conta, token_do_link
+from tests.dominio import cenario
+
+# ---------------------------------------------------------------------------
+# Cadastro — `1c` + `8a` + `8b`
+# ---------------------------------------------------------------------------
+
+
+async def test_cadastro_devolve_sessao_e_perfil(cliente: AsyncClient) -> None:
+    """Fim do onboarding: o app já entra logado."""
+    resposta = await cliente.post(
+        "/auth/cadastro",
+        json={"nome": "  Marina ", "email": " MARINA@Gmail.com ", "senha": "senha-boa"},
+    )
+    assert resposta.status_code == 201
+    corpo = resposta.json()
+    assert corpo["perfil"]["nome"] == "Marina"  # RN-002 — sem espaços nas pontas
+    assert corpo["perfil"]["email"] == "marina@gmail.com"  # RN-003 — minúsculas
+    assert corpo["perfil"]["pro"] is False
+    assert corpo["sessao"]["token_de_acesso"]
+    assert corpo["sessao"]["token_de_renovacao"]
+
+
+async def test_email_repetido_responde_409_com_a_mensagem_de_11b(cliente: AsyncClient) -> None:
+    """RN-001."""
+    await criar_conta(cliente, "marina@gmail.com")
+    resposta = await cliente.post(
+        "/auth/cadastro",
+        json={"nome": "Outra", "email": "Marina@Gmail.com", "senha": "outra-senha"},
+    )
+    assert resposta.status_code == 409
+    assert resposta.json()["mensagem"] == "Esse e-mail já tem conta · Entrar"
+    assert resposta.json()["campo"] == "email"
+
+
+@pytest.mark.parametrize(
+    ("corpo", "campo", "mensagem"),
+    [
+        (
+            {"nome": "", "email": "marina@gmail.com", "senha": "senha-boa"},
+            "nome",
+            "Digite seu nome",
+        ),
+        (
+            {"nome": "Marina", "email": "marina@gmail", "senha": "senha-boa"},
+            "email",
+            "Digite um e-mail válido",
+        ),
+        (
+            {"nome": "Marina", "email": "marina@gmail.com", "senha": "12345"},
+            "senha",
+            "A senha precisa ter pelo menos 6 caracteres",
+        ),
+    ],
+)
+async def test_validacoes_do_cadastro_batem_com_11b(
+    cliente: AsyncClient, corpo: dict[str, str], campo: str, mensagem: str
+) -> None:
+    """`11b` — erro embaixo do campo indicado."""
+    resposta = await cliente.post("/auth/cadastro", json=corpo)
+    assert resposta.status_code == 422
+    assert resposta.json() == {
+        "mensagem": mensagem,
+        "campo": campo,
+        "regra": resposta.json()["regra"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Login — `8c`
+# ---------------------------------------------------------------------------
+
+
+async def test_login_com_email_em_maiusculas_funciona(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-003 — "Marina@Gmail.com" e "marina@gmail.com" são a mesma conta."""
+    resposta = await cliente.post(
+        "/auth/login", json={"email": "MARINA@GMAIL.COM", "senha": "senha-boa"}
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["perfil"]["id"] == marina.id
+
+
+@pytest.mark.parametrize(
+    ("email", "senha"),
+    [
+        ("marina@gmail.com", "senha-errada"),
+        ("ninguem@gmail.com", "senha-boa"),
+    ],
+)
+async def test_senha_errada_e_email_inexistente_respondem_igual(
+    cliente: AsyncClient, marina: Conta, email: str, senha: str
+) -> None:
+    """RN-101 — a resposta não revela quais e-mails têm conta."""
+    resposta = await cliente.post("/auth/login", json={"email": email, "senha": senha})
+    assert resposta.status_code == 401
+    assert resposta.json()["mensagem"] == "Senha incorreta · Esqueci minha senha"
+
+
+# ---------------------------------------------------------------------------
+# Sessão — RN-102
+# ---------------------------------------------------------------------------
+
+
+async def test_token_expirado_e_renovado_sem_derrubar_o_usuario(
+    cliente: AsyncClient, aplicacao: FastAPI, marina: Conta
+) -> None:
+    """RN-102 — a jornada "Sessão" da estratégia de testes."""
+    depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(hours=2))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: depois
+
+    expirado = await cliente.get("/devedores", headers=marina.cabecalho)
+    assert expirado.status_code == 401
+
+    renovada = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert renovada.status_code == 200
+
+    novo = {"Authorization": f"Bearer {renovada.json()['token_de_acesso']}"}
+    assert (await cliente.get("/devedores", headers=novo)).status_code == 200
+
+
+async def test_token_de_renovacao_e_de_uso_unico(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-100 — renovar revoga o token usado; reapresentá-lo não vale."""
+    primeira = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert primeira.status_code == 200
+
+    segunda = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert segunda.status_code == 401
+
+
+async def test_renovacao_com_token_desconhecido_responde_401(cliente: AsyncClient) -> None:
+    resposta = await cliente.post("/auth/renovar", json={"token_de_renovacao": "nada"})
+    assert resposta.status_code == 401
+
+
+async def test_sair_derruba_a_renovacao_mas_nao_os_dados(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`9b` — "Suas dívidas continuam salvas na nuvem"."""
+    assert (await cliente.post("/auth/sair", headers=marina.cabecalho)).status_code == 204
+    resposta = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert resposta.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "cabecalho",
+    [
+        {},
+        {"Authorization": "Bearer nao-e-um-token"},
+        {"Authorization": "Basic marina:senha"},
+        {"Authorization": "Bearer "},
+    ],
+)
+async def test_cabecalho_invalido_responde_401(
+    cliente: AsyncClient, cabecalho: dict[str, str]
+) -> None:
+    """RN-102 — nada passa sem um portador válido."""
+    assert (await cliente.get("/devedores", headers=cabecalho)).status_code == 401
+
+
+async def test_token_de_renovacao_nao_serve_como_token_de_acesso(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-100 — os dois tokens têm papéis distintos e não são intercambiáveis."""
+    resposta = await cliente.get(
+        "/devedores", headers={"Authorization": f"Bearer {marina.token_de_renovacao}"}
+    )
+    assert resposta.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Esqueci a senha — `11e`
+# ---------------------------------------------------------------------------
+
+
+async def test_esqueci_senha_responde_202_para_quem_nao_tem_conta(
+    cliente: AsyncClient,
+) -> None:
+    """RN-103 — a tela sempre vira "Link enviado"; não vaza quem está cadastrado."""
+    resposta = await cliente.post("/auth/esqueci-senha", json={"email": "ninguem@gmail.com"})
+    assert resposta.status_code == 202
+
+
+async def test_fluxo_completo_de_redefinicao(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """`11e` — link do e-mail, senha nova, sessões antigas derrubadas (RN-104, RN-105)."""
+    assert (
+        await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    ).status_code == 202
+    destinatario, link = correio.enviados[-1]
+    assert destinatario == marina.email
+    assert link.startswith("https://medeve.app/nova-senha?t=")
+
+    resposta = await cliente.post(
+        "/auth/redefinir",
+        json={"token": token_do_link(correio), "nova_senha": "outra-senha-boa"},
+    )
+    assert resposta.status_code == 204
+
+    antiga = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    assert antiga.status_code == 401
+
+    nova = await cliente.post(
+        "/auth/login", json={"email": marina.email, "senha": "outra-senha-boa"}
+    )
+    assert nova.status_code == 200
+
+
+async def test_redefinir_derruba_as_sessoes_abertas(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-104 — quem redefiniu a senha invalida o que estava aberto em outro aparelho."""
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    await cliente.post(
+        "/auth/redefinir", json={"token": token_do_link(correio), "nova_senha": "abc123"}
+    )
+    renovacao = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert renovacao.status_code == 401
+
+
+async def test_link_de_redefinicao_e_de_uso_unico(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-104."""
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    token = token_do_link(correio)
+
+    assert (
+        await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "abc123"})
+    ).status_code == 204
+    repetido = await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "def456"})
+    assert repetido.status_code == 401
+    assert repetido.json()["mensagem"] == "Esse link expirou. Peça um novo."
+
+
+async def test_link_de_redefinicao_expira_em_uma_hora(
+    cliente: AsyncClient, aplicacao: FastAPI, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-104 — 60 minutos."""
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    token = token_do_link(correio)
+
+    depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=61))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: depois
+
+    resposta = await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "abc123"})
+    assert resposta.status_code == 401
+
+
+async def test_trocar_senha_invalida_link_de_redefinicao_pendente(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-104 — trocar a senha por qualquer caminho queima os links pendentes."""
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    token = token_do_link(correio)
+
+    await cliente.patch(
+        "/auth/senha",
+        json={"senha_atual": "senha-boa", "nova_senha": "nova-senha"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.post(
+        "/auth/redefinir", json={"token": token, "nova_senha": "terceira-senha"}
+    )
+    assert resposta.status_code == 401
+
+
+async def test_token_de_redefinicao_desconhecido_responde_401(cliente: AsyncClient) -> None:
+    resposta = await cliente.post(
+        "/auth/redefinir", json={"token": "nao-existe", "nova_senha": "abc123"}
+    )
+    assert resposta.status_code == 401
+
+
+async def test_redefinicao_valida_o_tamanho_da_nova_senha(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-004 vale no link do e-mail também."""
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    resposta = await cliente.post(
+        "/auth/redefinir", json={"token": token_do_link(correio), "nova_senha": "123"}
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "A senha precisa ter pelo menos 6 caracteres"
+
+
+# ---------------------------------------------------------------------------
+# Alterar senha — `9a`
+# ---------------------------------------------------------------------------
+
+
+async def test_alterar_senha_exige_a_atual(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-105."""
+    resposta = await cliente.patch(
+        "/auth/senha",
+        json={"senha_atual": "chute", "nova_senha": "nova-senha"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 401
+    assert resposta.json()["mensagem"] == "Senha incorreta"
+    assert resposta.json()["campo"] == "senha_atual"
+
+
+async def test_alterar_senha_derruba_as_sessoes(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-105 — quem trocou a senha invalida o que estava aberto em outro aparelho."""
+    resposta = await cliente.patch(
+        "/auth/senha",
+        json={"senha_atual": "senha-boa", "nova_senha": "nova-senha"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 204
+
+    renovacao = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
+    )
+    assert renovacao.status_code == 401
+
+    login = await cliente.post("/auth/login", json={"email": marina.email, "senha": "nova-senha"})
+    assert login.status_code == 200
+
+
+# ---------------------------------------------------------------------------
+# Excluir conta — `9c`
+# ---------------------------------------------------------------------------
+
+
+async def test_excluir_conta_exige_senha(cliente: AsyncClient, marina: Conta) -> None:
+    """`9c` — o único caso que pede senha, por ser sem volta nenhuma (RN-092)."""
+    resposta = await cliente.post(
+        "/auth/conta/excluir", json={"senha": "chute"}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Senha incorreta"
+
+
+async def test_excluir_conta_apaga_tudo_em_cascata(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-092 — "Isso apaga tudo, pra sempre"."""
+    await cliente.post(
+        "/dividas",
+        json={"nome": "Carlos", "valor_centavos": 1000, "emprestado_em": "2026-08-01"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.post(
+        "/auth/conta/excluir", json={"senha": "senha-boa"}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 204
+
+    assert (await cliente.get("/devedores", headers=marina.cabecalho)).status_code == 401
+    assert (
+        await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    ).status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Configurações — `1l`
+# ---------------------------------------------------------------------------
+
+
+async def test_toggles_de_lembrete_comecam_no_padrao_do_desenho(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`1l` — "Avisar quando alguém atrasar" ligado, "Lembrar todo dia" desligado."""
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["lembrete_atraso"] is True
+    assert perfil["lembrete_diario"] is False
+
+
+async def test_atualizar_toggles(cliente: AsyncClient, marina: Conta) -> None:
+    """`1l`."""
+    resposta = await cliente.patch(
+        "/configuracoes", json={"lembrete_diario": True}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["lembrete_diario"] is True
+    assert resposta.json()["lembrete_atraso"] is True
+
+    vazio = await cliente.patch("/configuracoes", json={}, headers=marina.cabecalho)
+    assert vazio.json()["lembrete_diario"] is True
+
+
+async def test_perfil_marca_pro_quando_a_assinatura_esta_viva(
+    cliente: AsyncClient, sessao_da_api: object, marina: Conta
+) -> None:
+    """RN-141 — é Pro enquanto `pro_ate` estiver no futuro (`12b`)."""
+    from sqlalchemy import update
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from app.infra import tabelas
+
+    assert isinstance(sessao_da_api, AsyncSession)
+    await sessao_da_api.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.email == marina.email)
+        .values(pro_ate=datetime(2026, 9, 27, 12, 0, tzinfo=FUSO))
+    )
+    await sessao_da_api.commit()
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["pro"] is True
