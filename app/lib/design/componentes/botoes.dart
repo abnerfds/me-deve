@@ -1,0 +1,251 @@
+import 'package:flutter/material.dart';
+
+import '../cores.dart';
+import '../medidas.dart';
+import '../tipografia.dart';
+
+/// Anel de foco de `12d`: duplo — branco por fora, verde por dentro — para ficar visível
+/// sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
+class AnelDeFoco extends StatelessWidget {
+  const AnelDeFoco({
+    required this.focado,
+    required this.raio,
+    required this.child,
+    super.key,
+  });
+
+  final bool focado;
+  final double raio;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!focado) return child;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(raio + Medidas.anelDeFoco * 2),
+        border: Border.all(color: Cores.branco, width: Medidas.anelDeFoco),
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(raio + Medidas.anelDeFoco),
+          border: Border.all(color: Cores.acao, width: Medidas.anelDeFoco),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Garante o alvo mínimo de 48dp mesmo quando o desenho é menor (`1b`, `1u`).
+class AlvoDeToque extends StatelessWidget {
+  const AlvoDeToque({
+    required this.child,
+    required this.aoTocar,
+    required this.rotuloSemantico,
+    this.lado = Medidas.alvoMinimo,
+    super.key,
+  });
+
+  final Widget child;
+  final VoidCallback? aoTocar;
+  final String rotuloSemantico;
+  final double lado;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: rotuloSemantico,
+      child: InkResponse(
+        onTap: aoTocar,
+        radius: lado / 2,
+        child: SizedBox(width: lado, height: lado, child: Center(child: child)),
+      ),
+    );
+  }
+}
+
+enum _Variante { primario, secundario, destrutivo }
+
+/// Botão da régua de `1u`.
+///
+/// Primário: 56dp, raio 999, 17/700 branco sobre verde.
+/// Secundário: 48dp, raio 999, borda 1,5 cinza, 15/700.
+/// Destrutivo: 56dp, vermelho, rótulo sempre com o verbo ("Apagar dívida", "Excluir minha conta").
+class BotaoMeDeve extends StatefulWidget {
+  const BotaoMeDeve.primario({
+    required this.rotulo,
+    required this.aoTocar,
+    this.carregando = false,
+    this.icone,
+    super.key,
+  }) : _variante = _Variante.primario;
+
+  const BotaoMeDeve.secundario({
+    required this.rotulo,
+    required this.aoTocar,
+    this.carregando = false,
+    this.icone,
+    super.key,
+  }) : _variante = _Variante.secundario;
+
+  const BotaoMeDeve.destrutivo({
+    required this.rotulo,
+    required this.aoTocar,
+    this.carregando = false,
+    this.icone,
+    super.key,
+  }) : _variante = _Variante.destrutivo;
+
+  final String rotulo;
+
+  /// Nulo desabilita o botão — o estado "até o campo obrigatório ser preenchido" de `12d`.
+  final VoidCallback? aoTocar;
+
+  /// `11b` — no envio, o rótulo ganha um spinner ao lado. Nunca tela cheia de loading.
+  final bool carregando;
+
+  final IconData? icone;
+  final _Variante _variante;
+
+  @override
+  State<BotaoMeDeve> createState() => _BotaoMeDeveState();
+}
+
+class _BotaoMeDeveState extends State<BotaoMeDeve> {
+  bool _focado = false;
+
+  bool get _desabilitado => widget.aoTocar == null || widget.carregando;
+
+  @override
+  Widget build(BuildContext context) {
+    final secundario = widget._variante == _Variante.secundario;
+    final altura = secundario ? Medidas.alturaBotaoSecundario : Medidas.alturaBotaoPrimario;
+
+    final fundo = switch (widget._variante) {
+      _Variante.primario => Cores.acao,
+      _Variante.destrutivo => Cores.destrutiva,
+      _Variante.secundario => Colors.transparent,
+    };
+    final corDoTexto = secundario ? Cores.texto : Cores.branco;
+    final estilo = (secundario ? Tipos.botaoSecundario : Tipos.botao)
+        .copyWith(color: corDoTexto);
+
+    return Focus(
+      onFocusChange: (tem) => setState(() => _focado = tem),
+      child: AnelDeFoco(
+        focado: _focado,
+        raio: Medidas.raioPill,
+        child: Opacity(
+          // Desabilitado é o estado de repouso esmaecido de `12d`; o texto continua legível.
+          opacity: _desabilitado ? 0.45 : 1,
+          child: Material(
+            color: fundo,
+            borderRadius: Medidas.raioPillBorda,
+            child: InkWell(
+              onTap: _desabilitado ? null : widget.aoTocar,
+              borderRadius: Medidas.raioPillBorda,
+              child: Container(
+                height: altura,
+                decoration: BoxDecoration(
+                  borderRadius: Medidas.raioPillBorda,
+                  border: secundario
+                      ? Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso)
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (widget.icone != null) ...[
+                      Icon(widget.icone, size: 20, color: corDoTexto),
+                      const SizedBox(width: Medidas.espaco8),
+                    ],
+                    Text(widget.rotulo, style: estilo),
+                    if (widget.carregando) ...[
+                      const SizedBox(width: Medidas.espaco12),
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          valueColor: AlwaysStoppedAnimation(corDoTexto),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botão de texto — alvo de 48dp, 14/700, verde (`1u`).
+class BotaoDeTexto extends StatelessWidget {
+  const BotaoDeTexto({
+    required this.rotulo,
+    required this.aoTocar,
+    this.cor,
+    super.key,
+  });
+
+  final String rotulo;
+  final VoidCallback? aoTocar;
+  final Color? cor;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+      child: TextButton(
+        onPressed: aoTocar,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, Medidas.alvoMinimo),
+          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12),
+          shape: const RoundedRectangleBorder(borderRadius: Medidas.raioPillBorda),
+        ),
+        child: Text(rotulo, style: Tipos.acaoTexto.copyWith(color: cor ?? Cores.acao)),
+      ),
+    );
+  }
+}
+
+/// Botão "Cobrar pelo WhatsApp" (`1h`). O ícone verde-claro só existe aqui dentro.
+class BotaoWhatsApp extends StatelessWidget {
+  const BotaoWhatsApp({required this.aoTocar, super.key});
+
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Cores.whatsapp,
+      borderRadius: Medidas.raioPillBorda,
+      child: InkWell(
+        onTap: aoTocar,
+        borderRadius: Medidas.raioPillBorda,
+        child: SizedBox(
+          height: Medidas.alturaBotaoPrimario,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.chat_bubble, size: 20, color: Cores.whatsappIcone),
+              const SizedBox(width: Medidas.espaco8),
+              Text(
+                'Cobrar pelo WhatsApp',
+                style: Tipos.botao.copyWith(color: Cores.branco),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

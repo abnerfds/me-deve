@@ -1,0 +1,65 @@
+import 'package:flutter/widgets.dart';
+
+/// Forma, espaçamento e alvo de toque, de `1b` e `1u`.
+abstract final class Medidas {
+  // Espaçamento em passos de 4. Valores de 1 a 3 só dentro de ícones.
+  static const espaco4 = 4.0;
+  static const espaco8 = 8.0;
+  static const espaco12 = 12.0;
+  static const espaco16 = 16.0;
+  static const espaco24 = 24.0;
+
+  /// Margem lateral padrão das telas.
+  static const margemLateral = 20.0;
+
+  // Raios. Nunca 999 em card, sheet ou imagem.
+  static const raioApoio = 12.0;
+  static const raioCampo = 16.0;
+  static const raioCard = 18.0;
+  static const raioCardGrande = 20.0;
+  static const raioSheet = 28.0;
+  static const raioPill = 999.0;
+
+  /// Alvo mínimo de toque no Android. O desenho pode ser menor; a área não.
+  static const alvoMinimo = 48.0;
+
+  static const alturaBotaoPrimario = 56.0;
+  static const alturaBotaoSecundario = 48.0;
+  static const alturaChipVisual = 40.0;
+  static const alturaBarraDeAbas = 64.0;
+  static const alturaBarraDoTeo = 56.0;
+  static const ladoFab = 60.0;
+  static const raioFab = 20.0;
+  static const ladoMic = 48.0;
+
+  static const larguraToggle = 52.0;
+  static const alturaToggle = 30.0;
+  static const alturaLinhaDeAjuste = 56.0;
+
+  static const bordaCampoRepouso = 1.5;
+  static const bordaCampoFoco = 2.0;
+  static const bordaChipSelecionado = 2.0;
+
+  /// Anel de foco de `12d` — duplo, para funcionar sobre qualquer fundo.
+  static const anelDeFoco = 3.0;
+
+  static const alturaBanner = 50.0;
+  static const alturaBarraDeProgresso = 6.0;
+
+  static const raioApoioBorda = BorderRadius.all(Radius.circular(raioApoio));
+  static const raioCampoBorda = BorderRadius.all(Radius.circular(raioCampo));
+  static const raioCardBorda = BorderRadius.all(Radius.circular(raioCard));
+  static const raioPillBorda = BorderRadius.all(Radius.circular(raioPill));
+  static const raioSheetBorda = BorderRadius.vertical(top: Radius.circular(raioSheet));
+}
+
+/// Durações de `12f`. Movimento é parte do desenho, não enfeite.
+abstract final class Tempos {
+  static const sheet = Duration(milliseconds: 240);
+  static const toast = Duration(milliseconds: 180);
+  static const shimmer = Duration(milliseconds: 1200);
+  static const trocaDeAba = Duration(milliseconds: 150);
+
+  /// Janela do "Desfazer" (RN-120).
+  static const desfazer = Duration(minutes: 5);
+}

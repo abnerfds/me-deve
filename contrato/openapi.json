@@ -1,0 +1,2344 @@
+{
+  "components": {
+    "schemas": {
+      "AcaoDesfazivel": {
+        "description": "Toda ação reversível volta com isto, para o app desenhar o \"Desfazer\" (RN-120).",
+        "properties": {
+          "expira_em": {
+            "format": "date",
+            "title": "Expira Em",
+            "type": "string"
+          },
+          "journal_id": {
+            "title": "Journal Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "journal_id",
+          "expira_em"
+        ],
+        "title": "AcaoDesfazivel",
+        "type": "object"
+      },
+      "ConfiguracoesAtualizadas": {
+        "description": "`1l` — ligar/desligar lembrete é reversível por 5 minutos (RN-120).",
+        "properties": {
+          "journal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Presente só quando algum toggle mudou de valor",
+            "title": "Journal Id"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          }
+        },
+        "required": [
+          "perfil"
+        ],
+        "title": "ConfiguracoesAtualizadas",
+        "type": "object"
+      },
+      "ContaCriada": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "sessao": {
+            "$ref": "#/components/schemas/Sessao"
+          }
+        },
+        "required": [
+          "sessao",
+          "perfil"
+        ],
+        "title": "ContaCriada",
+        "type": "object"
+      },
+      "DetalheDoDevedor": {
+        "description": "`1h` com uma dívida, `7b` com duas ou mais.",
+        "properties": {
+          "dias_de_atraso": {
+            "title": "Dias De Atraso",
+            "type": "integer"
+          },
+          "dividas": {
+            "items": {
+              "$ref": "#/components/schemas/DividaLida"
+            },
+            "title": "Dividas",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inicial": {
+            "title": "Inicial",
+            "type": "string"
+          },
+          "mensagem_de_cobranca": {
+            "description": "Texto pronto do WhatsApp, editável no app",
+            "title": "Mensagem De Cobranca",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "percentual_pago": {
+            "title": "Percentual Pago",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_aberto_centavos": {
+            "title": "Total Aberto Centavos",
+            "type": "integer"
+          },
+          "total_aberto_formatado": {
+            "title": "Total Aberto Formatado",
+            "type": "string"
+          },
+          "total_emprestado_centavos": {
+            "title": "Total Emprestado Centavos",
+            "type": "integer"
+          },
+          "total_emprestado_formatado": {
+            "title": "Total Emprestado Formatado",
+            "type": "string"
+          },
+          "total_pago_centavos": {
+            "title": "Total Pago Centavos",
+            "type": "integer"
+          },
+          "total_pago_formatado": {
+            "title": "Total Pago Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "inicial",
+          "status",
+          "dias_de_atraso",
+          "total_aberto_centavos",
+          "total_aberto_formatado",
+          "total_pago_centavos",
+          "total_pago_formatado",
+          "total_emprestado_centavos",
+          "total_emprestado_formatado",
+          "percentual_pago",
+          "dividas",
+          "mensagem_de_cobranca"
+        ],
+        "title": "DetalheDoDevedor",
+        "type": "object"
+      },
+      "DevedorAtrasado": {
+        "description": "Uma linha de \"Quem está atrasado\", com o botão \"Cobrar →\".",
+        "properties": {
+          "dias_de_atraso": {
+            "title": "Dias De Atraso",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inicial": {
+            "title": "Inicial",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "saldo_centavos": {
+            "title": "Saldo Centavos",
+            "type": "integer"
+          },
+          "saldo_formatado": {
+            "title": "Saldo Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "inicial",
+          "saldo_centavos",
+          "saldo_formatado",
+          "dias_de_atraso"
+        ],
+        "title": "DevedorAtrasado",
+        "type": "object"
+      },
+      "DevedorNaLista": {
+        "description": "O card de `5b`. Traz tudo que o card desenha, sem o app precisar de uma segunda chamada.",
+        "properties": {
+          "data_de_referencia": {
+            "description": "Empréstimo mais recente, ou quitação",
+            "format": "date",
+            "title": "Data De Referencia",
+            "type": "string"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Observação da dívida mais recente, como em `5a`",
+            "title": "Descricao"
+          },
+          "dias_de_atraso": {
+            "title": "Dias De Atraso",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inicial": {
+            "description": "Letra do avatar; `✓` quando quitado",
+            "title": "Inicial",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "percentual_pago": {
+            "title": "Percentual Pago",
+            "type": "integer"
+          },
+          "quantidade_atrasadas": {
+            "title": "Quantidade Atrasadas",
+            "type": "integer"
+          },
+          "quantidade_de_dividas": {
+            "title": "Quantidade De Dividas",
+            "type": "integer"
+          },
+          "saldo_centavos": {
+            "title": "Saldo Centavos",
+            "type": "integer"
+          },
+          "saldo_formatado": {
+            "title": "Saldo Formatado",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_emprestado_centavos": {
+            "title": "Total Emprestado Centavos",
+            "type": "integer"
+          },
+          "total_pago_centavos": {
+            "title": "Total Pago Centavos",
+            "type": "integer"
+          },
+          "total_pago_formatado": {
+            "title": "Total Pago Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "inicial",
+          "descricao",
+          "data_de_referencia",
+          "saldo_centavos",
+          "saldo_formatado",
+          "total_pago_centavos",
+          "total_pago_formatado",
+          "total_emprestado_centavos",
+          "percentual_pago",
+          "status",
+          "dias_de_atraso",
+          "quantidade_de_dividas",
+          "quantidade_atrasadas"
+        ],
+        "title": "DevedorNaLista",
+        "type": "object"
+      },
+      "DividaEditada": {
+        "description": "`11d` — mudar o vencimento é reversível por 5 minutos (RN-120).",
+        "properties": {
+          "desfazer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcaoDesfazivel"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Presente só quando o vencimento mudou"
+          },
+          "devedor": {
+            "$ref": "#/components/schemas/DetalheDoDevedor"
+          }
+        },
+        "required": [
+          "devedor"
+        ],
+        "title": "DividaEditada",
+        "type": "object"
+      },
+      "DividaLida": {
+        "description": "Uma dívida dentro do detalhe (`7b`: \"Conserto do carro R$ 450,00\").",
+        "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "dias_de_atraso": {
+            "title": "Dias De Atraso",
+            "type": "integer"
+          },
+          "emprestado_em": {
+            "format": "date",
+            "title": "Emprestado Em",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pagamentos": {
+            "items": {
+              "$ref": "#/components/schemas/PagamentoLido"
+            },
+            "title": "Pagamentos",
+            "type": "array"
+          },
+          "percentual_pago": {
+            "title": "Percentual Pago",
+            "type": "integer"
+          },
+          "quitada_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quitada Em"
+          },
+          "saldo_centavos": {
+            "title": "Saldo Centavos",
+            "type": "integer"
+          },
+          "saldo_formatado": {
+            "title": "Saldo Formatado",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_pago_centavos": {
+            "title": "Total Pago Centavos",
+            "type": "integer"
+          },
+          "total_pago_formatado": {
+            "title": "Total Pago Formatado",
+            "type": "string"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
+          }
+        },
+        "required": [
+          "id",
+          "valor_centavos",
+          "valor_formatado",
+          "saldo_centavos",
+          "saldo_formatado",
+          "total_pago_centavos",
+          "total_pago_formatado",
+          "percentual_pago",
+          "descricao",
+          "emprestado_em",
+          "vence_em",
+          "quitada_em",
+          "status",
+          "dias_de_atraso",
+          "pagamentos"
+        ],
+        "title": "DividaLida",
+        "type": "object"
+      },
+      "ErroDaApi": {
+        "properties": {
+          "campo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Campo do formulário ao qual a mensagem se prende",
+            "title": "Campo"
+          },
+          "mensagem": {
+            "description": "Texto exibido ao usuário, já em português",
+            "title": "Mensagem",
+            "type": "string"
+          },
+          "regra": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Identificador da regra em docs/regras-de-negocio.md",
+            "title": "Regra"
+          }
+        },
+        "required": [
+          "mensagem"
+        ],
+        "title": "ErroDaApi",
+        "type": "object"
+      },
+      "MesDoGrafico": {
+        "description": "Uma barra de \"Recebi por mês\".",
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "mes": {
+            "title": "Mes",
+            "type": "integer"
+          },
+          "recebido_centavos": {
+            "title": "Recebido Centavos",
+            "type": "integer"
+          },
+          "recebido_formatado": {
+            "title": "Recebido Formatado",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ano",
+          "mes",
+          "rotulo",
+          "recebido_centavos",
+          "recebido_formatado"
+        ],
+        "title": "MesDoGrafico",
+        "type": "object"
+      },
+      "PagamentoLido": {
+        "description": "Uma linha do histórico de `1h`: \"+ R$ 100,00 · 10/07 · ficou faltando R$ 450\".",
+        "properties": {
+          "desfeito": {
+            "title": "Desfeito",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pago_em": {
+            "format": "date",
+            "title": "Pago Em",
+            "type": "string"
+          },
+          "saldo_apos_centavos": {
+            "title": "Saldo Apos Centavos",
+            "type": "integer"
+          },
+          "saldo_apos_formatado": {
+            "title": "Saldo Apos Formatado",
+            "type": "string"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "valor_centavos",
+          "valor_formatado",
+          "pago_em",
+          "saldo_apos_centavos",
+          "saldo_apos_formatado",
+          "desfeito"
+        ],
+        "title": "PagamentoLido",
+        "type": "object"
+      },
+      "PagamentoRegistrado": {
+        "properties": {
+          "desfazer": {
+            "$ref": "#/components/schemas/AcaoDesfazivel"
+          },
+          "devedor": {
+            "$ref": "#/components/schemas/DetalheDoDevedor"
+          },
+          "quitou": {
+            "description": "`1t` estado QUITADO — dispara a celebração",
+            "title": "Quitou",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "devedor",
+          "quitou",
+          "desfazer"
+        ],
+        "title": "PagamentoRegistrado",
+        "type": "object"
+      },
+      "PaginaDeDevedores": {
+        "description": "`5a` — a lista, o topo e o link \"Quitados (N) →\".",
+        "properties": {
+          "devedores": {
+            "items": {
+              "$ref": "#/components/schemas/DevedorNaLista"
+            },
+            "title": "Devedores",
+            "type": "array"
+          },
+          "proximo_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Cursor"
+          },
+          "quantidade_quitados": {
+            "title": "Quantidade Quitados",
+            "type": "integer"
+          },
+          "total_aberto_centavos": {
+            "title": "Total Aberto Centavos",
+            "type": "integer"
+          },
+          "total_aberto_formatado": {
+            "title": "Total Aberto Formatado",
+            "type": "string"
+          },
+          "total_recebido_centavos": {
+            "title": "Total Recebido Centavos",
+            "type": "integer"
+          },
+          "total_recebido_formatado": {
+            "title": "Total Recebido Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "devedores",
+          "proximo_cursor",
+          "total_aberto_centavos",
+          "total_aberto_formatado",
+          "total_recebido_centavos",
+          "total_recebido_formatado",
+          "quantidade_quitados"
+        ],
+        "title": "PaginaDeDevedores",
+        "type": "object"
+      },
+      "PedidoDeCadastro": {
+        "description": "`1c` + `8a` + `8b` — um campo por tela, enviados juntos no fim do onboarding.",
+        "properties": {
+          "email": {
+            "examples": [
+              "marina@gmail.com"
+            ],
+            "title": "Email",
+            "type": "string"
+          },
+          "nome": {
+            "examples": [
+              "Marina"
+            ],
+            "title": "Nome",
+            "type": "string"
+          },
+          "senha": {
+            "examples": [
+              "uma senha boa"
+            ],
+            "title": "Senha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "senha"
+        ],
+        "title": "PedidoDeCadastro",
+        "type": "object"
+      },
+      "PedidoDeConfiguracoes": {
+        "description": "`1l` — os dois toggles de lembrete.",
+        "properties": {
+          "lembrete_atraso": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lembrete Atraso"
+          },
+          "lembrete_diario": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lembrete Diario"
+          }
+        },
+        "title": "PedidoDeConfiguracoes",
+        "type": "object"
+      },
+      "PedidoDeDivida": {
+        "description": "`1g` — os 4 campos visíveis mais a observação.",
+        "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "emprestado_em": {
+            "format": "date",
+            "title": "Emprestado Em",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
+          }
+        },
+        "required": [
+          "nome",
+          "valor_centavos",
+          "emprestado_em"
+        ],
+        "title": "PedidoDeDivida",
+        "type": "object"
+      },
+      "PedidoDeEdicaoDeDivida": {
+        "description": "`11d` — a pessoa não muda (RN-111).",
+        "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "emprestado_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emprestado Em"
+          },
+          "limpar_vencimento": {
+            "default": false,
+            "title": "Limpar Vencimento",
+            "type": "boolean"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
+          }
+        },
+        "title": "PedidoDeEdicaoDeDivida",
+        "type": "object"
+      },
+      "PedidoDeEsquecimento": {
+        "description": "`11e` — responde 202 sempre, exista ou não a conta (RN-103).",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PedidoDeEsquecimento",
+        "type": "object"
+      },
+      "PedidoDeExclusaoDeConta": {
+        "description": "`9c` — o único caso que pede senha por ser sem volta nenhuma (RN-092).",
+        "properties": {
+          "senha": {
+            "title": "Senha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "senha"
+        ],
+        "title": "PedidoDeExclusaoDeConta",
+        "type": "object"
+      },
+      "PedidoDeLogin": {
+        "description": "`8c` — \"Bom te ver de novo\".",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "senha": {
+            "title": "Senha",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ],
+        "title": "PedidoDeLogin",
+        "type": "object"
+      },
+      "PedidoDePagamento": {
+        "description": "`1i` e `7c`.\n\n`divida_id` nulo aciona o padrão \"mais antiga primeiro\" (RN-081); preenchido, o valor vai\ninteiro para a dívida escolhida (RN-085).",
+        "properties": {
+          "divida_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Divida Id"
+          },
+          "pago_em": {
+            "format": "date",
+            "title": "Pago Em",
+            "type": "string"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "valor_centavos",
+          "pago_em"
+        ],
+        "title": "PedidoDePagamento",
+        "type": "object"
+      },
+      "PedidoDeRedefinicao": {
+        "description": "Link do e-mail: token de uso único, 60 minutos (RN-104).",
+        "properties": {
+          "nova_senha": {
+            "title": "Nova Senha",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "nova_senha"
+        ],
+        "title": "PedidoDeRedefinicao",
+        "type": "object"
+      },
+      "PedidoDeRenovacao": {
+        "description": "RN-102 — o app renova sozinho, sem jogar o usuário para fora.",
+        "properties": {
+          "token_de_renovacao": {
+            "title": "Token De Renovacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token_de_renovacao"
+        ],
+        "title": "PedidoDeRenovacao",
+        "type": "object"
+      },
+      "PedidoDeTrocaDeSenha": {
+        "description": "`9a` — exige a senha atual (RN-105).",
+        "properties": {
+          "nova_senha": {
+            "title": "Nova Senha",
+            "type": "string"
+          },
+          "senha_atual": {
+            "title": "Senha Atual",
+            "type": "string"
+          }
+        },
+        "required": [
+          "senha_atual",
+          "nova_senha"
+        ],
+        "title": "PedidoDeTrocaDeSenha",
+        "type": "object"
+      },
+      "Perfil": {
+        "description": "O card de conta em `1l`: \"Marina · marina@gmail.com · dados na nuvem\".",
+        "properties": {
+          "em_carencia": {
+            "title": "Em Carencia",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lembrete_atraso": {
+            "title": "Lembrete Atraso",
+            "type": "boolean"
+          },
+          "lembrete_diario": {
+            "title": "Lembrete Diario",
+            "type": "boolean"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "pro": {
+            "title": "Pro",
+            "type": "boolean"
+          },
+          "pro_ate": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pro Ate"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "lembrete_atraso",
+          "lembrete_diario",
+          "pro",
+          "pro_ate",
+          "em_carencia"
+        ],
+        "title": "Perfil",
+        "type": "object"
+      },
+      "Resumo": {
+        "properties": {
+          "atrasados": {
+            "items": {
+              "$ref": "#/components/schemas/DevedorAtrasado"
+            },
+            "title": "Atrasados",
+            "type": "array"
+          },
+          "devedores_ativos": {
+            "title": "Devedores Ativos",
+            "type": "integer"
+          },
+          "devedores_atrasados": {
+            "title": "Devedores Atrasados",
+            "type": "integer"
+          },
+          "grafico": {
+            "items": {
+              "$ref": "#/components/schemas/MesDoGrafico"
+            },
+            "title": "Grafico",
+            "type": "array"
+          },
+          "melhor_mes": {
+            "title": "Melhor Mes",
+            "type": "boolean"
+          },
+          "mes_corrente": {
+            "title": "Mes Corrente",
+            "type": "string"
+          },
+          "percentual_atrasado_do_aberto": {
+            "title": "Percentual Atrasado Do Aberto",
+            "type": "integer"
+          },
+          "percentual_recebido": {
+            "title": "Percentual Recebido",
+            "type": "integer"
+          },
+          "recebido_no_mes_centavos": {
+            "title": "Recebido No Mes Centavos",
+            "type": "integer"
+          },
+          "recebido_no_mes_formatado": {
+            "title": "Recebido No Mes Formatado",
+            "type": "string"
+          },
+          "total_aberto_centavos": {
+            "title": "Total Aberto Centavos",
+            "type": "integer"
+          },
+          "total_aberto_formatado": {
+            "title": "Total Aberto Formatado",
+            "type": "string"
+          },
+          "total_atrasado_centavos": {
+            "title": "Total Atrasado Centavos",
+            "type": "integer"
+          },
+          "total_emprestado_centavos": {
+            "title": "Total Emprestado Centavos",
+            "type": "integer"
+          },
+          "total_emprestado_formatado": {
+            "title": "Total Emprestado Formatado",
+            "type": "string"
+          },
+          "total_recebido_centavos": {
+            "title": "Total Recebido Centavos",
+            "type": "integer"
+          },
+          "total_recebido_formatado": {
+            "title": "Total Recebido Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "recebido_no_mes_centavos",
+          "recebido_no_mes_formatado",
+          "mes_corrente",
+          "melhor_mes",
+          "devedores_ativos",
+          "devedores_atrasados",
+          "total_emprestado_centavos",
+          "total_emprestado_formatado",
+          "total_recebido_centavos",
+          "total_recebido_formatado",
+          "total_aberto_centavos",
+          "total_aberto_formatado",
+          "percentual_recebido",
+          "grafico",
+          "atrasados",
+          "total_atrasado_centavos",
+          "percentual_atrasado_do_aberto"
+        ],
+        "title": "Resumo",
+        "type": "object"
+      },
+      "Sessao": {
+        "description": "Par de tokens (RN-100).",
+        "properties": {
+          "expira_em": {
+            "format": "date-time",
+            "title": "Expira Em",
+            "type": "string"
+          },
+          "token_de_acesso": {
+            "title": "Token De Acesso",
+            "type": "string"
+          },
+          "token_de_renovacao": {
+            "title": "Token De Renovacao",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token_de_acesso",
+          "token_de_renovacao",
+          "expira_em"
+        ],
+        "title": "Sessao",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "API do app Me Deve. Dinheiro trafega sempre em **centavos inteiros** (RN-020); os campos `*_formatado` vêm prontos para a tela.",
+    "summary": "Controle de dívidas a receber",
+    "title": "Me Deve",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/auth/cadastro": {
+      "post": {
+        "description": "Fim do onboarding — `1c` + `8a` + `8b`.",
+        "operationId": "cadastrar_auth_cadastro_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeCadastro"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaCriada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cadastrar",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/conta/excluir": {
+      "post": {
+        "description": "`9c` — RN-092. Exigência do Google Play.",
+        "operationId": "excluir_conta_auth_conta_excluir_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeExclusaoDeConta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Excluir Conta",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/esqueci-senha": {
+      "post": {
+        "description": "`11e` — RN-103: 202 sempre, exista ou não a conta.",
+        "operationId": "esquecer_senha_auth_esqueci_senha_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeEsquecimento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Esquecer Senha",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "description": "`8c` — \"Bom te ver de novo\".",
+        "operationId": "entrar_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaCriada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entrar",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/redefinir": {
+      "post": {
+        "description": "Link do e-mail — RN-104.",
+        "operationId": "redefinir_auth_redefinir_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeRedefinicao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redefinir",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/renovar": {
+      "post": {
+        "description": "RN-102 — renova sem derrubar o usuário.",
+        "operationId": "renovar_auth_renovar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeRenovacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sessao"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renovar",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/sair": {
+      "post": {
+        "description": "`9b` — os dados ficam na nuvem.",
+        "operationId": "sair_auth_sair_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sair",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/senha": {
+      "patch": {
+        "description": "`9a` — RN-105.",
+        "operationId": "trocar_senha_auth_senha_patch",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeTrocaDeSenha"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trocar Senha",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/configuracoes": {
+      "get": {
+        "description": "`1l` — o card de conta e o estado do Pro.",
+        "operationId": "ler_configuracoes_configuracoes_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ler Configuracoes",
+        "tags": [
+          "conta"
+        ]
+      },
+      "patch": {
+        "description": "`1l` — os toggles de lembrete.",
+        "operationId": "atualizar_configuracoes_configuracoes_patch",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConfiguracoes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracoesAtualizadas"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Atualizar Configuracoes",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/devedores": {
+      "get": {
+        "description": "`5a` — Início. `1f` é esta rota devolvendo lista vazia.",
+        "operationId": "listar_devedores_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeDevedores"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/devedores/quitados": {
+      "get": {
+        "description": "`11c`.",
+        "operationId": "listar_quitados_devedores_quitados_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DevedorNaLista"
+                  },
+                  "title": "Response Listar Quitados Devedores Quitados Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Quitados",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/devedores/{devedor_id}": {
+      "delete": {
+        "description": "RN-123 — sem volta.",
+        "operationId": "apagar_devedor_devedores__devedor_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Devedor",
+        "tags": [
+          "devedores"
+        ]
+      },
+      "get": {
+        "description": "`1h` e `7b`.",
+        "operationId": "detalhar_devedores__devedor_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDoDevedor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Detalhar",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/devedores/{devedor_id}/pagamentos": {
+      "post": {
+        "description": "`1i` e `7c`.",
+        "operationId": "registrar_pagamento_devedores__devedor_id__pagamentos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDePagamento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagamentoRegistrado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Registrar Pagamento",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/devedores/{devedor_id}/quitar": {
+      "post": {
+        "description": "`7b` — \"Marcar tudo como quitado\" (RN-056), numa transação só.",
+        "operationId": "quitar_tudo_devedores__devedor_id__quitar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagamentoRegistrado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quitar Tudo",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/dividas": {
+      "post": {
+        "description": "`1g` e `7a`.\n\nO cabeçalho `X-Devedor-Ja-Existia` diz ao app se deve mostrar o aviso de `7a` (\"O Carlos já\nte deve...\") e trocar o rótulo do botão para \"Adicionar às dívidas\".",
+        "operationId": "criar_divida_dividas_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeDivida"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDoDevedor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Criar Divida",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/dividas/{divida_id}": {
+      "delete": {
+        "description": "Item \"Apagar dívida\" do menu `4e`. RN-123.",
+        "operationId": "apagar_divida_dividas__divida_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "divida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Divida Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Divida",
+        "tags": [
+          "devedores"
+        ]
+      },
+      "patch": {
+        "description": "`11d`.",
+        "operationId": "editar_divida_dividas__divida_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "divida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Divida Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeEdicaoDeDivida"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DividaEditada"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Divida",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/dividas/{divida_id}/quitar": {
+      "post": {
+        "description": "\"Marcar como quitada\" do menu `4e` — RN-055.",
+        "operationId": "quitar_divida_dividas__divida_id__quitar_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "divida_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Divida Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagamentoRegistrado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Quitar Divida",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/exportacoes/{devedor_id}.csv": {
+      "get": {
+        "description": "`11f` — \"Compartilhar histórico\". Recurso Pro (RN-145).",
+        "operationId": "exportar_historico_exportacoes__devedor_id__csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exportar Historico",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/journal/{journal_id}/desfazer": {
+      "post": {
+        "description": "O \"Desfazer\" do toast e da conversa do Téo — RN-120 a RN-122.",
+        "operationId": "desfazer_journal__journal_id__desfazer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "journal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Journal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Desfazer",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/resumo": {
+      "get": {
+        "description": "`1k`.",
+        "operationId": "resumo_resumo_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Resumo"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resumo",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/saude": {
+      "get": {
+        "description": "Usado pelo health check do deploy e pelo smoke test.",
+        "operationId": "saude_saude_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Saude Saude Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Saude",
+        "tags": [
+          "operação"
+        ]
+      }
+    }
+  }
+}

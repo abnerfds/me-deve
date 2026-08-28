@@ -1,0 +1,44 @@
+name: medeve
+description: "Me Deve — lembre quem te deve, sem constrangimento."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  go_router: ^14.6.2
+  http: ^1.2.2
+  intl: ^0.20.1
+  flutter_secure_storage: ^9.2.4
+  url_launcher: ^6.3.1
+  # Client tipado gerado do OpenAPI da API (scripts/gerar_contrato.sh). Versionado no repositório
+  # e conferido pelo CI: mudar o payload sem regenerar deixa o PR vermelho no mesmo commit.
+  medeve_api:
+    path: pacotes/medeve_api
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fontes/Figtree-Regular.ttf
+          weight: 400
+        - asset: assets/fontes/Figtree-Medium.ttf
+          weight: 500
+        - asset: assets/fontes/Figtree-SemiBold.ttf
+          weight: 600
+        - asset: assets/fontes/Figtree-Bold.ttf
+          weight: 700
+        - asset: assets/fontes/Figtree-ExtraBold.ttf
+          weight: 800
