@@ -28,9 +28,10 @@ texto pular de fonte na tela e tornaria o golden test dependente de rede.
 **Python 3.13 fixado em `.python-version`.** O `uv` escolheria a versão mais nova disponível na
 máquina; com o arquivo, CI e desenvolvimento rodam a mesma.
 
-**Postgres 16 nos testes.** A versão da VM do usuário ainda não foi confirmada. Fixamos 16 e
-trocamos quando souber: testar numa major e rodar em outra devolve exatamente a classe de bug
-que a suíte existe para pegar.
+**Postgres `18.3-alpine3.23` nos testes.** É a mesma imagem que roda na VM do usuário,
+confirmada por ele em 2026-08-28. O Testcontainers sobe um container próprio e descartável a
+cada sessão de teste — nada encosta no banco compartilhado. Testar numa major e rodar em outra
+devolveria exatamente a classe de bug que a suíte existe para pegar.
 
 **Migrations escritas à mão, sem `--autogenerate`.** O Postgres é compartilhado com outra
 aplicação e o usuário de banco restrito ao schema `medeve` ainda não existe. Enquanto não

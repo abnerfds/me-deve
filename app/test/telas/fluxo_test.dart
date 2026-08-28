@@ -9,7 +9,9 @@ import 'package:medeve/app.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
+import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/telas/onboarding/fluxo.dart';
+import 'package:medeve_api/api.dart';
 
 /// Respostas roteirizadas da API. Nenhum teste toca a rede.
 class ApiRoteirizada {
@@ -46,6 +48,34 @@ Map<String, dynamic> get _perfil => {
       'pro': false,
       'pro_ate': null,
       'em_carencia': false,
+    };
+
+Map<String, dynamic> get _listaComCarlos => {
+      'devedores': [
+        {
+          'id': '1',
+          'nome': 'Carlos Silva',
+          'inicial': 'C',
+          'descricao': 'Conserto do carro',
+          'data_de_referencia': '2026-06-02',
+          'saldo_centavos': 45000,
+          'saldo_formatado': r'R$ 450,00',
+          'total_pago_centavos': 15000,
+          'total_pago_formatado': r'R$ 150,00',
+          'total_emprestado_centavos': 60000,
+          'percentual_pago': 25,
+          'status': 'atrasada',
+          'dias_de_atraso': 12,
+          'quantidade_de_dividas': 1,
+          'quantidade_atrasadas': 1,
+    },
+      ],
+      'proximo_cursor': null,
+      'total_aberto_centavos': 45000,
+      'total_aberto_formatado': r'R$ 450,00',
+      'total_recebido_centavos': 15000,
+      'total_recebido_formatado': r'R$ 150,00',
+      'quantidade_quitados': 1,
     };
 
 ({Widget arvore, CofreEmMemoria cofre}) montarFluxo(
@@ -305,6 +335,48 @@ void main() {
     });
   });
 
+  group('Início montado no app', () {
+    testWidgets('depois do login, o Início carrega a lista da API', (tester) async {
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final api = ApiRoteirizada()
+        ..responder('POST /auth/login', 200, {'sessao': _sessao, 'perfil': _perfil})
+        ..responder('GET /devedores', 200, _listaComCarlos);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cofreProvider.overrideWithValue(CofreEmMemoria()),
+            clienteHttpProvider.overrideWithValue(api.cliente),
+            enderecoProvider.overrideWithValue('http://teste'),
+          ],
+          child: AppMeDeve(key: UniqueKey()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Sem sessão guardada, o app abre no onboarding; o link leva ao "Entrar".
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Já tenho conta, entrar'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
+      await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.tap(find.text('Entrar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Oi, Marina'), findsOneWidget);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+      expect(api.chamadas, containsAllInOrder(['POST /auth/login', 'GET /devedores']));
+    });
+  });
+
   group('raiz do app', () {
     Widget appCom(ApiRoteirizada api, CofreEmMemoria cofre) => ProviderScope(
           overrides: [
@@ -323,15 +395,47 @@ void main() {
       expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
     });
 
-    testWidgets('com sessão guardada entra direto', (tester) async {
+    testWidgets('com sessão guardada entra direto no Início', (tester) async {
       final cofre = CofreEmMemoria();
       await cofre.gravar('token_de_acesso', 'a');
       await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada()
+        ..responder('GET /devedores', 200, {
+          'devedores': <Object>[],
+          'proximo_cursor': null,
+          'total_aberto_centavos': 0,
+          'total_aberto_formatado': r'R$ 0,00',
+          'total_recebido_centavos': 0,
+          'total_recebido_formatado': r'R$ 0,00',
+          'quantidade_quitados': 0,
+        });
 
-      await tester.pumpWidget(appCom(ApiRoteirizada(), cofre));
+      await tester.pumpWidget(appCom(api, cofre));
       await tester.pumpAndSettle();
 
-      expect(find.text('Início — em construção'), findsOneWidget);
+      // Lista vazia é `1f`, não uma tela em branco.
+      expect(find.text('Ninguém te deve por aqui'), findsOneWidget);
+      expect(api.chamadas, contains('GET /devedores'));
+    });
+
+    testWidgets('o Início mostra 1m quando a nuvem não responde', (tester) async {
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada();
+      api.respostas['GET /devedores'] = http.Response('', 503);
+
+      await tester.pumpWidget(appCom(api, cofre));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      // Primeira falha: ainda sem a saída para o suporte.
+      expect(find.text('Falar com o suporte'), findsNothing);
+
+      // Segunda falha seguida — agora aparece (`1m`).
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Falar com o suporte'), findsOneWidget);
     });
 
     testWidgets('RN-102 — perder a sessão devolve o usuário ao onboarding', (tester) async {
@@ -357,12 +461,93 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Início — em construção'), findsOneWidget);
+      expect(find.text('Ops, algo deu errado'), findsOneWidget);
 
       recipiente.read(sessaoPerdidaProvider.notifier).state++;
       await tester.pumpAndSettle();
 
       expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
+    });
+
+    testWidgets('a moldura do app liga o Início: FAB, Téo, abas e cards', (tester) async {
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada()..responder('GET /devedores', 200, _listaComCarlos);
+
+      await tester.pumpWidget(appCom(api, cofre));
+      await tester.pumpAndSettle();
+      expect(find.text('Carlos Silva'), findsOneWidget);
+
+      // As telas de destino ainda não existem; o que se verifica aqui é que a moldura está
+      // ligada e que tocar em qualquer entrada não derruba o app.
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.tap(find.text('Resumo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Carlos Silva'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('RN-152 — assinante Pro não vê a faixa de anúncio', (tester) async {
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada()
+        ..responder('GET /devedores', 200, _listaComCarlos)
+        ..responder('POST /auth/login', 200, {
+          'sessao': _sessao,
+          'perfil': {..._perfil, 'pro': true},
+        });
+
+      late ProviderContainer recipiente;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cofreProvider.overrideWithValue(cofre),
+            clienteHttpProvider.overrideWithValue(api.cliente),
+            enderecoProvider.overrideWithValue('http://teste'),
+          ],
+          child: Consumer(
+            builder: (context, ref, _) {
+              recipiente = ProviderScope.containerOf(context);
+              return AppMeDeve(key: UniqueKey());
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BannerDeAnuncio), findsOneWidget);
+
+      recipiente.read(perfilProvider.notifier).state = Perfil(
+        id: '1',
+        nome: 'Marina',
+        email: 'marina@gmail.com',
+        lembreteAtraso: true,
+        lembreteDiario: false,
+        pro: true,
+        proAte: null,
+        emCarencia: false,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(BannerDeAnuncio), findsNothing);
     });
   });
 }

@@ -25,6 +25,7 @@ abstract final class Tipos {
     fontSize: 38,
     fontWeight: FontWeight.w800,
     height: 1.1,
+    letterSpacing: -1,
     fontFeatures: _tabular,
   );
 
@@ -85,6 +86,74 @@ abstract final class Tipos {
 
   /// 20/800 — título de seção e de sheet.
   static final tituloSecao = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
+
+  /// 17/700 — nome no card (`5a`).
+  static final nomeDoCard = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
+
+  /// 13/400 — "Conserto do carro · 02/06" abaixo do nome (`5a`).
+  static final contextoDoCard = _base.copyWith(
+    fontSize: 13,
+    color: Cores.textoSecundario,
+  );
+
+  /// 12/700 — "12 dias de atraso" abaixo do valor (`5a`).
+  static final statusDoCard = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
+
+  /// 18/700 — a inicial dentro do avatar (`5a`).
+  static final inicialDoAvatar = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w700);
+
+  /// 15/500 — "Oi, Marina" no topo do Início (`5a`).
+  static final saudacao = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: Cores.textoSecundario,
+  );
+
+  /// 13/400 — "Ainda tenho a receber" (`5a`).
+  static final rotuloDoTotal = _base.copyWith(
+    fontSize: 13,
+    color: Cores.textoSecundario,
+  );
+
+  /// 20/700 — os centavos do número-herói, menores que os reais (`5a`).
+  static final centavosDoHeroi = _base.copyWith(
+    fontSize: 20,
+    fontWeight: FontWeight.w700,
+    color: Cores.textoSecundario,
+    fontFeatures: _tabular,
+  );
+
+  /// 12/600 — as legendas embaixo da barra do topo (`5a`).
+  static final legendaDaBarra = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 14/700 — "Quem me deve" (`5a`).
+  static final tituloDaLista = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 12/700 — "Quitados (1) →" (`5a`).
+  static final linkDaLista = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: Cores.textoSecundario,
+  );
+
+  /// 14/400 — a dica dentro da barra do Téo (`5a`).
+  static final dicaDoTeo = _base.copyWith(fontSize: 14, color: Cores.dica);
+
+  /// 22/800 — título dos estados ilustrados (`1f`, `1m`).
+  static final tituloDeEstado = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
+
+  /// 12/700 — rótulo da aba ativa; 12/600 na inativa (`5a`).
+  static final abaAtiva = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    color: Cores.acao,
+  );
+
+  static final abaInativa = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: Cores.dica,
+  );
 
   /// 18/800 — valor à direita do card (`5b`).
   static final valorCard = _base.copyWith(

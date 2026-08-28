@@ -44,7 +44,15 @@ abstract final class Medidas {
   static const anelDeFoco = 3.0;
 
   static const alturaBanner = 50.0;
-  static const alturaBarraDeProgresso = 6.0;
+
+  /// `5a` — a barra do card e a do topo têm 8dp, raio 4.
+  static const alturaBarraDeProgresso = 8.0;
+
+  /// Avatar do card (`5a`).
+  static const ladoAvatar = 46.0;
+
+  /// Raio dos cantos de baixo do cabeçalho branco do Início (`5a`, `1f`).
+  static const raioCabecalho = 28.0;
 
   static const raioApoioBorda = BorderRadius.all(Radius.circular(raioApoio));
   static const raioCampoBorda = BorderRadius.all(Radius.circular(raioCampo));

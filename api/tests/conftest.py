@@ -29,8 +29,9 @@ from testcontainers.community.postgres import PostgresContainer
 
 from app.configuracoes import SCHEMA
 
-#: Precisa ser a mesma major do Postgres da VM. Ver docs/decisoes.md.
-IMAGEM_POSTGRES = "postgres:16-alpine"
+#: A mesma imagem do Postgres da VM do usuário — testar numa major e rodar em outra devolve
+#: exatamente a classe de bug que esta suíte existe para pegar.
+IMAGEM_POSTGRES = "postgres:18.3-alpine3.23"
 
 
 @pytest.fixture(scope="session")

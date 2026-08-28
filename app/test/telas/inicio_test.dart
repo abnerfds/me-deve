@@ -1,0 +1,487 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/tema.dart';
+import 'package:medeve/telas/inicio/tela_inicio.dart';
+import 'package:medeve_api/api.dart';
+
+Widget montar(Widget tela) => MaterialApp(theme: construirTema(), home: tela);
+
+/// Fixa a janela no tamanho do frame do design (412×880). Sem isso, a superfície padrão de
+/// 800×600 corta a lista e os cards de baixo nem chegam a ser construídos — o teste passaria a
+/// medir o tamanho da janela, não a tela.
+void usarFrameDoDesign(WidgetTester tester) {
+  tester.view.physicalSize = const Size(412, 880);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+}
+
+DevedorNaLista devedor({
+  required String nome,
+  required String inicial,
+  required String descricao,
+  required DateTime referencia,
+  required String saldo,
+  required String pago,
+  required int percentual,
+  required String status,
+  int diasDeAtraso = 0,
+}) {
+  return DevedorNaLista(
+    id: nome,
+    nome: nome,
+    inicial: inicial,
+    descricao: descricao,
+    dataDeReferencia: referencia,
+    saldoCentavos: 0,
+    saldoFormatado: saldo,
+    totalPagoCentavos: 0,
+    totalPagoFormatado: pago,
+    totalEmprestadoCentavos: 0,
+    percentualPago: percentual,
+    status: status,
+    diasDeAtraso: diasDeAtraso,
+    quantidadeDeDividas: 1,
+    quantidadeAtrasadas: status == 'atrasada' ? 1 : 0,
+  );
+}
+
+/// O retrato canônico de `5a`, com os mesmos números do design.
+PaginaDeDevedores get retrato => PaginaDeDevedores(
+      devedores: [
+        devedor(
+          nome: 'Carlos Silva',
+          inicial: 'C',
+          descricao: 'Conserto do carro',
+          referencia: DateTime(2026, 6, 2),
+          saldo: r'R$ 450,00',
+          pago: r'R$ 150,00',
+          percentual: 25,
+          status: 'atrasada',
+          diasDeAtraso: 12,
+        ),
+        devedor(
+          nome: 'Ana Beatriz',
+          inicial: 'A',
+          descricao: 'Pix da viagem',
+          referencia: DateTime(2026, 7, 14),
+          saldo: r'R$ 380,00',
+          pago: r'R$ 20,00',
+          percentual: 5,
+          status: 'em_dia',
+        ),
+        devedor(
+          nome: 'João Pedro',
+          inicial: 'J',
+          descricao: 'Parcela do celular',
+          referencia: DateTime(2026, 7, 20),
+          saldo: r'R$ 250,00',
+          pago: r'R$ 250,00',
+          percentual: 50,
+          status: 'em_dia',
+        ),
+        devedor(
+          nome: 'Mariana Lopes',
+          inicial: 'M',
+          descricao: 'Mercado do mês',
+          referencia: DateTime(2026, 8, 10),
+          saldo: r'R$ 160,00',
+          pago: r'R$ 140,00',
+          percentual: 47,
+          status: 'em_dia',
+        ),
+      ],
+      proximoCursor: null,
+      totalAbertoCentavos: 124000,
+      totalAbertoFormatado: r'R$ 1.240,00',
+      totalRecebidoCentavos: 76000,
+      totalRecebidoFormatado: r'R$ 760,00',
+      quantidadeQuitados: 1,
+    );
+
+Widget inicio({
+  EstadoDoInicio estado = EstadoDoInicio.comDados,
+  PaginaDeDevedores? pagina,
+  bool mostrarAnuncio = true,
+  bool semInternet = false,
+  int falhasSeguidas = 0,
+  ValueChanged<DevedorNaLista>? aoAbrirDevedor,
+  VoidCallback? aoNovaDivida,
+  VoidCallback? aoAbrirQuitados,
+  VoidCallback? aoAbrirTeo,
+  VoidCallback? aoFalarComTeo,
+  ValueChanged<Aba>? aoTrocarAba,
+  VoidCallback? aoTentarDeNovo,
+  VoidCallback? aoFalarComSuporte,
+}) {
+  return montar(
+    TelaInicio(
+      estado: estado,
+      nome: 'Marina',
+      pagina: pagina ?? (estado == EstadoDoInicio.comDados ? retrato : null),
+      mostrarAnuncio: mostrarAnuncio,
+      semInternet: semInternet,
+      falhasSeguidas: falhasSeguidas,
+      aoAbrirDevedor: aoAbrirDevedor ?? (_) {},
+      aoNovaDivida: aoNovaDivida ?? () {},
+      aoAbrirQuitados: aoAbrirQuitados ?? () {},
+      aoAbrirTeo: aoAbrirTeo ?? () {},
+      aoFalarComTeo: aoFalarComTeo ?? () {},
+      aoTrocarAba: aoTrocarAba ?? (_) {},
+      aoTentarDeNovo: aoTentarDeNovo ?? () {},
+      aoFalarComSuporte: aoFalarComSuporte,
+    ),
+  );
+}
+
+void main() {
+  group('5a — Início com dados', () {
+    testWidgets('o topo traz a saudação e o total do retrato canônico', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+
+      expect(find.text('Oi, Marina'), findsOneWidget);
+      expect(find.text('Ainda tenho a receber'), findsOneWidget);
+      // O número-herói é rich text: reais em 38/800 e centavos em 20/700.
+      expect(find.textContaining(r'R$ 1.240'), findsWidgets);
+      expect(find.text(r'R$ 760 recebido'), findsOneWidget);
+      expect(find.text(r'R$ 1.240 em aberto'), findsOneWidget);
+    });
+
+    testWidgets('a barra do topo mostra os 38% recebidos', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+      expect(
+        find.bySemanticsLabel('38 por cento do total já recebido'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('os quatro cards aparecem na ordem do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(find.text('Quitados (1) →'), findsOneWidget);
+
+      for (final nome in ['Carlos Silva', 'Ana Beatriz', 'João Pedro', 'Mariana Lopes']) {
+        expect(find.text(nome), findsOneWidget);
+      }
+    });
+
+    testWidgets('o card do Carlos traz valor, atraso e contexto', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+
+      expect(find.text(r'R$ 450,00'), findsOneWidget);
+      expect(find.text('12 dias de atraso'), findsOneWidget);
+      expect(find.text('Conserto do carro · 02/06'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text(r'R$ 450,00')).style?.color,
+        Cores.erro,
+      );
+    });
+
+    testWidgets('quem está em dia mostra o valor em preto', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+      expect(tester.widget<Text>(find.text(r'R$ 380,00')).style?.color, Cores.texto);
+      expect(find.text('em dia'), findsNWidgets(3));
+    });
+
+    testWidgets('tocar num card abre o devedor', (tester) async {
+      usarFrameDoDesign(tester);
+      DevedorNaLista? aberto;
+      await tester.pumpWidget(inicio(aoAbrirDevedor: (d) => aberto = d));
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      expect(aberto?.nome, 'Carlos Silva');
+    });
+
+    testWidgets('o link leva aos quitados', (tester) async {
+      usarFrameDoDesign(tester);
+      var abriu = false;
+      await tester.pumpWidget(inicio(aoAbrirQuitados: () => abriu = true));
+
+      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
+      expect(abriu, isTrue);
+    });
+
+    testWidgets('o FAB cria uma dívida nova', (tester) async {
+      usarFrameDoDesign(tester);
+      var criou = false;
+      await tester.pumpWidget(inicio(aoNovaDivida: () => criou = true));
+
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      expect(criou, isTrue);
+    });
+
+    testWidgets('a barra do Téo convida com o exemplo do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      var abriu = false;
+      var falou = false;
+      await tester.pumpWidget(
+        inicio(aoAbrirTeo: () => abriu = true, aoFalarComTeo: () => falou = true),
+      );
+
+      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      expect(falou, isTrue);
+
+      await tester.tap(find.text('Pergunte pro Téo: "Carlos pagou 100"'));
+      expect(abriu, isTrue);
+    });
+
+    testWidgets('as três abas ficam na base, com Início ativa', (tester) async {
+      usarFrameDoDesign(tester);
+      Aba? escolhida;
+      await tester.pumpWidget(inicio(aoTrocarAba: (a) => escolhida = a));
+
+      expect(find.text('Início'), findsOneWidget);
+      expect(find.text('Resumo'), findsOneWidget);
+      expect(find.text('Ajustes'), findsOneWidget);
+
+      // Toca no rótulo visível de cada aba — é o que o dedo faz.
+      await tester.tap(find.text('Resumo'));
+      expect(escolhida, Aba.resumo);
+
+      await tester.tap(find.text('Ajustes'));
+      expect(escolhida, Aba.ajustes);
+
+      // Tocar na aba já ativa também avisa — quem chama decide se rola a lista para o topo.
+      await tester.tap(find.text('Início'));
+      expect(escolhida, Aba.inicio);
+    });
+
+    testWidgets('cada aba é um botão anunciado, com a ativa marcada', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+
+      for (final rotulo in ['Início', 'Resumo', 'Ajustes']) {
+        expect(find.bySemanticsLabel(rotulo), findsOneWidget, reason: rotulo);
+      }
+    });
+
+    testWidgets('o banner aparece — anúncio só em Início e Resumo', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+      expect(find.byType(BannerDeAnuncio), findsOneWidget);
+    });
+  });
+
+  group('12a — Início Pro', () {
+    testWidgets('sem a faixa de anúncio', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(mostrarAnuncio: false));
+
+      // RN-152 — assinante Pro não vê nenhum anúncio; o resto da tela é idêntico a `5a`.
+      expect(find.byType(BannerDeAnuncio), findsNothing);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+      expect(find.text('Oi, Marina'), findsOneWidget);
+    });
+  });
+
+  group('1f — estado vazio', () {
+    testWidgets('mostra o convite do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
+
+      expect(find.text('Ninguém te deve por aqui'), findsOneWidget);
+      expect(
+        find.text(
+          'Quando você emprestar dinheiro, toque no botão verde para anotar. '
+          'A gente lembra por você.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining(r'R$ 0,00'), findsWidgets);
+    });
+
+    testWidgets('sem anúncio — nada a monetizar e o primeiro uso precisa ser limpo',
+        (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
+      expect(find.byType(BannerDeAnuncio), findsNothing);
+    });
+
+    testWidgets('a barra do Téo já vive aqui, com outra frase', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
+      expect(find.text('Fala: "O João me deve 50 do almoço"'), findsOneWidget);
+    });
+
+    testWidgets('não mostra lista nem link de quitados', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
+      expect(find.text('Quem me deve'), findsNothing);
+      expect(find.byType(CardDeDevedor), findsNothing);
+    });
+  });
+
+  group('11a — carregando', () {
+    testWidgets('mostra skeletons e esconde o FAB', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.carregando));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(EsqueletoDeCard), findsWidgets);
+      expect(find.bySemanticsLabel('Nova dívida'), findsNothing);
+      // A barra de abas continua: o esqueleto substitui o conteúdo, não a moldura.
+      expect(find.text('Início'), findsOneWidget);
+    });
+  });
+
+  group('1m — erro', () {
+    testWidgets('servidor fora mostra o texto exato do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.erro));
+
+      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      expect(
+        find.text(
+          'Não conseguimos falar com a nuvem agora. Suas anotações estão salvas lá — '
+          'nada se perdeu.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Tentar de novo'), findsOneWidget);
+    });
+
+    testWidgets('RN-161 — sem internet tem texto próprio', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.erro, semInternet: true));
+
+      expect(find.text('Você está sem internet'), findsOneWidget);
+      expect(
+        find.text('Suas anotações continuam salvas — a gente sincroniza quando voltar.'),
+        findsOneWidget,
+      );
+      expect(find.text('Ops, algo deu errado'), findsNothing);
+    });
+
+    testWidgets('o suporte só aparece a partir da segunda falha seguida', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.erro, falhasSeguidas: 1));
+      expect(find.text('Falar com o suporte'), findsNothing);
+
+      await tester.pumpWidget(
+        inicio(estado: EstadoDoInicio.erro, falhasSeguidas: 2, aoFalarComSuporte: () {}),
+      );
+      expect(find.text('Falar com o suporte'), findsOneWidget);
+    });
+
+    testWidgets('tentar de novo chama a recarga', (tester) async {
+      usarFrameDoDesign(tester);
+      var tentou = false;
+      await tester.pumpWidget(
+        inicio(estado: EstadoDoInicio.erro, aoTentarDeNovo: () => tentou = true),
+      );
+
+      await tester.tap(find.text('Tentar de novo'));
+      expect(tentou, isTrue);
+    });
+
+    testWidgets('o erro toma a tela inteira — sem abas nem barra do Téo', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.erro));
+      expect(find.byType(BarraDeAbas), findsNothing);
+      expect(find.byType(BarraDoTeo), findsNothing);
+    });
+  });
+
+  group('card de quem já quitou', () {
+    testWidgets('o contexto vira "quitado em"', (tester) async {
+      usarFrameDoDesign(tester);
+      final quitado = PaginaDeDevedores(
+        devedores: [
+          devedor(
+            nome: 'Rafael Costa',
+            inicial: '✓',
+            descricao: 'Ingresso do show',
+            referencia: DateTime(2026, 8, 20),
+            saldo: r'R$ 200,00',
+            pago: r'R$ 200,00',
+            percentual: 100,
+            status: 'quitada',
+          ),
+        ],
+        proximoCursor: null,
+        totalAbertoCentavos: 0,
+        totalAbertoFormatado: r'R$ 0,00',
+        totalRecebidoCentavos: 20000,
+        totalRecebidoFormatado: r'R$ 200,00',
+        quantidadeQuitados: 1,
+      );
+
+      await tester.pumpWidget(inicio(pagina: quitado));
+
+      expect(find.text('Ingresso do show · quitado em 20/08'), findsOneWidget);
+      expect(find.text('quitado'), findsOneWidget);
+      expect(find.text('✓'), findsOneWidget);
+    });
+
+    testWidgets('devedor sem descrição mostra só a data', (tester) async {
+      usarFrameDoDesign(tester);
+      final semDescricao = PaginaDeDevedores(
+        devedores: [
+          devedor(
+            nome: 'Sem obs',
+            inicial: 'S',
+            descricao: '',
+            referencia: DateTime(2026, 8, 5),
+            saldo: r'R$ 10,00',
+            pago: r'R$ 0,00',
+            percentual: 0,
+            status: 'em_dia',
+          ),
+        ],
+        proximoCursor: null,
+        totalAbertoCentavos: 1000,
+        totalAbertoFormatado: r'R$ 10,00',
+        totalRecebidoCentavos: 0,
+        totalRecebidoFormatado: r'R$ 0,00',
+        quantidadeQuitados: 0,
+      );
+
+      await tester.pumpWidget(inicio(pagina: semDescricao));
+
+      expect(find.text('05/08'), findsOneWidget);
+      // Sem quitados, o link não aparece.
+      expect(find.textContaining('Quitados'), findsNothing);
+    });
+
+    testWidgets('um dia de atraso fica no singular', (tester) async {
+      usarFrameDoDesign(tester);
+      final umDia = PaginaDeDevedores(
+        devedores: [
+          devedor(
+            nome: 'Atrasado',
+            inicial: 'A',
+            descricao: 'Almoço',
+            referencia: DateTime(2026, 8, 20),
+            saldo: r'R$ 50,00',
+            pago: r'R$ 0,00',
+            percentual: 0,
+            status: 'atrasada',
+            diasDeAtraso: 1,
+          ),
+        ],
+        proximoCursor: null,
+        totalAbertoCentavos: 5000,
+        totalAbertoFormatado: r'R$ 50,00',
+        totalRecebidoCentavos: 0,
+        totalRecebidoFormatado: r'R$ 0,00',
+        quantidadeQuitados: 0,
+      );
+
+      await tester.pumpWidget(inicio(pagina: umDia));
+      expect(find.text('1 dia de atraso'), findsOneWidget);
+    });
+  });
+}

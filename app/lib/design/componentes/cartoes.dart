@@ -13,62 +13,85 @@ StatusVisual statusDoTexto(String bruto) => switch (bruto) {
       _ => StatusVisual.emDia,
     };
 
-/// Avatar do card. Quitado troca a inicial por ✓ (`5b`).
+/// Cor do valor e do status no card (`5b`): preto em dia, vermelho atrasado, verde quitado.
+Color corDoStatus(StatusVisual status) => switch (status) {
+      StatusVisual.atrasada => Cores.erro,
+      StatusVisual.quitada => Cores.acao,
+      StatusVisual.emDia => Cores.acao,
+    };
+
+/// Fundo da trilha da barra: é ele que avisa o atraso, não a barra (`5b`).
+Color _trilhaDoStatus(StatusVisual status) => switch (status) {
+      StatusVisual.atrasada => Cores.containerVermelho,
+      StatusVisual.quitada => Cores.containerVerde,
+      StatusVisual.emDia => Cores.divisor,
+    };
+
+/// Avatar do card. Quitado troca a inicial por ✓ e atrasado usa o container vermelho (`5a`).
 class Avatar extends StatelessWidget {
-  const Avatar({required this.inicial, required this.quitado, this.lado = 44, super.key});
+  const Avatar({
+    required this.inicial,
+    required this.status,
+    this.lado = Medidas.ladoAvatar,
+    super.key,
+  });
 
   final String inicial;
-  final bool quitado;
+  final StatusVisual status;
   final double lado;
 
   @override
   Widget build(BuildContext context) {
+    final atrasado = status == StatusVisual.atrasada;
     return Container(
       width: lado,
       height: lado,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: quitado ? Cores.containerVerde : Cores.superficieApoio,
+        color: atrasado ? Cores.containerVermelho : Cores.containerVerde,
         shape: BoxShape.circle,
       ),
       child: Text(
         inicial,
-        style: Tipos.corpoForte.copyWith(
-          color: quitado ? Cores.acaoEscura : Cores.textoSecundario,
-          fontSize: lado * 0.4,
+        style: Tipos.inicialDoAvatar.copyWith(
+          color: atrasado ? Cores.erro : Cores.acao,
+          fontSize: lado * (18 / Medidas.ladoAvatar),
         ),
       ),
     );
   }
 }
 
-/// Barra de progresso do card (`5b`).
+/// Barra de progresso do card e do topo do Início (`5a`, `5b`).
 ///
 /// A barra é **sempre verde** — ela mostra o que já voltou. Quem avisa o atraso é o fundo da
 /// trilha, que vira o container vermelho. Quitado usa cores rebaixadas explícitas, nunca
 /// opacidade sobre o card: opacidade derrubaria o contraste AA junto.
 class BarraDeProgresso extends StatelessWidget {
-  const BarraDeProgresso({required this.percentual, required this.status, super.key});
+  const BarraDeProgresso({
+    required this.percentual,
+    required this.status,
+    this.rotulo,
+    super.key,
+  });
 
   final int percentual;
   final StatusVisual status;
 
+  /// Sobrescreve o texto anunciado ao leitor de tela.
+  final String? rotulo;
+
   @override
   Widget build(BuildContext context) {
-    final trilha = switch (status) {
-      StatusVisual.atrasada => Cores.containerVermelho,
-      StatusVisual.quitada => Cores.containerVerde,
-      StatusVisual.emDia => Cores.divisor,
-    };
     return Semantics(
-      label: 'Pago $percentual por cento',
+      label: rotulo ?? 'Pago $percentual por cento',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(Medidas.alturaBarraDeProgresso),
+        borderRadius: BorderRadius.circular(Medidas.alturaBarraDeProgresso / 2),
         child: SizedBox(
           height: Medidas.alturaBarraDeProgresso,
           child: Stack(
             children: [
-              Container(color: trilha),
+              Container(color: _trilhaDoStatus(status)),
               FractionallySizedBox(
                 widthFactor: (percentual / 100).clamp(0.0, 1.0),
                 child: Container(color: Cores.acao),
@@ -81,7 +104,7 @@ class BarraDeProgresso extends StatelessWidget {
   }
 }
 
-/// O card canônico de `5b`, usado no Início (`5a`), nos quitados (`11c`) e no Resumo.
+/// O card canônico de `5b`, usado no Início (`5a`) e nos quitados (`11c`).
 class CardDeDevedor extends StatelessWidget {
   const CardDeDevedor({
     required this.nome,
@@ -107,7 +130,7 @@ class CardDeDevedor extends StatelessWidget {
   /// "em dia", "12 dias de atraso" ou "quitado".
   final String textoDeStatus;
 
-  /// "Pago: R$ 150,00 (25%)".
+  /// O valor já pago, sozinho: o card monta "Pago: **R$ 150,00** (25%)".
   final String pagoFormatado;
 
   final int percentual;
@@ -116,24 +139,16 @@ class CardDeDevedor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // O valor à direita colore por status: preto em dia, vermelho atrasado, verde quitado.
-    final corDoValor = switch (status) {
-      StatusVisual.atrasada => Cores.erro,
-      StatusVisual.quitada => Cores.acao,
-      StatusVisual.emDia => Cores.texto,
-    };
-    final corDoStatus = switch (status) {
-      StatusVisual.atrasada => Cores.erro,
-      StatusVisual.quitada => Cores.acao,
-      StatusVisual.emDia => Cores.textoSecundario,
-    };
+    final corDoValor = status == StatusVisual.emDia ? Cores.texto : corDoStatus(status);
 
     // `12f` — o valor nunca trunca: acima de R$ 99.999 a fonte cai de 18 para 15.
     final valorLongo = valorFormatado.length > 11;
 
     return Semantics(
+      container: true,
       button: true,
       label: '$nome, $valorFormatado, $textoDeStatus',
+      excludeSemantics: true,
       child: Material(
         color: Cores.superficie,
         borderRadius: Medidas.raioCardBorda,
@@ -146,9 +161,8 @@ class CardDeDevedor extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Avatar(inicial: inicial, quitado: status == StatusVisual.quitada),
+                    Avatar(inicial: inicial, status: status),
                     const SizedBox(width: Medidas.espaco12),
                     Expanded(
                       child: Column(
@@ -157,14 +171,13 @@ class CardDeDevedor extends StatelessWidget {
                           // `12f` — nome e descrição truncam em uma linha, com reticências.
                           Text(
                             nome,
-                            style: Tipos.corpoForte,
+                            style: Tipos.nomeDoCard,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 2),
                           Text(
                             linhaDeContexto,
-                            style: Tipos.apoio,
+                            style: Tipos.contextoDoCard,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -180,10 +193,9 @@ class CardDeDevedor extends StatelessWidget {
                           style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard)
                               .copyWith(color: corDoValor),
                         ),
-                        const SizedBox(height: 2),
                         Text(
                           textoDeStatus,
-                          style: Tipos.status.copyWith(color: corDoStatus),
+                          style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
                         ),
                       ],
                     ),
@@ -191,8 +203,23 @@ class CardDeDevedor extends StatelessWidget {
                 ),
                 const SizedBox(height: Medidas.espaco12),
                 BarraDeProgresso(percentual: percentual, status: status),
-                const SizedBox(height: Medidas.espaco8),
-                Text(pagoFormatado, style: Tipos.status),
+                const SizedBox(height: Medidas.espaco12),
+                Text.rich(
+                  TextSpan(
+                    style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                    children: [
+                      const TextSpan(text: 'Pago: '),
+                      TextSpan(
+                        text: pagoFormatado,
+                        style: Tipos.minimo.copyWith(
+                          color: Cores.texto,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      TextSpan(text: ' ($percentual%)'),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -242,8 +269,8 @@ class _EsqueletoDeCardState extends State<EsqueletoDeCard>
                 Row(
                   children: [
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: Medidas.ladoAvatar,
+                      height: Medidas.ladoAvatar,
                       decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: Medidas.espaco12),
@@ -261,7 +288,7 @@ class _EsqueletoDeCardState extends State<EsqueletoDeCard>
                   ],
                 ),
                 const SizedBox(height: Medidas.espaco16),
-                _Faixa(cor: cor, largura: double.infinity, altura: 6),
+                _Faixa(cor: cor, largura: double.infinity, altura: 8),
               ],
             ),
           );

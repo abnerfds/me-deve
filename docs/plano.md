@@ -11,8 +11,8 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e branch | 226 | ruff limpo | mypy strict limpo |
-| App | **100%** linha | 115 | analyze limpo | — |
+| API | **100%** linha e branch | 301 | ruff limpo | mypy strict limpo |
+| App | **100%** linha | 145 | analyze limpo | — |
 
 APK de debug construindo. Suíte da API verde em três seeds diferentes de `pytest-randomly`.
 
@@ -66,7 +66,8 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] Botões: primário, secundário, destrutivo, texto, WhatsApp; anel de foco de `12d`
 - [x] Campo, chip, toggle, alvo de toque de 48dp
 - [x] Card de dívida (`5b`) nos três estados, barra de progresso, skeleton (`11a`)
-- [ ] Bottom sheet, toast do Téo, barra de abas, FAB, barra do Téo
+- [x] Barra de abas, FAB, barra do Téo, banner, topo do Início, estado ilustrado
+- [ ] Bottom sheet e toast do Téo
 
 ### Telas
 - [x] `1b` Onboarding 1 — o que o app faz
@@ -76,10 +77,10 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `8c` Entrar
 - [x] `11e` Esqueci minha senha, com o estado de confirmação
 - [x] `11b` Erros de validação (aplicado em `8a`, `8b`, `8c`)
-- [ ] `1f` Estado vazio
-- [ ] `5a` Início · `12a` Início Pro
-- [ ] `11a` Skeleton do Início (componente pronto, tela não)
-- [ ] `1m` Erro de servidor · estado offline
+- [x] `1f` Estado vazio
+- [x] `5a` Início · `12a` Início Pro
+- [x] `11a` Skeleton do Início
+- [x] `1m` Erro de servidor · estado offline
 - [ ] `1g` Adicionar devedor · `7a` Nova dívida para quem já deve
 - [ ] `1h` Detalhe · `7b` Detalhe com duas dívidas
 - [ ] `11d` Editar dívida · `4e` Menu "⋯"
@@ -113,7 +114,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 
 ## Pendências de infra (dependem do usuário)
 
-- [ ] Confirmar a major do Postgres da VM — hoje fixada em 16
+- [x] Versão do Postgres da VM confirmada: `18.3-alpine3.23`, já usada nos testes
 - [ ] Usuário de banco restrito ao schema `medeve`; enquanto não existir, `--autogenerate` proibido
 - [ ] Verificar se o backup do Postgres cobre este banco
 - [ ] Projeto Firebase para FCM

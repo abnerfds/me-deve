@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'design/tema.dart';
 import 'estado/provedores.dart';
+import 'design/componentes/inicio.dart';
+import 'telas/inicio/fluxo_inicio.dart';
 import 'telas/onboarding/fluxo.dart';
 
 /// Raiz do app.
@@ -50,7 +52,15 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
       home: _carregandoSessao
           ? const _Abertura()
           : _dentro
-              ? const _InicioProvisorio()
+              ? FluxoDoInicio(
+                  // As telas de destino ainda não existem; o Início já carrega da API de
+                  // verdade e mostra `5a`, `1f`, `11a` ou `1m` conforme a resposta.
+                  aoAbrirDevedor: (_) {},
+                  aoNovaDivida: () {},
+                  aoAbrirQuitados: () {},
+                  aoAbrirTeo: () {},
+                  aoTrocarAba: (Aba _) {},
+                )
               : FluxoDaConta(aoEntrarNoApp: () => setState(() => _dentro = true)),
     );
   }
@@ -62,17 +72,5 @@ class _Abertura extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(body: SizedBox.shrink());
-  }
-}
-
-/// Marcador até o Início (`5a`) existir. Não é uma tela do design.
-class _InicioProvisorio extends StatelessWidget {
-  const _InicioProvisorio();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('Início — em construção')),
-    );
   }
 }
