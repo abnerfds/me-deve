@@ -2555,6 +2555,59 @@
         ]
       }
     },
+    "/exportacoes/{devedor_id}.pdf": {
+      "get": {
+        "description": "`11f` — o PDF que vai no WhatsApp. Recurso Pro (RN-145).",
+        "operationId": "exportar_historico_em_pdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exportar Historico Em Pdf",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
     "/journal/{journal_id}/desfazer": {
       "post": {
         "description": "O \"Desfazer\" do toast e da conversa do Téo — RN-120 a RN-122.",

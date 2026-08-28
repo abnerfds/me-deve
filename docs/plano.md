@@ -57,7 +57,7 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] Formato único de erro, verificado no contrato
 - [x] Validação do token de compra do Google Play (RN-140 a RN-143)
 - [ ] Notificações de lembrete (depende do projeto Firebase)
-- [ ] PDF do histórico (`11f`) — o CSV já está no ar
+- [x] PDF do histórico (`11f`), lido de volta no teste por outra biblioteca
 
 ## Fase 5 — Frontend
 

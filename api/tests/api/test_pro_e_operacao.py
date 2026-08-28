@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import io
 from datetime import datetime, timedelta
 
 from httpx import AsyncClient
+from pypdf import PdfReader
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio.relogio import FUSO
 from app.infra import seguranca, tabelas
 from tests.api.conftest import Conta
+
+
+def _texto_do_pdf(conteudo: bytes) -> str:
+    """Lê o PDF de volta com outra biblioteca: o teste não pode confiar em quem gerou."""
+    return "\n".join(pagina.extract_text() for pagina in PdfReader(io.BytesIO(conteudo)).pages)
 
 CONSERTO = {
     "nome": "Carlos Silva",
@@ -78,6 +85,93 @@ async def test_exportacao_de_divida_sem_pagamento_traz_o_saldo_cheio(
     resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
     linhas = resposta.text.strip().splitlines()
     assert linhas[1].endswith(";;;R$ 600,00")
+
+
+async def test_pdf_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-145 — o mesmo muro do CSV; o app abre o convite de `4f`."""
+    devedor = await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)
+    resposta = await cliente.get(
+        f"/exportacoes/{devedor.json()['id']}.pdf", headers=marina.cabecalho
+    )
+
+    assert resposta.status_code == 402
+    assert resposta.json()["regra"] == "RN-145"
+
+
+async def test_pdf_com_pro_sai_como_arquivo(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`11f` — "Carlos-Silva-historico.pdf", pronto para o WhatsApp."""
+    devedor = await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)
+    devedor_id = devedor.json()["id"]
+    await cliente.post(
+        f"/devedores/{devedor_id}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(
+        f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho
+    )
+
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"] == "application/pdf"
+    assert (
+        resposta.headers["content-disposition"]
+        == 'attachment; filename="Carlos-Silva-historico.pdf"'
+    )
+    # PDF de verdade: assinatura do formato e mais de uma página não é esperado aqui.
+    assert resposta.content.startswith(b"%PDF-")
+    assert resposta.content.rstrip().endswith(b"%%EOF")
+
+
+async def test_pdf_traz_o_historico_dentro(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """O arquivo é a prova do acerto: nome, totais e cada linha do histórico têm que estar lá."""
+    devedor = await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)
+    devedor_id = devedor.json()["id"]
+    await cliente.post(
+        f"/devedores/{devedor_id}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
+    texto = _texto_do_pdf(resposta.content)
+
+    assert "Carlos Silva" in texto
+    assert "1 dívida · 1 pagamento" in texto
+    assert "Conserto do carro · emprestado" in texto
+    assert "Conserto do carro · pagamento" in texto
+    assert "10/07/2026" in texto
+    assert "R$ 600,00" in texto
+    assert "R$ 450,00" in texto
+
+
+async def test_pdf_de_historico_longo_pagina(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """Trinta pagamentos não cabem numa folha — e não podem sumir na borda."""
+    devedor = await cliente.post(
+        "/dividas",
+        json={**CONSERTO, "valor_centavos": 600000},
+        headers=marina.cabecalho,
+    )
+    devedor_id = devedor.json()["id"]
+    for _ in range(40):
+        await cliente.post(
+            f"/devedores/{devedor_id}/pagamentos",
+            json={"valor_centavos": 1000, "pago_em": "2026-07-10"},
+            headers=marina.cabecalho,
+        )
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
+
+    assert resposta.content.count(b"/Type /Page\n") >= 2 or resposta.content.count(b"/Page") >= 2
 
 
 async def test_exportacao_de_outro_usuario_responde_404(

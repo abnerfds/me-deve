@@ -34,6 +34,7 @@ ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/dividas/{divida_id}/quitar", None),
     ("POST", "/journal/{journal_id}/desfazer", None),
     ("GET", "/exportacoes/{devedor_id}.csv", None),
+    ("GET", "/exportacoes/{devedor_id}.pdf", None),
     ("POST", "/teo/propostas/{proposta_id}/confirmar", None),
 ]
 

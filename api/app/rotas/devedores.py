@@ -170,3 +170,18 @@ async def exportar_historico(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="{arquivo}"'},
     )
+
+
+@rotas.get("/exportacoes/{devedor_id}.pdf", response_class=Response)
+async def exportar_historico_em_pdf(
+    devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> Response:
+    """`11f` — o PDF que vai no WhatsApp. Recurso Pro (RN-145)."""
+    arquivo, conteudo = await exportacao.historico_em_pdf(
+        sessao, usuario, devedor_id, relogio.agora()
+    )
+    return Response(
+        content=conteudo,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{arquivo}"'},
+    )

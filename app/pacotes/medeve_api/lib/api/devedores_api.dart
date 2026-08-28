@@ -449,6 +449,64 @@ class DevedoresApi {
     }
   }
 
+  /// Exportar Historico Em Pdf
+  ///
+  /// `11f` — o PDF que vai no WhatsApp. Recurso Pro (RN-145).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] devedorId (required):
+  ///
+  /// * [String] authorization:
+  Future<Response> exportarHistoricoEmPdfWithHttpInfo(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/exportacoes/{devedor_id}.pdf'
+      .replaceAll('{devedor_id}', devedorId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Exportar Historico Em Pdf
+  ///
+  /// `11f` — o PDF que vai no WhatsApp. Recurso Pro (RN-145).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] devedorId (required):
+  ///
+  /// * [String] authorization:
+  Future<void> exportarHistoricoEmPdf(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await exportarHistoricoEmPdfWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
   /// Listar
   ///
   /// `5a` — Início. `1f` é esta rota devolvendo lista vazia.

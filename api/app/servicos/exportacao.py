@@ -1,6 +1,9 @@
 """Exportação do histórico — recurso do Me Deve Pro (`11f`, `2a`).
 
 RN-145: sem assinatura, responde 402 e o app abre o convite do plano (`4f`).
+
+Dois formatos: CSV para quem vai abrir numa planilha e PDF para mandar no WhatsApp — que é o
+caso do desenho de `11f`, onde o arquivo é a prova do acerto entre duas pessoas.
 """
 
 from __future__ import annotations
@@ -8,13 +11,19 @@ from __future__ import annotations
 import csv
 import io
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfgen import canvas
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import dinheiro
 from app.dominio.erros import PrecisaSerPro
+from app.dominio.modelos import Devedor
 from app.infra import repositorio, tabelas
+
+#: Margem do A4, em pontos.
+MARGEM = 56
 
 CABECALHO = (
     "pessoa",
@@ -72,4 +81,110 @@ async def historico_em_csv(
             )
 
     arquivo = f"{devedor.nome.replace(' ', '-')}-historico.csv"
+    return arquivo, buffer.getvalue()
+
+
+def _linhas_do_historico(devedor: Devedor, hoje: date) -> list[tuple[str, str, str, str]]:
+    """As mesmas linhas do CSV, prontas para a tabela do PDF."""
+    linhas: list[tuple[str, str, str, str]] = []
+    for divida in sorted(devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador))):
+        descricao = divida.descricao or "Dívida"
+        linhas.append(
+            (
+                divida.emprestado_em.strftime("%d/%m/%Y"),
+                f"{descricao} · emprestado",
+                dinheiro.formatar_reais(divida.valor_centavos),
+                dinheiro.formatar_reais(divida.saldo),
+            )
+        )
+        restante = divida.valor_centavos
+        validos = [p for p in divida.pagamentos if p.vale]
+        for pagamento in sorted(validos, key=lambda p: (p.pago_em, str(p.identificador))):
+            restante -= pagamento.valor_centavos
+            linhas.append(
+                (
+                    pagamento.pago_em.strftime("%d/%m/%Y"),
+                    f"{descricao} · pagamento",
+                    f"- {dinheiro.formatar_reais(pagamento.valor_centavos)}",
+                    dinheiro.formatar_reais(restante),
+                )
+            )
+    return linhas
+
+
+def _resumo_do_pdf(devedor: Devedor) -> str:
+    """A linha do sheet de `11f`: "2 dívidas · 3 pagamentos"."""
+    pagamentos = sum(1 for d in devedor.dividas for p in d.pagamentos if p.vale)
+    dividas = len(devedor.dividas)
+    return (
+        f"{dividas} {'dívida' if dividas == 1 else 'dívidas'} · "
+        f"{pagamentos} {'pagamento' if pagamentos == 1 else 'pagamentos'}"
+    )
+
+
+async def historico_em_pdf(
+    sessao: AsyncSession, usuario: tabelas.Usuario, devedor_id: uuid.UUID, agora: datetime
+) -> tuple[str, bytes]:
+    """`11f` — o PDF que a pessoa manda no WhatsApp. Recurso Pro (RN-145)."""
+    # A posse vem antes do plano, como no CSV.
+    devedor = await repositorio.carregar_devedor(sessao, usuario.id, devedor_id)
+    exigir_pro(usuario, agora)
+
+    hoje = agora.date()
+    buffer = io.BytesIO()
+    tela = canvas.Canvas(buffer, pagesize=A4)
+    largura, altura = A4
+
+    tela.setTitle(f"Histórico de {devedor.nome} — Me Deve")
+    tela.setFont("Helvetica-Bold", 18)
+    tela.drawString(MARGEM, altura - MARGEM, devedor.nome)
+
+    tela.setFont("Helvetica", 10)
+    tela.drawString(
+        MARGEM,
+        altura - MARGEM - 18,
+        f"{_resumo_do_pdf(devedor)} · gerado em {hoje.strftime('%d/%m/%Y')}",
+    )
+
+    tela.setFont("Helvetica-Bold", 11)
+    tela.drawString(MARGEM, altura - MARGEM - 44, "Emprestado")
+    tela.drawString(MARGEM + 130, altura - MARGEM - 44, "Recebido")
+    tela.drawString(MARGEM + 260, altura - MARGEM - 44, "Em aberto")
+    tela.setFont("Helvetica", 11)
+    tela.drawString(
+        MARGEM, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_emprestado)
+    )
+    tela.drawString(
+        MARGEM + 130, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_pago)
+    )
+    tela.drawString(
+        MARGEM + 260, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_aberto)
+    )
+
+    y = altura - MARGEM - 92
+    tela.setFont("Helvetica-Bold", 10)
+    for texto, x in (("Data", 0), ("O quê", 90), ("Valor", 330), ("Saldo", 430)):
+        tela.drawString(MARGEM + x, y, texto)
+    y -= 6
+    tela.line(MARGEM, y, largura - MARGEM, y)
+
+    tela.setFont("Helvetica", 10)
+    for data, descricao, valor, saldo in _linhas_do_historico(devedor, hoje):
+        y -= 18
+        if y < MARGEM + 40:
+            # Histórico longo continua na página seguinte, com o mesmo desenho.
+            tela.showPage()
+            tela.setFont("Helvetica", 10)
+            y = altura - MARGEM
+        tela.drawString(MARGEM, y, data)
+        tela.drawString(MARGEM + 90, y, descricao[:38])
+        tela.drawString(MARGEM + 330, y, valor)
+        tela.drawString(MARGEM + 430, y, saldo)
+
+    tela.setFont("Helvetica-Oblique", 9)
+    tela.drawString(MARGEM, MARGEM, "Gerado pelo Me Deve · medeve.app")
+    tela.showPage()
+    tela.save()
+
+    arquivo = f"{devedor.nome.replace(' ', '-')}-historico.pdf"
     return arquivo, buffer.getvalue()
