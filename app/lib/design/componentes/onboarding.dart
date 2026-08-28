@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
+import '../icones.dart';
 
 /// Indicador de passo do onboarding (`1b`, `1c`, `8a`, `8b`).
 ///
@@ -167,7 +168,7 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
                       width: Medidas.alvoMinimo,
                       height: Medidas.alvoMinimo,
                       child: Icon(
-                        _revelado ? Icons.visibility_off : Icons.visibility,
+                        _revelado ? Icones.ocultarSenha.desenho : Icones.mostrarSenha.desenho,
                         size: 22,
                         color: Cores.dica,
                       ),
@@ -271,7 +272,7 @@ class BotaoVoltar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Voltar',
+      label: Icones.voltar.nome,
       child: InkResponse(
         onTap: aoTocar,
         radius: Medidas.alvoMinimo / 2,
@@ -285,7 +286,7 @@ class BotaoVoltar extends StatelessWidget {
                   shape: BoxShape.circle,
                 )
               : null,
-          child: const Icon(Icons.arrow_back, size: 24, color: Cores.texto),
+          child: Icon(Icones.voltar.desenho, size: 24, color: Cores.texto),
         ),
       ),
     );

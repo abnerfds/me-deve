@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
+import '../icones.dart';
 
 /// Rótulo acima do campo (`1g`): 13/600 cinza, com o "(opcional)" em peso normal.
 class RotuloDeCampo extends StatelessWidget {
@@ -379,7 +380,7 @@ class BotaoDeContatos extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.person, size: 18, color: Cores.acao),
+                Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
                 const SizedBox(height: 3),
                 Text(
                   'Contatos',
@@ -466,7 +467,7 @@ class CabecalhoDeTela extends StatelessWidget {
         Semantics(
           container: true,
           button: true,
-          label: 'Voltar',
+          label: Icones.voltar.nome,
           excludeSemantics: true,
           child: InkResponse(
             onTap: aoVoltar,
@@ -479,7 +480,7 @@ class CabecalhoDeTela extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.arrow_back, size: 20, color: Cores.texto),
+              child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
             ),
           ),
         ),

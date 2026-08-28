@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
+import '../icones.dart';
 
 /// Campo da régua de `1u`.
 ///
@@ -148,7 +149,7 @@ class BotaoDeVisibilidade extends StatelessWidget {
           width: Medidas.alvoMinimo,
           height: Medidas.alvoMinimo,
           child: Icon(
-            oculto ? Icons.visibility : Icons.visibility_off,
+            oculto ? Icones.mostrarSenha.desenho : Icones.ocultarSenha.desenho,
             size: 22,
             color: Cores.textoSecundario,
           ),

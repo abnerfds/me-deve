@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
+import '../icones.dart';
 
 /// Um bloco branco de Ajustes (`1l`): raio 20, linhas separadas por divisor fino.
 class GrupoDeAjustes extends StatelessWidget {
@@ -73,7 +74,7 @@ class LinhaComSeta extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const Icon(Icons.chevron_right, size: 20, color: Cores.dica),
+              Icon(Icones.abrir.desenho, size: 20, color: Cores.dica),
             ],
           ),
         ),

@@ -4,6 +4,7 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'cartoes.dart';
+import '../icones.dart';
 
 /// Cabeçalho do detalhe (`1h`, `7b`): seta, avatar, nome, resumo do estado e o menu "⋯".
 class CabecalhoDoDevedor extends StatelessWidget {
@@ -32,8 +33,8 @@ class CabecalhoDoDevedor extends StatelessWidget {
     return Row(
       children: [
         _Redondo(
-          rotulo: 'Voltar',
-          icone: Icons.arrow_back,
+          rotulo: Icones.voltar.nome,
+          icone: Icones.voltar.desenho,
           aoTocar: aoVoltar,
         ),
         const SizedBox(width: Medidas.espaco12),
@@ -60,8 +61,8 @@ class CabecalhoDoDevedor extends StatelessWidget {
         ),
         const SizedBox(width: Medidas.espaco8),
         _Redondo(
-          rotulo: 'Mais opções',
-          icone: Icons.more_horiz,
+          rotulo: Icones.maisOpcoes.nome,
+          icone: Icones.maisOpcoes.desenho,
           aoTocar: aoAbrirMenu,
         ),
       ],
@@ -327,7 +328,7 @@ class LinhaDePagamento extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Icon(Icons.arrow_downward, size: 18, color: Cores.acao),
+              child: Icon(Icones.abatido.desenho, size: 18, color: Cores.acao),
             ),
             const SizedBox(width: Medidas.espaco12),
             Expanded(

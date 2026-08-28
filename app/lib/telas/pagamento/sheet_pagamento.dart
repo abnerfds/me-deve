@@ -8,6 +8,7 @@ import '../../design/componentes/sheet.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
+import '../../design/icones.dart';
 
 /// O que o sheet devolve quando o usuário confirma.
 class DadosDoPagamento {
@@ -279,7 +280,7 @@ class SheetDeQuitacao extends StatelessWidget {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Icon(Icons.check, size: 34, color: Cores.acao),
+            child: Icon(Icones.confirmado.desenho, size: 34, color: Cores.acao),
           ),
         ),
         const SizedBox(height: Medidas.espaco16),

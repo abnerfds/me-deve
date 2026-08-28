@@ -6,6 +6,7 @@ import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
+import '../../design/icones.dart';
 
 /// O que o Início está mostrando neste instante.
 enum EstadoDoInicio { carregando, vazio, comDados, erro }
@@ -126,11 +127,11 @@ class TelaInicio extends StatelessWidget {
   }
 
   Widget _vazio() {
-    return const EstadoIlustrado(
+    return EstadoIlustrado(
       titulo: 'Ninguém te deve por aqui',
       descricao: 'Quando você emprestar dinheiro, toque no botão verde para anotar. '
           'A gente lembra por você.',
-      icone: Icons.add,
+      icone: Icones.novaDivida.desenho,
       corDoCirculo: Cores.containerVerde,
       corDaForma: Cores.acao,
     );

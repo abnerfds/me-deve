@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
+import '../../design/icones.dart';
 
 /// `1j` — o intersticial. Sempre **depois** da ação, nunca antes (RN-151).
 ///
@@ -92,7 +93,7 @@ class _TelaIntersticialState extends State<TelaIntersticial> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(Icons.close, size: 20, color: Cores.branco),
+                    child: Icon(Icones.fechar.desenho, size: 20, color: Cores.branco),
                   ),
                 ),
               ),

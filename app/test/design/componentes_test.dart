@@ -49,13 +49,38 @@ void main() {
       expect(find.text('Apagar dívida'), findsOneWidget);
     });
 
-    testWidgets('desabilitado não chama a ação', (tester) async {
+    testWidgets('12d — desabilitado fica cinza chapado e não chama a ação', (tester) async {
       await tester.pumpWidget(
         montar(const BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null)),
       );
-      await tester.tap(find.text('Continuar'));
       // Sem exceção e sem callback: o estado de `12d` "até o campo obrigatório ser preenchido".
-      expect(find.byType(Opacity), findsWidgets);
+      await tester.tap(find.text('Continuar'));
+
+      final material = tester.widget<Material>(
+        find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
+      );
+      expect(material.color, Cores.divisor);
+      expect(tester.widget<Text>(find.text('Continuar')).style?.color, Cores.dica);
+    });
+
+    testWidgets('11b — enviando mantém a cor cheia do botão', (tester) async {
+      await tester.pumpWidget(
+        montar(BotaoMeDeve.primario(rotulo: 'Criar conta', aoTocar: () {}, carregando: true)),
+      );
+
+      final material = tester.widget<Material>(
+        find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
+      );
+      expect(material.color, Cores.acao);
+      expect(tester.widget<Text>(find.text('Criar conta')).style?.color, Cores.branco);
+    });
+
+    testWidgets('12d — o contornado desabilitado perde a borda forte', (tester) async {
+      await tester.pumpWidget(
+        montar(const BotaoMeDeve.contornado(rotulo: 'Gerenciar', aoTocar: null)),
+      );
+
+      expect(tester.widget<Text>(find.text('Gerenciar')).style?.color, Cores.dica);
     });
 
     testWidgets('carregando mostra spinner e bloqueia o toque', (tester) async {

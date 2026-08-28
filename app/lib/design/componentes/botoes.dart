@@ -126,7 +126,11 @@ class BotaoMeDeve extends StatefulWidget {
 class _BotaoMeDeveState extends State<BotaoMeDeve> {
   bool _focado = false;
 
-  bool get _desabilitado => widget.aoTocar == null || widget.carregando;
+  /// Sem ação: o repouso esmaecido de `12d`, cinza e sem toque.
+  bool get _desabilitado => widget.aoTocar == null;
+
+  /// Enviando: o botão segue com a cor cheia e ganha o spinner (`11b`); só não responde.
+  bool get _bloqueado => _desabilitado || widget.carregando;
 
   @override
   Widget build(BuildContext context) {
@@ -135,13 +139,20 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
     final comBorda = secundario || contornado;
     final altura = secundario ? Medidas.alturaBotaoSecundario : Medidas.alturaBotaoPrimario;
 
-    final fundo = switch (widget._variante) {
-      _Variante.primario => Cores.acao,
-      _Variante.destrutivo => Cores.destrutiva,
-      _Variante.secundario => Colors.transparent,
-      _Variante.contornado => Cores.superficie,
-    };
-    final corDoTexto = comBorda ? Cores.texto : Cores.branco;
+    // `12d` — desabilitado é cinza chapado com texto legível, não o botão colorido a meio tom.
+    final fundo = _desabilitado && !comBorda
+        ? Cores.divisor
+        : switch (widget._variante) {
+            _Variante.primario => Cores.acao,
+            _Variante.destrutivo => Cores.destrutiva,
+            _Variante.secundario => Colors.transparent,
+            _Variante.contornado => Cores.superficie,
+          };
+    final corDoTexto = _desabilitado
+        ? Cores.dica
+        : comBorda
+            ? Cores.texto
+            : Cores.branco;
     final estilo = switch (widget._variante) {
       _Variante.secundario => Tipos.botaoSecundario,
       _Variante.contornado => Tipos.botaoContornado,
@@ -154,14 +165,13 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
       child: AnelDeFoco(
         focado: _focado,
         raio: Medidas.raioPill,
-        child: Opacity(
-          // Desabilitado é o estado de repouso esmaecido de `12d`; o texto continua legível.
-          opacity: _desabilitado ? 0.45 : 1,
+        child: Semantics(
+          enabled: !_bloqueado,
           child: Material(
             color: fundo,
             borderRadius: Medidas.raioPillBorda,
             child: InkWell(
-              onTap: _desabilitado ? null : widget.aoTocar,
+              onTap: _bloqueado ? null : widget.aoTocar,
               borderRadius: Medidas.raioPillBorda,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
@@ -169,7 +179,10 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                 decoration: BoxDecoration(
                   borderRadius: Medidas.raioPillBorda,
                   border: comBorda
-                      ? Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso)
+                      ? Border.all(
+                          color: _desabilitado ? Cores.divisor : Cores.borda,
+                          width: Medidas.bordaCampoRepouso,
+                        )
                       : null,
                 ),
                 alignment: Alignment.center,

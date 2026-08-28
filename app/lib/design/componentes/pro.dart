@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
+import '../icones.dart';
 
 /// O selo em pílula do Pro: "ME DEVE PRO" (`2a`), "1º MÊS GRÁTIS" (`1l`), "ATIVA" (`12b`).
 class SeloDoPro extends StatelessWidget {
@@ -219,7 +220,7 @@ class FaixaDeCarencia extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
             child: Row(
               children: [
-                const Icon(Icons.error_outline, size: 20, color: Cores.avisoEscura),
+                Icon(Icones.cobrancaFalhou.desenho, size: 20, color: Cores.avisoEscura),
                 const SizedBox(width: Medidas.espaco12),
                 Expanded(
                   child: Text(

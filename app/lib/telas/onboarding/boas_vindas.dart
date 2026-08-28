@@ -5,6 +5,7 @@ import '../../design/componentes/onboarding.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
+import '../../design/icones.dart';
 
 /// `1b` — Onboarding 1: o que o app faz.
 ///
@@ -72,7 +73,7 @@ class _Ilustracao extends StatelessWidget {
           borderRadius: BorderRadius.circular(Medidas.raioCardGrande),
         ),
         alignment: Alignment.center,
-        child: const Icon(Icons.groups, size: 84, color: Cores.acaoEscura),
+        child: Icon(Icones.pessoas.desenho, size: 84, color: Cores.acaoEscura),
       ),
     );
   }

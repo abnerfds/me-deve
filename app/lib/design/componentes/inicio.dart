@@ -4,6 +4,7 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'cartoes.dart';
+import '../icones.dart';
 
 /// Cabeçalho branco do Início (`5a`, `1f`): saudação, total a receber e o progresso do mês.
 ///
@@ -155,7 +156,7 @@ class BotaoNovaDivida extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Nova dívida',
+      label: Icones.novaDivida.nome,
       child: Material(
         color: Cores.acao,
         borderRadius: BorderRadius.circular(Medidas.raioFab),
@@ -177,7 +178,7 @@ class BotaoNovaDivida extends StatelessWidget {
               ],
             ),
             alignment: Alignment.center,
-            child: const Icon(Icons.add, size: 30, color: Cores.branco),
+            child: Icon(Icones.novaDivida.desenho, size: 30, color: Cores.branco),
           ),
         ),
       ),
@@ -247,7 +248,7 @@ class BarraDoTeo extends StatelessWidget {
                 Semantics(
                   button: true,
                   label: rotuloDaAcao ??
-                      (microfoneDisponivel ? 'Falar com o Téo' : 'Digitar'),
+                      (microfoneDisponivel ? Icones.microfone.nome : Icones.teclado.nome),
                   child: InkResponse(
                     onTap: aoFalar,
                     radius: Medidas.ladoMic / 2,
@@ -260,7 +261,7 @@ class BarraDoTeo extends StatelessWidget {
                       ),
                       alignment: Alignment.center,
                       child: Icon(
-                        microfoneDisponivel ? Icons.mic : Icons.keyboard,
+                        microfoneDisponivel ? Icones.microfone.desenho : Icones.teclado.desenho,
                         size: 22,
                         color: Cores.branco,
                       ),
@@ -344,20 +345,20 @@ class BarraDeAbas extends StatelessWidget {
       child: Row(
         children: [
           _ItemDeAba(
-            rotulo: 'Início',
-            icone: Icons.home,
+            rotulo: Icones.inicio.nome,
+            icone: Icones.inicio.desenho,
             ativa: ativa == Aba.inicio,
             aoTocar: () => aoTrocar(Aba.inicio),
           ),
           _ItemDeAba(
-            rotulo: 'Resumo',
-            icone: Icons.donut_small,
+            rotulo: Icones.resumo.nome,
+            icone: Icones.resumo.desenho,
             ativa: ativa == Aba.resumo,
             aoTocar: () => aoTrocar(Aba.resumo),
           ),
           _ItemDeAba(
-            rotulo: 'Ajustes',
-            icone: Icons.settings,
+            rotulo: Icones.ajustes.nome,
+            icone: Icones.ajustes.desenho,
             ativa: ativa == Aba.ajustes,
             aoTocar: () => aoTrocar(Aba.ajustes),
           ),

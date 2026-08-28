@@ -9,6 +9,7 @@ import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 import '../inicio/tela_inicio.dart';
+import '../../design/icones.dart';
 
 /// `1k` — Resumo: os números do mês, a rosca, o gráfico e quem está atrasado.
 ///
@@ -119,10 +120,10 @@ class TelaResumo extends StatelessWidget {
   }
 
   Widget _vazio() {
-    return const EstadoIlustrado(
+    return EstadoIlustrado(
       titulo: 'Ainda não há números',
       descricao: 'Assim que você anotar o primeiro empréstimo, o resumo do mês aparece aqui.',
-      icone: Icons.donut_small,
+      icone: Icones.resumo.desenho,
       corDoCirculo: Cores.containerVerde,
       corDaForma: Cores.acao,
     );

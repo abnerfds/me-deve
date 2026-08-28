@@ -9,6 +9,7 @@ import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 import '../inicio/tela_inicio.dart';
+import '../../design/icones.dart';
 
 /// `11c` — Quitados: quem já acertou, fora da lista principal (RN-070).
 ///
@@ -94,10 +95,10 @@ class TelaQuitados extends StatelessWidget {
     }
 
     if (quitados.isEmpty) {
-      return const EstadoIlustrado(
+      return EstadoIlustrado(
         titulo: 'Ninguém quitou ainda',
         descricao: 'Quando alguém acertar tudo com você, o histórico fica guardado aqui.',
-        icone: Icons.check,
+        icone: Icones.confirmado.desenho,
         corDoCirculo: Cores.containerVerde,
         corDaForma: Cores.acao,
       );
