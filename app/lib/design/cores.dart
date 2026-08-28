@@ -61,5 +61,8 @@ abstract final class Cores {
   /// Ponto inativo do indicador de passo do onboarding (`1b`).
   static const pontoInativo = Color(0xFFDADCE0);
 
+  /// Véu atrás do bottom sheet (`1i`): o cinza de texto a 55%.
+  static const veuDoSheet = Color(0x8C202124);
+
   static const branco = Color(0xFFFFFFFF);
 }

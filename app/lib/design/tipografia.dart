@@ -214,6 +214,37 @@ abstract final class Tipos {
     color: Cores.acao,
   );
 
+  /// 30/800 — o valor digitado no sheet de pagamento (`1i`).
+  static final valorDoSheet = _base.copyWith(
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    fontFeatures: _tabular,
+  );
+
+  /// 13/400 — o texto da celebração de quitação (`1t`).
+  static final avisoDeQuitacao = _base.copyWith(
+    fontSize: 13,
+    height: 1.45,
+    color: Cores.textoSecundario,
+  );
+
+  /// 15/600 — o rótulo "Quando?" (`1i`).
+  static final rotuloDeQuando = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    color: Cores.textoSecundario,
+  );
+
+  /// 16/700 — a data escolhida em "Quando?" (`1i`).
+  static final dataDeQuando = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+
+  /// 13/700 — "Abater de:" (`7c`).
+  static final rotuloDeAbater = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: Cores.textoSecundario,
+  );
+
   /// 22/800 — título dos estados ilustrados (`1f`, `1m`).
   static final tituloDeEstado = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
 

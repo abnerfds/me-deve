@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../cores.dart';
+import '../medidas.dart';
+import '../tipografia.dart';
+
+/// Bottom sheet da régua de `1u`: raio 28 no topo, alça de 40×5, ações na base.
+///
+/// Tudo ao alcance do polegar — é o motivo de o app usar sheet em vez de diálogo centralizado.
+class SheetMeDeve extends StatelessWidget {
+  const SheetMeDeve({required this.children, this.padding, super.key});
+
+  final List<Widget> children;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding ?? const EdgeInsets.fromLTRB(24, 14, 24, 28),
+      decoration: const BoxDecoration(
+        color: Cores.superficie,
+        borderRadius: Medidas.raioSheetBorda,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const AlcaDoSheet(),
+            const SizedBox(height: Medidas.espaco16),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A alça de 40×5 no topo do sheet (`1u`).
+class AlcaDoSheet extends StatelessWidget {
+  const AlcaDoSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Center(
+        child: Container(
+          width: 40,
+          height: 5,
+          decoration: BoxDecoration(
+            color: Cores.pontoInativo,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Abre o sheet com a subida de 240ms em decelerate de `12f`.
+Future<T?> abrirSheet<T>(BuildContext context, WidgetBuilder construtor) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: Cores.veuDoSheet,
+    transitionAnimationController: null,
+    builder: construtor,
+  );
+}
+
+/// Campo grande e centralizado do sheet de pagamento (`1i`): 30/800, raio 18, borda 2 verde.
+class ValorDoSheet extends StatelessWidget {
+  const ValorDoSheet({
+    required this.controlador,
+    required this.formatar,
+    this.erro,
+    super.key,
+  });
+
+  final TextEditingController controlador;
+
+  /// Monta "R$ 100,00" a partir do que está digitado. É função, e não texto pronto, para o
+  /// valor pintado acompanhar cada tecla — o `TextField` se redesenha sozinho e congelaria.
+  final String Function() formatar;
+
+  /// `12d` — "Maior que os R$ 450 em aberto — confere o valor?".
+  final String? erro;
+
+  @override
+  Widget build(BuildContext context) {
+    final temErro = erro != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Medidas.raioCard),
+            border: Border.all(
+              color: temErro ? Cores.erro : Cores.acao,
+              width: Medidas.bordaCampoFoco,
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controlador,
+                builder: (context, _, __) {
+                  final texto = formatar();
+                  final virgula = texto.lastIndexOf(',');
+                  return Text.rich(
+                    textAlign: TextAlign.center,
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: texto.substring(0, virgula),
+                          style: Tipos.valorDoSheet,
+                        ),
+                        TextSpan(
+                          text: texto.substring(virgula),
+                          style: Tipos.valorDoSheet.copyWith(
+                            color: Cores.dica,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              TextField(
+                controller: controlador,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textAlign: TextAlign.center,
+                style: Tipos.valorDoSheet.copyWith(color: Colors.transparent),
+                cursorColor: Cores.acao,
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (temErro) ...[
+          const SizedBox(height: Medidas.espaco8),
+          Text(erro!, style: Tipos.erroDeCampo),
+        ],
+      ],
+    );
+  }
+}
+
+/// A linha "Quando?" do sheet de pagamento (`1i`).
+class LinhaDeQuando extends StatelessWidget {
+  const LinhaDeQuando({required this.texto, required this.aoTocar, super.key});
+
+  final String texto;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Quando? $texto',
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: aoTocar,
+        borderRadius: Medidas.raioCampoBorda,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: Medidas.raioCampoBorda,
+            border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Quando?', style: Tipos.rotuloDeQuando),
+              Flexible(
+                child: Text(
+                  texto,
+                  style: Tipos.dataDeQuando,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
