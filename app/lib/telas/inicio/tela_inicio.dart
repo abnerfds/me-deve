@@ -91,34 +91,51 @@ class TelaInicio extends StatelessWidget {
       );
     }
 
+    final comAnuncio = mostrarAnuncio && estado == EstadoDoInicio.comDados;
+
     return Scaffold(
       backgroundColor: Cores.fundo,
+      // O FAB entra na pilha, não em `floatingActionButton`: o `endFloat` padrão o encosta no
+      // fim do corpo, ou seja, **em cima** da barra de abas. O desenho o põe acima das barras.
       body: SafeArea(
         bottom: false,
-        child: Column(
+        child: Stack(
           children: [
-            _topo(),
-            Expanded(child: _miolo()),
-            BarraDoTeo(
-              dica: estado == EstadoDoInicio.vazio
-                  ? 'Fala: "O João me deve 50 do almoço"'
-                  : 'Pergunte pro Téo: "Carlos pagou 100"',
-              aoTocar: aoAbrirTeo,
-              aoFalar: aoFalarComTeo,
+            Column(
+              children: [
+                _topo(),
+                Expanded(child: _miolo()),
+                BarraDoTeo(
+                  dica: estado == EstadoDoInicio.vazio
+                      ? 'Fala: "O João me deve 50 do almoço"'
+                      : 'Pergunte pro Téo: "Carlos pagou 100"',
+                  aoTocar: aoAbrirTeo,
+                  aoFalar: aoFalarComTeo,
+                ),
+                // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
+                // monetizar e o primeiro uso precisa ser limpo (RN-150).
+                if (comAnuncio) BannerDeAnuncio(criativo: anuncio),
+                BarraDeAbas(ativa: Aba.inicio, aoTrocar: aoTrocarAba),
+              ],
             ),
-            // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
-            // monetizar e o primeiro uso precisa ser limpo (RN-150).
-            if (mostrarAnuncio && estado == EstadoDoInicio.comDados)
-              BannerDeAnuncio(criativo: anuncio),
-            BarraDeAbas(ativa: Aba.inicio, aoTrocar: aoTrocarAba),
+            // `11a` não tem FAB: não há o que anotar enquanto a lista não chegou.
+            if (estado != EstadoDoInicio.carregando)
+              Positioned(
+                right: 20,
+                bottom: _alturaDasBarras(comAnuncio) + Medidas.folgaDoFab,
+                child: BotaoNovaDivida(aoTocar: aoNovaDivida),
+              ),
           ],
         ),
       ),
-      floatingActionButton: estado == EstadoDoInicio.carregando
-          ? null
-          : BotaoNovaDivida(aoTocar: aoNovaDivida),
     );
   }
+
+  /// O que fica embaixo do FAB: barra do Téo, a faixa de anúncio quando há, e as abas.
+  double _alturaDasBarras(bool comAnuncio) =>
+      Medidas.faixaDaBarraDoTeo +
+      (comAnuncio ? Medidas.alturaBanner : 0) +
+      Medidas.alturaBarraDeAbas;
 
   Widget _topo() {
     final dados = pagina;

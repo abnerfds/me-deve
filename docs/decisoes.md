@@ -134,6 +134,19 @@ nenhum — e é fácil isso virar "assinante viu por meio segundo".
 eles. Sem conta do Play não há como ter os reais, e uma build de desenvolvimento pedindo anúncio
 de verdade gera impressão inválida, que derruba a conta antes mesmo de ela existir.
 
+**O FAB de `1f` segue a regra, não os 12px do mock.** O desenho posiciona o botão em
+`bottom:196` (`5a`), `158` (`1f`) e `146` (`12a`). Os dois últimos têm a mesma pilha de barras —
+sem faixa de anúncio, que RN-150 proíbe no estado vazio —, então deveriam coincidir; e a própria
+nota de `12a` diz "FAB e barra do Téo descem 50dp", que dá exatamente 196 − 50 = 146. Tratamos
+196/146 como a regra e os 158 de `1f` como imprecisão do mock.
+
+**Os cinco glifos do desenho viram forma desenhada.** `▲ ● ○ ✓ ✕` aparecem como texto no HTML do
+desenho, o que só funciona porque o navegador empresta o glifo de outra fonte. A leitura da
+`cmap` das cinco Figtree embarcadas confirma que nenhuma delas tem qualquer um dos cinco. Eles
+passaram a ser desenhados (`design/componentes/marcas.dart`) ou ícones do set, com o mesmo
+tamanho e cor. Junto, o campo `inicial` da API deixou de carregar o `✓`: glifo é decisão de
+tela, e mandá-lo pronto obrigava o app a escrever um caractere que ele não tem.
+
 ---
 
 ## O que depende de credencial ou conta que só o usuário cria

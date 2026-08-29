@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../cores.dart';
+import '../icones.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 
@@ -27,7 +28,11 @@ Color _trilhaDoStatus(StatusVisual status) => switch (status) {
   StatusVisual.emDia => Cores.divisor,
 };
 
-/// Avatar do card. Quitado troca a inicial por ✓ e atrasado usa o container vermelho (`5a`).
+/// Avatar do card (`5a`, `5b`).
+///
+/// Quitado troca a letra por um ✓ **desenhado** e atrasado usa o container vermelho. O ✓ é
+/// decisão daqui, não do servidor: a Figtree não tem o glifo, e recebê-lo pronto num campo de
+/// texto dava caixa vazia no aparelho.
 class Avatar extends StatelessWidget {
   const Avatar({
     required this.inicial,
@@ -51,13 +56,19 @@ class Avatar extends StatelessWidget {
         color: atrasado ? Cores.containerVermelho : Cores.containerVerde,
         shape: BoxShape.circle,
       ),
-      child: Text(
-        inicial,
-        style: Tipos.inicialDoAvatar.copyWith(
-          color: atrasado ? Cores.erro : Cores.acao,
-          fontSize: lado * (18 / Medidas.ladoAvatar),
-        ),
-      ),
+      child: status == StatusVisual.quitada
+          ? Icon(
+              Icones.confirmado.desenho,
+              size: lado * (20 / Medidas.ladoAvatar),
+              color: Cores.acao,
+            )
+          : Text(
+              inicial,
+              style: Tipos.inicialDoAvatar.copyWith(
+                color: atrasado ? Cores.erro : Cores.acao,
+                fontSize: lado * (18 / Medidas.ladoAvatar),
+              ),
+            ),
     );
   }
 }

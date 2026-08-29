@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/cores.dart';
@@ -397,7 +398,7 @@ void main() {
         devedores: [
           devedor(
             nome: 'Rafael Costa',
-            inicial: '✓',
+            inicial: 'C',
             descricao: 'Ingresso do show',
             referencia: DateTime(2026, 8, 20),
             saldo: r'R$ 200,00',
@@ -418,7 +419,7 @@ void main() {
 
       expect(find.text('Ingresso do show · quitado em 20/08'), findsOneWidget);
       expect(find.text('quitado'), findsOneWidget);
-      expect(find.text('✓'), findsOneWidget);
+      expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
     });
 
     testWidgets('devedor sem descrição mostra só a data', (tester) async {

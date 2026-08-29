@@ -523,7 +523,7 @@ void main() {
       final quitado = DetalheDoDevedor(
         id: '5',
         nome: 'Rafael Costa',
-        inicial: '✓',
+        inicial: 'C',
         status: 'quitada',
         diasDeAtraso: 0,
         totalAbertoCentavos: 0,

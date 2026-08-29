@@ -393,7 +393,7 @@
             "type": "string"
           },
           "inicial": {
-            "description": "Letra do avatar; `✓` quando quitado",
+            "description": "Primeira letra do nome, para o avatar. Quem está quitado ganha um ✓ no lugar dela, mas quem desenha isso é o app: o glifo não cabe num campo de dados.",
             "title": "Inicial",
             "type": "string"
           },

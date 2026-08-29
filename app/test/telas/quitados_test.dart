@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
@@ -21,7 +22,7 @@ void usarFrameDoDesign(WidgetTester tester) {
 /// O Rafael do retrato canônico: único quitado.
 DevedorNaLista get rafael => devedor(
   nome: 'Rafael Costa',
-  inicial: '✓',
+  inicial: 'R',
   descricao: 'Ingresso do show',
   referencia: DateTime(2026, 8, 20),
   saldo: r'R$ 0,00',
@@ -72,7 +73,7 @@ void main() {
       expect(find.text('Ingresso do show · quitado em 20/08'), findsOneWidget);
       expect(find.text(r'R$ 200,00'), findsWidgets);
       expect(find.text('quitado'), findsOneWidget);
-      expect(find.text('✓'), findsOneWidget);
+      expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
     });
 
     testWidgets('o rodapé convida a emprestar de novo', (tester) async {
@@ -107,7 +108,7 @@ void main() {
       usarFrameDoDesign(tester);
       final semObs = devedor(
         nome: 'Ana',
-        inicial: '✓',
+        inicial: 'R',
         descricao: '',
         referencia: DateTime(2026, 7, 5),
         saldo: r'R$ 0,00',
@@ -126,7 +127,7 @@ void main() {
       usarFrameDoDesign(tester);
       final antigo = devedor(
         nome: 'Bianca Ramos',
-        inicial: '✓',
+        inicial: 'R',
         descricao: 'Uber',
         referencia: DateTime(2026, 3, 12),
         saldo: r'R$ 0,00',

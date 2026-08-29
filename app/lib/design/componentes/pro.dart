@@ -181,7 +181,8 @@ class LinhaDeBeneficioAtivo extends StatelessWidget {
               ),
         child: Row(
           children: [
-            Text('✓', style: Tipos.certoDoBeneficio),
+            // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
+            Icon(Icones.confirmado.desenho, size: 17, color: Cores.acao),
             const SizedBox(width: Medidas.espaco12),
             Expanded(child: Text(rotulo, style: Tipos.beneficioAtivo)),
           ],

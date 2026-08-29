@@ -50,7 +50,10 @@ class DevedorNaLista(BaseModel):
 
     id: str
     nome: str
-    inicial: str = Field(description="Letra do avatar; `✓` quando quitado")
+    inicial: str = Field(
+        description="Primeira letra do nome, para o avatar. Quem está quitado ganha um ✓ no "
+        "lugar dela, mas quem desenha isso é o app: o glifo não cabe num campo de dados."
+    )
     descricao: str | None = Field(description="Observação da dívida mais recente, como em `5a`")
     data_de_referencia: date = Field(description="Empréstimo mais recente, ou quitação")
     saldo_centavos: int

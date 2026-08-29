@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
@@ -15,6 +17,66 @@ Widget montar(Widget filho) => MaterialApp(
 /// Todo componente da régua de `1u` tem os quatro estados de `12d`: repouso, foco, desabilitado
 /// e erro. Estes testes cobrem cada um.
 void main() {
+  group('marcas que a Figtree não desenha', () {
+    testWidgets('o ▲ é triângulo pintado, e repinta quando a cor muda', (tester) async {
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: MarcaDeAlta(cor: Cores.acao)),
+        ),
+      );
+      expect(find.byType(MarcaDeAlta), findsOneWidget);
+      expect(tester.getSize(find.byType(CustomPaint).first).width, 9);
+
+      // Trocar a cor tem de repintar; trocar por igual, não.
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: MarcaDeAlta(cor: Cores.erro)),
+        ),
+      );
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: MarcaDeAlta(cor: Cores.erro)),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('o ● é cheio e o ○ é vazado', (tester) async {
+      // Sem `const` de propósito: assim o construtor roda de verdade, como rodaria se a cor
+      // viesse de uma variável.
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PontoDaLegenda(cor: Cores.acao),
+                PontoDaLegenda(cor: Cores.textoSecundario, cheio: false),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final pontos = tester
+          .widgetList<Container>(
+            find.descendant(of: find.byType(PontoDaLegenda), matching: find.byType(Container)),
+          )
+          .toList();
+      final cheio = pontos.first.decoration! as BoxDecoration;
+      final vazado = pontos.last.decoration! as BoxDecoration;
+
+      expect(cheio.color, Cores.acao);
+      expect(cheio.border, isNull);
+      expect(vazado.color, isNull);
+      expect(vazado.border, isNotNull);
+    });
+  });
+
   group('botões — 1u', () {
     testWidgets('primário tem 56dp e chama a ação', (tester) async {
       var tocou = false;
@@ -351,7 +413,7 @@ void main() {
     Widget card(StatusVisual status, {String valor = 'R\$ 450,00'}) => montar(
       CardDeDevedor(
         nome: 'Carlos Silva',
-        inicial: status == StatusVisual.quitada ? '✓' : 'C',
+        inicial: 'C',
         linhaDeContexto: 'Conserto do carro · 02/06',
         valorFormatado: valor,
         textoDeStatus: switch (status) {
@@ -379,10 +441,12 @@ void main() {
       expect(find.text('12 dias de atraso'), findsOneWidget);
     });
 
-    testWidgets('quitado — valor em verde e ✓ no avatar', (tester) async {
+    testWidgets('quitado — valor em verde e ✓ desenhado no avatar', (tester) async {
       await tester.pumpWidget(card(StatusVisual.quitada));
       expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, Cores.acao);
-      expect(find.text('✓'), findsOneWidget);
+      // O ✓ é ícone, não texto: a Figtree não tem o glifo (ver `marcas.dart`).
+      expect(find.text('C'), findsNothing);
+      expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
     });
 
     testWidgets('valor grande cai de 18 para 15 e não trunca', (tester) async {

@@ -40,7 +40,7 @@ class DevedorNaLista {
 
   String id;
 
-  /// Letra do avatar; `✓` quando quitado
+  /// Primeira letra do nome, para o avatar. Quem está quitado ganha um ✓ no lugar dela, mas quem desenha isso é o app: o glifo não cabe num campo de dados.
   String inicial;
 
   String nome;

@@ -31,6 +31,14 @@ abstract final class Medidas {
   static const alturaChipVisual = 40.0;
   static const alturaBarraDeAbas = 64.0;
   static const alturaBarraDoTeo = 56.0;
+
+  /// A faixa inteira da barra do Téo: a pílula de 56 mais 10 de respiro em cima e embaixo (`5a`).
+  static const faixaDaBarraDoTeo = alturaBarraDoTeo + 20;
+
+  /// A folga entre o FAB e a barra do Téo. O desenho põe o botão **acima** das barras
+  /// (`5a` bottom:196, `12a` bottom:146 — os 50 de diferença são a faixa de anúncio), nunca
+  /// sobre elas, que é onde o `endFloat` padrão do Scaffold o deixaria.
+  static const folgaDoFab = 6.0;
   static const ladoFab = 60.0;
   static const raioFab = 20.0;
   static const ladoMic = 48.0;

@@ -5,6 +5,7 @@ import '../../dados/dinheiro.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
+import '../../design/componentes/marcas.dart';
 import '../../design/componentes/resumo.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
@@ -145,7 +146,8 @@ class TelaResumo extends StatelessWidget {
             child: CartaoDeNumero(
               rotulo: 'Recebi em ${_mesPorExtenso(dados.mesCorrente)}',
               numero: dados.recebidoNoMesFormatado,
-              rodape: dados.melhorMes ? '▲ melhor mês' : '',
+              rodape: dados.melhorMes ? 'melhor mês' : '',
+              comMarcaDeAlta: dados.melhorMes,
               corDoNumero: Cores.acao,
               corDoRodape: Cores.acao,
             ),
@@ -186,12 +188,17 @@ class TelaResumo extends StatelessWidget {
                 _LinhaDaRosca(rotulo: 'Emprestei', valor: dados.totalEmprestadoFormatado),
                 const SizedBox(height: Medidas.espaco8),
                 _LinhaDaRosca(
-                  rotulo: '● Recebi',
+                  rotulo: 'Recebi',
+                  ponto: const PontoDaLegenda(cor: Cores.acao),
                   valor: dados.totalRecebidoFormatado,
                   cor: Cores.acao,
                 ),
                 const SizedBox(height: Medidas.espaco8),
-                _LinhaDaRosca(rotulo: '○ Em aberto', valor: dados.totalAbertoFormatado),
+                _LinhaDaRosca(
+                  rotulo: 'Em aberto',
+                  ponto: const PontoDaLegenda(cor: Cores.textoSecundario, cheio: false),
+                  valor: dados.totalAbertoFormatado,
+                ),
               ],
             ),
           ),
@@ -271,23 +278,38 @@ class TelaResumo extends StatelessWidget {
 }
 
 class _LinhaDaRosca extends StatelessWidget {
-  const _LinhaDaRosca({required this.rotulo, required this.valor, this.cor});
+  const _LinhaDaRosca({required this.rotulo, required this.valor, this.ponto, this.cor});
 
   final String rotulo;
   final String valor;
+
+  /// O `●`/`○` da legenda, desenhado — a Figtree não tem nenhum dos dois (ver `marcas.dart`).
+  final Widget? ponto;
+
   final Color? cor;
 
   @override
   Widget build(BuildContext context) {
+    final marca = ponto;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        // Marca e rótulo andam juntos: com o `spaceBetween` de fora, soltos, o ponto grudaria na
+        // borda esquerda e o texto fugiria para o meio.
         Flexible(
-          child: Text(
-            rotulo,
-            style: Tipos.linhaDaRosca.copyWith(color: cor ?? Cores.textoSecundario),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (marca != null) ...[marca, const SizedBox(width: 6)],
+              Flexible(
+                child: Text(
+                  rotulo,
+                  style: Tipos.linhaDaRosca.copyWith(color: cor ?? Cores.textoSecundario),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(width: Medidas.espaco8),

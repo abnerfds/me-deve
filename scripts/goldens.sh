@@ -24,18 +24,26 @@ docker run --rm \
   -v "$RAIZ":/src:ro \
   -v "$IMAGENS":/saida \
   -e ATUALIZAR="$ATUALIZAR" \
+  -e DONO="$(id -u):$(id -g)" \
   "$IMAGEM" \
   bash -lc '
     set -euo pipefail
     cp -r /src /repo
     cd /repo/app
     flutter pub get >/dev/null
+    # Os diffs da rodada anterior saem antes: um arquivo velho ali confunde quem for olhar.
+    rm -rf /saida/failures
     estado=0
     flutter test test/goldens --tags golden --run-skipped ${ATUALIZAR:-} || estado=$?
-    # As imagens novas e, quando falha, os diffs voltam para quem chamou.
+    # As imagens novas e, quando falha, os diffs voltam para quem chamou. O `failures` sai em
+    # `test/goldens/`, ao lado do teste — não dentro de `imagens/`, que é onde o caminho antigo
+    # procurava; por isso nenhum diff chegava aqui fora.
     cp -f test/goldens/imagens/*.png /saida/ 2>/dev/null || true
-    if [ -d test/goldens/imagens/failures ]; then
-      mkdir -p /saida/failures && cp -f test/goldens/imagens/failures/*.png /saida/failures/
+    if [ -d test/goldens/failures ]; then
+      mkdir -p /saida/failures && cp -f test/goldens/failures/*.png /saida/failures/
     fi
+    # Sem isto os arquivos saem de dentro do container como root e quem chamou não consegue nem
+    # apagá-los na rodada seguinte.
+    chown -R "$DONO" /saida
     exit $estado
   '

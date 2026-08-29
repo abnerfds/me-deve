@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../cores.dart';
 import '../medidas.dart';
+import 'marcas.dart';
 import '../tipografia.dart';
 
 /// Um dos dois cartões pequenos do topo do Resumo (`1k`).
@@ -14,14 +15,19 @@ class CartaoDeNumero extends StatelessWidget {
     required this.rodape,
     required this.corDoNumero,
     required this.corDoRodape,
+    this.comMarcaDeAlta = false,
     super.key,
   });
 
   final String rotulo;
   final String numero;
 
-  /// "▲ melhor mês" ou "1 atrasado". Vazio esconde a linha.
+  /// "melhor mês" ou "1 atrasado". Vazio esconde a linha.
   final String rodape;
+
+  /// O `▲` de "melhor mês" (`1k`), desenhado antes do texto. A Figtree não tem o glifo, então
+  /// escrevê-lo daria uma caixa vazia — ver `marcas.dart`.
+  final bool comMarcaDeAlta;
 
   final Color corDoNumero;
   final Color corDoRodape;
@@ -45,11 +51,21 @@ class CartaoDeNumero extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           if (rodape.isNotEmpty)
-            Text(
-              rodape,
-              style: Tipos.statusDoCard.copyWith(color: corDoRodape),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                if (comMarcaDeAlta) ...[
+                  MarcaDeAlta(cor: corDoRodape),
+                  const SizedBox(width: Medidas.espaco4),
+                ],
+                Flexible(
+                  child: Text(
+                    rodape,
+                    style: Tipos.statusDoCard.copyWith(color: corDoRodape),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
         ],
       ),

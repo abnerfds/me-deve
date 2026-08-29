@@ -83,10 +83,15 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
 ## C. Fidelidade visual
 
 Alta:
-- [ ] **C1. FAB cobre a barra de abas** (`5a`, `1f`, `12a`, `11a`) — desenho põe acima da barra
-  do Téo (`bottom:196/158/146`), código usa o `endFloat` padrão.
-- [ ] **C2. Glifos que a Figtree não tem** (`▲ ● ○ ✓ ✕`) renderizam como caixa: `1k`, `12b`,
-  `11c`, `3b`, `4c`, `3c` e o avatar quitado que vem da API.
+- [x] **C1. FAB cobria a barra de abas.** Saiu de `floatingActionButton` para a pilha,
+  posicionado acima das barras: `faixaDaBarraDoTeo + anúncio + abas + folga`, que reproduz o
+  `bottom:196` de `5a` e o `146` de `12a`. (`1f` está desenhado a 158 no mock, com a mesma pilha
+  de `12a`; seguimos a regra, não os 12px de diferença — registrado em `decisoes.md`.)
+- [x] **C2. Glifos que a Figtree não tem.** Confirmado lendo a `cmap` das cinco fontes: os cinco
+  faltam em todos os pesos. Viraram forma desenhada (`design/componentes/marcas.dart`) ou ícone
+  do set. **A API mandava o `✓` dentro do campo `inicial`** — glifo em campo de dados, e era isso
+  que tornava o bug inevitável; agora ela manda a letra e quem desenha o ✓ é o avatar, pelo
+  status. `test/design/glifos_test.dart` lê a fonte e reprova qualquer literal fora dela.
 - [ ] **C3. Nenhum sheet usa o véu `#202124` a 55% nem os 240ms** — `abrirSheet` existe e não
   tem call site; as 9 aberturas usam `showModalBottomSheet` cru.
 - [ ] **C4. Anel de foco invertido** — desenho é branco colado + verde por fora.

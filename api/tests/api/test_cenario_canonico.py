@@ -128,7 +128,7 @@ async def test_ordem_e_cards_da_lista_batem_com_5a(cliente: AsyncClient, marina:
     assert (mariana["saldo_formatado"], mariana["percentual_pago"]) == ("R$ 160,00", 47)
 
 
-async def test_quitados_traz_o_rafael_com_o_check(cliente: AsyncClient, marina: Conta) -> None:
+async def test_quitados_traz_o_rafael_ja_quitado(cliente: AsyncClient, marina: Conta) -> None:
     """`11c` e `5b` — quitado ganha ✓ no avatar e a data de quitação."""
     await montar_retrato(cliente, marina)
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
@@ -136,7 +136,9 @@ async def test_quitados_traz_o_rafael_com_o_check(cliente: AsyncClient, marina: 
     assert len(quitados) == 1
     rafael = quitados[0]
     assert rafael["nome"] == "Rafael Costa"
-    assert rafael["inicial"] == "✓"
+    # O avatar de quem está quitado vira ✓ na tela, mas a API manda a letra: o glifo é
+    # decisão de desenho, e a Figtree do app não o tem.
+    assert rafael["inicial"] == "R"
     assert rafael["status"] == "quitada"
     assert rafael["percentual_pago"] == 100
     assert rafael["data_de_referencia"] == "2026-08-20"

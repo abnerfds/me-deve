@@ -586,7 +586,8 @@ void main() {
       expect(find.text('TÉO ESTÁ OUVINDO…'), findsOneWidget);
       expect(find.text('"Anota que o Carlos me pagou cem reais hoje"'), findsOneWidget);
       expect(
-        find.text('Toque no verde pra enviar · ✕ cancela · "Aa" muda pra teclado'),
+        // O `✕` virou ícone no meio da frase, então a busca é por trecho.
+        find.textContaining('Toque no verde pra enviar'),
         findsOneWidget,
       );
     });

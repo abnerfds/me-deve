@@ -14,9 +14,13 @@ from app.esquemas import devedores as esquemas
 
 
 def _inicial(devedor: Devedor) -> str:
-    """`5b` — quitado ganha ✓ no avatar; o resto usa a primeira letra do nome."""
-    if devedor.quitado and devedor.dividas:
-        return "✓"
+    """A letra do avatar: sempre a primeira do nome.
+
+    O desenho de `5b` põe um ✓ no lugar dela quando a pessoa está quitada, mas isso é decisão de
+    tela e quem desenha é o app — o status já vai no mesmo card. Mandar o glifo aqui dentro
+    obrigava o app a escrever um caractere que a fonte dele não tem, e o avatar saía como caixa
+    vazia no aparelho.
+    """
     return devedor.nome.strip()[0].upper()
 
 

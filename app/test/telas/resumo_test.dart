@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/resumo.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
@@ -104,7 +105,9 @@ void main() {
       expect(find.text('Resumo'), findsNWidgets(2));
       expect(find.text('Recebi em agosto'), findsOneWidget);
       expect(find.text(r'R$ 320'), findsWidgets);
-      expect(find.text('▲ melhor mês'), findsOneWidget);
+      // O `▲` é forma desenhada, não texto: a Figtree não tem o glifo.
+      expect(find.text('melhor mês'), findsOneWidget);
+      expect(find.byType(MarcaDeAlta), findsOneWidget);
       expect(find.text('Devedores ativos'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('1 atrasado'), findsOneWidget);
@@ -119,9 +122,11 @@ void main() {
       expect(find.text('recebido'), findsOneWidget);
       expect(find.text('Emprestei'), findsOneWidget);
       expect(find.text(r'R$ 2.000'), findsOneWidget);
-      expect(find.text('● Recebi'), findsOneWidget);
+      expect(find.text('Recebi'), findsOneWidget);
       expect(find.text(r'R$ 760'), findsOneWidget);
-      expect(find.text('○ Em aberto'), findsOneWidget);
+      expect(find.text('Em aberto'), findsOneWidget);
+      // Um ponto cheio para "Recebi" e um vazado para "Em aberto" (`1k`).
+      expect(find.byType(PontoDaLegenda), findsNWidgets(2));
       expect(find.text(r'R$ 1.240'), findsOneWidget);
     });
 
@@ -205,7 +210,8 @@ void main() {
 
       await tester.pumpWidget(tela(resumo: caindo));
 
-      expect(find.text('▲ melhor mês'), findsNothing);
+      expect(find.text('melhor mês'), findsNothing);
+      expect(find.byType(MarcaDeAlta), findsNothing);
       // Sem ninguém atrasado, o cartão de atrasados some inteiro.
       expect(find.text('Quem está atrasado'), findsNothing);
       expect(find.text('1 atrasado'), findsNothing);

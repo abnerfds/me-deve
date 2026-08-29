@@ -402,7 +402,8 @@ class FeitoNaConversa extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Text('✓', style: Tipos.acaoDoFeito.copyWith(decoration: TextDecoration.none)),
+            // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
+            Icon(Icones.confirmado.desenho, size: 16, color: Cores.acaoEscura),
             const SizedBox(width: Medidas.espaco8),
             Expanded(
               child: Column(
@@ -777,7 +778,8 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
               padding: const EdgeInsets.only(left: 14, right: 4),
               child: Row(
                 children: [
-                  Text('✓', style: Tipos.acaoDoFeito.copyWith(decoration: TextDecoration.none)),
+                  // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
+                  Icon(Icones.confirmado.desenho, size: 16, color: Cores.acaoEscura),
                   const SizedBox(width: Medidas.espaco8),
                   Expanded(
                     child: Padding(

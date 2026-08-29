@@ -425,13 +425,6 @@ abstract final class Tipos {
   /// 15/600 — benefício já incluso na assinatura (`12b`).
   static final beneficioAtivo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
 
-  /// 17/800 — o "✓" verde de `12b`.
-  static final certoDoBeneficio = _base.copyWith(
-    fontSize: 17,
-    fontWeight: FontWeight.w800,
-    color: Cores.acao,
-  );
-
   /// 22/800 — "Você é Pro, Marina" (`12b`).
   static final tituloDaAssinatura = _base.copyWith(
     fontSize: 22,

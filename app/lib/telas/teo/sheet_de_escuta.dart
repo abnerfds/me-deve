@@ -71,8 +71,18 @@ class SheetDeEscuta extends StatelessWidget {
         ),
         const SizedBox(height: Medidas.espaco16),
         Center(
-          child: Text(
-            'Toque no verde pra enviar · ✕ cancela · "Aa" muda pra teclado',
+          // O `✕` é ícone, não texto: a Figtree não tem o glifo e ele sairia como caixa vazia.
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'Toque no verde pra enviar · '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Icon(Icones.fechar.desenho, size: 13, color: Cores.textoSecundario),
+                ),
+                const TextSpan(text: ' cancela · "Aa" muda pra teclado'),
+              ],
+            ),
             style: Tipos.status,
             textAlign: TextAlign.center,
           ),
