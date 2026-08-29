@@ -162,6 +162,8 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
       children: [
         ChipMeDeve(
           rotulo: 'Pagou tudo · ${_formatarCurto(_aberto)}',
+          // Verde sempre: no desenho ele já está assim com o campo zerado (`1i`).
+          enfase: true,
           selecionado: _valor.centavos == _aberto,
           aoTocar: () => setState(() => _valor.centavos = _aberto),
         ),

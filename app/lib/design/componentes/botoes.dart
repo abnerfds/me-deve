@@ -4,8 +4,13 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 
-/// Anel de foco de `12d`: duplo — branco por fora, verde por dentro — para ficar visível
-/// sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
+/// Anel de foco de `12d`: duplo — **branco colado no botão, verde por fora** — para ficar
+/// visível sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
+///
+/// O desenho é `box-shadow: 0 0 0 3px #fff, 0 0 0 6px #197A34`: em CSS a primeira sombra é a de
+/// dentro. Duas bordas aninhadas diriam o contrário — a de fora envolve a de dentro — e ainda
+/// empurrariam o layout 12dp cada vez que o foco chegasse. Sombra com `spreadRadius` reproduz o
+/// desenho e, como sombra, não ocupa espaço: os vizinhos não se mexem.
 class AnelDeFoco extends StatelessWidget {
   const AnelDeFoco({required this.focado, required this.raio, required this.child, super.key});
 
@@ -16,18 +21,17 @@ class AnelDeFoco extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!focado) return child;
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(raio + Medidas.anelDeFoco * 2),
-        border: Border.all(color: Cores.branco, width: Medidas.anelDeFoco),
+        borderRadius: BorderRadius.circular(raio),
+        // Pintadas na ordem da lista: o verde maior sai primeiro, o branco menor cobre o miolo
+        // dele e sobra o anel verde de 3 a 6.
+        boxShadow: const [
+          BoxShadow(color: Cores.acao, spreadRadius: Medidas.anelDeFoco * 2),
+          BoxShadow(color: Cores.branco, spreadRadius: Medidas.anelDeFoco),
+        ],
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(raio + Medidas.anelDeFoco),
-          border: Border.all(color: Cores.acao, width: Medidas.anelDeFoco),
-        ),
-        child: child,
-      ),
+      child: child,
     );
   }
 }

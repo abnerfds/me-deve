@@ -169,6 +169,7 @@ class ChipMeDeve extends StatelessWidget {
     required this.rotulo,
     required this.selecionado,
     required this.aoTocar,
+    this.enfase = false,
     super.key,
   });
 
@@ -176,8 +177,14 @@ class ChipMeDeve extends StatelessWidget {
   final bool selecionado;
   final VoidCallback aoTocar;
 
+  /// Verde permanente, independente de escolha — é o caso de "Pagou tudo" em `1i`, que o
+  /// desenho mostra verde mesmo com o campo zerado. Sem isso ele fica cinza como qualquer
+  /// atalho, e a ação mais provável perde o destaque.
+  final bool enfase;
+
   @override
   Widget build(BuildContext context) {
+    final verde = selecionado || enfase;
     return Semantics(
       button: true,
       selected: selecionado,
@@ -187,24 +194,28 @@ class ChipMeDeve extends StatelessWidget {
         borderRadius: Medidas.raioPillBorda,
         child: SizedBox(
           height: Medidas.alvoMinimo,
+          // Os dois `widthFactor: 1` são o que faz o chip ter a largura do texto. Num `Wrap` o
+          // filho recebe a largura toda como máximo; um `Center` sem fator a ocupa inteira, e um
+          // `Container` com `alignment` também — era por isso que os dois atalhos de `1i`
+          // empilhavam em largura total em vez de ficar lado a lado. O desenho é `flex-wrap`
+          // com `align-self:flex-start`.
           child: Center(
+            widthFactor: 1,
             child: Container(
               height: Medidas.alturaChipVisual,
-              padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
-              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
               decoration: BoxDecoration(
-                color: selecionado ? Cores.containerVerde : Cores.superficieApoio,
+                color: verde ? Cores.containerVerde : Cores.superficieApoio,
                 borderRadius: Medidas.raioPillBorda,
                 border: Border.all(
+                  // A borda marca a escolha; o fundo marca a ênfase. São coisas diferentes.
                   color: selecionado ? Cores.acao : Colors.transparent,
                   width: Medidas.bordaChipSelecionado,
                 ),
               ),
-              child: Text(
-                rotulo,
-                style: Tipos.botaoSecundario.copyWith(
-                  color: selecionado ? Cores.acaoEscura : Cores.texto,
-                ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(rotulo, style: verde ? Tipos.chipEmDestaque : Tipos.chip),
               ),
             ),
           ),

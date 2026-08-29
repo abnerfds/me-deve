@@ -18,6 +18,83 @@ Widget montar(Widget filho) => MaterialApp(
 /// Todo componente da régua de `1u` tem os quatro estados de `12d`: repouso, foco, desabilitado
 /// e erro. Estes testes cobrem cada um.
 void main() {
+  group('chip de `1i` e `7c`', () {
+    testWidgets('num Wrap os chips ficam lado a lado, com a largura do texto', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          Wrap(
+            spacing: Medidas.espaco8,
+            children: [
+              ChipMeDeve(rotulo: 'Pagou tudo · R\$ 450', selecionado: false, aoTocar: () {}),
+              ChipMeDeve(rotulo: 'Metade · R\$ 225', selecionado: false, aoTocar: () {}),
+            ],
+          ),
+        ),
+      );
+
+      final primeiro = tester.getRect(find.byType(ChipMeDeve).first);
+      final segundo = tester.getRect(find.byType(ChipMeDeve).last);
+
+      // Mesma linha, e nenhum ocupa a largura toda: um `Container` com `alignment` os fazia
+      // empilhar em largura total.
+      expect(primeiro.top, segundo.top);
+      expect(primeiro.right, lessThan(segundo.left));
+      expect(segundo.width, lessThan(300));
+      // O maior rótulo é o primeiro, então ele é o mais largo.
+      expect(primeiro.width, greaterThan(segundo.width));
+    });
+
+    testWidgets('ênfase é verde permanente; escolha é a borda', (tester) async {
+      BoxDecoration decoracaoDe(Finder chip) =>
+          tester
+                  .widget<Container>(find.descendant(of: chip, matching: find.byType(Container)))
+                  .decoration!
+              as BoxDecoration;
+
+      await tester.pumpWidget(
+        montar(
+          Column(
+            children: [
+              ChipMeDeve(
+                key: const Key('enfase'),
+                rotulo: 'Pagou tudo',
+                enfase: true,
+                selecionado: false,
+                aoTocar: () {},
+              ),
+              ChipMeDeve(
+                key: const Key('repouso'),
+                rotulo: 'Metade',
+                selecionado: false,
+                aoTocar: () {},
+              ),
+              ChipMeDeve(
+                key: const Key('escolhido'),
+                rotulo: 'Mais antiga',
+                selecionado: true,
+                aoTocar: () {},
+              ),
+            ],
+          ),
+        ),
+      );
+
+      // Ênfase: fundo verde, sem borda — no desenho de `1i` ele já está assim com o campo
+      // zerado, ou seja, sem nada escolhido.
+      final enfase = decoracaoDe(find.byKey(const Key('enfase')));
+      expect(enfase.color, Cores.containerVerde);
+      expect(enfase.border!.top.color, Colors.transparent);
+
+      final repouso = decoracaoDe(find.byKey(const Key('repouso')));
+      expect(repouso.color, Cores.superficieApoio);
+
+      // Escolha: a borda verde, que é o que `1u` usa para marcar seleção.
+      final escolhido = decoracaoDe(find.byKey(const Key('escolhido')));
+      expect(escolhido.color, Cores.containerVerde);
+      expect(escolhido.border!.top.color, Cores.acao);
+    });
+  });
+
   group('`12f` — como todo sheet abre', () {
     testWidgets('véu de `12f`, subida de 240ms e alça', (tester) async {
       Duration? subida;
@@ -242,21 +319,44 @@ void main() {
         ),
       );
 
-      // Anel branco por fora, verde por dentro — funciona sobre qualquer fundo, inclusive
-      // sobre o próprio verde do botão primário.
-      final aneis = tester
-          .widgetList<Container>(
-            find.descendant(of: find.byType(AnelDeFoco), matching: find.byType(Container)),
-          )
-          .toList();
-      expect(aneis, hasLength(2));
+      // `0 0 0 3px #fff, 0 0 0 6px #197A34`: branco colado no botão, verde por fora — assim ele
+      // aparece sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
+      final decoracao =
+          tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: find.byType(AnelDeFoco),
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as BoxDecoration;
 
-      final externo = (aneis[0].decoration! as BoxDecoration).border!.top;
-      final interno = (aneis[1].decoration! as BoxDecoration).border!.top;
-      expect(externo.color, Cores.branco);
-      expect(interno.color, Cores.acao);
-      expect(externo.width, Medidas.anelDeFoco);
-      expect(interno.width, Medidas.anelDeFoco);
+      final sombras = decoracao.boxShadow!;
+      expect(sombras, hasLength(2));
+      // A última pintada fica por cima: é a de dentro.
+      expect(sombras.last.color, Cores.branco);
+      expect(sombras.last.spreadRadius, Medidas.anelDeFoco);
+      expect(sombras.first.color, Cores.acao);
+      expect(sombras.first.spreadRadius, Medidas.anelDeFoco * 2);
+    });
+
+    testWidgets('o anel não empurra o layout quando o foco chega', (tester) async {
+      Widget comFoco(bool focado) => montar(
+        AnelDeFoco(
+          focado: focado,
+          raio: Medidas.raioPill,
+          child: const SizedBox(width: 100, height: 56),
+        ),
+      );
+
+      await tester.pumpWidget(comFoco(false));
+      final semAnel = tester.getSize(find.byType(AnelDeFoco));
+
+      await tester.pumpWidget(comFoco(true));
+      // Sombra não ocupa espaço: com bordas aninhadas o botão cresceria 12dp e os vizinhos
+      // pulariam a cada troca de foco.
+      expect(tester.getSize(find.byType(AnelDeFoco)), semAnel);
     });
 
     testWidgets('o botão ganha o anel quando recebe foco de teclado', (tester) async {

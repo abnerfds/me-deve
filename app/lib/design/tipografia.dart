@@ -361,6 +361,20 @@ abstract final class Tipos {
   /// 15/700 — rótulo de botão secundário.
   static final botaoSecundario = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
+  /// 14/600 — o chip em repouso (`1i`, `7c`, `1u`).
+  static final chip = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    color: Cores.textoSecundario,
+  );
+
+  /// 14/700 verde escuro — o chip em ênfase ou escolhido (`1u`).
+  static final chipEmDestaque = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: Cores.acaoEscura,
+  );
+
   /// 15/400 — corpo em texto longo.
   static final corpoLongo = _base.copyWith(fontSize: 15, height: 1.5, color: Cores.textoSecundario);
 
