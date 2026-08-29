@@ -5,6 +5,7 @@ import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/marcas.dart';
+import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
@@ -17,6 +18,70 @@ Widget montar(Widget filho) => MaterialApp(
 /// Todo componente da régua de `1u` tem os quatro estados de `12d`: repouso, foco, desabilitado
 /// e erro. Estes testes cobrem cada um.
 void main() {
+  group('`12f` — como todo sheet abre', () {
+    testWidgets('véu de `12f`, subida de 240ms e alça', (tester) async {
+      Duration? subida;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => abrirSheet<void>(context, (contexto) {
+                    subida = ModalRoute.of(contexto)!.transitionDuration;
+                    return const SheetMeDeve(children: [Text('conteúdo')]);
+                  }),
+                  child: const Text('abrir'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+
+      // 240ms, não os 250 padrão do Material.
+      expect(subida, Tempos.sheet);
+      expect(find.byType(SheetMeDeve), findsOneWidget);
+      expect(find.byType(AlcaDoSheet), findsOneWidget);
+
+      // O véu é o `#202124` a 55% do desenho, não o preto padrão.
+      final veus = tester
+          .widgetList<ModalBarrier>(find.byType(ModalBarrier))
+          .where((b) => b.color != null)
+          .toList();
+      expect(veus.single.color, Cores.veuDoSheet);
+    });
+
+    testWidgets('o teclado sobe e o sheet recua junto', (tester) async {
+      // Ancorado embaixo, como o modal o coloca: é aí que o recuo aparece.
+      Widget arvore(double teclado) => MaterialApp(
+        theme: construirTema(),
+        home: MediaQuery(
+          data: MediaQueryData(viewInsets: EdgeInsets.only(bottom: teclado)),
+          child: const Align(
+            alignment: Alignment.bottomCenter,
+            child: SheetMeDeve(children: [Text('conteúdo')]),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(arvore(0));
+      final semTeclado = tester.getBottomLeft(find.text('conteúdo')).dy;
+
+      await tester.pumpWidget(arvore(300));
+      final comTeclado = tester.getBottomLeft(find.text('conteúdo')).dy;
+
+      // O conteúdo sobe os 300 do teclado: sem isso ele ficaria embaixo dele, e o sheet tem a
+      // altura do conteúdo — não há para onde rolar.
+      expect(semTeclado - comTeclado, 300);
+    });
+  });
+
   group('marcas que a Figtree não desenha', () {
     testWidgets('o ▲ é triângulo pintado, e repinta quando a cor muda', (tester) async {
       await tester.pumpWidget(

@@ -8,6 +8,7 @@ import '../../dados/links.dart';
 import '../../design/componentes/inicio.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
+import '../../design/componentes/sheet.dart';
 import '../inicio/tela_inicio.dart';
 import '../onboarding/entrar.dart';
 import 'tela_ajustes.dart';
@@ -101,10 +102,9 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   }
 
   Future<void> _sair() async {
-    final confirmou = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetDeSair(
+    final confirmou = await abrirSheet<bool>(
+      context,
+      (contexto) => SheetDeSair(
         aoSair: () => Navigator.of(contexto).pop(true),
         aoCancelar: () => Navigator.of(contexto).pop(false),
       ),

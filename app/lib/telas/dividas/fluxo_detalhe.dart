@@ -126,11 +126,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   // -------------------------------------------------------------------------------------------
 
   Future<void> _abrirPagamento(DetalheDoDevedor devedor, {String? dividaId}) async {
-    final dados = await showModalBottomSheet<DadosDoPagamento>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetDePagamento(
+    final dados = await abrirSheet<DadosDoPagamento>(
+      context,
+      (contexto) => SheetDePagamento(
         devedor: devedor,
         hoje: widget.hoje,
         dividaPreSelecionada: dividaId,
@@ -175,10 +173,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// `1t` — quitou: a tela comemora antes de voltar à lista.
   Future<void> _comemorar(PagamentoRegistrado registrado) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetDeQuitacao(
+    await abrirSheet<void>(
+      context,
+      (contexto) => SheetDeQuitacao(
         nome: registrado.devedor.nome,
         valorQuitadoFormatado: registrado.devedor.totalEmprestadoFormatado,
         totalRecebidoFormatado: registrado.devedor.totalPagoFormatado,
@@ -195,10 +192,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     if (devedor.dividas.isEmpty) return null;
     if (devedor.dividas.length == 1) return devedor.dividas.first;
 
-    return showModalBottomSheet<DividaLida>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetMeDeve(
+    return abrirSheet<DividaLida>(
+      context,
+      (contexto) => SheetMeDeve(
         children: [
           Text('$acao qual dívida?', style: Tipos.tituloDoSheet),
           const SizedBox(height: Medidas.espaco12),
@@ -221,10 +217,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   Future<void> _abrirMenu(DetalheDoDevedor devedor) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => MenuDoDevedor(
+    await abrirSheet<void>(
+      context,
+      (contexto) => MenuDoDevedor(
         nome: devedor.nome,
         inicial: devedor.inicial,
         resumo: 'deve ${devedor.totalAbertoFormatado}',
@@ -358,10 +353,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// RN-123 — apagar não tem volta, então a confirmação nomeia a perda (`4c`).
   Future<bool> _confirmarExclusao(DetalheDoDevedor devedor, DividaLida divida) async {
-    final confirmou = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetMeDeve(
+    final confirmou = await abrirSheet<bool>(
+      context,
+      (contexto) => SheetMeDeve(
         children: [
           ConfirmacaoDestrutiva(
             titulo: 'Tem certeza?',
@@ -394,11 +388,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// `11f` — gera o arquivo e entrega. RN-145: quem diz se há Pro é a chamada, não o app.
   Future<void> _compartilhar(DetalheDoDevedor devedor) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => _SheetDeExportacao(
+    await abrirSheet<void>(
+      context,
+      (contexto) => _SheetDeExportacao(
         devedor: devedor,
         exportar: (formato) => chamarApi(
           ref,

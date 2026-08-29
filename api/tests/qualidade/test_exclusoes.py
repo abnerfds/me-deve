@@ -109,6 +109,25 @@ def test_a_dispensa_de_ramo_so_alcanca_a_guarda_de_ciclo_de_vida() -> None:
     assert not fora_do_padrao, fora_do_padrao
 
 
+def test_todo_sheet_do_app_abre_pelo_helper() -> None:
+    """`12f` — véu `#202124` a 55% e subida de 240ms, em toda abertura.
+
+    `showModalBottomSheet` cru dá o véu preto do Material e 250ms: parecido o bastante para
+    ninguém notar num print, e diferente o bastante para o app não ser o desenho. `abrirSheet`
+    é o único lugar autorizado a chamá-lo.
+    """
+    fora_do_helper: list[str] = []
+    for arquivo in _dart():
+        if arquivo.name == "sheet.dart":
+            continue
+        for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), 1):
+            if "showModalBottomSheet" in linha:
+                fora_do_helper.append(f"{arquivo.relative_to(RAIZ)}:{numero}")
+    assert not fora_do_helper, (
+        f"abra pelo `abrirSheet` de design/componentes/sheet.dart: {fora_do_helper}"
+    )
+
+
 def test_omit_do_backend_nao_cresceu() -> None:
     config = tomllib.loads((RAIZ / "api" / "pyproject.toml").read_text(encoding="utf-8"))
     omit = set(config["tool"]["coverage"]["run"]["omit"])

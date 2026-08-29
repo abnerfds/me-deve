@@ -7,6 +7,7 @@ import 'package:medeve_api/api.dart';
 import '../../dados/escuta.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
+import '../../design/componentes/sheet.dart';
 import '../inicio/tela_inicio.dart';
 import 'sheet_de_escuta.dart';
 import 'tela_convite.dart';
@@ -147,11 +148,9 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   }
 
   Future<void> _abrirConvite() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => ConviteDoTeo(
+    await abrirSheet<void>(
+      context,
+      (contexto) => ConviteDoTeo(
         usados: 3 - (_restantes ?? 0),
         aoAssinar: () {
           Navigator.of(contexto).pop();
@@ -213,11 +212,9 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     }
     if (!mounted) return;
 
-    final dito = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => _SheetDeEscutaAoVivo(escuta: escuta),
+    final dito = await abrirSheet<String>(
+      context,
+      (contexto) => _SheetDeEscutaAoVivo(escuta: escuta),
     );
     final texto = dito?.trim() ?? '';
     if (texto.isEmpty || !mounted) return;
@@ -228,11 +225,9 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     final escuta = ref.read(escutaProvider);
     if (!mounted) return;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetDePermissaoDeMicrofone(
+    await abrirSheet<void>(
+      context,
+      (contexto) => SheetDePermissaoDeMicrofone(
         aoPermitir: () {
           Navigator.of(contexto).pop();
           unawaited(escuta.preparar().then((_) => _conferirMicrofone()));

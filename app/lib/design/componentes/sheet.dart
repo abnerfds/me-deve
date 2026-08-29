@@ -23,16 +23,22 @@ class SheetMeDeve extends StatelessWidget {
         color: Cores.superficie,
         borderRadius: Medidas.raioSheetBorda,
       ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const AlcaDoSheet(),
-            const SizedBox(height: Medidas.espaco16),
-            ...children,
-          ],
+      // O teclado empurra o sheet para cima em vez de cobri-lo. Sem isto, o campo de `1i` e os
+      // botões de confirmação ficam embaixo do teclado — e não há como rolar até eles, porque o
+      // sheet tem a altura do conteúdo.
+      child: Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const AlcaDoSheet(),
+              const SizedBox(height: Medidas.espaco16),
+              ...children,
+            ],
+          ),
         ),
       ),
     );
@@ -60,14 +66,25 @@ class AlcaDoSheet extends StatelessWidget {
   }
 }
 
-/// Abre o sheet com a subida de 240ms em decelerate de `12f`.
+/// Abre o sheet do jeito de `12f`: véu `#202124` a 55%, subida de 240ms em decelerate.
+///
+/// **Toda** abertura de sheet do app passa por aqui. Chamar `showModalBottomSheet` direto dá o
+/// véu preto padrão do Material e 250ms — parecido o bastante para ninguém notar num print, e
+/// diferente o bastante para o app não ser o desenho.
+///
+/// A curva não precisa ser dita: a do modal já é `Easing.legacyDecelerate`, que é a decelerate
+/// que o desenho pede. O que muda é a duração e a cor do véu.
 Future<T?> abrirSheet<T>(BuildContext context, WidgetBuilder construtor) {
   return showModalBottomSheet<T>(
     context: context,
+    // Sempre rolável: é o que deixa o sheet passar de 9/16 da tela quando o teclado sobe.
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     barrierColor: Cores.veuDoSheet,
-    transitionAnimationController: null,
+    sheetAnimationStyle: const AnimationStyle(
+      duration: Tempos.sheet,
+      reverseDuration: Tempos.sheet,
+    ),
     builder: construtor,
   );
 }

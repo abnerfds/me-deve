@@ -92,14 +92,18 @@ Alta:
   do set. **A API mandava o `✓` dentro do campo `inicial`** — glifo em campo de dados, e era isso
   que tornava o bug inevitável; agora ela manda a letra e quem desenha o ✓ é o avatar, pelo
   status. `test/design/glifos_test.dart` lê a fonte e reprova qualquer literal fora dela.
-- [ ] **C3. Nenhum sheet usa o véu `#202124` a 55% nem os 240ms** — `abrirSheet` existe e não
-  tem call site; as 9 aberturas usam `showModalBottomSheet` cru.
+- [x] **C3. Nenhum sheet usava o véu `#202124` a 55% nem os 240ms.** `abrirSheet` existia sem
+  nenhuma chamada — e mesmo ele passava `transitionAnimationController: null`, então nem os
+  240ms aplicava. Agora usa `sheetAnimationStyle`, e as 10 aberturas cruas passam por ele. Um
+  teste em `tests/qualidade/` reprova quem chamar `showModalBottomSheet` fora do helper.
 - [ ] **C4. Anel de foco invertido** — desenho é branco colado + verde por fora.
 - [ ] **C5. Chips de atalho de `1i` empilham** em largura total (Container com `alignment`).
 - [ ] **C6. `1i`: "Pagou tudo" perde a ênfase verde permanente.**
 - [ ] **C7. `1t`: celebração diz "quitou os R$ 600" (total emprestado) em vez do saldo quitado.**
 - [ ] **C8. `1t`: falta a faixa ATRASADO no modal de pagamento.**
-- [ ] **C9. Sheets não recuam com o teclado** (`MediaQuery.viewInsets` não aparece no app).
+- [x] **C9. Sheets não recuavam com o teclado.** O recuo entrou no `SheetMeDeve`, então vale
+  para todos de uma vez, e `abrirSheet` passa `isScrollControlled: true` — sem ele o sheet para
+  em 9/16 da tela e o campo de `1i` fica embaixo do teclado, sem para onde rolar.
 - [ ] **C10. `9a`: cabeçalho de onboarding (título 30/800 empilhado)** onde o desenho pede seta e
   título 22/800 na mesma linha; rótulos "Senha atual"/"Nova senha" viraram placeholder.
 - [ ] **C11. `9c`: falta o container vermelho de "Isso apaga tudo, pra sempre"**, o cabeçalho é
