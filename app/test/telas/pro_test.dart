@@ -60,8 +60,10 @@ void main() {
       expect(find.text('Banner e intersticial somem na hora'), findsOneWidget);
       expect(find.text('Exporte e compartilhe relatórios sem limite'), findsOneWidget);
       expect(
-        find.text('"Téo, anota que o Carlos pagou 100" — fale e o app faz. '
-            'Incluso na mensalidade.'),
+        find.text(
+          '"Téo, anota que o Carlos pagou 100" — fale e o app faz. '
+          'Incluso na mensalidade.',
+        ),
         findsOneWidget,
       );
 
@@ -92,8 +94,10 @@ void main() {
       await tester.pumpWidget(tela());
 
       expect(
-        find.text('Renovação automática mensal, cobrada na sua conta do Google Play. '
-            'Cancele a qualquer momento pelo Google Play.'),
+        find.text(
+          'Renovação automática mensal, cobrada na sua conta do Google Play. '
+          'Cancele a qualquer momento pelo Google Play.',
+        ),
         findsOneWidget,
       );
     });
@@ -102,9 +106,7 @@ void main() {
       usarFrameDoDesign(tester);
       var assinou = false;
       var voltou = false;
-      await tester.pumpWidget(
-        tela(aoAssinar: () => assinou = true, aoVoltar: () => voltou = true),
-      );
+      await tester.pumpWidget(tela(aoAssinar: () => assinou = true, aoVoltar: () => voltou = true));
 
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.tap(find.bySemanticsLabel('Voltar'));
@@ -132,11 +134,7 @@ void main() {
   });
 
   group('12b — assinatura ativa', () {
-    Widget tela({
-      bool emCarencia = false,
-      VoidCallback? aoGerenciar,
-      VoidCallback? aoVoltar,
-    }) {
+    Widget tela({bool emCarencia = false, VoidCallback? aoGerenciar, VoidCallback? aoVoltar}) {
       return MaterialApp(
         theme: construirTema(),
         home: TelaAssinaturaAtiva(
@@ -177,16 +175,17 @@ void main() {
       await tester.pumpWidget(tela(aoGerenciar: () => gerenciou = true));
 
       expect(
-        find.text('Pausar ou cancelar acontece no Play. Cancelou? '
-            'O Pro segue até o fim do período já pago.'),
+        find.text(
+          'Pausar ou cancelar acontece no Play. Cancelou? '
+          'O Pro segue até o fim do período já pago.',
+        ),
         findsOneWidget,
       );
       await tester.tap(find.text('Gerenciar no Google Play'));
       expect(gerenciou, isTrue);
     });
 
-    testWidgets('RN-143 — carência mostra a faixa âmbar e mantém os benefícios',
-        (tester) async {
+    testWidgets('RN-143 — carência mostra a faixa âmbar e mantém os benefícios', (tester) async {
       usarFrameDoDesign(tester);
       var gerenciou = false;
       await tester.pumpWidget(tela(emCarencia: true, aoGerenciar: () => gerenciou = true));
@@ -271,10 +270,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: construirTema(),
-          home: TelaIntersticial(
-            aoFechar: () {},
-            criativo: const Text('criativo da rede'),
-          ),
+          home: TelaIntersticial(aoFechar: () {}, criativo: const Text('criativo da rede')),
         ),
       );
 
@@ -286,7 +282,10 @@ void main() {
     testWidgets('o fundo é escuro, como manda o desenho', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
-        MaterialApp(theme: construirTema(), home: TelaIntersticial(aoFechar: () {})),
+        MaterialApp(
+          theme: construirTema(),
+          home: TelaIntersticial(aoFechar: () {}),
+        ),
       );
 
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));

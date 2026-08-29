@@ -73,9 +73,7 @@ class VerificadorDoGooglePlay:
                 f"/purchases/subscriptionsv2/tokens/{token_de_compra}"
             )
             try:
-                resposta = await cliente.get(
-                    url, headers={"Authorization": f"Bearer {acesso}"}
-                )
+                resposta = await cliente.get(url, headers={"Authorization": f"Bearer {acesso}"})
             except httpx.HTTPError as erro:
                 raise PlayIndisponivel(str(erro)) from erro
 

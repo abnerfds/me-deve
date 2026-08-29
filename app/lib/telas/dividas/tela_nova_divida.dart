@@ -81,7 +81,7 @@ class TelaNovaDivida extends StatefulWidget {
 
   /// Abre o seletor e devolve a data escolhida, ou `null` se o usuário desistir.
   final Future<DateTime?> Function(DateTime? atual, DateTime primeira, DateTime ultima)
-      aoEscolherData;
+  aoEscolherData;
 
   /// `7a` — preenchido quando o nome digitado casa com alguém que já deve.
   final DevedorReconhecido? reconhecido;
@@ -192,8 +192,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                         rotulo: 'Quem pegou emprestado?',
                         controlador: _nome,
                         dica: 'Nome',
-                        erro: _erroDoNome ??
-                            (campo == 'nome' ? erroDoServidor : null),
+                        erro: _erroDoNome ?? (campo == 'nome' ? erroDoServidor : null),
                         capitalizacao: TextCapitalization.words,
                         maximoDeCaracteres: 60,
                         acaoLateral: BotaoDeContatos(aoTocar: widget.aoEscolherContato),
@@ -202,10 +201,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                       _pessoaReconhecida(reconhecido),
                     if (reconhecido != null) ...[
                       const SizedBox(height: Medidas.espaco12),
-                      AvisoAmbar(
-                        texto: reconhecido.aviso,
-                        destaque: reconhecido.destaqueDoAviso,
-                      ),
+                      AvisoAmbar(texto: reconhecido.aviso, destaque: reconhecido.destaqueDoAviso),
                     ],
                     const SizedBox(height: Medidas.espaco12),
                     CampoDeDinheiro(
@@ -231,13 +227,10 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                           child: CampoDeData(
                             rotulo: 'Vai pagar até',
                             sufixoOpcional: '(opcional)',
-                            texto: _venceEm == null
-                                ? 'Escolher data'
-                                : _textoDaData(_venceEm!),
+                            texto: _venceEm == null ? 'Escolher data' : _textoDaData(_venceEm!),
                             vazio: _venceEm == null,
                             aoTocar: _escolherVencimento,
-                            erro: _erroDaData ??
-                                (campo == 'vence_em' ? erroDoServidor : null),
+                            erro: _erroDaData ?? (campo == 'vence_em' ? erroDoServidor : null),
                           ),
                         ),
                       ],
@@ -321,7 +314,8 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
   String _textoDaData(DateTime data) {
     final dia = data.day.toString().padLeft(2, '0');
     final mes = data.month.toString().padLeft(2, '0');
-    final mesmoDia = data.year == widget.hoje.year &&
+    final mesmoDia =
+        data.year == widget.hoje.year &&
         data.month == widget.hoje.month &&
         data.day == widget.hoje.day;
     return mesmoDia ? 'Hoje, $dia/$mes' : '$dia/$mes/${data.year}';

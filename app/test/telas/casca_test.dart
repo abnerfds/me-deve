@@ -22,21 +22,23 @@ class ApiDeTeste {
   final Map<String, List<http.Response>> _respostas = {};
 
   http.Client get cliente => MockClient((pedido) async {
-        final chave = '${pedido.method} ${pedido.url.path}';
-        chamadas.add(chave);
-        if (pedido.body.isNotEmpty) {
-          corpos.add(jsonDecode(pedido.body) as Map<String, dynamic>);
-        }
-        final fila = _respostas[chave];
-        if (fila == null || fila.isEmpty) {
-          return http.Response('{"mensagem":"rota não roteirizada: $chave"}', 500);
-        }
-        return fila.length == 1 ? fila.first : fila.removeAt(0);
-      });
+    final chave = '${pedido.method} ${pedido.url.path}';
+    chamadas.add(chave);
+    if (pedido.body.isNotEmpty) {
+      corpos.add(jsonDecode(pedido.body) as Map<String, dynamic>);
+    }
+    final fila = _respostas[chave];
+    if (fila == null || fila.isEmpty) {
+      return http.Response('{"mensagem":"rota não roteirizada: $chave"}', 500);
+    }
+    return fila.length == 1 ? fila.first : fila.removeAt(0);
+  });
 
   /// Cada chamada a `responder` enfileira mais uma resposta para o mesmo caminho.
   void responder(String chave, int status, Object corpo) {
-    _respostas.putIfAbsent(chave, () => []).add(
+    _respostas
+        .putIfAbsent(chave, () => [])
+        .add(
           http.Response(
             jsonEncode(corpo),
             status,
@@ -51,72 +53,68 @@ class ApiDeTeste {
 }
 
 Map<String, dynamic> perfil({bool pro = false, bool carencia = false}) => {
-      'id': '00000000-0000-0000-0000-000000000001',
-      'nome': 'Marina Souza',
-      'email': 'marina@gmail.com',
-      'lembrete_atraso': true,
-      'lembrete_diario': false,
-      'pro': pro,
-      'pro_ate': pro ? '2026-09-27T03:00:00Z' : null,
-      'em_carencia': carencia,
-    };
+  'id': '00000000-0000-0000-0000-000000000001',
+  'nome': 'Marina Souza',
+  'email': 'marina@gmail.com',
+  'lembrete_atraso': true,
+  'lembrete_diario': false,
+  'pro': pro,
+  'pro_ate': pro ? '2026-09-27T03:00:00Z' : null,
+  'em_carencia': carencia,
+};
 
 Map<String, dynamic> get carlosNaLista => {
-      'id': 'dev-1',
-      'nome': 'Carlos Silva',
-      'inicial': 'C',
-      'descricao': 'Conserto do carro',
-      'data_de_referencia': '2026-06-02',
-      'saldo_centavos': 45000,
-      'saldo_formatado': r'R$ 450,00',
-      'total_pago_centavos': 15000,
-      'total_pago_formatado': r'R$ 150,00',
-      'total_emprestado_centavos': 60000,
-      'percentual_pago': 25,
-      'status': 'atrasada',
-      'dias_de_atraso': 12,
-      'quantidade_de_dividas': 1,
-      'quantidade_atrasadas': 1,
-    };
+  'id': 'dev-1',
+  'nome': 'Carlos Silva',
+  'inicial': 'C',
+  'descricao': 'Conserto do carro',
+  'data_de_referencia': '2026-06-02',
+  'saldo_centavos': 45000,
+  'saldo_formatado': r'R$ 450,00',
+  'total_pago_centavos': 15000,
+  'total_pago_formatado': r'R$ 150,00',
+  'total_emprestado_centavos': 60000,
+  'percentual_pago': 25,
+  'status': 'atrasada',
+  'dias_de_atraso': 12,
+  'quantidade_de_dividas': 1,
+  'quantidade_atrasadas': 1,
+};
 
 Map<String, dynamic> get lista => {
-      'devedores': [carlosNaLista],
-      'proximo_cursor': null,
-      'total_aberto_centavos': 45000,
-      'total_aberto_formatado': r'R$ 450,00',
-      'total_recebido_centavos': 15000,
-      'total_recebido_formatado': r'R$ 150,00',
-      'quantidade_quitados': 1,
-    };
+  'devedores': [carlosNaLista],
+  'proximo_cursor': null,
+  'total_aberto_centavos': 45000,
+  'total_aberto_formatado': r'R$ 450,00',
+  'total_recebido_centavos': 15000,
+  'total_recebido_formatado': r'R$ 150,00',
+  'quantidade_quitados': 1,
+};
 
 Map<String, dynamic> divida({
   String id = 'div-1',
   int valor = 60000,
   int saldo = 45000,
   List<Map<String, dynamic>> pagamentos = const [],
-}) =>
-    {
-      'id': id,
-      'valor_centavos': valor,
-      'valor_formatado': r'R$ 600,00',
-      'saldo_centavos': saldo,
-      'saldo_formatado': r'R$ 450,00',
-      'total_pago_centavos': valor - saldo,
-      'total_pago_formatado': r'R$ 150,00',
-      'percentual_pago': 25,
-      'descricao': 'Conserto do carro',
-      'emprestado_em': '2026-06-02',
-      'vence_em': '2026-08-15',
-      'quitada_em': null,
-      'status': 'atrasada',
-      'dias_de_atraso': 12,
-      'pagamentos': pagamentos,
-    };
+}) => {
+  'id': id,
+  'valor_centavos': valor,
+  'valor_formatado': r'R$ 600,00',
+  'saldo_centavos': saldo,
+  'saldo_formatado': r'R$ 450,00',
+  'total_pago_centavos': valor - saldo,
+  'total_pago_formatado': r'R$ 150,00',
+  'percentual_pago': 25,
+  'descricao': 'Conserto do carro',
+  'emprestado_em': '2026-06-02',
+  'vence_em': '2026-08-15',
+  'quitada_em': null,
+  'status': 'atrasada',
+  'dias_de_atraso': 12,
+  'pagamentos': pagamentos,
+};
 
-Map<String, dynamic> detalhe({
-  int saldo = 45000,
-  List<Map<String, dynamic>> dividas = const [],
-}) =>
+Map<String, dynamic> detalhe({int saldo = 45000, List<Map<String, dynamic>> dividas = const []}) =>
     {
       'id': 'dev-1',
       'nome': 'Carlos Silva',
@@ -135,54 +133,54 @@ Map<String, dynamic> detalhe({
     };
 
 Map<String, dynamic> pagamentoRegistrado({bool quitou = false}) => {
-      'devedor': detalhe(saldo: quitou ? 0 : 35000),
-      'quitou': quitou,
-      'desfazer': {'journal_id': 'j-1', 'expira_em': '2026-08-27'},
-    };
+  'devedor': detalhe(saldo: quitou ? 0 : 35000),
+  'quitou': quitou,
+  'desfazer': {'journal_id': 'j-1', 'expira_em': '2026-08-27'},
+};
 
 Map<String, dynamic> get resumo => {
-      'recebido_no_mes_centavos': 32000,
-      'recebido_no_mes_formatado': r'R$ 320',
-      'mes_corrente': 'ago',
-      'melhor_mes': true,
-      'devedores_ativos': 4,
-      'devedores_atrasados': 1,
-      'total_emprestado_centavos': 200000,
-      'total_emprestado_formatado': r'R$ 2.000',
-      'total_recebido_centavos': 76000,
-      'total_recebido_formatado': r'R$ 760',
-      'total_aberto_centavos': 124000,
-      'total_aberto_formatado': r'R$ 1.240',
-      'total_atrasado_centavos': 45000,
-      'percentual_recebido': 38,
-      'percentual_atrasado_do_aberto': 36,
-      'grafico': [
-        {
-          'ano': 2026,
-          'mes': 8,
-          'rotulo': 'ago',
-          'recebido_centavos': 32000,
-          'recebido_formatado': r'R$ 320',
-        },
-      ],
-      'atrasados': [
-        {
-          'id': 'dev-1',
-          'nome': 'Carlos Silva',
-          'inicial': 'C',
-          'saldo_centavos': 45000,
-          'saldo_formatado': r'R$ 450',
-          'dias_de_atraso': 12,
-        },
-      ],
-    };
+  'recebido_no_mes_centavos': 32000,
+  'recebido_no_mes_formatado': r'R$ 320',
+  'mes_corrente': 'ago',
+  'melhor_mes': true,
+  'devedores_ativos': 4,
+  'devedores_atrasados': 1,
+  'total_emprestado_centavos': 200000,
+  'total_emprestado_formatado': r'R$ 2.000',
+  'total_recebido_centavos': 76000,
+  'total_recebido_formatado': r'R$ 760',
+  'total_aberto_centavos': 124000,
+  'total_aberto_formatado': r'R$ 1.240',
+  'total_atrasado_centavos': 45000,
+  'percentual_recebido': 38,
+  'percentual_atrasado_do_aberto': 36,
+  'grafico': [
+    {
+      'ano': 2026,
+      'mes': 8,
+      'rotulo': 'ago',
+      'recebido_centavos': 32000,
+      'recebido_formatado': r'R$ 320',
+    },
+  ],
+  'atrasados': [
+    {
+      'id': 'dev-1',
+      'nome': 'Carlos Silva',
+      'inicial': 'C',
+      'saldo_centavos': 45000,
+      'saldo_formatado': r'R$ 450',
+      'dias_de_atraso': 12,
+    },
+  ],
+};
 
 Map<String, dynamic> respostaDoTeo(List<Map<String, dynamic>> blocos, {int? restantes}) => {
-      'mensagem_id': 'm-1',
-      'blocos': blocos,
-      'comandos_gratis_restantes': restantes,
-      'pro': restantes == null,
-    };
+  'mensagem_id': 'm-1',
+  'blocos': blocos,
+  'comandos_gratis_restantes': restantes,
+  'pro': restantes == null,
+};
 
 class AgendaComContato implements Agenda {
   const AgendaComContato(this.nome);
@@ -276,10 +274,7 @@ class EscutaDeTeste implements Escuta {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: CascaDoApp(
-          aoSairDaConta: aoSair ?? () {},
-          hoje: DateTime(2026, 8, 27),
-        ),
+        home: CascaDoApp(aoSairDaConta: aoSair ?? () {}, hoje: DateTime(2026, 8, 27)),
       ),
     ),
     saidas: saidas,
@@ -318,8 +313,9 @@ void main() {
       expect(api.chamadas, contains('GET /devedores/dev-1'));
     });
 
-    testWidgets('o FAB abre "Nova dívida" e volta para o detalhe do que foi criado',
-        (tester) async {
+    testWidgets('o FAB abre "Nova dívida" e volta para o detalhe do que foi criado', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('POST /dividas', 201, detalhe())
@@ -468,10 +464,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('PATCH /dividas/div-1', 200, {
-          'devedor': detalhe(),
-          'desfazer': null,
-        })
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe());
 
       await abrirDetalhe(tester, api);
@@ -1122,10 +1115,7 @@ void main() {
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text(r'Maior que os R$ 450,00 em aberto — confere o valor?'),
-        findsOneWidget,
-      );
+      expect(find.text(r'Maior que os R$ 450,00 em aberto — confere o valor?'), findsOneWidget);
     });
 
     testWidgets('fechar o sheet de pagamento sem confirmar não chama nada', (tester) async {
@@ -1149,7 +1139,10 @@ void main() {
     testWidgets('7c — com duas dívidas, tocar numa abre o pagamento dela', (tester) async {
       usarFrameDoDesign(tester);
       final duas = detalhe(
-        dividas: [divida(), divida(id: 'div-2', valor: 30000, saldo: 30000)],
+        dividas: [
+          divida(),
+          divida(id: 'div-2', valor: 30000, saldo: 30000),
+        ],
       );
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, duas)
@@ -1305,8 +1298,9 @@ void main() {
       expect(find.text('Experimentar 1 mês grátis'), findsNothing);
     });
 
-    testWidgets('RN-151 — o intersticial aparece no 3º pagamento, depois de confirmar',
-        (tester) async {
+    testWidgets('RN-151 — o intersticial aparece no 3º pagamento, depois de confirmar', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio();
       for (var i = 0; i < 3; i++) {
@@ -1360,10 +1354,10 @@ void main() {
     }
 
     Map<String, dynamic> conversaVazia() => {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'pro': false,
-        };
+      'mensagens': <Object>[],
+      'comandos_gratis_restantes': 3,
+      'pro': false,
+    };
 
     testWidgets('erro ao abrir a conversa mostra 1m e tenta de novo', (tester) async {
       usarFrameDoDesign(tester);
@@ -1567,8 +1561,7 @@ void main() {
 
     testWidgets('12c — o cabeçalho sem Pro leva ao plano', (tester) async {
       usarFrameDoDesign(tester);
-      final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, conversaVazia());
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaVazia());
 
       await abrirTeo(tester, api);
       await tester.tap(find.text('Assinar Pro'));
@@ -2064,9 +2057,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio();
 
-      await tester.pumpWidget(
-        montar(api, agenda: const AgendaComContato('Bianca Ramos')).arvore,
-      );
+      await tester.pumpWidget(montar(api, agenda: const AgendaComContato('Bianca Ramos')).arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Nova dívida'));
       await tester.pumpAndSettle();

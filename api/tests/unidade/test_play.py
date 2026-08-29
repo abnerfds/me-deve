@@ -92,8 +92,7 @@ async def test_assinatura_ativa_vira_data_de_expiracao(configuracoes: Configurac
 
     # A asserção OAuth é assinada com a chave da conta de serviço, no escopo do Play.
     corpo = dict(
-        parte.split("=", 1)
-        for parte in oauth.calls.last.request.read().decode().split("&")
+        parte.split("=", 1) for parte in oauth.calls.last.request.read().decode().split("&")
     )
     conteudo = jwt.decode(
         httpx.QueryParams(oauth.calls.last.request.read().decode())["assertion"],
@@ -111,9 +110,7 @@ async def test_carencia_e_reconhecida(configuracoes: Configuracoes) -> None:
     with respx.mock:
         _oauth()
         respx.get(_url_da_compra()).mock(
-            return_value=httpx.Response(
-                200, json=_assinatura("SUBSCRIPTION_STATE_IN_GRACE_PERIOD")
-            )
+            return_value=httpx.Response(200, json=_assinatura("SUBSCRIPTION_STATE_IN_GRACE_PERIOD"))
         )
         resultado = await VerificadorDoGooglePlay(configuracoes).consultar(TOKEN)
 
@@ -137,14 +134,10 @@ async def test_cancelada_continua_valendo_ate_o_fim(configuracoes: Configuracoes
     "estado",
     ["SUBSCRIPTION_STATE_EXPIRED", "SUBSCRIPTION_STATE_PENDING", ""],
 )
-async def test_estado_que_nao_vale_e_recusado(
-    configuracoes: Configuracoes, estado: str
-) -> None:
+async def test_estado_que_nao_vale_e_recusado(configuracoes: Configuracoes, estado: str) -> None:
     with respx.mock:
         _oauth()
-        respx.get(_url_da_compra()).mock(
-            return_value=httpx.Response(200, json=_assinatura(estado))
-        )
+        respx.get(_url_da_compra()).mock(return_value=httpx.Response(200, json=_assinatura(estado)))
         with pytest.raises(CompraInvalida):
             await VerificadorDoGooglePlay(configuracoes).consultar(TOKEN)
 

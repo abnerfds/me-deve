@@ -91,9 +91,9 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   }
 
   Future<void> _abrirNovaDivida() async {
-    final criado = await Navigator.of(context).push<DetalheDoDevedor>(
-      MaterialPageRoute(builder: (_) => FluxoDeNovaDivida(hoje: _hoje)),
-    );
+    final criado = await Navigator.of(
+      context,
+    ).push<DetalheDoDevedor>(MaterialPageRoute(builder: (_) => FluxoDeNovaDivida(hoje: _hoje)));
     if (!mounted) return;
     _recarregarInicio();
     if (criado != null) await _abrirDevedor(criado.id);
@@ -102,16 +102,13 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   /// RN-151 — o intersticial aparece depois do 3º pagamento, nunca antes da ação.
   Future<void> _contarPagamento({required bool quitou}) async {
     final pro = ref.read(perfilProvider)?.pro ?? false;
-    final deveMostrar =
-        await ref.read(politicaDeIntersticialProvider).registrouPagamento(pro: pro);
+    final deveMostrar = await ref.read(politicaDeIntersticialProvider).registrouPagamento(pro: pro);
     if (!deveMostrar || !mounted) return;
 
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (contexto) => TelaIntersticial(
-          aoFechar: () => Navigator.of(contexto).maybePop(),
-        ),
+        builder: (contexto) => TelaIntersticial(aoFechar: () => Navigator.of(contexto).maybePop()),
       ),
     );
   }
@@ -120,28 +117,26 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   Widget build(BuildContext context) {
     return switch (_aba) {
       Aba.inicio => FluxoDoInicio(
-          key: _chaveDoInicio,
-          aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
-          aoNovaDivida: () => unawaited(_abrirNovaDivida()),
-          aoAbrirQuitados: () => unawaited(
-            _abrir(
-              FluxoDeQuitados(
-                aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
-              ),
-            ),
+        key: _chaveDoInicio,
+        aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
+        aoNovaDivida: () => unawaited(_abrirNovaDivida()),
+        aoAbrirQuitados: () => unawaited(
+          _abrir(
+            FluxoDeQuitados(aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id))),
           ),
-          aoAbrirTeo: () => unawaited(_abrirTeo()),
-          aoTrocarAba: (aba) => setState(() => _aba = aba),
         ),
+        aoAbrirTeo: () => unawaited(_abrirTeo()),
+        aoTrocarAba: (aba) => setState(() => _aba = aba),
+      ),
       Aba.resumo => FluxoDoResumo(
-          aoCobrar: (atrasado) => unawaited(_abrirDevedor(atrasado.id)),
-          aoTrocarAba: (aba) => setState(() => _aba = aba),
-        ),
+        aoCobrar: (atrasado) => unawaited(_abrirDevedor(atrasado.id)),
+        aoTrocarAba: (aba) => setState(() => _aba = aba),
+      ),
       Aba.ajustes => FluxoDeAjustes(
-          aoTrocarAba: (aba) => setState(() => _aba = aba),
-          aoAbrirPro: () => unawaited(_abrirPro()),
-          aoSairDaConta: widget.aoSairDaConta,
-        ),
+        aoTrocarAba: (aba) => setState(() => _aba = aba),
+        aoAbrirPro: () => unawaited(_abrirPro()),
+        aoSairDaConta: widget.aoSairDaConta,
+      ),
     };
   }
 }

@@ -79,10 +79,7 @@ class _TelaNomeState extends State<TelaNome> {
                     const TextSpan(text: 'Já tenho conta · '),
                     TextSpan(
                       text: 'Entrar',
-                      style: Tipos.apoio.copyWith(
-                        color: Cores.acao,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),

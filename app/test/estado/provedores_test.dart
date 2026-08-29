@@ -10,9 +10,7 @@ ProviderContainer recipiente() {
     overrides: [
       cofreProvider.overrideWithValue(CofreEmMemoria()),
       enderecoProvider.overrideWithValue('http://teste'),
-      clienteHttpProvider.overrideWithValue(
-        MockClient((_) async => http.Response('{}', 200)),
-      ),
+      clienteHttpProvider.overrideWithValue(MockClient((_) async => http.Response('{}', 200))),
     ],
   );
   addTearDown(container.dispose);
@@ -31,14 +29,8 @@ void main() {
 
   test('as duas APIs compartilham o mesmo cliente', () {
     final container = recipiente();
-    expect(
-      container.read(contaApiProvider).apiClient,
-      same(container.read(clienteProvider)),
-    );
-    expect(
-      container.read(devedoresApiProvider).apiClient,
-      same(container.read(clienteProvider)),
-    );
+    expect(container.read(contaApiProvider).apiClient, same(container.read(clienteProvider)));
+    expect(container.read(devedoresApiProvider).apiClient, same(container.read(clienteProvider)));
   });
 
   test('perder a sessão incrementa o sinal que a raiz do app observa', () {

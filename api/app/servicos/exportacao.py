@@ -151,12 +151,8 @@ async def historico_em_pdf(
     tela.drawString(MARGEM + 130, altura - MARGEM - 44, "Recebido")
     tela.drawString(MARGEM + 260, altura - MARGEM - 44, "Em aberto")
     tela.setFont("Helvetica", 11)
-    tela.drawString(
-        MARGEM, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_emprestado)
-    )
-    tela.drawString(
-        MARGEM + 130, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_pago)
-    )
+    tela.drawString(MARGEM, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_emprestado))
+    tela.drawString(MARGEM + 130, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_pago))
     tela.drawString(
         MARGEM + 260, altura - MARGEM - 60, dinheiro.formatar_reais(devedor.total_aberto)
     )

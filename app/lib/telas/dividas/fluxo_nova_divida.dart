@@ -51,7 +51,9 @@ class _FluxoDeNovaDividaState extends ConsumerState<FluxoDeNovaDivida> {
     try {
       final criado = await chamarApi(
         ref,
-        () => ref.read(devedoresApiProvider).criarDivida(
+        () => ref
+            .read(devedoresApiProvider)
+            .criarDivida(
               PedidoDeDivida(
                 nome: dados.nome,
                 valorCentavos: dados.valorCentavos,

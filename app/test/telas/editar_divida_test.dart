@@ -180,10 +180,7 @@ void main() {
     testWidgets('erro do servidor cai no campo indicado', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
-        tela(
-          erroDoServidor: 'A data não pode estar no futuro',
-          campoComErro: 'emprestado_em',
-        ),
+        tela(erroDoServidor: 'A data não pode estar no futuro', campoComErro: 'emprestado_em'),
       );
       expect(find.text('A data não pode estar no futuro'), findsOneWidget);
     });
@@ -196,19 +193,14 @@ void main() {
           campoComErro: 'descricao',
         ),
       );
-      expect(
-        find.text('A observação pode ter no máximo 120 caracteres'),
-        findsOneWidget,
-      );
+      expect(find.text('A observação pode ter no máximo 120 caracteres'), findsOneWidget);
     });
 
     testWidgets('apagar e voltar avisam quem chamou', (tester) async {
       usarFrameDoDesign(tester);
       var apagou = false;
       var voltou = false;
-      await tester.pumpWidget(
-        tela(aoApagar: () => apagou = true, aoVoltar: () => voltou = true),
-      );
+      await tester.pumpWidget(tela(aoApagar: () => apagou = true, aoVoltar: () => voltou = true));
 
       await tester.tap(find.text('Apagar esta dívida'));
       await tester.tap(find.bySemanticsLabel('Voltar'));
@@ -225,52 +217,51 @@ void main() {
 
   group('4e — menu do "⋯"', () {
     Widget menu(List<ItemDeMenu> itens) => MaterialApp(
-          theme: construirTema(),
-          home: Scaffold(
-            body: MenuDoDevedor(
-              nome: 'Carlos Silva',
-              inicial: 'C',
-              resumo: r'deve R$ 450,00',
-              status: StatusVisual.atrasada,
-              itens: itens,
-            ),
-          ),
-        );
+      theme: construirTema(),
+      home: Scaffold(
+        body: MenuDoDevedor(
+          nome: 'Carlos Silva',
+          inicial: 'C',
+          resumo: r'deve R$ 450,00',
+          status: StatusVisual.atrasada,
+          itens: itens,
+        ),
+      ),
+    );
 
     List<ItemDeMenu> itensPadrao({
       VoidCallback? aoEditar,
       VoidCallback? aoQuitar,
       VoidCallback? aoCompartilhar,
       VoidCallback? aoApagar,
-    }) =>
-        [
-          ItemDeMenu(
-            titulo: 'Editar dívida',
-            descricao: 'valor, datas e observação',
-            icone: Icons.edit,
-            aoTocar: aoEditar ?? () {},
-          ),
-          ItemDeMenu(
-            titulo: 'Marcar como quitada',
-            descricao: 'encerra com o que já foi pago',
-            icone: Icons.check_circle,
-            aoTocar: aoQuitar ?? () {},
-          ),
-          ItemDeMenu(
-            titulo: 'Compartilhar histórico',
-            descricao: 'PDF com os pagamentos (Pro)',
-            icone: Icons.share,
-            neutro: true,
-            aoTocar: aoCompartilhar ?? () {},
-          ),
-          ItemDeMenu(
-            titulo: 'Apagar dívida',
-            descricao: 'pede confirmação · não tem volta',
-            icone: Icons.delete,
-            destrutivo: true,
-            aoTocar: aoApagar ?? () {},
-          ),
-        ];
+    }) => [
+      ItemDeMenu(
+        titulo: 'Editar dívida',
+        descricao: 'valor, datas e observação',
+        icone: Icons.edit,
+        aoTocar: aoEditar ?? () {},
+      ),
+      ItemDeMenu(
+        titulo: 'Marcar como quitada',
+        descricao: 'encerra com o que já foi pago',
+        icone: Icons.check_circle,
+        aoTocar: aoQuitar ?? () {},
+      ),
+      ItemDeMenu(
+        titulo: 'Compartilhar histórico',
+        descricao: 'PDF com os pagamentos (Pro)',
+        icone: Icons.share,
+        neutro: true,
+        aoTocar: aoCompartilhar ?? () {},
+      ),
+      ItemDeMenu(
+        titulo: 'Apagar dívida',
+        descricao: 'pede confirmação · não tem volta',
+        icone: Icons.delete,
+        destrutivo: true,
+        aoTocar: aoApagar ?? () {},
+      ),
+    ];
 
     testWidgets('traz a pessoa no topo e os quatro itens do desenho', (tester) async {
       usarFrameDoDesign(tester);
@@ -327,10 +318,7 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(menu(itensPadrao()));
 
-      expect(
-        find.bySemanticsLabel('Editar dívida. valor, datas e observação'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Editar dívida. valor, datas e observação'), findsOneWidget);
       expect(
         find.bySemanticsLabel('Apagar dívida. pede confirmação · não tem volta'),
         findsOneWidget,
@@ -350,7 +338,8 @@ void main() {
           home: Scaffold(
             body: ConfirmacaoDestrutiva(
               titulo: 'Tem certeza?',
-              mensagem: 'Isso apaga a dívida de R\$ 380 da Ana e o histórico dela. '
+              mensagem:
+                  'Isso apaga a dívida de R\$ 380 da Ana e o histórico dela. '
                   'Não dá pra desfazer.',
               rotuloDaAcao: 'Apagar dívida',
               aoConfirmar: () => confirmou = true,
@@ -362,9 +351,7 @@ void main() {
 
       expect(find.text('Tem certeza?'), findsOneWidget);
       expect(
-        find.text(
-          r'Isso apaga a dívida de R$ 380 da Ana e o histórico dela. Não dá pra desfazer.',
-        ),
+        find.text(r'Isso apaga a dívida de R$ 380 da Ana e o histórico dela. Não dá pra desfazer.'),
         findsOneWidget,
       );
       // Nunca "OK": o botão carrega o verbo da ação.

@@ -23,7 +23,8 @@ final carlos = DevedorReconhecido(
   nome: 'Carlos Silva',
   inicial: 'C',
   status: StatusVisual.atrasada,
-  aviso: 'O Carlos já te deve R\$ 450 (conserto do carro, atrasada). '
+  aviso:
+      'O Carlos já te deve R\$ 450 (conserto do carro, atrasada). '
       'A nova entra na lista dele.',
   destaqueDoAviso: r'R$ 450',
 );
@@ -173,9 +174,7 @@ void main() {
     testWidgets('observação em branco vira nula', (tester) async {
       usarFrameDoDesign(tester);
       DadosDaNovaDivida? enviados;
-      await tester.pumpWidget(
-        tela(descricaoInicial: '   ', aoSalvar: (d) => enviados = d),
-      );
+      await tester.pumpWidget(tela(descricaoInicial: '   ', aoSalvar: (d) => enviados = d));
 
       await tester.enterText(find.byType(TextField).first, 'Ana');
       await tester.enterText(find.byType(TextField).at(1), '1000');
@@ -203,10 +202,7 @@ void main() {
       await tester.tap(find.text('Salvar'));
       await tester.pump();
 
-      expect(
-        find.text('A data de pagamento não pode ser antes do empréstimo'),
-        findsOneWidget,
-      );
+      expect(find.text('A data de pagamento não pode ser antes do empréstimo'), findsOneWidget);
       expect(salvou, isFalse);
     });
 
@@ -231,9 +227,7 @@ void main() {
   group('1g — datas', () {
     testWidgets('escolher a data de empréstimo troca o texto', (tester) async {
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(
-        tela(aoEscolherData: (_, __, ___) async => DateTime(2026, 6, 2)),
-      );
+      await tester.pumpWidget(tela(aoEscolherData: (_, __, ___) async => DateTime(2026, 6, 2)));
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestou')).last);
       await tester.pumpAndSettle();
@@ -282,10 +276,7 @@ void main() {
 
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(find.text('C'), findsOneWidget);
-      expect(
-        find.textContaining('já te deve', findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.textContaining('já te deve', findRichText: true), findsOneWidget);
       expect(find.text('Adicionar às dívidas do Carlos'), findsOneWidget);
       expect(find.text('Salvar'), findsNothing);
     });
@@ -301,9 +292,7 @@ void main() {
 
     testWidgets('a observação chega aberta quando vem preenchida pela fala', (tester) async {
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(
-        tela(reconhecido: carlos, descricaoInicial: 'Lanche'),
-      );
+      await tester.pumpWidget(tela(reconhecido: carlos, descricaoInicial: 'Lanche'));
 
       expect(find.text('Observação'), findsOneWidget);
       expect(find.text('+ Adicionar observação'), findsNothing);
@@ -314,11 +303,7 @@ void main() {
       usarFrameDoDesign(tester);
       DadosDaNovaDivida? enviados;
       await tester.pumpWidget(
-        tela(
-          reconhecido: carlos,
-          descricaoInicial: 'Lanche',
-          aoSalvar: (d) => enviados = d,
-        ),
+        tela(reconhecido: carlos, descricaoInicial: 'Lanche', aoSalvar: (d) => enviados = d),
       );
 
       await tester.enterText(find.byType(TextField).first, '3000');

@@ -3,10 +3,7 @@ import 'dart:async';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 /// O identificador do produto no Play. Trocado no build com `--dart-define`.
-const produtoDoPro = String.fromEnvironment(
-  'MEDEVE_PRODUTO_PRO',
-  defaultValue: 'pro_mensal',
-);
+const produtoDoPro = String.fromEnvironment('MEDEVE_PRODUTO_PRO', defaultValue: 'pro_mensal');
 
 /// O que a loja informa sobre a assinatura (`2a`): o preço vem de lá, não do app — muda por país.
 class OfertaDoPro {
@@ -71,8 +68,7 @@ class LojaDoPlay implements Loja {
         if (conclusao.isCompleted) continue;
 
         conclusao.complete(
-          compra.status == PurchaseStatus.purchased ||
-                  compra.status == PurchaseStatus.restored
+          compra.status == PurchaseStatus.purchased || compra.status == PurchaseStatus.restored
               ? CompraFeita(
                   produto: compra.productID,
                   token: compra.verificationData.serverVerificationData,

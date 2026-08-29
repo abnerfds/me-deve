@@ -74,12 +74,7 @@ Future<T?> abrirSheet<T>(BuildContext context, WidgetBuilder construtor) {
 
 /// Campo grande e centralizado do sheet de pagamento (`1i`): 30/800, raio 18, borda 2 verde.
 class ValorDoSheet extends StatelessWidget {
-  const ValorDoSheet({
-    required this.controlador,
-    required this.formatar,
-    this.erro,
-    super.key,
-  });
+  const ValorDoSheet({required this.controlador, required this.formatar, this.erro, super.key});
 
   final TextEditingController controlador;
 
@@ -119,10 +114,7 @@ class ValorDoSheet extends StatelessWidget {
                     textAlign: TextAlign.center,
                     TextSpan(
                       children: [
-                        TextSpan(
-                          text: texto.substring(0, virgula),
-                          style: Tipos.valorDoSheet,
-                        ),
+                        TextSpan(text: texto.substring(0, virgula), style: Tipos.valorDoSheet),
                         TextSpan(
                           text: texto.substring(virgula),
                           style: Tipos.valorDoSheet.copyWith(

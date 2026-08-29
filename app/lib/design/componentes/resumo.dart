@@ -37,12 +37,7 @@ class CartaoDeNumero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            rotulo,
-            style: Tipos.rotuloDoSaldo,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text(rotulo, style: Tipos.rotuloDoSaldo, maxLines: 1, overflow: TextOverflow.ellipsis),
           Text(
             numero,
             style: Tipos.numeroDoResumo.copyWith(color: corDoNumero),
@@ -188,7 +183,9 @@ class GraficoDeMeses extends StatelessWidget {
               children: [
                 for (var i = 0; i < meses.length; i++) ...[
                   if (i > 0) const SizedBox(width: Medidas.espaco12),
-                  Expanded(child: _Barra(mes: meses[i], maior: maior)),
+                  Expanded(
+                    child: _Barra(mes: meses[i], maior: maior),
+                  ),
                 ],
               ],
             ),
@@ -294,10 +291,7 @@ class LinhaDeAtrasado extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  inicial,
-                  style: Tipos.inicialDoAvatar.copyWith(color: Cores.erro),
-                ),
+                child: Text(inicial, style: Tipos.inicialDoAvatar.copyWith(color: Cores.erro)),
               ),
               const SizedBox(width: Medidas.espaco12),
               Expanded(

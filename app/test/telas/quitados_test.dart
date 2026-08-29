@@ -20,15 +20,15 @@ void usarFrameDoDesign(WidgetTester tester) {
 
 /// O Rafael do retrato canônico: único quitado.
 DevedorNaLista get rafael => devedor(
-      nome: 'Rafael Costa',
-      inicial: '✓',
-      descricao: 'Ingresso do show',
-      referencia: DateTime(2026, 8, 20),
-      saldo: r'R$ 0,00',
-      pago: r'R$ 200,00',
-      percentual: 100,
-      status: 'quitada',
-    );
+  nome: 'Rafael Costa',
+  inicial: '✓',
+  descricao: 'Ingresso do show',
+  referencia: DateTime(2026, 8, 20),
+  saldo: r'R$ 0,00',
+  pago: r'R$ 200,00',
+  percentual: 100,
+  status: 'quitada',
+);
 
 Widget tela({
   EstadoDoInicio estado = EstadoDoInicio.comDados,
@@ -120,8 +120,9 @@ void main() {
       expect(find.text('quitado em 05/07'), findsOneWidget);
     });
 
-    testWidgets('vários quitados aparecem separados, do mais recente ao mais antigo',
-        (tester) async {
+    testWidgets('vários quitados aparecem separados, do mais recente ao mais antigo', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final antigo = devedor(
         nome: 'Bianca Ramos',
@@ -163,11 +164,7 @@ void main() {
       usarFrameDoDesign(tester);
       var tentou = false;
       await tester.pumpWidget(
-        tela(
-          estado: EstadoDoInicio.erro,
-          falhasSeguidas: 2,
-          aoTentarDeNovo: () => tentou = true,
-        ),
+        tela(estado: EstadoDoInicio.erro, falhasSeguidas: 2, aoTentarDeNovo: () => tentou = true),
       );
 
       expect(find.text('Ops, algo deu errado'), findsOneWidget);
@@ -221,9 +218,7 @@ void main() {
       usarFrameDoDesign(tester);
       var mandou = false;
       var salvou = false;
-      await tester.pumpWidget(
-        sheet(aoMandar: () => mandou = true, aoSalvar: () => salvou = true),
-      );
+      await tester.pumpWidget(sheet(aoMandar: () => mandou = true, aoSalvar: () => salvou = true));
 
       await tester.tap(find.text('Mandar no WhatsApp'));
       await tester.tap(find.text('Salvar no celular'));

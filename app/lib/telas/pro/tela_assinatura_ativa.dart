@@ -87,7 +87,8 @@ class TelaAssinaturaAtiva extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: 'Assinatura ${emCarencia ? "em carência" : "ativa"}. '
+      label:
+          'Assinatura ${emCarencia ? "em carência" : "ativa"}. '
           'Você é Pro, $nome. $linha',
       excludeSemantics: true,
       child: Container(

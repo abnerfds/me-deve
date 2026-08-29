@@ -35,10 +35,8 @@ const _chaveRenovacao = 'token_de_renovacao';
 /// A renovação acontece **uma vez por chamada**: se a segunda tentativa também der 401, o
 /// usuário volta para `8c`. Sem esse limite, um token de renovação inválido viraria laço.
 class GerenciadorDeSessao {
-  GerenciadorDeSessao({
-    required CofreDeTokens cofre,
-    required this.aoPerderASessao,
-  }) : _cofre = cofre;
+  GerenciadorDeSessao({required CofreDeTokens cofre, required this.aoPerderASessao})
+    : _cofre = cofre;
 
   final CofreDeTokens _cofre;
 
@@ -120,10 +118,7 @@ class AutenticacaoPorToken implements Authentication {
   final GerenciadorDeSessao sessao;
 
   @override
-  Future<void> applyToParams(
-    List<QueryParam> queryParams,
-    Map<String, String> headerParams,
-  ) async {
+  Future<void> applyToParams(List<QueryParam> queryParams, Map<String, String> headerParams) async {
     final token = sessao.tokenDeAcesso;
     if (token != null) headerParams['Authorization'] = 'Bearer $token';
   }

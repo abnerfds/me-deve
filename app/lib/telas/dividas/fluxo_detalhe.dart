@@ -140,7 +140,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final certo = await _executar(() async {
       registrado = await chamarApi(
         ref,
-        () => ref.read(devedoresApiProvider).registrarPagamento(
+        () => ref
+            .read(devedoresApiProvider)
+            .registrarPagamento(
               devedor.id,
               PedidoDePagamento(
                 valorCentavos: dados.valorCentavos,
@@ -252,7 +254,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             try {
               await chamarApi(
                 ref,
-                () => ref.read(devedoresApiProvider).editarDivida(
+                () => ref
+                    .read(devedoresApiProvider)
+                    .editarDivida(
                       divida.id,
                       PedidoDeEdicaoDeDivida(
                         valorCentavos: dados.valorCentavos,
@@ -306,7 +310,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         children: [
           ConfirmacaoDestrutiva(
             titulo: 'Tem certeza?',
-            mensagem: 'Isso apaga a dívida de ${divida.valorFormatado} de ${devedor.nome} '
+            mensagem:
+                'Isso apaga a dívida de ${divida.valorFormatado} de ${devedor.nome} '
                 'e o histórico dela. Não dá pra desfazer.',
             rotuloDaAcao: 'Apagar dívida',
             aoConfirmar: () => Navigator.of(contexto).pop(true),
@@ -328,23 +333,18 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
     // RN-145 — a chamada é quem diz se há Pro; o app não decide isso sozinho.
     final certo = await _executar(
-      () => chamarApi(
-        ref,
-        () => ref.read(devedoresApiProvider).exportarHistoricoEmPdf(devedor.id),
-      ),
+      () => chamarApi(ref, () => ref.read(devedoresApiProvider).exportarHistoricoEmPdf(devedor.id)),
     );
     if (!certo || !mounted) return;
 
-    final pagamentos = devedor.dividas
-        .expand((d) => d.pagamentos)
-        .where((p) => !p.desfeito)
-        .length;
+    final pagamentos = devedor.dividas.expand((d) => d.pagamentos).where((p) => !p.desfeito).length;
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (contexto) => SheetDeCompartilhar(
         nomeDoArquivo: '${devedor.nome.replaceAll(' ', '-')}-historico.pdf',
-        resumo: '${devedor.dividas.length} '
+        resumo:
+            '${devedor.dividas.length} '
             '${devedor.dividas.length == 1 ? 'dívida' : 'dívidas'} · '
             '$pagamentos ${pagamentos == 1 ? 'pagamento' : 'pagamentos'} · gerado agora',
         aoMandarNoWhatsApp: () {
@@ -398,9 +398,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           aoVoltar: () => Navigator.of(context).maybePop(),
           aoAbrirMenu: () => unawaited(_abrirMenu()),
           aoRegistrarPagamento: () => unawaited(_abrirPagamento()),
-          aoCobrarNoWhatsApp: () => unawaited(
-            ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca),
-          ),
+          aoCobrarNoWhatsApp: () =>
+              unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca)),
           aoQuitar: () => unawaited(_quitar()),
           aoAbrirDivida: (divida) => unawaited(_abrirPagamento(dividaId: divida.id)),
         ),
@@ -415,8 +414,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
               key: ValueKey(aviso.mensagem),
               mensagem: aviso.mensagem,
               rotuloDaAcao: aviso.journalId == null ? null : 'Desfazer',
-              aoTocarNaAcao:
-                  aviso.journalId == null ? null : () => unawaited(_desfazer(aviso.journalId!)),
+              aoTocarNaAcao: aviso.journalId == null
+                  ? null
+                  : () => unawaited(_desfazer(aviso.journalId!)),
               aoFechar: () {
                 if (mounted) setState(() => _toast = null);
               },
@@ -441,6 +441,7 @@ class _TelaDeEdicao extends StatefulWidget {
   final DetalheDoDevedor devedor;
   final DividaLida divida;
   final DateTime hoje;
+
   /// Devolve a falha quando o servidor recusa, para a tela mostrá-la embaixo do campo (`11b`).
   final Future<FalhaNaTela?> Function(DadosDaEdicao) aoSalvar;
   final Future<void> Function() aoApagar;

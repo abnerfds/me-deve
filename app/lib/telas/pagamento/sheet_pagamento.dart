@@ -12,11 +12,7 @@ import '../../design/icones.dart';
 
 /// O que o sheet devolve quando o usuário confirma.
 class DadosDoPagamento {
-  const DadosDoPagamento({
-    required this.valorCentavos,
-    required this.pagoEm,
-    this.dividaId,
-  });
+  const DadosDoPagamento({required this.valorCentavos, required this.pagoEm, this.dividaId});
 
   final int valorCentavos;
   final DateTime pagoEm;
@@ -49,7 +45,7 @@ class SheetDePagamento extends StatefulWidget {
 
   final ValueChanged<DadosDoPagamento> aoConfirmar;
   final Future<DateTime?> Function(DateTime atual, DateTime primeira, DateTime ultima)
-      aoEscolherData;
+  aoEscolherData;
 
   /// Pelo Téo: "Carlos pagou 100 do conserto" já chega com a dívida escolhida.
   final String? dividaPreSelecionada;
@@ -112,19 +108,12 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
       return;
     }
     if (centavos > _teto) {
-      setState(
-        () => _erroLocal =
-            'Maior que os ${_formatar(_teto)} em aberto — confere o valor?',
-      );
+      setState(() => _erroLocal = 'Maior que os ${_formatar(_teto)} em aberto — confere o valor?');
       return;
     }
     setState(() => _erroLocal = null);
     widget.aoConfirmar(
-      DadosDoPagamento(
-        valorCentavos: centavos,
-        pagoEm: _pagoEm,
-        dividaId: _dividaEscolhida,
-      ),
+      DadosDoPagamento(valorCentavos: centavos, pagoEm: _pagoEm, dividaId: _dividaEscolhida),
     );
   }
 
@@ -224,7 +213,8 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
   String _textoDaData() {
     final dia = _pagoEm.day.toString().padLeft(2, '0');
     final mes = _pagoEm.month.toString().padLeft(2, '0');
-    final ehHoje = _pagoEm.year == widget.hoje.year &&
+    final ehHoje =
+        _pagoEm.year == widget.hoje.year &&
         _pagoEm.month == widget.hoje.month &&
         _pagoEm.day == widget.hoje.day;
     return ehHoje ? 'Hoje, $dia/$mes' : '$dia/$mes/${_pagoEm.year}';
@@ -275,10 +265,7 @@ class SheetDeQuitacao extends StatelessWidget {
           child: Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(
-              color: Cores.containerVerde,
-              shape: BoxShape.circle,
-            ),
+            decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: Icon(Icones.confirmado.desenho, size: 34, color: Cores.acao),
           ),

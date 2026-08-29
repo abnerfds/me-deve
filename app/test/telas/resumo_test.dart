@@ -25,49 +25,49 @@ void usarFrameDoDesign(WidgetTester tester) {
 }
 
 api.MesDoGrafico mes(String rotulo, int centavos, String formatado) => api.MesDoGrafico(
-      ano: 2026,
-      mes: 1,
-      rotulo: rotulo,
-      recebidoCentavos: centavos,
-      recebidoFormatado: formatado,
-    );
+  ano: 2026,
+  mes: 1,
+  rotulo: rotulo,
+  recebidoCentavos: centavos,
+  recebidoFormatado: formatado,
+);
 
 /// `1k` — o Resumo do retrato canônico, com os números do design.
 api.Resumo get retrato => api.Resumo(
-      recebidoNoMesCentavos: 32000,
-      recebidoNoMesFormatado: r'R$ 320',
-      mesCorrente: 'ago',
-      melhorMes: true,
-      devedoresAtivos: 4,
-      devedoresAtrasados: 1,
-      totalEmprestadoCentavos: 200000,
-      totalEmprestadoFormatado: r'R$ 2.000',
-      totalRecebidoCentavos: 76000,
-      totalRecebidoFormatado: r'R$ 760',
-      totalAbertoCentavos: 124000,
-      totalAbertoFormatado: r'R$ 1.240',
-      percentualRecebido: 38,
-      grafico: [
-        mes('mar', 0, r'R$ 0'),
-        mes('abr', 0, r'R$ 0'),
-        mes('mai', 0, r'R$ 0'),
-        mes('jun', 14000, r'R$ 140'),
-        mes('jul', 30000, r'R$ 300'),
-        mes('ago', 32000, r'R$ 320'),
-      ],
-      atrasados: [
-        api.DevedorAtrasado(
-          id: '1',
-          nome: 'Carlos Silva',
-          inicial: 'C',
-          saldoCentavos: 45000,
-          saldoFormatado: r'R$ 450',
-          diasDeAtraso: 12,
-        ),
-      ],
-      totalAtrasadoCentavos: 45000,
-      percentualAtrasadoDoAberto: 36,
-    );
+  recebidoNoMesCentavos: 32000,
+  recebidoNoMesFormatado: r'R$ 320',
+  mesCorrente: 'ago',
+  melhorMes: true,
+  devedoresAtivos: 4,
+  devedoresAtrasados: 1,
+  totalEmprestadoCentavos: 200000,
+  totalEmprestadoFormatado: r'R$ 2.000',
+  totalRecebidoCentavos: 76000,
+  totalRecebidoFormatado: r'R$ 760',
+  totalAbertoCentavos: 124000,
+  totalAbertoFormatado: r'R$ 1.240',
+  percentualRecebido: 38,
+  grafico: [
+    mes('mar', 0, r'R$ 0'),
+    mes('abr', 0, r'R$ 0'),
+    mes('mai', 0, r'R$ 0'),
+    mes('jun', 14000, r'R$ 140'),
+    mes('jul', 30000, r'R$ 300'),
+    mes('ago', 32000, r'R$ 320'),
+  ],
+  atrasados: [
+    api.DevedorAtrasado(
+      id: '1',
+      nome: 'Carlos Silva',
+      inicial: 'C',
+      saldoCentavos: 45000,
+      saldoFormatado: r'R$ 450',
+      diasDeAtraso: 12,
+    ),
+  ],
+  totalAtrasadoCentavos: 45000,
+  percentualAtrasadoDoAberto: 36,
+);
 
 Widget tela({
   EstadoDoInicio estado = EstadoDoInicio.comDados,
@@ -130,10 +130,7 @@ void main() {
       await tester.pumpWidget(tela());
       await rolarAte(tester, find.text('38%'));
 
-      expect(
-        find.bySemanticsLabel('38 por cento do emprestado já recebido'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('38 por cento do emprestado já recebido'), findsOneWidget);
     });
 
     testWidgets('o gráfico tem seis meses, com o corrente destacado', (tester) async {

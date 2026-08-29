@@ -7,12 +7,7 @@ import '../icones.dart';
 
 /// O selo em pílula do Pro: "ME DEVE PRO" (`2a`), "1º MÊS GRÁTIS" (`1l`), "ATIVA" (`12b`).
 class SeloDoPro extends StatelessWidget {
-  const SeloDoPro({
-    required this.rotulo,
-    required this.fundo,
-    required this.cor,
-    super.key,
-  });
+  const SeloDoPro({required this.rotulo, required this.fundo, required this.cor, super.key});
 
   final String rotulo;
   final Color fundo;
@@ -23,10 +18,7 @@ class SeloDoPro extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: fundo, borderRadius: Medidas.raioPillBorda),
-      child: Text(
-        rotulo,
-        style: Tipos.selo.copyWith(color: cor, letterSpacing: 0.5),
-      ),
+      child: Text(rotulo, style: Tipos.selo.copyWith(color: cor, letterSpacing: 0.5)),
     );
   }
 }
@@ -91,8 +83,10 @@ class CardDeBeneficio extends StatelessWidget {
                   Text(
                     titulo,
                     style: destaque
-                        ? Tipos.tituloDeBeneficio
-                            .copyWith(color: Cores.acaoEscura, fontWeight: FontWeight.w800)
+                        ? Tipos.tituloDeBeneficio.copyWith(
+                            color: Cores.acaoEscura,
+                            fontWeight: FontWeight.w800,
+                          )
                         : Tipos.tituloDeBeneficio,
                   ),
                   Text(

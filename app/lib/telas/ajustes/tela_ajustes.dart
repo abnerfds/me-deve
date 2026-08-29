@@ -122,11 +122,7 @@ class TelaAjustes extends StatelessWidget {
             LinhaDoPerfil(nome: dados.nome, email: dados.email),
             LinhaComSeta(titulo: 'Alterar senha', aoTocar: aoAlterarSenha),
             LinhaComSeta(titulo: 'Sair da conta', aoTocar: aoSair),
-            LinhaComSeta(
-              titulo: 'Excluir conta',
-              destrutiva: true,
-              aoTocar: aoExcluirConta,
-            ),
+            LinhaComSeta(titulo: 'Excluir conta', destrutiva: true, aoTocar: aoExcluirConta),
           ],
         ),
         const SizedBox(height: Medidas.espaco12),

@@ -64,9 +64,7 @@ void main() {
     testWidgets('"Pagou tudo" preenche o saldo inteiro', (tester) async {
       usarFrameDoDesign(tester);
       DadosDoPagamento? confirmado;
-      await tester.pumpWidget(
-        sheet(carlosComUmaDivida, aoConfirmar: (d) => confirmado = d),
-      );
+      await tester.pumpWidget(sheet(carlosComUmaDivida, aoConfirmar: (d) => confirmado = d));
 
       await tester.tap(find.text(r'Pagou tudo · R$ 450'));
       await tester.pump();
@@ -81,9 +79,7 @@ void main() {
     testWidgets('"Metade" preenche a metade do saldo', (tester) async {
       usarFrameDoDesign(tester);
       DadosDoPagamento? confirmado;
-      await tester.pumpWidget(
-        sheet(carlosComUmaDivida, aoConfirmar: (d) => confirmado = d),
-      );
+      await tester.pumpWidget(sheet(carlosComUmaDivida, aoConfirmar: (d) => confirmado = d));
 
       await tester.tap(find.text(r'Metade · R$ 225'));
       await tester.tap(find.text('Confirmar pagamento'));
@@ -135,18 +131,13 @@ void main() {
     testWidgets('pagamento maior que o aberto traz a mensagem do desenho', (tester) async {
       usarFrameDoDesign(tester);
       var confirmou = false;
-      await tester.pumpWidget(
-        sheet(carlosComUmaDivida, aoConfirmar: (_) => confirmou = true),
-      );
+      await tester.pumpWidget(sheet(carlosComUmaDivida, aoConfirmar: (_) => confirmou = true));
 
       await tester.enterText(find.byType(TextField), '50000');
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pump();
 
-      expect(
-        find.text(r'Maior que os R$ 450,00 em aberto — confere o valor?'),
-        findsOneWidget,
-      );
+      expect(find.text(r'Maior que os R$ 450,00 em aberto — confere o valor?'), findsOneWidget);
       expect(confirmou, isFalse);
     });
 
@@ -167,9 +158,7 @@ void main() {
     testWidgets('valor zero é recusado', (tester) async {
       usarFrameDoDesign(tester);
       var confirmou = false;
-      await tester.pumpWidget(
-        sheet(carlosComUmaDivida, aoConfirmar: (_) => confirmou = true),
-      );
+      await tester.pumpWidget(sheet(carlosComUmaDivida, aoConfirmar: (_) => confirmou = true));
 
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pump();
@@ -187,10 +176,7 @@ void main() {
         ),
       );
 
-      expect(
-        find.text('O pagamento não pode ser anterior ao empréstimo'),
-        findsOneWidget,
-      );
+      expect(find.text('O pagamento não pode ser anterior ao empréstimo'), findsOneWidget);
     });
 
     testWidgets('o envio mostra spinner no botão', (tester) async {
@@ -217,9 +203,7 @@ void main() {
     testWidgets('o padrão manda dividaId nulo — rateio mais antiga primeiro', (tester) async {
       usarFrameDoDesign(tester);
       DadosDoPagamento? confirmado;
-      await tester.pumpWidget(
-        sheet(carlosComDuasDividas, aoConfirmar: (d) => confirmado = d),
-      );
+      await tester.pumpWidget(sheet(carlosComDuasDividas, aoConfirmar: (d) => confirmado = d));
 
       await tester.enterText(find.byType(TextField), '10000');
       await tester.tap(find.text('Confirmar pagamento'));
@@ -231,9 +215,7 @@ void main() {
     testWidgets('escolher uma dívida manda o id dela', (tester) async {
       usarFrameDoDesign(tester);
       DadosDoPagamento? confirmado;
-      await tester.pumpWidget(
-        sheet(carlosComDuasDividas, aoConfirmar: (d) => confirmado = d),
-      );
+      await tester.pumpWidget(sheet(carlosComDuasDividas, aoConfirmar: (d) => confirmado = d));
 
       await tester.tap(find.text(r'Lanche · R$ 30'));
       await tester.pump();
@@ -255,18 +237,13 @@ void main() {
       await tester.pump();
 
       // RN-030 — contra o saldo daquela dívida, não do devedor.
-      expect(
-        find.text(r'Maior que os R$ 30,00 em aberto — confere o valor?'),
-        findsOneWidget,
-      );
+      expect(find.text(r'Maior que os R$ 30,00 em aberto — confere o valor?'), findsOneWidget);
     });
 
     testWidgets('voltar para o padrão devolve o teto do devedor', (tester) async {
       usarFrameDoDesign(tester);
       DadosDoPagamento? confirmado;
-      await tester.pumpWidget(
-        sheet(carlosComDuasDividas, aoConfirmar: (d) => confirmado = d),
-      );
+      await tester.pumpWidget(sheet(carlosComDuasDividas, aoConfirmar: (d) => confirmado = d));
 
       await tester.tap(find.text(r'Lanche · R$ 30'));
       await tester.pump();
@@ -301,11 +278,7 @@ void main() {
       usarFrameDoDesign(tester);
       DadosDoPagamento? confirmado;
       await tester.pumpWidget(
-        sheet(
-          carlosComDuasDividas,
-          dividaPreSelecionada: 'd1',
-          aoConfirmar: (d) => confirmado = d,
-        ),
+        sheet(carlosComDuasDividas, dividaPreSelecionada: 'd1', aoConfirmar: (d) => confirmado = d),
       );
 
       await tester.enterText(find.byType(TextField), '10000');
@@ -376,10 +349,7 @@ void main() {
 
       // A alça não é anunciada — é decoração de arraste.
       expect(
-        find.descendant(
-          of: find.byType(AlcaDoSheet),
-          matching: find.byType(ExcludeSemantics),
-        ),
+        find.descendant(of: find.byType(AlcaDoSheet), matching: find.byType(ExcludeSemantics)),
         findsOneWidget,
       );
     });

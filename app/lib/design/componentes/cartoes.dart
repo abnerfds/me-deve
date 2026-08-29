@@ -8,24 +8,24 @@ import '../tipografia.dart';
 enum StatusVisual { emDia, atrasada, quitada }
 
 StatusVisual statusDoTexto(String bruto) => switch (bruto) {
-      'atrasada' => StatusVisual.atrasada,
-      'quitada' => StatusVisual.quitada,
-      _ => StatusVisual.emDia,
-    };
+  'atrasada' => StatusVisual.atrasada,
+  'quitada' => StatusVisual.quitada,
+  _ => StatusVisual.emDia,
+};
 
 /// Cor do valor e do status no card (`5b`): preto em dia, vermelho atrasado, verde quitado.
 Color corDoStatus(StatusVisual status) => switch (status) {
-      StatusVisual.atrasada => Cores.erro,
-      StatusVisual.quitada => Cores.acao,
-      StatusVisual.emDia => Cores.acao,
-    };
+  StatusVisual.atrasada => Cores.erro,
+  StatusVisual.quitada => Cores.acao,
+  StatusVisual.emDia => Cores.acao,
+};
 
 /// Fundo da trilha da barra: é ele que avisa o atraso, não a barra (`5b`).
 Color _trilhaDoStatus(StatusVisual status) => switch (status) {
-      StatusVisual.atrasada => Cores.containerVermelho,
-      StatusVisual.quitada => Cores.containerVerde,
-      StatusVisual.emDia => Cores.divisor,
-    };
+  StatusVisual.atrasada => Cores.containerVermelho,
+  StatusVisual.quitada => Cores.containerVerde,
+  StatusVisual.emDia => Cores.divisor,
+};
 
 /// Avatar do card. Quitado troca a inicial por ✓ e atrasado usa o container vermelho (`5a`).
 class Avatar extends StatelessWidget {
@@ -68,12 +68,7 @@ class Avatar extends StatelessWidget {
 /// trilha, que vira o container vermelho. Quitado usa cores rebaixadas explícitas, nunca
 /// opacidade sobre o card: opacidade derrubaria o contraste AA junto.
 class BarraDeProgresso extends StatelessWidget {
-  const BarraDeProgresso({
-    required this.percentual,
-    required this.status,
-    this.rotulo,
-    super.key,
-  });
+  const BarraDeProgresso({required this.percentual, required this.status, this.rotulo, super.key});
 
   final int percentual;
   final StatusVisual status;
@@ -190,8 +185,9 @@ class CardDeDevedor extends StatelessWidget {
                       children: [
                         Text(
                           valorFormatado,
-                          style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard)
-                              .copyWith(color: corDoValor),
+                          style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard).copyWith(
+                            color: corDoValor,
+                          ),
                         ),
                         Text(
                           textoDeStatus,
@@ -237,8 +233,7 @@ class EsqueletoDeCard extends StatefulWidget {
   State<EsqueletoDeCard> createState() => _EsqueletoDeCardState();
 }
 
-class _EsqueletoDeCardState extends State<EsqueletoDeCard>
-    with SingleTickerProviderStateMixin {
+class _EsqueletoDeCardState extends State<EsqueletoDeCard> with SingleTickerProviderStateMixin {
   late final AnimationController _controle = AnimationController(
     vsync: this,
     duration: Tempos.shimmer,

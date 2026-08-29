@@ -68,10 +68,10 @@ class _TelaEntrarState extends State<TelaEntrar> {
   @override
   Widget build(BuildContext context) {
     // O erro do servidor vem com o campo ao qual se prende (`11b`).
-    final erroDoEmail = _erroDoEmail ??
-        (widget.campoComErro == 'email' ? widget.erroDoServidor : null);
-    final erroDaSenha = _erroDaSenha ??
-        (widget.campoComErro != 'email' ? widget.erroDoServidor : null);
+    final erroDoEmail =
+        _erroDoEmail ?? (widget.campoComErro == 'email' ? widget.erroDoServidor : null);
+    final erroDaSenha =
+        _erroDaSenha ?? (widget.campoComErro != 'email' ? widget.erroDoServidor : null);
 
     return MolduraDeOnboarding(
       espacoEntreBlocos: Medidas.espaco16,
@@ -113,11 +113,7 @@ class _TelaEntrarState extends State<TelaEntrar> {
           ),
         ),
       ],
-      acao: BotaoMeDeve.primario(
-        rotulo: 'Entrar',
-        carregando: widget.enviando,
-        aoTocar: _enviar,
-      ),
+      acao: BotaoMeDeve.primario(rotulo: 'Entrar', carregando: widget.enviando, aoTocar: _enviar),
       rodape: Center(
         child: Semantics(
           button: true,
@@ -136,10 +132,7 @@ class _TelaEntrarState extends State<TelaEntrar> {
                     const TextSpan(text: 'Primeira vez aqui? '),
                     TextSpan(
                       text: 'Criar conta',
-                      style: Tipos.apoio.copyWith(
-                        color: Cores.acao,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -209,10 +202,7 @@ class _TelaEsqueciSenhaState extends State<TelaEsqueciSenha> {
         titulo: 'Link enviado',
         subtitulo: 'Confere tua caixa de entrada — o link vale por 1 hora.',
         campos: const [],
-        acao: BotaoMeDeve.primario(
-          rotulo: 'Abrir e-mail',
-          aoTocar: widget.aoAbrirEmail,
-        ),
+        acao: BotaoMeDeve.primario(rotulo: 'Abrir e-mail', aoTocar: widget.aoAbrirEmail),
       );
     }
 

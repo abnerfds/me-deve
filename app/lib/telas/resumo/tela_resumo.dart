@@ -43,8 +43,7 @@ class TelaResumo extends StatelessWidget {
   final VoidCallback? aoFalarComSuporte;
 
   /// RN-150 — sem nada emprestado não há o que monetizar; o vazio fica limpo, como em `1f`.
-  bool get _semDados =>
-      resumo == null || resumo!.totalEmprestadoCentavos == 0;
+  bool get _semDados => resumo == null || resumo!.totalEmprestadoCentavos == 0;
 
   @override
   Widget build(BuildContext context) {
@@ -154,8 +153,8 @@ class TelaResumo extends StatelessWidget {
               rodape: atrasados == 0
                   ? ''
                   : atrasados == 1
-                      ? '1 atrasado'
-                      : '$atrasados atrasados',
+                  ? '1 atrasado'
+                  : '$atrasados atrasados',
               corDoNumero: Cores.texto,
               corDoRodape: Cores.erro,
             ),
@@ -179,10 +178,7 @@ class TelaResumo extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
-                _LinhaDaRosca(
-                  rotulo: 'Emprestei',
-                  valor: dados.totalEmprestadoFormatado,
-                ),
+                _LinhaDaRosca(rotulo: 'Emprestei', valor: dados.totalEmprestadoFormatado),
                 const SizedBox(height: Medidas.espaco8),
                 _LinhaDaRosca(
                   rotulo: '● Recebi',
@@ -190,10 +186,7 @@ class TelaResumo extends StatelessWidget {
                   cor: Cores.acao,
                 ),
                 const SizedBox(height: Medidas.espaco8),
-                _LinhaDaRosca(
-                  rotulo: '○ Em aberto',
-                  valor: dados.totalAbertoFormatado,
-                ),
+                _LinhaDaRosca(rotulo: '○ Em aberto', valor: dados.totalAbertoFormatado),
               ],
             ),
           ),
@@ -236,7 +229,8 @@ class TelaResumo extends StatelessWidget {
             LinhaDeAtrasado(
               nome: atrasado.nome,
               inicial: atrasado.inicial,
-              detalhe: '${atrasado.saldoFormatado} · '
+              detalhe:
+                  '${atrasado.saldoFormatado} · '
                   '${_textoDeAtraso(atrasado.diasDeAtraso)}',
               aoCobrar: () => aoCobrar(atrasado),
             ),
@@ -251,16 +245,17 @@ class TelaResumo extends StatelessWidget {
     if (atrasados.length == 1) return atrasados.first.saldoFormatado;
     final inteiros = centavos ~/ 100;
     final comPontos = inteiros.toString().replaceAllMapped(
-          RegExp(r'(\d)(?=(\d{3})+$)'),
-          (m) => '${m[1]}.',
-        );
+      RegExp(r'(\d)(?=(\d{3})+$)'),
+      (m) => '${m[1]}.',
+    );
     return 'R\$ $comPontos';
   }
 
   String _textoDeAtraso(int dias) => dias == 1 ? '1 dia de atraso' : '$dias dias de atraso';
 
   /// "ago" vira "agosto" no rótulo do cartão.
-  String _mesPorExtenso(String curto) => const {
+  String _mesPorExtenso(String curto) =>
+      const {
         'jan': 'janeiro',
         'fev': 'fevereiro',
         'mar': 'março',

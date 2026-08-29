@@ -28,8 +28,7 @@ class PassosDoOnboarding extends StatelessWidget {
     return Semantics(
       label: 'Passo $passo de $total',
       child: Row(
-        mainAxisAlignment:
-            centralizado ? MainAxisAlignment.center : MainAxisAlignment.start,
+        mainAxisAlignment: centralizado ? MainAxisAlignment.center : MainAxisAlignment.start,
         children: [
           for (var i = 1; i <= total; i++) ...[
             if (i > 1) const SizedBox(width: Medidas.espaco8),
@@ -101,9 +100,8 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
     return _foco.hasFocus ? Cores.acao : Cores.borda;
   }
 
-  double get _larguraDaBorda => widget.erro != null || _foco.hasFocus
-      ? Medidas.bordaCampoFoco
-      : Medidas.bordaCampoRepouso;
+  double get _larguraDaBorda =>
+      widget.erro != null || _foco.hasFocus ? Medidas.bordaCampoFoco : Medidas.bordaCampoRepouso;
 
   @override
   void initState() {
@@ -120,8 +118,7 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
   @override
   Widget build(BuildContext context) {
     final temErro = widget.erro != null;
-    final estilo =
-        widget.compacto ? Tipos.campoDeLogin : Tipos.campoDeOnboarding;
+    final estilo = widget.compacto ? Tipos.campoDeLogin : Tipos.campoDeOnboarding;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -242,15 +239,9 @@ class MolduraDeOnboarding extends StatelessWidget {
               SizedBox(height: espacoDoSubtitulo),
               Text(subtitulo, style: Tipos.subtituloOnboarding),
               SizedBox(height: espacoEntreBlocos),
-              for (final campo in campos) ...[
-                campo,
-                SizedBox(height: espacoEntreBlocos),
-              ],
+              for (final campo in campos) ...[campo, SizedBox(height: espacoEntreBlocos)],
               acao,
-              if (rodape != null) ...[
-                const SizedBox(height: Medidas.espaco12),
-                rodape!,
-              ],
+              if (rodape != null) ...[const SizedBox(height: Medidas.espaco12), rodape!],
             ],
           ),
         ),
@@ -281,10 +272,7 @@ class BotaoVoltar extends StatelessWidget {
           height: Medidas.alvoMinimo,
           alignment: Alignment.center,
           decoration: circular
-              ? const BoxDecoration(
-                  color: Cores.superficieApoio,
-                  shape: BoxShape.circle,
-                )
+              ? const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle)
               : null,
           child: Icon(Icones.voltar.desenho, size: 24, color: Cores.texto),
         ),

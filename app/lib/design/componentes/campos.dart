@@ -69,8 +69,8 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
     final corDaBorda = temErro
         ? Cores.erro
         : _foco.hasFocus
-            ? Cores.acao
-            : Cores.borda;
+        ? Cores.acao
+        : Cores.borda;
     final larguraDaBorda = temErro || _foco.hasFocus
         ? Medidas.bordaCampoFoco
         : Medidas.bordaCampoRepouso;
@@ -276,8 +276,8 @@ class _Trilho extends StatelessWidget {
     final corDoTrilho = desabilitado
         ? Cores.divisor
         : ligado
-            ? Cores.acao
-            : Cores.borda;
+        ? Cores.acao
+        : Cores.borda;
     final corDoPino = desabilitado ? Cores.superficieApoio : Cores.branco;
 
     return Container(

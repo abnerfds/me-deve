@@ -19,6 +19,7 @@ def _texto_do_pdf(conteudo: bytes) -> str:
     """Lê o PDF de volta com outra biblioteca: o teste não pode confiar em quem gerou."""
     return "\n".join(pagina.extract_text() for pagina in PdfReader(io.BytesIO(conteudo)).pages)
 
+
 CONSERTO = {
     "nome": "Carlos Silva",
     "valor_centavos": 60000,
@@ -111,9 +112,7 @@ async def test_pdf_com_pro_sai_como_arquivo(
     )
     await _virar_pro(sessao_da_api, marina)
 
-    resposta = await cliente.get(
-        f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho
-    )
+    resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
 
     assert resposta.status_code == 200
     assert resposta.headers["content-type"] == "application/pdf"

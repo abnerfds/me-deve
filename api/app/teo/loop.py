@@ -108,14 +108,10 @@ async def conversar(
         if not resposta.chamadas:
             return Saida(texto=resposta.texto or TEXTO_DE_FALHA, blocos=blocos)
 
-        turnos.append(
-            Turno(papel="modelo", texto=resposta.texto, chamadas=resposta.chamadas)
-        )
+        turnos.append(Turno(papel="modelo", texto=resposta.texto, chamadas=resposta.chamadas))
         for chamada in resposta.chamadas:
             dados, novos = await _executar(contexto, chamada)
             blocos.extend(novos)
-            turnos.append(
-                Turno(papel="ferramenta", ferramenta=chamada.nome, resultado=dados)
-            )
+            turnos.append(Turno(papel="ferramenta", ferramenta=chamada.nome, resultado=dados))
 
     return Saida(texto=TEXTO_DE_FALHA, blocos=blocos)

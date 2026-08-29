@@ -84,11 +84,7 @@ class SheetDeEscuta extends StatelessWidget {
 
 /// Os dois botões de 52dp das pontas (`3c`).
 class _BotaoRedondo extends StatelessWidget {
-  const _BotaoRedondo({
-    required this.rotulo,
-    required this.aoTocar,
-    required this.child,
-  });
+  const _BotaoRedondo({required this.rotulo, required this.aoTocar, required this.child});
 
   final String rotulo;
   final VoidCallback aoTocar;
@@ -107,10 +103,7 @@ class _BotaoRedondo extends StatelessWidget {
         child: Container(
           width: 52,
           height: 52,
-          decoration: const BoxDecoration(
-            color: Cores.superficieApoio,
-            shape: BoxShape.circle,
-          ),
+          decoration: const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle),
           alignment: Alignment.center,
           child: child,
         ),
@@ -133,10 +126,7 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
       label: 'Enviar o que eu falei',
       excludeSemantics: true,
       child: Container(
-        decoration: const BoxDecoration(
-          color: Cores.containerVerde,
-          shape: BoxShape.circle,
-        ),
+        decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
         padding: const EdgeInsets.all(12),
         child: InkResponse(
           onTap: aoTocar,
@@ -178,9 +168,7 @@ class SheetDePermissaoDeMicrofone extends StatelessWidget {
         const Center(child: LosangoDoTeo(lado: 72)),
         const SizedBox(height: Medidas.espaco16),
         Text(
-          negadaDeVez
-              ? 'Ative o microfone nos Ajustes do Android'
-              : 'Deixa o Téo ouvir você?',
+          negadaDeVez ? 'Ative o microfone nos Ajustes do Android' : 'Deixa o Téo ouvir você?',
           style: Tipos.tituloDoSheet,
           textAlign: TextAlign.center,
         ),
@@ -191,10 +179,7 @@ class SheetDePermissaoDeMicrofone extends StatelessWidget {
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: Medidas.espaco24),
-        _AcaoDaPermissao(
-          rotulo: negadaDeVez ? 'Abrir ajustes' : 'Permitir',
-          aoTocar: aoPermitir,
-        ),
+        _AcaoDaPermissao(rotulo: negadaDeVez ? 'Abrir ajustes' : 'Permitir', aoTocar: aoPermitir),
         const SizedBox(height: Medidas.espaco8),
         Center(
           child: InkWell(

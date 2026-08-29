@@ -65,10 +65,7 @@ class SheetDeCompartilhar extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: const BoxDecoration(
-          color: Cores.fundo,
-          borderRadius: Medidas.raioCampoBorda,
-        ),
+        decoration: const BoxDecoration(color: Cores.fundo, borderRadius: Medidas.raioCampoBorda),
         child: Row(
           children: [
             Container(
@@ -81,10 +78,7 @@ class SheetDeCompartilhar extends StatelessWidget {
               alignment: Alignment.center,
               child: Text(
                 formato,
-                style: Tipos.minimoForte.copyWith(
-                  color: Cores.erro,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Tipos.minimoForte.copyWith(color: Cores.erro, fontWeight: FontWeight.w800),
               ),
             ),
             const SizedBox(width: Medidas.espaco12),
@@ -116,11 +110,7 @@ class SheetDeCompartilhar extends StatelessWidget {
 
 /// O botão de envio de `11f`: sólido no verde do WhatsApp, 56dp.
 class _BotaoDeEnvio extends StatelessWidget {
-  const _BotaoDeEnvio({
-    required this.rotulo,
-    required this.aoTocar,
-    required this.carregando,
-  });
+  const _BotaoDeEnvio({required this.rotulo, required this.aoTocar, required this.carregando});
 
   final String rotulo;
   final VoidCallback aoTocar;

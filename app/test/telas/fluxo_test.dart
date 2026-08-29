@@ -19,10 +19,10 @@ class ApiRoteirizada {
   final Map<String, http.Response> respostas = {};
 
   http.Client get cliente => MockClient((pedido) async {
-        final chave = '${pedido.method} ${pedido.url.path}';
-        chamadas.add(chave);
-        return respostas[chave] ?? http.Response('{"mensagem":"rota não roteirizada"}', 500);
-      });
+    final chave = '${pedido.method} ${pedido.url.path}';
+    chamadas.add(chave);
+    return respostas[chave] ?? http.Response('{"mensagem":"rota não roteirizada"}', 500);
+  });
 
   void responder(String chave, int status, Map<String, dynamic> corpo) {
     respostas[chave] = http.Response(
@@ -34,49 +34,49 @@ class ApiRoteirizada {
 }
 
 Map<String, dynamic> get _sessao => {
-      'token_de_acesso': 'acesso',
-      'token_de_renovacao': 'renovacao',
-      'expira_em': '2026-08-27T10:45:00-03:00',
-    };
+  'token_de_acesso': 'acesso',
+  'token_de_renovacao': 'renovacao',
+  'expira_em': '2026-08-27T10:45:00-03:00',
+};
 
 Map<String, dynamic> get _perfil => {
-      'id': '00000000-0000-0000-0000-000000000001',
-      'nome': 'Marina',
-      'email': 'marina@gmail.com',
-      'lembrete_atraso': true,
-      'lembrete_diario': false,
-      'pro': false,
-      'pro_ate': null,
-      'em_carencia': false,
-    };
+  'id': '00000000-0000-0000-0000-000000000001',
+  'nome': 'Marina',
+  'email': 'marina@gmail.com',
+  'lembrete_atraso': true,
+  'lembrete_diario': false,
+  'pro': false,
+  'pro_ate': null,
+  'em_carencia': false,
+};
 
 Map<String, dynamic> get _listaComCarlos => {
-      'devedores': [
-        {
-          'id': '1',
-          'nome': 'Carlos Silva',
-          'inicial': 'C',
-          'descricao': 'Conserto do carro',
-          'data_de_referencia': '2026-06-02',
-          'saldo_centavos': 45000,
-          'saldo_formatado': r'R$ 450,00',
-          'total_pago_centavos': 15000,
-          'total_pago_formatado': r'R$ 150,00',
-          'total_emprestado_centavos': 60000,
-          'percentual_pago': 25,
-          'status': 'atrasada',
-          'dias_de_atraso': 12,
-          'quantidade_de_dividas': 1,
-          'quantidade_atrasadas': 1,
+  'devedores': [
+    {
+      'id': '1',
+      'nome': 'Carlos Silva',
+      'inicial': 'C',
+      'descricao': 'Conserto do carro',
+      'data_de_referencia': '2026-06-02',
+      'saldo_centavos': 45000,
+      'saldo_formatado': r'R$ 450,00',
+      'total_pago_centavos': 15000,
+      'total_pago_formatado': r'R$ 150,00',
+      'total_emprestado_centavos': 60000,
+      'percentual_pago': 25,
+      'status': 'atrasada',
+      'dias_de_atraso': 12,
+      'quantidade_de_dividas': 1,
+      'quantidade_atrasadas': 1,
     },
-      ],
-      'proximo_cursor': null,
-      'total_aberto_centavos': 45000,
-      'total_aberto_formatado': r'R$ 450,00',
-      'total_recebido_centavos': 15000,
-      'total_recebido_formatado': r'R$ 150,00',
-      'quantidade_quitados': 1,
-    };
+  ],
+  'proximo_cursor': null,
+  'total_aberto_centavos': 45000,
+  'total_aberto_formatado': r'R$ 450,00',
+  'total_recebido_centavos': 15000,
+  'total_recebido_formatado': r'R$ 150,00',
+  'quantidade_quitados': 1,
+};
 
 ({Widget arvore, CofreEmMemoria cofre}) montarFluxo(
   ApiRoteirizada api, {
@@ -92,10 +92,7 @@ Map<String, dynamic> get _listaComCarlos => {
     ],
     child: MaterialApp(
       theme: construirTema(),
-      home: FluxoDaConta(
-        aoEntrarNoApp: aoEntrar ?? () {},
-        passoInicial: passoInicial,
-      ),
+      home: FluxoDaConta(aoEntrarNoApp: aoEntrar ?? () {}, passoInicial: passoInicial),
     ),
   );
   return (arvore: arvore, cofre: cofre);
@@ -166,10 +163,7 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(find.byType(TextField)).controller?.text,
-        'marina@gmail.com',
-      );
+      expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'marina@gmail.com');
 
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
@@ -229,9 +223,7 @@ void main() {
           'campo': 'senha',
           'regra': 'RN-101',
         });
-      await tester.pumpWidget(
-        montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore,
-      );
+      await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore);
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'chute');
@@ -244,9 +236,7 @@ void main() {
     testWidgets('RN-161 — servidor fora mostra a mensagem da nuvem', (tester) async {
       final api = ApiRoteirizada();
       api.respostas['POST /auth/login'] = http.Response('', 503);
-      await tester.pumpWidget(
-        montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore,
-      );
+      await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore);
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
@@ -259,9 +249,7 @@ void main() {
     testWidgets('login com corpo vazio não trava a tela', (tester) async {
       final api = ApiRoteirizada();
       api.respostas['POST /auth/login'] = http.Response('', 200);
-      await tester.pumpWidget(
-        montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore,
-      );
+      await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore);
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
@@ -291,9 +279,7 @@ void main() {
   group('esqueci minha senha — 11e', () {
     testWidgets('RN-103 — a tela vira confirmação e volta para entrar', (tester) async {
       final api = ApiRoteirizada()..responder('POST /auth/esqueci-senha', 202, {});
-      await tester.pumpWidget(
-        montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore,
-      );
+      await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore);
 
       await tester.tap(find.text('Esqueci minha senha'));
       await tester.pumpAndSettle();
@@ -312,9 +298,7 @@ void main() {
     testWidgets('falha de rede não engole o pedido', (tester) async {
       final api = ApiRoteirizada();
       api.respostas['POST /auth/esqueci-senha'] = http.Response('', 500);
-      await tester.pumpWidget(
-        montarFluxo(api, passoInicial: PassoDaConta.esqueciSenha).arvore,
-      );
+      await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.esqueciSenha).arvore);
 
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
       await tester.tap(find.text('Enviar link'));
@@ -379,15 +363,15 @@ void main() {
 
   group('raiz do app', () {
     Widget appCom(ApiRoteirizada api, CofreEmMemoria cofre) => ProviderScope(
-          overrides: [
-            cofreProvider.overrideWithValue(cofre),
-            clienteHttpProvider.overrideWithValue(api.cliente),
-            enderecoProvider.overrideWithValue('http://teste'),
-          ],
-          // Sem `const`, o construtor é de fato chamado — em contexto const ele é avaliado
-          // em tempo de compilação e some da medição de cobertura.
-          child: AppMeDeve(key: UniqueKey()),
-        );
+      overrides: [
+        cofreProvider.overrideWithValue(cofre),
+        clienteHttpProvider.overrideWithValue(api.cliente),
+        enderecoProvider.overrideWithValue('http://teste'),
+      ],
+      // Sem `const`, o construtor é de fato chamado — em contexto const ele é avaliado
+      // em tempo de compilação e some da medição de cobertura.
+      child: AppMeDeve(key: UniqueKey()),
+    );
 
     testWidgets('sem sessão guardada abre o onboarding', (tester) async {
       await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria()));

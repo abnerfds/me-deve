@@ -71,94 +71,96 @@ DividaLida divida({
 
 /// `1h` — o Carlos do retrato canônico, com uma dívida só.
 DetalheDoDevedor get carlosComUmaDivida => DetalheDoDevedor(
-      id: '1',
-      nome: 'Carlos Silva',
-      inicial: 'C',
+  id: '1',
+  nome: 'Carlos Silva',
+  inicial: 'C',
+  status: 'atrasada',
+  diasDeAtraso: 12,
+  totalAbertoCentavos: 45000,
+  totalAbertoFormatado: r'R$ 450,00',
+  totalPagoCentavos: 15000,
+  totalPagoFormatado: r'R$ 150,00',
+  totalEmprestadoCentavos: 60000,
+  totalEmprestadoFormatado: r'R$ 600,00',
+  percentualPago: 25,
+  dividas: [
+    divida(
+      id: 'd1',
+      descricao: 'emprestei pro conserto do carro.',
+      valor: r'R$ 600,00',
+      saldo: r'R$ 450,00',
+      saldoCentavos: 45000,
+      pago: r'R$ 150,00',
+      percentual: 25,
+      emprestadoEm: DateTime(2026, 6, 2),
+      venceEm: DateTime(2026, 8, 15),
       status: 'atrasada',
       diasDeAtraso: 12,
-      totalAbertoCentavos: 45000,
-      totalAbertoFormatado: r'R$ 450,00',
-      totalPagoCentavos: 15000,
-      totalPagoFormatado: r'R$ 150,00',
-      totalEmprestadoCentavos: 60000,
-      totalEmprestadoFormatado: r'R$ 600,00',
-      percentualPago: 25,
-      dividas: [
-        divida(
-          id: 'd1',
-          descricao: 'emprestei pro conserto do carro.',
-          valor: r'R$ 600,00',
-          saldo: r'R$ 450,00',
-          saldoCentavos: 45000,
-          pago: r'R$ 150,00',
-          percentual: 25,
-          emprestadoEm: DateTime(2026, 6, 2),
-          venceEm: DateTime(2026, 8, 15),
-          status: 'atrasada',
-          diasDeAtraso: 12,
-          pagamentos: [
-            pagamento(
-              id: 'p1',
-              valor: r'R$ 100,00',
-              pagoEm: DateTime(2026, 7, 10),
-              saldoApos: r'R$ 450,00',
-            ),
-            pagamento(
-              id: 'p2',
-              valor: r'R$ 50,00',
-              pagoEm: DateTime(2026, 6, 20),
-              saldoApos: r'R$ 550,00',
-            ),
-          ],
+      pagamentos: [
+        pagamento(
+          id: 'p1',
+          valor: r'R$ 100,00',
+          pagoEm: DateTime(2026, 7, 10),
+          saldoApos: r'R$ 450,00',
+        ),
+        pagamento(
+          id: 'p2',
+          valor: r'R$ 50,00',
+          pagoEm: DateTime(2026, 6, 20),
+          saldoApos: r'R$ 550,00',
         ),
       ],
-      mensagemDeCobranca: 'Oi Carlos! Passando pra lembrar dos R\$ 450 que ficaram do '
-          'dia 02/06. Consegue acertar essa semana?',
-    );
+    ),
+  ],
+  mensagemDeCobranca:
+      'Oi Carlos! Passando pra lembrar dos R\$ 450 que ficaram do '
+      'dia 02/06. Consegue acertar essa semana?',
+);
 
 /// `7b` — o Carlos depois de pedir mais R$ 30 do lanche.
 DetalheDoDevedor get carlosComDuasDividas => DetalheDoDevedor(
-      id: '1',
-      nome: 'Carlos Silva',
-      inicial: 'C',
+  id: '1',
+  nome: 'Carlos Silva',
+  inicial: 'C',
+  status: 'atrasada',
+  diasDeAtraso: 12,
+  totalAbertoCentavos: 48000,
+  totalAbertoFormatado: r'R$ 480,00',
+  totalPagoCentavos: 15000,
+  totalPagoFormatado: r'R$ 150,00',
+  totalEmprestadoCentavos: 63000,
+  totalEmprestadoFormatado: r'R$ 630,00',
+  percentualPago: 24,
+  dividas: [
+    divida(
+      id: 'd1',
+      descricao: 'Conserto do carro',
+      valor: r'R$ 600,00',
+      saldo: r'R$ 450,00',
+      saldoCentavos: 45000,
+      pago: r'R$ 150,00',
+      percentual: 25,
+      emprestadoEm: DateTime(2026, 6, 2),
+      venceEm: DateTime(2026, 8, 15),
       status: 'atrasada',
       diasDeAtraso: 12,
-      totalAbertoCentavos: 48000,
-      totalAbertoFormatado: r'R$ 480,00',
-      totalPagoCentavos: 15000,
-      totalPagoFormatado: r'R$ 150,00',
-      totalEmprestadoCentavos: 63000,
-      totalEmprestadoFormatado: r'R$ 630,00',
-      percentualPago: 24,
-      dividas: [
-        divida(
-          id: 'd1',
-          descricao: 'Conserto do carro',
-          valor: r'R$ 600,00',
-          saldo: r'R$ 450,00',
-          saldoCentavos: 45000,
-          pago: r'R$ 150,00',
-          percentual: 25,
-          emprestadoEm: DateTime(2026, 6, 2),
-          venceEm: DateTime(2026, 8, 15),
-          status: 'atrasada',
-          diasDeAtraso: 12,
-        ),
-        divida(
-          id: 'd2',
-          descricao: 'Lanche',
-          valor: r'R$ 30,00',
-          saldo: r'R$ 30,00',
-          saldoCentavos: 3000,
-          pago: r'R$ 0,00',
-          percentual: 0,
-          emprestadoEm: hoje,
-        ),
-      ],
-      mensagemDeCobranca: 'Oi Carlos! Passando pra lembrar dos R\$ 480 '
-          '(conserto do carro + lanche) que ficaram do dia 02/06. '
-          'Consegue acertar essa semana?',
-    );
+    ),
+    divida(
+      id: 'd2',
+      descricao: 'Lanche',
+      valor: r'R$ 30,00',
+      saldo: r'R$ 30,00',
+      saldoCentavos: 3000,
+      pago: r'R$ 0,00',
+      percentual: 0,
+      emprestadoEm: hoje,
+    ),
+  ],
+  mensagemDeCobranca:
+      'Oi Carlos! Passando pra lembrar dos R\$ 480 '
+      '(conserto do carro + lanche) que ficaram do dia 02/06. '
+      'Consegue acertar essa semana?',
+);
 
 Widget tela(
   DetalheDoDevedor devedor, {
@@ -222,8 +224,7 @@ void main() {
       expect(tester.widget<Text>(find.text('15/08')).style?.color, Cores.erro);
     });
 
-    testWidgets('o histórico mostra os pagamentos do mais recente ao mais antigo',
-        (tester) async {
+    testWidgets('o histórico mostra os pagamentos do mais recente ao mais antigo', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComUmaDivida));
 
@@ -407,9 +408,7 @@ void main() {
     testWidgets('tocar numa dívida abre a dívida', (tester) async {
       usarFrameDoDesign(tester);
       DividaLida? aberta;
-      await tester.pumpWidget(
-        tela(carlosComDuasDividas, aoAbrirDivida: (d) => aberta = d),
-      );
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoAbrirDivida: (d) => aberta = d));
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Lanche,')));
       expect(aberta?.descricao, 'Lanche');

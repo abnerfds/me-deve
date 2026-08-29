@@ -33,10 +33,7 @@ class TelaBoasVindas extends StatelessWidget {
                   children: [
                     const _Ilustracao(),
                     const SizedBox(height: Medidas.espaco24),
-                    Text(
-                      'Lembre quem te deve, sem constrangimento',
-                      style: Tipos.tituloBoasVindas,
-                    ),
+                    Text('Lembre quem te deve, sem constrangimento', style: Tipos.tituloBoasVindas),
                     const SizedBox(height: Medidas.espaco12),
                     Text(
                       'Anote empréstimos para amigos e família, acompanhe os pagamentos '

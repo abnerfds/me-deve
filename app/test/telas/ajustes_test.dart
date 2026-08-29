@@ -20,15 +20,15 @@ void usarFrameDoDesign(WidgetTester tester) {
 }
 
 Perfil perfil({bool pro = false, bool atraso = true, bool diario = false}) => Perfil(
-      id: '1',
-      nome: 'Marina',
-      email: 'marina@gmail.com',
-      lembreteAtraso: atraso,
-      lembreteDiario: diario,
-      pro: pro,
-      proAte: null,
-      emCarencia: false,
-    );
+  id: '1',
+  nome: 'Marina',
+  email: 'marina@gmail.com',
+  lembreteAtraso: atraso,
+  lembreteDiario: diario,
+  pro: pro,
+  proAte: null,
+  emCarencia: false,
+);
 
 Widget ajustes({
   EstadoDoInicio estado = EstadoDoInicio.comDados,
@@ -164,10 +164,7 @@ void main() {
       var termos = false;
       var privacidade = false;
       await tester.pumpWidget(
-        ajustes(
-          aoAbrirTermos: () => termos = true,
-          aoAbrirPrivacidade: () => privacidade = true,
-        ),
+        ajustes(aoAbrirTermos: () => termos = true, aoAbrirPrivacidade: () => privacidade = true),
       );
       await tester.scrollUntilVisible(
         find.text('Termos de Uso'),
@@ -262,10 +259,12 @@ void main() {
       String? atual;
       String? nova;
       await tester.pumpWidget(
-        tela(aoSalvar: (a, n) {
-          atual = a;
-          nova = n;
-        }),
+        tela(
+          aoSalvar: (a, n) {
+            atual = a;
+            nova = n;
+          },
+        ),
       );
 
       await tester.enterText(find.byType(TextField).first, 'senha-boa');
@@ -313,19 +312,14 @@ void main() {
         MaterialApp(
           theme: construirTema(),
           home: Scaffold(
-            body: SheetDeSair(
-              aoSair: () => saiu = true,
-              aoCancelar: () => cancelou = true,
-            ),
+            body: SheetDeSair(aoSair: () => saiu = true, aoCancelar: () => cancelou = true),
           ),
         ),
       );
 
       expect(find.text('Sair da conta?'), findsOneWidget);
       expect(
-        find.text(
-          'Suas dívidas continuam salvas na nuvem. É só entrar de novo quando quiser.',
-        ),
+        find.text('Suas dívidas continuam salvas na nuvem. É só entrar de novo quando quiser.'),
         findsOneWidget,
       );
 

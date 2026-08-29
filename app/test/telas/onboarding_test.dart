@@ -68,9 +68,7 @@ void main() {
     testWidgets('nome válido segue com os espaços das pontas removidos', (tester) async {
       String? recebido;
       await tester.pumpWidget(
-        montar(
-          TelaNome(valorInicial: '', aoContinuar: (n) => recebido = n, aoEntrar: () {}),
-        ),
+        montar(TelaNome(valorInicial: '', aoContinuar: (n) => recebido = n, aoEntrar: () {})),
       );
 
       await tester.enterText(find.byType(TextField), '  Marina  ');
@@ -108,9 +106,7 @@ void main() {
     testWidgets('e-mail válido segue', (tester) async {
       String? recebido;
       await tester.pumpWidget(
-        montar(
-          TelaEmail(valorInicial: '', aoContinuar: (e) => recebido = e, aoVoltar: () {}),
-        ),
+        montar(TelaEmail(valorInicial: '', aoContinuar: (e) => recebido = e, aoVoltar: () {})),
       );
 
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
@@ -121,15 +117,10 @@ void main() {
 
   group('8b — senha', () {
     testWidgets('mostra o texto do desenho, o passo 4 e o aviso de termos', (tester) async {
-      await tester.pumpWidget(
-        montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})),
-      );
+      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})));
 
       expect(find.text('Crie uma senha'), findsOneWidget);
-      expect(
-        find.text('Pelo menos 6 caracteres. Só você acessa suas dívidas.'),
-        findsOneWidget,
-      );
+      expect(find.text('Pelo menos 6 caracteres. Só você acessa suas dívidas.'), findsOneWidget);
       expect(find.text('Criar conta'), findsOneWidget);
       expect(find.bySemanticsLabel('Passo 4 de 4'), findsOneWidget);
       expect(find.textContaining('Termos de Uso'), findsOneWidget);
@@ -225,9 +216,7 @@ void main() {
     });
 
     testWidgets('credencial errada aparece embaixo da senha', (tester) async {
-      await tester.pumpWidget(
-        tela(erro: 'Senha incorreta · Esqueci minha senha', campo: 'senha'),
-      );
+      await tester.pumpWidget(tela(erro: 'Senha incorreta · Esqueci minha senha', campo: 'senha'));
       expect(find.text('Senha incorreta · Esqueci minha senha'), findsOneWidget);
     });
 
@@ -235,10 +224,12 @@ void main() {
       String? email;
       String? senha;
       await tester.pumpWidget(
-        tela(aoEntrar: (e, s) {
-          email = e;
-          senha = s;
-        }),
+        tela(
+          aoEntrar: (e, s) {
+            email = e;
+            senha = s;
+          },
+        ),
       );
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
@@ -255,11 +246,7 @@ void main() {
       var foi = false;
       await tester.pumpWidget(
         montar(
-          TelaEntrar(
-            aoEntrar: (_, __) => foi = true,
-            aoCriarConta: () {},
-            aoEsquecerSenha: () {},
-          ),
+          TelaEntrar(aoEntrar: (_, __) => foi = true, aoCriarConta: () {}, aoEsquecerSenha: () {}),
         ),
       );
 
@@ -275,11 +262,7 @@ void main() {
       String? senha;
       await tester.pumpWidget(
         montar(
-          TelaEntrar(
-            aoEntrar: (_, s) => senha = s,
-            aoCriarConta: () {},
-            aoEsquecerSenha: () {},
-          ),
+          TelaEntrar(aoEntrar: (_, s) => senha = s, aoCriarConta: () {}, aoEsquecerSenha: () {}),
         ),
       );
 
@@ -315,11 +298,7 @@ void main() {
       String? recebido;
       await tester.pumpWidget(
         montar(
-          TelaEsqueciSenha(
-            aoEnviarLink: (e) => recebido = e,
-            aoVoltar: () {},
-            aoAbrirEmail: () {},
-          ),
+          TelaEsqueciSenha(aoEnviarLink: (e) => recebido = e, aoVoltar: () {}, aoAbrirEmail: () {}),
         ),
       );
 
@@ -350,13 +329,7 @@ void main() {
 
     testWidgets('mostra o texto do desenho', (tester) async {
       await tester.pumpWidget(
-        montar(
-          TelaEsqueciSenha(
-            aoEnviarLink: (_) {},
-            aoVoltar: () {},
-            aoAbrirEmail: () {},
-          ),
-        ),
+        montar(TelaEsqueciSenha(aoEnviarLink: (_) {}, aoVoltar: () {}, aoAbrirEmail: () {})),
       );
 
       expect(find.text('Esqueceu a senha?'), findsOneWidget);

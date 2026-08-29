@@ -12,11 +12,7 @@ import 'tela_resumo.dart';
 
 /// Liga `1k` à API.
 class FluxoDoResumo extends ConsumerStatefulWidget {
-  const FluxoDoResumo({
-    required this.aoCobrar,
-    required this.aoTrocarAba,
-    super.key,
-  });
+  const FluxoDoResumo({required this.aoCobrar, required this.aoTrocarAba, super.key});
 
   /// "Cobrar →" na linha de quem está atrasado.
   final ValueChanged<DevedorAtrasado> aoCobrar;

@@ -25,10 +25,10 @@ http.Response json200(Map<String, dynamic> corpo) =>
     http.Response(jsonEncode(corpo), 200, headers: {'content-type': 'application/json'});
 
 Map<String, dynamic> get sessaoNova => {
-      'token_de_acesso': 'acesso-novo',
-      'token_de_renovacao': 'renovacao-nova',
-      'expira_em': '2026-08-27T10:45:00-03:00',
-    };
+  'token_de_acesso': 'acesso-novo',
+  'token_de_renovacao': 'renovacao-nova',
+  'expira_em': '2026-08-27T10:45:00-03:00',
+};
 
 void main() {
   group('cofre em memória', () {
@@ -123,10 +123,7 @@ void main() {
 
     test('renovação recusada derruba a sessão e avisa o app', () async {
       var perdeu = 0;
-      final sessao = GerenciadorDeSessao(
-        cofre: CofreEmMemoria(),
-        aoPerderASessao: () => perdeu++,
-      );
+      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
       await sessao.guardar(acesso: 'velho', renovacao: 'r');
 
       final api = apiFalsa((_) async => http.Response('', 401));
@@ -145,10 +142,7 @@ void main() {
 
     test('sem token de renovação nem tenta renovar', () async {
       var perdeu = 0;
-      final sessao = GerenciadorDeSessao(
-        cofre: CofreEmMemoria(),
-        aoPerderASessao: () => perdeu++,
-      );
+      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
       final api = apiFalsa((_) async => json200(sessaoNova));
 
       await expectLater(
@@ -204,10 +198,7 @@ void main() {
 
     test('renovação com corpo vazio conta como recusa', () async {
       var perdeu = 0;
-      final sessao = GerenciadorDeSessao(
-        cofre: CofreEmMemoria(),
-        aoPerderASessao: () => perdeu++,
-      );
+      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
       await sessao.guardar(acesso: 'a', renovacao: 'r');
       final api = apiFalsa((_) async => http.Response('', 200));
 

@@ -237,13 +237,9 @@ class PropostaDoTeo(Base):
     tipo: Mapped[str] = mapped_column(String(32), nullable=False)
     payload: Mapped[dict[str, object]] = mapped_column(postgresql.JSONB, nullable=False)
     criada_em: Mapped[datetime] = _criado_em()
-    confirmada_em: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    confirmada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (
-        UniqueConstraint("id", "usuario_id", name="uq_teo_propostas_id_usuario"),
-    )
+    __table_args__ = (UniqueConstraint("id", "usuario_id", name="uq_teo_propostas_id_usuario"),)
 
 
 class Assinatura(Base):

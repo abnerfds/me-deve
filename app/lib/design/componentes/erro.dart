@@ -37,7 +37,7 @@ class TelaDeErro extends StatelessWidget {
           descricao: semInternet
               ? 'Suas anotações continuam salvas — a gente sincroniza quando voltar.'
               : 'Não conseguimos falar com a nuvem agora. Suas anotações estão salvas lá — '
-                  'nada se perdeu.',
+                    'nada se perdeu.',
           icone: semInternet ? Icones.semInternet.desenho : Icones.alerta.desenho,
           corDoCirculo: Cores.containerVermelho,
           corDaForma: Cores.erro,

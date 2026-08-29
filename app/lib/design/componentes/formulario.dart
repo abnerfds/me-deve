@@ -67,19 +67,14 @@ class MolduraDeCampo extends StatelessWidget {
               color: temErro
                   ? Cores.erro
                   : focado
-                      ? Cores.acao
-                      : Cores.borda,
-              width: temErro || focado
-                  ? Medidas.bordaCampoFoco
-                  : Medidas.bordaCampoRepouso,
+                  ? Cores.acao
+                  : Cores.borda,
+              width: temErro || focado ? Medidas.bordaCampoFoco : Medidas.bordaCampoRepouso,
             ),
           ),
           child: child,
         ),
-        if (temErro) ...[
-          const SizedBox(height: 6),
-          Text(erro!, style: Tipos.erroDeCampo),
-        ],
+        if (temErro) ...[const SizedBox(height: 6), Text(erro!, style: Tipos.erroDeCampo)],
       ],
     );
   }
@@ -263,10 +258,7 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
           TextSpan(text: texto.substring(0, virgula), style: Tipos.valorDigitado),
           TextSpan(
             text: texto.substring(virgula),
-            style: Tipos.valorDigitado.copyWith(
-              color: Cores.dica,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Tipos.valorDigitado.copyWith(color: Cores.dica, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -289,9 +281,9 @@ class ControladorDeDinheiro extends TextEditingController {
     final inteiros = total ~/ 100;
     final resto = total % 100;
     final comPontos = inteiros.toString().replaceAllMapped(
-          RegExp(r'(\d)(?=(\d{3})+$)'),
-          (m) => '${m[1]}.',
-        );
+      RegExp(r'(\d)(?=(\d{3})+$)'),
+      (m) => '${m[1]}.',
+    );
     return 'R\$ $comPontos,${resto.toString().padLeft(2, '0')}';
   }
 }
@@ -341,9 +333,7 @@ class CampoDeData extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
               child: Text(
                 texto,
-                style: Tipos.dataDeCampo.copyWith(
-                  color: vazio ? Cores.dica : Cores.texto,
-                ),
+                style: Tipos.dataDeCampo.copyWith(color: vazio ? Cores.dica : Cores.texto),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -382,10 +372,7 @@ class BotaoDeContatos extends StatelessWidget {
               children: [
                 Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
                 const SizedBox(height: 3),
-                Text(
-                  'Contatos',
-                  style: Tipos.minimoForte.copyWith(color: Cores.acao),
-                ),
+                Text('Contatos', style: Tipos.minimoForte.copyWith(color: Cores.acao)),
               ],
             ),
           ),
@@ -420,10 +407,7 @@ class AvisoAmbar extends StatelessWidget {
             child: Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(
-                color: Cores.aviso,
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: Cores.aviso, borderRadius: BorderRadius.circular(2)),
             ),
           ),
           const SizedBox(width: Medidas.espaco8),
@@ -475,10 +459,7 @@ class CabecalhoDeTela extends StatelessWidget {
             child: Container(
               width: Medidas.alvoMinimo,
               height: Medidas.alvoMinimo,
-              decoration: const BoxDecoration(
-                color: Cores.superficieApoio,
-                shape: BoxShape.circle,
-              ),
+              decoration: const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle),
               alignment: Alignment.center,
               child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
             ),

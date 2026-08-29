@@ -8,9 +8,9 @@ import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 
 Widget montar(Widget filho) => MaterialApp(
-      theme: construirTema(),
-      home: Scaffold(body: Center(child: filho)),
-    );
+  theme: construirTema(),
+  home: Scaffold(body: Center(child: filho)),
+);
 
 /// Todo componente da régua de `1u` tem os quatro estados de `12d`: repouso, foco, desabilitado
 /// e erro. Estes testes cobrem cada um.
@@ -30,11 +30,8 @@ void main() {
     });
 
     testWidgets('secundário tem 48dp e borda', (tester) async {
-      await tester.pumpWidget(
-        montar(BotaoMeDeve.secundario(rotulo: 'Cancelar', aoTocar: () {})),
-      );
-      expect(tester.getSize(find.byType(InkWell).first).height,
-          Medidas.alturaBotaoSecundario);
+      await tester.pumpWidget(montar(BotaoMeDeve.secundario(rotulo: 'Cancelar', aoTocar: () {})));
+      expect(tester.getSize(find.byType(InkWell).first).height, Medidas.alturaBotaoSecundario);
     });
 
     testWidgets('destrutivo usa o vermelho e o rótulo leva o verbo', (tester) async {
@@ -102,9 +99,7 @@ void main() {
 
     testWidgets('com ícone desenha o ícone antes do rótulo', (tester) async {
       await tester.pumpWidget(
-        montar(
-          BotaoMeDeve.primario(rotulo: 'Nova dívida', aoTocar: () {}, icone: Icons.add),
-        ),
+        montar(BotaoMeDeve.primario(rotulo: 'Nova dívida', aoTocar: () {}, icone: Icons.add)),
       );
       expect(find.byIcon(Icons.add), findsOneWidget);
     });
@@ -138,9 +133,7 @@ void main() {
     });
 
     testWidgets('o botão ganha o anel quando recebe foco de teclado', (tester) async {
-      await tester.pumpWidget(
-        montar(BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {})),
-      );
+      await tester.pumpWidget(montar(BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {})));
 
       // O `Focus` do botão vive dentro dele; chegamos ao nó a partir de um descendente.
       Focus.of(tester.element(find.text('Continuar'))).requestFocus();
@@ -152,18 +145,19 @@ void main() {
 
     testWidgets('botão de texto respeita o alvo de 48dp', (tester) async {
       var tocou = false;
-      await tester.pumpWidget(
-        montar(BotaoDeTexto(rotulo: 'Pular', aoTocar: () => tocou = true)),
-      );
+      await tester.pumpWidget(montar(BotaoDeTexto(rotulo: 'Pular', aoTocar: () => tocou = true)));
 
-      expect(tester.getSize(find.byType(TextButton)).height,
-          greaterThanOrEqualTo(Medidas.alvoMinimo));
+      expect(
+        tester.getSize(find.byType(TextButton)).height,
+        greaterThanOrEqualTo(Medidas.alvoMinimo),
+      );
       await tester.tap(find.text('Pular'));
       expect(tocou, isTrue);
     });
 
-    testWidgets('WhatsApp é contornado, com o verde próprio e o ícone só dentro dele',
-        (tester) async {
+    testWidgets('WhatsApp é contornado, com o verde próprio e o ícone só dentro dele', (
+      tester,
+    ) async {
       var tocou = false;
       await tester.pumpWidget(montar(BotaoWhatsApp(aoTocar: () => tocou = true)));
 
@@ -174,10 +168,7 @@ void main() {
       final decoracao = caixa.decoration! as BoxDecoration;
       expect(decoracao.border!.top.color, Cores.whatsapp);
       expect(tester.getSize(find.byType(InkWell).first).height, 54);
-      expect(
-        tester.widget<Text>(find.text('Cobrar pelo WhatsApp')).style?.color,
-        Cores.whatsapp,
-      );
+      expect(tester.widget<Text>(find.text('Cobrar pelo WhatsApp')).style?.color, Cores.whatsapp);
 
       await tester.tap(find.text('Cobrar pelo WhatsApp'));
       expect(tocou, isTrue);
@@ -202,9 +193,7 @@ void main() {
 
     testWidgets('sem foco o anel não é desenhado', (tester) async {
       await tester.pumpWidget(
-        montar(
-          const AnelDeFoco(focado: false, raio: 16, child: SizedBox(width: 10, height: 10)),
-        ),
+        montar(const AnelDeFoco(focado: false, raio: 16, child: SizedBox(width: 10, height: 10))),
       );
       expect(find.byType(Container), findsNothing);
     });
@@ -215,9 +204,7 @@ void main() {
       final controlador = TextEditingController();
       addTearDown(controlador.dispose);
 
-      await tester.pumpWidget(
-        montar(CampoMeDeve(rotulo: 'Quanto?', controlador: controlador)),
-      );
+      await tester.pumpWidget(montar(CampoMeDeve(rotulo: 'Quanto?', controlador: controlador)));
       expect(find.text('Quanto?'), findsOneWidget);
 
       await tester.tap(find.byType(TextField));
@@ -362,22 +349,22 @@ void main() {
 
   group('card de devedor — 5b', () {
     Widget card(StatusVisual status, {String valor = 'R\$ 450,00'}) => montar(
-          CardDeDevedor(
-            nome: 'Carlos Silva',
-            inicial: status == StatusVisual.quitada ? '✓' : 'C',
-            linhaDeContexto: 'Conserto do carro · 02/06',
-            valorFormatado: valor,
-            textoDeStatus: switch (status) {
-              StatusVisual.atrasada => '12 dias de atraso',
-              StatusVisual.quitada => 'quitado',
-              StatusVisual.emDia => 'em dia',
-            },
-            pagoFormatado: 'Pago: R\$ 150,00 (25%)',
-            percentual: 25,
-            status: status,
-            aoTocar: () {},
-          ),
-        );
+      CardDeDevedor(
+        nome: 'Carlos Silva',
+        inicial: status == StatusVisual.quitada ? '✓' : 'C',
+        linhaDeContexto: 'Conserto do carro · 02/06',
+        valorFormatado: valor,
+        textoDeStatus: switch (status) {
+          StatusVisual.atrasada => '12 dias de atraso',
+          StatusVisual.quitada => 'quitado',
+          StatusVisual.emDia => 'em dia',
+        },
+        pagoFormatado: 'Pago: R\$ 150,00 (25%)',
+        percentual: 25,
+        status: status,
+        aoTocar: () {},
+      ),
+    );
 
     testWidgets('em dia — valor em preto', (tester) async {
       await tester.pumpWidget(card(StatusVisual.emDia));
@@ -408,10 +395,7 @@ void main() {
     testWidgets('nome e descrição truncam em uma linha', (tester) async {
       await tester.pumpWidget(card(StatusVisual.emDia));
       expect(tester.widget<Text>(find.text('Carlos Silva')).maxLines, 1);
-      expect(
-        tester.widget<Text>(find.text('Conserto do carro · 02/06')).maxLines,
-        1,
-      );
+      expect(tester.widget<Text>(find.text('Conserto do carro · 02/06')).maxLines, 1);
     });
 
     testWidgets('anuncia nome, valor e status para o leitor de tela', (tester) async {
@@ -473,10 +457,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(EsqueletoDeCard), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(EsqueletoDeCard),
-          matching: find.byType(ExcludeSemantics),
-        ),
+        find.descendant(of: find.byType(EsqueletoDeCard), matching: find.byType(ExcludeSemantics)),
         findsWidgets,
       );
     });

@@ -83,7 +83,9 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     try {
       await chamarApi(
         ref,
-        () => ref.read(contaApiProvider).atualizarConfiguracoes(
+        () => ref
+            .read(contaApiProvider)
+            .atualizarConfiguracoes(
               PedidoDeConfiguracoes(lembreteAtraso: atraso, lembreteDiario: diario),
             ),
       );
@@ -95,9 +97,9 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   }
 
   Future<void> _alterarSenha() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (_) => const _FluxoDeAlterarSenha()),
-    );
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const _FluxoDeAlterarSenha()));
   }
 
   Future<void> _sair() async {
@@ -123,9 +125,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   Future<void> _excluirConta() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => _FluxoDeExclusao(aoSairDaConta: widget.aoSairDaConta),
-      ),
+      MaterialPageRoute(builder: (_) => _FluxoDeExclusao(aoSairDaConta: widget.aoSairDaConta)),
     );
   }
 
@@ -142,14 +142,12 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       aoSair: () => unawaited(_sair()),
       aoExcluirConta: () => unawaited(_excluirConta()),
       aoAbrirPro: widget.aoAbrirPro,
-      aoAbrirTermos: () =>
-          unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.termos)),
+      aoAbrirTermos: () => unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.termos)),
       aoAbrirPrivacidade: () =>
           unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.privacidade)),
       aoTrocarAba: widget.aoTrocarAba,
       aoTentarDeNovo: () => unawaited(_carregar()),
-      aoFalarComSuporte: () =>
-          unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte)),
+      aoFalarComSuporte: () => unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte)),
     );
   }
 }
@@ -174,9 +172,9 @@ class _FluxoDeAlterarSenhaState extends ConsumerState<_FluxoDeAlterarSenha> {
     try {
       await chamarApi(
         ref,
-        () => ref.read(contaApiProvider).trocarSenha(
-              PedidoDeTrocaDeSenha(senhaAtual: atual, novaSenha: nova),
-            ),
+        () => ref
+            .read(contaApiProvider)
+            .trocarSenha(PedidoDeTrocaDeSenha(senhaAtual: atual, novaSenha: nova)),
       );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -198,8 +196,7 @@ class _FluxoDeAlterarSenhaState extends ConsumerState<_FluxoDeAlterarSenha> {
       campoComErro: falha?.campo ?? (falha == null ? null : 'senha_atual'),
       aoSalvar: (atual, nova) => unawaited(_salvar(atual, nova)),
       aoVoltar: () => Navigator.of(context).maybePop(),
-      aoEsquecerSenha: () =>
-          unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte)),
+      aoEsquecerSenha: () => unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte)),
     );
   }
 }

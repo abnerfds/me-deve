@@ -32,8 +32,7 @@ void main() {
 
     test('reconhece os status que mudam o que a tela faz', () {
       ErroDaApiLocal comStatus(int status) =>
-          traduzirFalha(ApiException(status, jsonEncode({'mensagem': 'x'})))
-              as ErroDaApiLocal;
+          traduzirFalha(ApiException(status, jsonEncode({'mensagem': 'x'}))) as ErroDaApiLocal;
 
       expect(comStatus(401).sessaoExpirada, isTrue);
       expect(comStatus(402).precisaSerPro, isTrue);

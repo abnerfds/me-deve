@@ -1,5 +1,10 @@
 include: package:flutter_lints/flutter.yaml
 
+# 100 colunas, como o ruff do backend. O padrão de 80 quebraria em duas linhas quase toda
+# chamada de widget, e o diff do formatador viraria ruído em cima do código já escrito.
+formatter:
+  page_width: 100
+
 analyzer:
   exclude:
     # Código gerado do OpenAPI: revisado pelo diff da regeneração, não pelo lint.

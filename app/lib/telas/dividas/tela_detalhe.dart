@@ -91,9 +91,10 @@ class TelaDetalhe extends StatelessWidget {
     return switch (statusDoTexto(divida.status)) {
       StatusVisual.atrasada => 'Atrasado · era pra ${_diaEMes(divida.venceEm!)}',
       StatusVisual.quitada => 'Quitado · ${_diaEMes(divida.quitadaEm!)}',
-      StatusVisual.emDia => divida.venceEm == null
-          ? 'Em dia · sem data combinada'
-          : 'Em dia · até ${_diaEMes(divida.venceEm!)}',
+      StatusVisual.emDia =>
+        divida.venceEm == null
+            ? 'Em dia · sem data combinada'
+            : 'Em dia · até ${_diaEMes(divida.venceEm!)}',
     };
   }
 
@@ -104,8 +105,7 @@ class TelaDetalhe extends StatelessWidget {
       valorFormatado: devedor.totalAbertoFormatado,
       percentual: devedor.percentualPago,
       status: _status,
-      pilulaDeAtraso:
-          atrasado && _umaDivida ? _textoDeAtraso(devedor.diasDeAtraso) : null,
+      pilulaDeAtraso: atrasado && _umaDivida ? _textoDeAtraso(devedor.diasDeAtraso) : null,
       legendaEsquerda: _umaDivida
           ? 'pagou ${_compacto(devedor.totalPagoFormatado)} (${devedor.percentualPago}%)'
           : 'pagou ${_compacto(devedor.totalPagoFormatado)}',
@@ -144,10 +144,7 @@ class TelaDetalhe extends StatelessWidget {
         const SizedBox(height: Medidas.espaco8),
         Expanded(
           child: pagamentos.isEmpty
-              ? Text(
-                  'Nenhum pagamento ainda.',
-                  style: Tipos.status.copyWith(color: Cores.dica),
-                )
+              ? Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: Cores.dica))
               : ListView.separated(
                   padding: EdgeInsets.zero,
                   itemCount: pagamentos.length,
@@ -156,7 +153,8 @@ class TelaDetalhe extends StatelessWidget {
                     final pagamento = pagamentos[indice];
                     return LinhaDePagamento(
                       valorFormatado: pagamento.valorFormatado,
-                      detalhe: '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
+                      detalhe:
+                          '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
                           '${_compacto(pagamento.saldoAposFormatado)}',
                     );
                   },
@@ -185,9 +183,7 @@ class TelaDetalhe extends StatelessWidget {
               final divida = devedor.dividas[indice];
               final status = statusDoTexto(divida.status);
               return LinhaDeDivida(
-                titulo: divida.descricao?.isNotEmpty == true
-                    ? divida.descricao!
-                    : 'Sem observação',
+                titulo: divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação',
                 valorFormatado: divida.saldoFormatado,
                 datas: _datasDaDivida(divida),
                 textoDeStatus: switch (status) {
@@ -203,10 +199,7 @@ class TelaDetalhe extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Medidas.espaco8),
-        Text(
-          'Toque numa dívida para ver os pagamentos dela',
-          style: Tipos.minimo,
-        ),
+        Text('Toque numa dívida para ver os pagamentos dela', style: Tipos.minimo),
       ],
     );
   }

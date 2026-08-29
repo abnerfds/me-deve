@@ -8,12 +8,7 @@ import 'package:medeve_api/api.dart';
 /// `campo` diz embaixo de qual campo a mensagem aparece (`11b`); `regra` é o identificador em
 /// `docs/regras-de-negocio.md`, útil no relato de bug.
 class ErroDaApiLocal implements Exception {
-  const ErroDaApiLocal({
-    required this.status,
-    required this.mensagem,
-    this.campo,
-    this.regra,
-  });
+  const ErroDaApiLocal({required this.status, required this.mensagem, this.campo, this.regra});
 
   final int status;
   final String mensagem;

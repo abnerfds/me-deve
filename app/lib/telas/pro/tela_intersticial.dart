@@ -12,12 +12,7 @@ import '../../design/icones.dart';
 /// O "✕" está lá desde o primeiro segundo: a pessoa fecha quando quiser. O contador só diz
 /// quando o anúncio se fecha sozinho.
 class TelaIntersticial extends StatefulWidget {
-  const TelaIntersticial({
-    required this.aoFechar,
-    this.segundos = 5,
-    this.criativo,
-    super.key,
-  });
+  const TelaIntersticial({required this.aoFechar, this.segundos = 5, this.criativo, super.key});
 
   final VoidCallback aoFechar;
 

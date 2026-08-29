@@ -30,16 +30,16 @@ MensagemDaConversa doTeo(String texto, {List<BlocoDaConversa> blocos = const []}
 
 /// O Carlos do retrato canônico, como o Téo o devolve em `3b`.
 DevedorNaLista get carlos => devedor(
-      nome: 'Carlos Silva',
-      inicial: 'C',
-      descricao: 'Conserto do carro',
-      referencia: DateTime(2026, 6, 2),
-      saldo: r'R$ 450,00',
-      pago: r'R$ 150,00',
-      percentual: 25,
-      status: 'atrasada',
-      diasDeAtraso: 12,
-    );
+  nome: 'Carlos Silva',
+  inicial: 'C',
+  descricao: 'Conserto do carro',
+  referencia: DateTime(2026, 6, 2),
+  saldo: r'R$ 450,00',
+  pago: r'R$ 150,00',
+  percentual: 25,
+  status: 'atrasada',
+  diasDeAtraso: 12,
+);
 
 class Registro {
   String? desfazer;
@@ -175,8 +175,10 @@ void main() {
         conversa(
           Registro(),
           mensagens: [
-            doTeo('A Ana deve R\$ 380,00.',
-                blocos: [BlocoDaConversa(tipo: 'devedor', devedor: emDia)]),
+            doTeo(
+              'A Ana deve R\$ 380,00.',
+              blocos: [BlocoDaConversa(tipo: 'devedor', devedor: emDia)],
+            ),
           ],
         ),
       );
@@ -311,9 +313,7 @@ void main() {
 
     testWidgets('erro reaproveita 1m', (tester) async {
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(
-        conversa(Registro(), estado: EstadoDoInicio.erro, semInternet: true),
-      );
+      await tester.pumpWidget(conversa(Registro(), estado: EstadoDoInicio.erro, semInternet: true));
 
       expect(find.text('Você está sem internet'), findsOneWidget);
     });
@@ -358,12 +358,15 @@ void main() {
         conversa(
           Registro(),
           mensagens: [
-            doTeo('Olha só:', blocos: [
-              BlocoDaConversa(tipo: 'devedor'),
-              BlocoDaConversa(tipo: 'resumo'),
-              BlocoDaConversa(tipo: 'proposta'),
-              BlocoDaConversa(tipo: 'confirmacao'),
-            ]),
+            doTeo(
+              'Olha só:',
+              blocos: [
+                BlocoDaConversa(tipo: 'devedor'),
+                BlocoDaConversa(tipo: 'resumo'),
+                BlocoDaConversa(tipo: 'proposta'),
+                BlocoDaConversa(tipo: 'confirmacao'),
+              ],
+            ),
           ],
         ),
       );
@@ -377,22 +380,22 @@ void main() {
 
   group('4b — criar dívida por voz', () {
     MensagemDaConversa proposta() => doTeo(
-          'Entendi assim — confere?',
-          blocos: [
-            BlocoDaConversa(
-              tipo: 'proposta',
-              titulo: 'Entendi assim — confere?',
-              detalhe: 'Bianca Ramos',
-              propostaId: 'p-1',
-              rotuloDaAcao: 'Criar dívida',
-              campos: [
-                CampoDaProposta(rotulo: 'Valor', valor: r'R$ 80,00'),
-                CampoDaProposta(rotulo: 'Emprestado em', valor: '26/08'),
-                CampoDaProposta(rotulo: 'Pagar até', valor: '15/09'),
-              ],
-            ),
+      'Entendi assim — confere?',
+      blocos: [
+        BlocoDaConversa(
+          tipo: 'proposta',
+          titulo: 'Entendi assim — confere?',
+          detalhe: 'Bianca Ramos',
+          propostaId: 'p-1',
+          rotuloDaAcao: 'Criar dívida',
+          campos: [
+            CampoDaProposta(rotulo: 'Valor', valor: r'R$ 80,00'),
+            CampoDaProposta(rotulo: 'Emprestado em', valor: '26/08'),
+            CampoDaProposta(rotulo: 'Pagar até', valor: '15/09'),
           ],
-        );
+        ),
+      ],
+    );
 
     testWidgets('o card mostra o que o Téo entendeu, campo a campo', (tester) async {
       usarFrameDoDesign(tester);
@@ -458,18 +461,19 @@ void main() {
 
   group('4c — apagar com proteção', () {
     MensagemDaConversa confirmacao() => doTeo(
-          'Confirma?',
-          blocos: [
-            BlocoDaConversa(
-              tipo: 'confirmacao',
-              titulo: 'Tem certeza?',
-              aviso: 'Isso apaga a dívida de R\$ 380,00 de Ana Beatriz e o histórico dela. '
-                  'Não dá pra desfazer.',
-              propostaId: 'p-9',
-              rotuloDaAcao: 'Apagar dívida',
-            ),
-          ],
-        );
+      'Confirma?',
+      blocos: [
+        BlocoDaConversa(
+          tipo: 'confirmacao',
+          titulo: 'Tem certeza?',
+          aviso:
+              'Isso apaga a dívida de R\$ 380,00 de Ana Beatriz e o histórico dela. '
+              'Não dá pra desfazer.',
+          propostaId: 'p-9',
+          rotuloDaAcao: 'Apagar dívida',
+        ),
+      ],
+    );
 
     testWidgets('a perda é nomeada antes de qualquer botão', (tester) async {
       usarFrameDoDesign(tester);
@@ -477,8 +481,10 @@ void main() {
 
       expect(find.text('Tem certeza?'), findsOneWidget);
       expect(
-        find.text('Isso apaga a dívida de R\$ 380,00 de Ana Beatriz e o histórico dela. '
-            'Não dá pra desfazer.'),
+        find.text(
+          'Isso apaga a dívida de R\$ 380,00 de Ana Beatriz e o histórico dela. '
+          'Não dá pra desfazer.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Apagar dívida'), findsOneWidget);
@@ -660,11 +666,7 @@ void main() {
   });
 
   group('4f — Téo sem Pro', () {
-    Widget convite({
-      int usados = 2,
-      VoidCallback? aoAssinar,
-      VoidCallback? aoUsar,
-    }) {
+    Widget convite({int usados = 2, VoidCallback? aoAssinar, VoidCallback? aoUsar}) {
       return MaterialApp(
         theme: construirTema(),
         home: Scaffold(
@@ -681,13 +683,12 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(convite());
 
+      expect(find.text('Esse é o Téo. Diga: "Anota que o Carlos pagou 100"'), findsOneWidget);
       expect(
-        find.text('Esse é o Téo. Diga: "Anota que o Carlos pagou 100"'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('O Téo registra pagamentos, cria dívidas, responde perguntas e cobra por '
-            'você. Experimente 3 comandos grátis — depois, faz parte do Pro.'),
+        find.text(
+          'O Téo registra pagamentos, cria dívidas, responde perguntas e cobra por '
+          'você. Experimente 3 comandos grátis — depois, faz parte do Pro.',
+        ),
         findsOneWidget,
       );
       expect(find.text('2 de 3 comandos grátis usados'), findsOneWidget);
@@ -698,9 +699,7 @@ void main() {
       usarFrameDoDesign(tester);
       var usou = false;
       var assinou = false;
-      await tester.pumpWidget(
-        convite(aoUsar: () => usou = true, aoAssinar: () => assinou = true),
-      );
+      await tester.pumpWidget(convite(aoUsar: () => usou = true, aoAssinar: () => assinou = true));
 
       await tester.tap(find.text('Usar comando grátis'));
       await tester.tap(find.text('Assinar Pro · 1 mês grátis'));
@@ -771,10 +770,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 180));
 
       expect(tester.getSize(find.text('Desfazer')).height, lessThan(48));
-      final alvo = find.ancestor(
-        of: find.text('Desfazer'),
-        matching: find.byType(InkWell),
-      );
+      final alvo = find.ancestor(of: find.text('Desfazer'), matching: find.byType(InkWell));
       expect(tester.getSize(alvo.first).height, greaterThanOrEqualTo(48));
 
       await tester.tap(find.text('Desfazer'));

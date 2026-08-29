@@ -7,12 +7,7 @@ import '../tipografia.dart';
 /// Anel de foco de `12d`: duplo — branco por fora, verde por dentro — para ficar visível
 /// sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
 class AnelDeFoco extends StatelessWidget {
-  const AnelDeFoco({
-    required this.focado,
-    required this.raio,
-    required this.child,
-    super.key,
-  });
+  const AnelDeFoco({required this.focado, required this.raio, required this.child, super.key});
 
   final bool focado;
   final double raio;
@@ -60,7 +55,11 @@ class AlvoDeToque extends StatelessWidget {
       child: InkResponse(
         onTap: aoTocar,
         radius: lado / 2,
-        child: SizedBox(width: lado, height: lado, child: Center(child: child)),
+        child: SizedBox(
+          width: lado,
+          height: lado,
+          child: Center(child: child),
+        ),
       ),
     );
   }
@@ -151,14 +150,13 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
     final corDoTexto = _desabilitado
         ? Cores.dica
         : comBorda
-            ? Cores.texto
-            : Cores.branco;
+        ? Cores.texto
+        : Cores.branco;
     final estilo = switch (widget._variante) {
       _Variante.secundario => Tipos.botaoSecundario,
       _Variante.contornado => Tipos.botaoContornado,
       _ => Tipos.botao,
-    }
-        .copyWith(color: corDoTexto);
+    }.copyWith(color: corDoTexto);
 
     return Focus(
       onFocusChange: (tem) => setState(() => _focado = tem),
@@ -229,12 +227,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
 
 /// Botão de texto — alvo de 48dp, 14/700, verde (`1u`).
 class BotaoDeTexto extends StatelessWidget {
-  const BotaoDeTexto({
-    required this.rotulo,
-    required this.aoTocar,
-    this.cor,
-    super.key,
-  });
+  const BotaoDeTexto({required this.rotulo, required this.aoTocar, this.cor, super.key});
 
   final String rotulo;
   final VoidCallback? aoTocar;
@@ -286,10 +279,7 @@ class BotaoWhatsApp extends StatelessWidget {
               Container(
                 width: 20,
                 height: 20,
-                decoration: const BoxDecoration(
-                  color: Cores.whatsappIcone,
-                  shape: BoxShape.circle,
-                ),
+                decoration: const BoxDecoration(color: Cores.whatsappIcone, shape: BoxShape.circle),
               ),
               const SizedBox(width: Medidas.espaco8),
               Flexible(

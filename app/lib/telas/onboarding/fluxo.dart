@@ -63,13 +63,9 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
       _erro = null;
     });
     try {
-      final criada = await ref.read(contaApiProvider).cadastrar(
-            PedidoDeCadastro(
-              nome: rascunho.nome,
-              email: rascunho.email,
-              senha: senha,
-            ),
-          );
+      final criada = await ref
+          .read(contaApiProvider)
+          .cadastrar(PedidoDeCadastro(nome: rascunho.nome, email: rascunho.email, senha: senha));
       if (criada == null) throw const ErroDeRede(semInternet: false);
       await _abrirSessao(criada.sessao, criada.perfil);
     } catch (erro) {
@@ -94,10 +90,9 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
   }
 
   Future<void> _abrirSessao(Sessao sessao, Perfil perfil) async {
-    await ref.read(sessaoProvider).guardar(
-          acesso: sessao.tokenDeAcesso,
-          renovacao: sessao.tokenDeRenovacao,
-        );
+    await ref
+        .read(sessaoProvider)
+        .guardar(acesso: sessao.tokenDeAcesso, renovacao: sessao.tokenDeRenovacao);
     ref.read(perfilProvider.notifier).state = perfil;
     if (!mounted) return;
     setState(() => _enviando = false);

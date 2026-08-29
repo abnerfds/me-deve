@@ -77,9 +77,7 @@ void main() {
   group('escala tipográfica', () {
     test('usa só os tamanhos declarados no design', () {
       // `double` não tem igualdade primitiva, então o conjunto não pode ser `const`.
-      final permitidos = <double>{
-        12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 30, 34, 38,
-      };
+      final permitidos = <double>{12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 30, 34, 38};
       final estilos = <String, TextStyle>{
         'heroi': Tipos.heroi,
         'heroiMenor': Tipos.heroiMenor,

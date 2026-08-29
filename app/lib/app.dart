@@ -66,8 +66,8 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
       home: _carregandoSessao
           ? const _Abertura()
           : _dentro
-              ? CascaDoApp(aoSairDaConta: _sair)
-              : FluxoDaConta(aoEntrarNoApp: () => setState(() => _dentro = true)),
+          ? CascaDoApp(aoSairDaConta: _sair)
+          : FluxoDaConta(aoEntrarNoApp: () => setState(() => _dentro = true)),
     );
   }
 }

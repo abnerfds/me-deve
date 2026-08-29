@@ -67,9 +67,7 @@ class LinhaComSeta extends StatelessWidget {
               Expanded(
                 child: Text(
                   titulo,
-                  style: Tipos.linhaDeAjuste.copyWith(
-                    color: destrutiva ? Cores.erro : Cores.texto,
-                  ),
+                  style: Tipos.linhaDeAjuste.copyWith(color: destrutiva ? Cores.erro : Cores.texto),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -85,11 +83,7 @@ class LinhaComSeta extends StatelessWidget {
 
 /// A linha do perfil no topo do bloco de conta (`1l`).
 class LinhaDoPerfil extends StatelessWidget {
-  const LinhaDoPerfil({
-    required this.nome,
-    required this.email,
-    super.key,
-  });
+  const LinhaDoPerfil({required this.nome, required this.email, super.key});
 
   final String nome;
   final String email;
@@ -108,15 +102,9 @@ class LinhaDoPerfil extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(
-                color: Cores.containerVerde,
-                shape: BoxShape.circle,
-              ),
+              decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: Text(
-                inicial,
-                style: Tipos.inicialDoPerfil,
-              ),
+              child: Text(inicial, style: Tipos.inicialDoPerfil),
             ),
             const SizedBox(width: Medidas.espaco12),
             Expanded(
@@ -180,10 +168,7 @@ class CardDoPro extends StatelessWidget {
                   color: Cores.acao,
                   borderRadius: Medidas.raioPillBorda,
                 ),
-                child: Text(
-                  '1º MÊS GRÁTIS',
-                  style: Tipos.selo.copyWith(color: Cores.branco),
-                ),
+                child: Text('1º MÊS GRÁTIS', style: Tipos.selo.copyWith(color: Cores.branco)),
               ),
             ],
           ),

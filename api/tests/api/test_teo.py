@@ -209,7 +209,7 @@ async def test_valor_ininteligivel_volta_como_erro_para_o_modelo(
 async def test_data_ininteligivel_volta_como_erro_para_o_modelo(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:
-    """"Ontem" o modelo resolve; o que chegar aqui tem que ser data de verdade."""
+    """ "Ontem" o modelo resolve; o que chegar aqui tem que ser data de verdade."""
     await _criar_divida(cliente, marina)
 
     provedor.responder_com(
@@ -317,9 +317,7 @@ async def test_criar_divida_so_propoe(
         ),
         falar("Confere pra mim?"),
     )
-    corpo = (
-        await _falar(cliente, marina, "Nova dívida: a Bianca pegou 80 reais ontem")
-    ).json()
+    corpo = (await _falar(cliente, marina, "Nova dívida: a Bianca pegou 80 reais ontem")).json()
 
     proposta = corpo["blocos"][1]
     assert proposta["tipo"] == "proposta"
@@ -442,8 +440,7 @@ async def test_apagar_divida_pede_confirmacao_antes(
     assert confirmacao["tipo"] == "confirmacao"
     assert confirmacao["titulo"] == "Tem certeza?"
     assert confirmacao["aviso"] == (
-        "Isso apaga a dívida de R$ 380,00 de Ana Beatriz e o histórico dela. "
-        "Não dá pra desfazer."
+        "Isso apaga a dívida de R$ 380,00 de Ana Beatriz e o histórico dela. Não dá pra desfazer."
     )
     assert confirmacao["rotulo_da_acao"] == "Apagar dívida"
 
@@ -499,9 +496,7 @@ async def test_proposta_de_outro_usuario_responde_404(
         "proposta_id"
     ]
 
-    resposta = await cliente.post(
-        f"/teo/propostas/{proposta_id}/confirmar", headers=bob.cabecalho
-    )
+    resposta = await cliente.post(f"/teo/propostas/{proposta_id}/confirmar", headers=bob.cabecalho)
     assert resposta.status_code == 404
     assert resposta.json()["regra"] == "RN-091"
 
@@ -544,9 +539,7 @@ async def test_contador_zera_no_dia_seguinte(
     aplicacao.dependency_overrides[obter_relogio] = lambda: amanha
 
     # O token de ontem já expirou (RN-102): a pessoa entra de novo, como aconteceria de verdade.
-    entrada = await cliente.post(
-        "/auth/login", json={"email": marina.email, "senha": "senha-boa"}
-    )
+    entrada = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
     assert entrada.status_code == 200, entrada.text
     de_novo = Conta(entrada.json())
 

@@ -34,10 +34,7 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
   Future<void> _carregar() async {
     setState(() => _estado = EstadoDoInicio.carregando);
     try {
-      final lista = await chamarApi(
-        ref,
-        () => ref.read(devedoresApiProvider).listarQuitados(),
-      );
+      final lista = await chamarApi(ref, () => ref.read(devedoresApiProvider).listarQuitados());
       if (!mounted) return;
       setState(() {
         _quitados = lista ?? const [];

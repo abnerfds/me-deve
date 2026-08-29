@@ -40,12 +40,7 @@ class LosangoDoTeo extends StatelessWidget {
 /// A linha de baixo diz "incluído no Pro" para assinante e o contador de comandos grátis para
 /// quem ainda não é (`12c`) — nesse caso, com o atalho para o plano.
 class CabecalhoDoTeo extends StatelessWidget {
-  const CabecalhoDoTeo({
-    required this.situacao,
-    required this.aoVoltar,
-    this.aoAssinar,
-    super.key,
-  });
+  const CabecalhoDoTeo({required this.situacao, required this.aoVoltar, this.aoAssinar, super.key});
 
   final String situacao;
   final VoidCallback aoVoltar;
@@ -266,9 +261,7 @@ class ChipDaConversa extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: Medidas.raioPillBorda,
-              border: preenchido
-                  ? null
-                  : Border.all(color: cor, width: Medidas.bordaCampoRepouso),
+              border: preenchido ? null : Border.all(color: cor, width: Medidas.bordaCampoRepouso),
             ),
             child: Text(
               rotulo,

@@ -53,56 +53,56 @@ DevedorNaLista devedor({
 
 /// O retrato canônico de `5a`, com os mesmos números do design.
 PaginaDeDevedores get retrato => PaginaDeDevedores(
-      devedores: [
-        devedor(
-          nome: 'Carlos Silva',
-          inicial: 'C',
-          descricao: 'Conserto do carro',
-          referencia: DateTime(2026, 6, 2),
-          saldo: r'R$ 450,00',
-          pago: r'R$ 150,00',
-          percentual: 25,
-          status: 'atrasada',
-          diasDeAtraso: 12,
-        ),
-        devedor(
-          nome: 'Ana Beatriz',
-          inicial: 'A',
-          descricao: 'Pix da viagem',
-          referencia: DateTime(2026, 7, 14),
-          saldo: r'R$ 380,00',
-          pago: r'R$ 20,00',
-          percentual: 5,
-          status: 'em_dia',
-        ),
-        devedor(
-          nome: 'João Pedro',
-          inicial: 'J',
-          descricao: 'Parcela do celular',
-          referencia: DateTime(2026, 7, 20),
-          saldo: r'R$ 250,00',
-          pago: r'R$ 250,00',
-          percentual: 50,
-          status: 'em_dia',
-        ),
-        devedor(
-          nome: 'Mariana Lopes',
-          inicial: 'M',
-          descricao: 'Mercado do mês',
-          referencia: DateTime(2026, 8, 10),
-          saldo: r'R$ 160,00',
-          pago: r'R$ 140,00',
-          percentual: 47,
-          status: 'em_dia',
-        ),
-      ],
-      proximoCursor: null,
-      totalAbertoCentavos: 124000,
-      totalAbertoFormatado: r'R$ 1.240,00',
-      totalRecebidoCentavos: 76000,
-      totalRecebidoFormatado: r'R$ 760,00',
-      quantidadeQuitados: 1,
-    );
+  devedores: [
+    devedor(
+      nome: 'Carlos Silva',
+      inicial: 'C',
+      descricao: 'Conserto do carro',
+      referencia: DateTime(2026, 6, 2),
+      saldo: r'R$ 450,00',
+      pago: r'R$ 150,00',
+      percentual: 25,
+      status: 'atrasada',
+      diasDeAtraso: 12,
+    ),
+    devedor(
+      nome: 'Ana Beatriz',
+      inicial: 'A',
+      descricao: 'Pix da viagem',
+      referencia: DateTime(2026, 7, 14),
+      saldo: r'R$ 380,00',
+      pago: r'R$ 20,00',
+      percentual: 5,
+      status: 'em_dia',
+    ),
+    devedor(
+      nome: 'João Pedro',
+      inicial: 'J',
+      descricao: 'Parcela do celular',
+      referencia: DateTime(2026, 7, 20),
+      saldo: r'R$ 250,00',
+      pago: r'R$ 250,00',
+      percentual: 50,
+      status: 'em_dia',
+    ),
+    devedor(
+      nome: 'Mariana Lopes',
+      inicial: 'M',
+      descricao: 'Mercado do mês',
+      referencia: DateTime(2026, 8, 10),
+      saldo: r'R$ 160,00',
+      pago: r'R$ 140,00',
+      percentual: 47,
+      status: 'em_dia',
+    ),
+  ],
+  proximoCursor: null,
+  totalAbertoCentavos: 124000,
+  totalAbertoFormatado: r'R$ 1.240,00',
+  totalRecebidoCentavos: 76000,
+  totalRecebidoFormatado: r'R$ 760,00',
+  quantidadeQuitados: 1,
+);
 
 Widget inicio({
   EstadoDoInicio estado = EstadoDoInicio.comDados,
@@ -156,10 +156,7 @@ void main() {
     testWidgets('a barra do topo mostra os 38% recebidos', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio());
-      expect(
-        find.bySemanticsLabel('38 por cento do total já recebido'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('38 por cento do total já recebido'), findsOneWidget);
     });
 
     testWidgets('os quatro cards aparecem na ordem do desenho', (tester) async {
@@ -181,10 +178,7 @@ void main() {
       expect(find.text(r'R$ 450,00'), findsOneWidget);
       expect(find.text('12 dias de atraso'), findsOneWidget);
       expect(find.text('Conserto do carro · 02/06'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.text(r'R$ 450,00')).style?.color,
-        Cores.erro,
-      );
+      expect(tester.widget<Text>(find.text(r'R$ 450,00')).style?.color, Cores.erro);
     });
 
     testWidgets('quem está em dia mostra o valor em preto', (tester) async {
@@ -303,8 +297,9 @@ void main() {
       expect(find.textContaining(r'R$ 0,00'), findsWidgets);
     });
 
-    testWidgets('sem anúncio — nada a monetizar e o primeiro uso precisa ser limpo',
-        (tester) async {
+    testWidgets('sem anúncio — nada a monetizar e o primeiro uso precisa ser limpo', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
       expect(find.byType(BannerDeAnuncio), findsNothing);

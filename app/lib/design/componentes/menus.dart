@@ -87,8 +87,7 @@ class MenuDoDevedor extends StatelessWidget {
             ],
           ),
         ),
-        for (var i = 0; i < itens.length; i++)
-          _LinhaDeMenu(item: itens[i], comLinhaAcima: i > 0),
+        for (var i = 0; i < itens.length; i++) _LinhaDeMenu(item: itens[i], comLinhaAcima: i > 0),
       ],
     );
   }
@@ -105,13 +104,13 @@ class _LinhaDeMenu extends StatelessWidget {
     final corDaCaixa = item.destrutivo
         ? Cores.containerVermelho
         : item.neutro
-            ? Cores.superficieApoio
-            : Cores.containerVerde;
+        ? Cores.superficieApoio
+        : Cores.containerVerde;
     final corDoIcone = item.destrutivo
         ? Cores.erro
         : item.neutro
-            ? Cores.textoSecundario
-            : Cores.acao;
+        ? Cores.textoSecundario
+        : Cores.acao;
 
     return Semantics(
       container: true,
@@ -207,18 +206,10 @@ class ConfirmacaoDestrutiva extends StatelessWidget {
         const SizedBox(height: Medidas.espaco12),
         Text(mensagem, style: Tipos.corpoLongo),
         const SizedBox(height: Medidas.espaco24),
-        BotaoMeDeve.destrutivo(
-          rotulo: rotuloDaAcao,
-          carregando: enviando,
-          aoTocar: aoConfirmar,
-        ),
+        BotaoMeDeve.destrutivo(rotulo: rotuloDaAcao, carregando: enviando, aoTocar: aoConfirmar),
         const SizedBox(height: Medidas.espaco8),
         Center(
-          child: BotaoDeTexto(
-            rotulo: 'Cancelar',
-            cor: Cores.textoSecundario,
-            aoTocar: aoCancelar,
-          ),
+          child: BotaoDeTexto(rotulo: 'Cancelar', cor: Cores.textoSecundario, aoTocar: aoCancelar),
         ),
       ],
     );

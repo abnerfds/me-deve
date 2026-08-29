@@ -51,7 +51,7 @@ class TelaEditarDivida extends StatefulWidget {
   final VoidCallback aoApagar;
   final VoidCallback aoVoltar;
   final Future<DateTime?> Function(DateTime atual, DateTime primeira, DateTime ultima)
-      aoEscolherData;
+  aoEscolherData;
 
   final String? erroDoServidor;
   final String? campoComErro;
@@ -82,10 +82,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
     }
     // RN-110 — o backend é a autoridade; isto aqui só evita uma ida à rede para avisar o óbvio.
     if (centavos < widget.divida.totalPagoCentavos) {
-      setState(
-        () => _erroDoValor =
-            'Já recebeu ${widget.divida.totalPagoFormatado} desta dívida',
-      );
+      setState(() => _erroDoValor = 'Já recebeu ${widget.divida.totalPagoFormatado} desta dívida');
       return;
     }
     setState(() => _erroDoValor = null);
@@ -130,7 +127,8 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                     CampoDeDinheiro(
                       rotulo: 'Quanto?',
                       controlador: _valor,
-                      erro: _erroDoValor ??
+                      erro:
+                          _erroDoValor ??
                           (ehOValor(widget.campoComErro) ? widget.erroDoServidor : null),
                     ),
                     const SizedBox(height: Medidas.espaco16),
@@ -138,9 +136,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       rotulo: 'Quando emprestei',
                       texto: _textoDaData(),
                       aoTocar: _escolherData,
-                      erro: widget.campoComErro == 'emprestado_em'
-                          ? widget.erroDoServidor
-                          : null,
+                      erro: widget.campoComErro == 'emprestado_em' ? widget.erroDoServidor : null,
                     ),
                     const SizedBox(height: Medidas.espaco16),
                     CampoDeTexto(
@@ -148,9 +144,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       controlador: _descricao,
                       dica: 'Conserto do carro',
                       maximoDeCaracteres: 120,
-                      erro: widget.campoComErro == 'descricao'
-                          ? widget.erroDoServidor
-                          : null,
+                      erro: widget.campoComErro == 'descricao' ? widget.erroDoServidor : null,
                     ),
                   ],
                 ),
@@ -180,10 +174,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
   Widget _pessoaFixa() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Cores.fundo,
-        borderRadius: Medidas.raioCampoBorda,
-      ),
+      decoration: const BoxDecoration(color: Cores.fundo, borderRadius: Medidas.raioCampoBorda),
       child: Row(
         children: [
           Avatar(

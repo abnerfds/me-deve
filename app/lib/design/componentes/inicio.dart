@@ -42,9 +42,7 @@ class TopoDoInicio extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, vazio ? 20 : 18, 20, vazio ? 20 : 16),
       decoration: const BoxDecoration(
         color: Cores.superficie,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(Medidas.raioCabecalho),
-        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(Medidas.raioCabecalho)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -170,11 +168,7 @@ class BotaoNovaDivida extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Medidas.raioFab),
               boxShadow: const [
-                BoxShadow(
-                  color: Color(0x66197A34),
-                  blurRadius: 16,
-                  offset: Offset(0, 6),
-                ),
+                BoxShadow(color: Color(0x66197A34), blurRadius: 16, offset: Offset(0, 6)),
               ],
             ),
             alignment: Alignment.center,
@@ -247,7 +241,8 @@ class BarraDoTeo extends StatelessWidget {
                 const SizedBox(width: Medidas.espaco12),
                 Semantics(
                   button: true,
-                  label: rotuloDaAcao ??
+                  label:
+                      rotuloDaAcao ??
                       (microfoneDisponivel ? Icones.microfone.nome : Icones.teclado.nome),
                   child: InkResponse(
                     onTap: aoFalar,
@@ -255,10 +250,7 @@ class BarraDoTeo extends StatelessWidget {
                     child: Container(
                       width: Medidas.ladoMic,
                       height: Medidas.ladoMic,
-                      decoration: const BoxDecoration(
-                        color: Cores.acao,
-                        shape: BoxShape.circle,
-                      ),
+                      decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
                       alignment: Alignment.center,
                       child: Icon(
                         microfoneDisponivel ? Icones.microfone.desenho : Icones.teclado.desenho,
@@ -293,10 +285,7 @@ class _LosangoDoTeo extends StatelessWidget {
         child: Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(
-            color: Cores.acao,
-            borderRadius: BorderRadius.circular(3),
-          ),
+          decoration: BoxDecoration(color: Cores.acao, borderRadius: BorderRadius.circular(3)),
         ),
       ),
     );
@@ -455,15 +444,8 @@ class EstadoIlustrado extends StatelessWidget {
             const SizedBox(height: Medidas.espaco16),
             Text(titulo, style: Tipos.tituloDeEstado, textAlign: TextAlign.center),
             const SizedBox(height: Medidas.espaco16),
-            Text(
-              descricao,
-              style: Tipos.corpoLongo,
-              textAlign: TextAlign.center,
-            ),
-            for (final acao in acoes) ...[
-              const SizedBox(height: Medidas.espaco16),
-              acao,
-            ],
+            Text(descricao, style: Tipos.corpoLongo, textAlign: TextAlign.center),
+            for (final acao in acoes) ...[const SizedBox(height: Medidas.espaco16), acao],
           ],
         ),
       ),

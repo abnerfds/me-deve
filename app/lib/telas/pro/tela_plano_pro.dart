@@ -48,11 +48,7 @@ class TelaPlanoPro extends StatelessWidget {
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
-                  children: [
-                    _cabecalho(),
-                    const SizedBox(height: 14),
-                    _beneficios(),
-                  ],
+                  children: [_cabecalho(), const SizedBox(height: 14), _beneficios()],
                 ),
               ),
               const SizedBox(height: Medidas.espaco12),
@@ -103,10 +99,7 @@ class TelaPlanoPro extends StatelessWidget {
           ],
         ),
         const SizedBox(height: Medidas.espaco8),
-        Text(
-          'Sem anúncios, sem limites e com um assistente que ouve você',
-          style: Tipos.manchete,
-        ),
+        Text('Sem anúncios, sem limites e com um assistente que ouve você', style: Tipos.manchete),
       ],
     );
   }
@@ -120,7 +113,8 @@ class TelaPlanoPro extends StatelessWidget {
             miolo: _MarcaDoTeo(lado: 38, raio: 19, fundo: Cores.acao),
           ),
           titulo: 'Téo, o assistente de voz',
-          descricao: '"Téo, anota que o Carlos pagou 100" — fale e o app faz. '
+          descricao:
+              '"Téo, anota que o Carlos pagou 100" — fale e o app faz. '
               'Incluso na mensalidade.',
           destaque: true,
         ),

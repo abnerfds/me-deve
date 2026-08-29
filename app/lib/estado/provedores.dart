@@ -12,10 +12,7 @@ import '../dados/links.dart';
 import '../dados/sessao.dart';
 
 /// Endereço da API. Trocado no build com `--dart-define=MEDEVE_API=...`.
-const enderecoDaApi = String.fromEnvironment(
-  'MEDEVE_API',
-  defaultValue: 'https://api.medeve.app',
-);
+const enderecoDaApi = String.fromEnvironment('MEDEVE_API', defaultValue: 'https://api.medeve.app');
 
 /// Cofre real do Android. Nos testes é sobrescrito por [CofreEmMemoria], que não depende de
 /// plugin de plataforma — teste de widget não sobe canal nativo.
@@ -33,8 +30,7 @@ class CofreSeguro implements CofreDeTokens {
   Future<String?> ler(String chave) => _armazenamento.read(key: chave);
 
   @override
-  Future<void> gravar(String chave, String valor) =>
-      _armazenamento.write(key: chave, value: valor);
+  Future<void> gravar(String chave, String valor) => _armazenamento.write(key: chave, value: valor);
 
   @override
   Future<void> apagar(String chave) => _armazenamento.delete(key: chave);
@@ -93,8 +89,9 @@ final contaApiProvider = Provider<ContaApi>((ref) => ContaApi(ref.watch(clienteP
 
 final teoApiProvider = Provider<TeoApi>((ref) => TeoApi(ref.watch(clienteProvider)));
 
-final devedoresApiProvider =
-    Provider<DevedoresApi>((ref) => DevedoresApi(ref.watch(clienteProvider)));
+final devedoresApiProvider = Provider<DevedoresApi>(
+  (ref) => DevedoresApi(ref.watch(clienteProvider)),
+);
 
 /// Perfil de quem está logado (`1l`, `12b`). Nulo antes de entrar.
 final perfilProvider = StateProvider<Perfil?>((ref) => null);

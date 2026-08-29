@@ -51,9 +51,7 @@ async def _contador(
         )
     )
     if linha is None:
-        linha = tabelas.ComandoDoTeo(
-            id=uuid.uuid4(), usuario_id=usuario_id, dia=hoje, usados=0
-        )
+        linha = tabelas.ComandoDoTeo(id=uuid.uuid4(), usuario_id=usuario_id, dia=hoje, usados=0)
         sessao.add(linha)
         await sessao.flush()
     return linha

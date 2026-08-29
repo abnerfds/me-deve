@@ -129,7 +129,8 @@ class TelaInicio extends StatelessWidget {
   Widget _vazio() {
     return EstadoIlustrado(
       titulo: 'Ninguém te deve por aqui',
-      descricao: 'Quando você emprestar dinheiro, toque no botão verde para anotar. '
+      descricao:
+          'Quando você emprestar dinheiro, toque no botão verde para anotar. '
           'A gente lembra por você.',
       icone: Icones.novaDivida.desenho,
       corDoCirculo: Cores.containerVerde,
@@ -179,12 +180,11 @@ class TelaInicio extends StatelessWidget {
   }
 
   String _status(DevedorNaLista devedor) => switch (statusDoTexto(devedor.status)) {
-        StatusVisual.atrasada => devedor.diasDeAtraso == 1
-            ? '1 dia de atraso'
-            : '${devedor.diasDeAtraso} dias de atraso',
-        StatusVisual.quitada => 'quitado',
-        StatusVisual.emDia => 'em dia',
-      };
+    StatusVisual.atrasada =>
+      devedor.diasDeAtraso == 1 ? '1 dia de atraso' : '${devedor.diasDeAtraso} dias de atraso',
+    StatusVisual.quitada => 'quitado',
+    StatusVisual.emDia => 'em dia',
+  };
 
   String _diaEMes(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';

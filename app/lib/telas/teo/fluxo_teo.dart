@@ -165,10 +165,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   Future<void> _confirmar(String propostaId) async {
     setState(() => _enviando = true);
     try {
-      final resposta = await chamarApi(
-        ref,
-        () => ref.read(teoApiProvider).confirmar(propostaId),
-      );
+      final resposta = await chamarApi(ref, () => ref.read(teoApiProvider).confirmar(propostaId));
       if (!mounted) return;
       if (resposta != null) _guardarResposta(resposta);
       _tirarCard(propostaId);
@@ -264,7 +261,9 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       aoConfirmarProposta: (id) => unawaited(_confirmar(id)),
       aoCancelarProposta: _tirarCard,
       aoCobrarNoWhatsApp: (devedor) => unawaited(
-        ref.read(saidasProvider).abrirWhatsApp(
+        ref
+            .read(saidasProvider)
+            .abrirWhatsApp(
               'Oi ${devedor.nome.split(' ').first}! Passando pra lembrar dos '
               '${devedor.saldoFormatado} que ficaram. Consegue acertar essa semana?',
             ),

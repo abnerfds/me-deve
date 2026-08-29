@@ -57,7 +57,9 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
       // RN-140 — o token só vale depois que o servidor conferir com o Google.
       final perfil = await chamarApi(
         ref,
-        () => ref.read(contaApiProvider).validarAssinatura(
+        () => ref
+            .read(contaApiProvider)
+            .validarAssinatura(
               PedidoDeCompra(tokenDeCompra: compra.token, produto: compra.produto),
             ),
       );
@@ -89,9 +91,8 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
         proximaCobranca: _data(perfil.proAte),
         preco: _oferta?.preco ?? r'R$ 7,99',
         emCarencia: perfil.emCarencia,
-        aoGerenciarNoPlay: () => unawaited(
-          ref.read(saidasProvider).abrirEndereco(Enderecos.assinaturaNoPlay),
-        ),
+        aoGerenciarNoPlay: () =>
+            unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.assinaturaNoPlay)),
         aoVoltar: () => Navigator.of(context).maybePop(),
       );
     }

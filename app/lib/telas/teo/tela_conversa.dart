@@ -163,7 +163,8 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
         RespostaDoTeoNaConversa(
           filhos: [
             const BalaoDoTeo(
-              texto: 'Oi! Diga o que aconteceu — por exemplo: '
+              texto:
+                  'Oi! Diga o que aconteceu — por exemplo: '
                   '"Anota que o Carlos pagou 100".',
             ),
           ],
@@ -199,8 +200,9 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
             titulo: bloco.titulo ?? '',
             detalhe: bloco.detalhe ?? '',
             rotuloDaAcao: bloco.journalId == null ? null : 'Desfazer',
-            aoTocarNaAcao:
-                bloco.journalId == null ? null : () => widget.aoDesfazer(bloco.journalId!),
+            aoTocarNaAcao: bloco.journalId == null
+                ? null
+                : () => widget.aoDesfazer(bloco.journalId!),
           ),
         ];
       case 'proposta':
@@ -232,10 +234,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
             cor: Cores.whatsapp,
             aoTocar: () => widget.aoCobrarNoWhatsApp(devedor),
           ),
-          ChipDaConversa(
-            rotulo: 'Ver detalhe',
-            aoTocar: () => widget.aoVerDetalhe(devedor),
-          ),
+          ChipDaConversa(rotulo: 'Ver detalhe', aoTocar: () => widget.aoVerDetalhe(devedor)),
         ],
       ),
     ];
@@ -259,9 +258,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
         ],
       ),
       AcoesDaConversa(
-        chips: [
-          ChipDaConversa(rotulo: 'Ver resumo completo', aoTocar: widget.aoVerResumo),
-        ],
+        chips: [ChipDaConversa(rotulo: 'Ver resumo completo', aoTocar: widget.aoVerResumo)],
       ),
     ];
   }
@@ -282,10 +279,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
       ),
       AcoesDaConversa(
         chips: [
-          ChipDaConversa(
-            rotulo: 'Corrigir',
-            aoTocar: () => widget.aoCancelarProposta(id),
-          ),
+          ChipDaConversa(rotulo: 'Corrigir', aoTocar: () => widget.aoCancelarProposta(id)),
           ChipDaConversa(
             rotulo: bloco.rotuloDaAcao ?? 'Confirmar',
             cor: Cores.acao,
@@ -302,10 +296,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     if (id == null) return const [];
 
     return [
-      ConfirmacaoNaConversa(
-        titulo: bloco.titulo ?? '',
-        aviso: bloco.aviso ?? '',
-      ),
+      ConfirmacaoNaConversa(titulo: bloco.titulo ?? '', aviso: bloco.aviso ?? ''),
       AcoesDaConversa(
         chips: [
           ChipDaConversa(

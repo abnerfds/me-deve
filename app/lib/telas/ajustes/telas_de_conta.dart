@@ -57,10 +57,9 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
 
   @override
   Widget build(BuildContext context) {
-    final erroDaAtual =
-        widget.campoComErro == 'senha_atual' ? widget.erroDoServidor : null;
-    final erroDaNova = _erroDaNova ??
-        (widget.campoComErro == 'nova_senha' ? widget.erroDoServidor : null);
+    final erroDaAtual = widget.campoComErro == 'senha_atual' ? widget.erroDoServidor : null;
+    final erroDaNova =
+        _erroDaNova ?? (widget.campoComErro == 'nova_senha' ? widget.erroDoServidor : null);
 
     return MolduraDeOnboarding(
       aoVoltar: widget.aoVoltar,
@@ -152,18 +151,10 @@ class SheetDeSair extends StatelessWidget {
           style: Tipos.corpoLongo,
         ),
         const SizedBox(height: Medidas.espaco24),
-        BotaoMeDeve.primario(
-          rotulo: 'Sair',
-          carregando: enviando,
-          aoTocar: aoSair,
-        ),
+        BotaoMeDeve.primario(rotulo: 'Sair', carregando: enviando, aoTocar: aoSair),
         const SizedBox(height: Medidas.espaco8),
         Center(
-          child: BotaoDeTexto(
-            rotulo: 'Cancelar',
-            cor: Cores.textoSecundario,
-            aoTocar: aoCancelar,
-          ),
+          child: BotaoDeTexto(rotulo: 'Cancelar', cor: Cores.textoSecundario, aoTocar: aoCancelar),
         ),
       ],
     );
@@ -253,7 +244,8 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
                 // A confirmação padrão do app (`4c`): nomeia a perda, botão com o verbo.
                 ConfirmacaoDestrutiva(
                   titulo: 'Tem certeza?',
-                  mensagem: 'Sua conta e tudo que está nela some agora. '
+                  mensagem:
+                      'Sua conta e tudo que está nela some agora. '
                       'Não dá pra desfazer.',
                   rotuloDaAcao: 'Excluir minha conta',
                   enviando: widget.enviando,
