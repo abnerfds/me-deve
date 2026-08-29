@@ -4,6 +4,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:medeve_api/api.dart';
 
+import '../dados/agenda.dart';
+import '../dados/anuncios.dart';
+import '../dados/escuta.dart';
+import '../dados/loja.dart';
+import '../dados/links.dart';
 import '../dados/sessao.dart';
 
 /// Endereço da API. Trocado no build com `--dart-define=MEDEVE_API=...`.
@@ -40,6 +45,23 @@ final cofreProvider = Provider<CofreDeTokens>((ref) {
 });
 // coverage:ignore-end
 
+/// A loja do Play, para a assinatura de `2a`.
+final lojaProvider = Provider<Loja>((ref) => LojaDoPlay());
+
+/// O reconhecimento de fala de `3c`.
+final escutaProvider = Provider<Escuta>((ref) => EscutaDoAndroid());
+
+/// A agenda do aparelho, para o "Escolher dos contatos" de `1g`.
+final agendaProvider = Provider<Agenda>((ref) => const AgendaDoAndroid());
+
+/// Quem abre WhatsApp, Play e as páginas de Termos e Privacidade.
+final saidasProvider = Provider<Saidas>((ref) => const SaidasDoAndroid());
+
+/// O contador local do intersticial (RN-151), guardado no mesmo cofre dos tokens.
+final politicaDeIntersticialProvider = Provider<PoliticaDeIntersticial>((ref) {
+  return PoliticaDeIntersticial(cofre: ref.watch(cofreProvider));
+});
+
 /// Sinaliza que a sessão caiu de vez — o app leva o usuário para "Entrar" (`8c`).
 final sessaoPerdidaProvider = StateProvider<int>((ref) => 0);
 
@@ -68,6 +90,8 @@ final clienteProvider = Provider<ApiClient>((ref) {
 final enderecoProvider = Provider<String>((ref) => enderecoDaApi);
 
 final contaApiProvider = Provider<ContaApi>((ref) => ContaApi(ref.watch(clienteProvider)));
+
+final teoApiProvider = Provider<TeoApi>((ref) => TeoApi(ref.watch(clienteProvider)));
 
 final devedoresApiProvider =
     Provider<DevedoresApi>((ref) => DevedoresApi(ref.watch(clienteProvider)));

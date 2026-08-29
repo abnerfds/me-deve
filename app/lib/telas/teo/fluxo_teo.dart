@@ -1,0 +1,325 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:medeve_api/api.dart';
+
+import '../../dados/escuta.dart';
+import '../../estado/chamada.dart';
+import '../../estado/provedores.dart';
+import '../inicio/tela_inicio.dart';
+import 'sheet_de_escuta.dart';
+import 'tela_convite.dart';
+import 'tela_conversa.dart';
+
+/// Liga a conversa do Téo (`3b`, `4b`, `4c`, `4d`, `12c`) à API.
+///
+/// As regras do Téo moram no servidor (RN-170 a RN-174). Aqui só chega o que ele respondeu, e o
+/// 402 vira o convite de `4f` — nunca uma tela de erro.
+class FluxoDoTeo extends ConsumerStatefulWidget {
+  const FluxoDoTeo({
+    required this.aoAbrirPro,
+    required this.aoAbrirDevedor,
+    required this.aoVerResumo,
+    super.key,
+  });
+
+  final VoidCallback aoAbrirPro;
+  final ValueChanged<DevedorNaLista> aoAbrirDevedor;
+  final VoidCallback aoVerResumo;
+
+  @override
+  ConsumerState<FluxoDoTeo> createState() => _FluxoDoTeoState();
+}
+
+class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
+  EstadoDoInicio _estado = EstadoDoInicio.carregando;
+  final List<MensagemDaConversa> _mensagens = [];
+  int? _restantes;
+  bool _pro = false;
+  bool _enviando = false;
+  bool _semInternet = false;
+  int _falhasSeguidas = 0;
+  bool _microfoneDisponivel = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_carregar());
+    unawaited(_conferirMicrofone());
+  }
+
+  Future<void> _conferirMicrofone() async {
+    final tem = await ref.read(escutaProvider).disponivel();
+    if (mounted) setState(() => _microfoneDisponivel = tem);
+  }
+
+  Future<void> _carregar() async {
+    setState(() => _estado = EstadoDoInicio.carregando);
+    try {
+      final historico = await chamarApi(ref, () => ref.read(teoApiProvider).historico());
+      if (!mounted) return;
+      setState(() {
+        _mensagens
+          ..clear()
+          ..addAll(historico?.mensagens ?? const []);
+        _restantes = historico?.comandosGratisRestantes;
+        _pro = historico?.pro ?? false;
+        _falhasSeguidas = 0;
+        _estado = EstadoDoInicio.comDados;
+      });
+
+      // `4f` — quem ainda não assina começa pelo convite, que explica o Téo e mostra quantos
+      // comandos grátis restam. Não é bloqueio: "Usar comando grátis" entra na conversa.
+      if (!_pro && _restantes != null && _mensagens.isEmpty) await _abrirConvite();
+    } catch (bruto) {
+      if (!mounted) return;
+      final falha = FalhaNaTela.de(bruto);
+      setState(() {
+        _semInternet = falha.semInternet;
+        _falhasSeguidas++;
+        _estado = EstadoDoInicio.erro;
+      });
+    }
+  }
+
+  /// A resposta do servidor vira uma fala do Téo: o primeiro bloco é o texto, o resto são cards.
+  void _guardarResposta(RespostaDoTeo resposta) {
+    final primeiro = resposta.blocos.isEmpty ? null : resposta.blocos.first;
+    final texto = primeiro?.tipo == 'texto' ? (primeiro?.texto ?? '') : '';
+    final cards = primeiro?.tipo == 'texto' ? resposta.blocos.skip(1) : resposta.blocos;
+
+    setState(() {
+      _mensagens.add(
+        MensagemDaConversa(
+          id: resposta.mensagemId,
+          papel: 'teo',
+          texto: texto,
+          blocos: cards.toList(),
+        ),
+      );
+      _restantes = resposta.comandosGratisRestantes;
+      _pro = resposta.pro;
+    });
+  }
+
+  Future<void> _enviar(String texto) async {
+    setState(() {
+      _mensagens.add(
+        MensagemDaConversa(id: 'local-${_mensagens.length}', papel: 'usuario', texto: texto),
+      );
+      _enviando = true;
+    });
+
+    var acabaramOsComandos = false;
+    try {
+      final resposta = await chamarApi(
+        ref,
+        () => ref.read(teoApiProvider).falar(PedidoDeMensagem(texto: texto)),
+      );
+      if (!mounted) return;
+      if (resposta != null) _guardarResposta(resposta);
+    } catch (bruto) {
+      if (!mounted) return;
+      final falha = FalhaNaTela.de(bruto);
+      // RN-144 — acabaram os comandos grátis: convite, não bloqueio.
+      acabaramOsComandos = falha.precisaSerPro;
+      if (acabaramOsComandos) {
+        setState(() => _restantes = 0);
+      } else {
+        _guardarFalaDoTeo(falha.mensagem);
+      }
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+
+    // O convite abre com o envio já encerrado: um sheet sobre um botão que ainda gira dá a
+    // impressão de que a mensagem foi mandada.
+    if (acabaramOsComandos && mounted) await _abrirConvite();
+  }
+
+  void _guardarFalaDoTeo(String texto) {
+    setState(() {
+      _mensagens.add(
+        MensagemDaConversa(id: 'erro-${_mensagens.length}', papel: 'teo', texto: texto),
+      );
+    });
+  }
+
+  Future<void> _abrirConvite() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (contexto) => ConviteDoTeo(
+        usados: 3 - (_restantes ?? 0),
+        aoAssinar: () {
+          Navigator.of(contexto).pop();
+          widget.aoAbrirPro();
+        },
+        aoUsarComandoGratis: () => Navigator.of(contexto).pop(),
+      ),
+    );
+  }
+
+  Future<void> _confirmar(String propostaId) async {
+    setState(() => _enviando = true);
+    try {
+      final resposta = await chamarApi(
+        ref,
+        () => ref.read(teoApiProvider).confirmar(propostaId),
+      );
+      if (!mounted) return;
+      if (resposta != null) _guardarResposta(resposta);
+      _tirarCard(propostaId);
+    } catch (bruto) {
+      if (!mounted) return;
+      _guardarFalaDoTeo(FalhaNaTela.de(bruto).mensagem);
+    } finally {
+      if (mounted) setState(() => _enviando = false);
+    }
+  }
+
+  /// Proposta usada ou descartada some da conversa: um card que não vale mais não fica na tela.
+  void _tirarCard(String propostaId) {
+    setState(() {
+      for (var i = 0; i < _mensagens.length; i++) {
+        final mensagem = _mensagens[i];
+        if (!mensagem.blocos.any((b) => b.propostaId == propostaId)) continue;
+        _mensagens[i] = MensagemDaConversa(
+          id: mensagem.id,
+          papel: mensagem.papel,
+          texto: mensagem.texto,
+          blocos: mensagem.blocos.where((b) => b.propostaId != propostaId).toList(),
+        );
+      }
+    });
+  }
+
+  Future<void> _desfazer(String journalId) async {
+    try {
+      await chamarApi(ref, () => ref.read(devedoresApiProvider).desfazer(journalId));
+      if (!mounted) return;
+      _guardarFalaDoTeo('Pronto, desfeito.');
+    } catch (bruto) {
+      if (!mounted) return;
+      _guardarFalaDoTeo(FalhaNaTela.de(bruto).mensagem);
+    }
+  }
+
+  /// `3c` — ouvir. Sem microfone, o caminho é o convite de permissão de `12c`.
+  Future<void> _falar() async {
+    final escuta = ref.read(escutaProvider);
+    if (!await escuta.disponivel()) {
+      await _pedirMicrofone();
+      return;
+    }
+    if (!mounted) return;
+
+    final dito = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (contexto) => _SheetDeEscutaAoVivo(escuta: escuta),
+    );
+    final texto = dito?.trim() ?? '';
+    if (texto.isEmpty || !mounted) return;
+    await _enviar(texto);
+  }
+
+  Future<void> _pedirMicrofone() async {
+    final escuta = ref.read(escutaProvider);
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (contexto) => SheetDePermissaoDeMicrofone(
+        aoPermitir: () {
+          Navigator.of(contexto).pop();
+          unawaited(escuta.preparar().then((_) => _conferirMicrofone()));
+        },
+        aoDigitar: () => Navigator.of(contexto).pop(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TelaDaConversa(
+      estado: _estado,
+      mensagens: _mensagens,
+      pro: _pro,
+      comandosGratisRestantes: _restantes,
+      enviando: _enviando,
+      microfoneDisponivel: _microfoneDisponivel,
+      semInternet: _semInternet,
+      falhasSeguidas: _falhasSeguidas,
+      aoEnviar: (texto) => unawaited(_enviar(texto)),
+      aoFalar: () => unawaited(_falar()),
+      aoVoltar: () => Navigator.of(context).maybePop(),
+      aoTentarDeNovo: () => unawaited(_carregar()),
+      aoDesfazer: (id) => unawaited(_desfazer(id)),
+      aoConfirmarProposta: (id) => unawaited(_confirmar(id)),
+      aoCancelarProposta: _tirarCard,
+      aoCobrarNoWhatsApp: (devedor) => unawaited(
+        ref.read(saidasProvider).abrirWhatsApp(
+              'Oi ${devedor.nome.split(' ').first}! Passando pra lembrar dos '
+              '${devedor.saldoFormatado} que ficaram. Consegue acertar essa semana?',
+            ),
+      ),
+      aoVerDetalhe: widget.aoAbrirDevedor,
+      aoVerResumo: widget.aoVerResumo,
+      aoAssinar: widget.aoAbrirPro,
+    );
+  }
+}
+
+/// `3c` com o reconhecimento ligado: a transcrição chega em pedaços.
+class _SheetDeEscutaAoVivo extends StatefulWidget {
+  const _SheetDeEscutaAoVivo({required this.escuta});
+
+  final Escuta escuta;
+
+  @override
+  State<_SheetDeEscutaAoVivo> createState() => _SheetDeEscutaAoVivoState();
+}
+
+class _SheetDeEscutaAoVivoState extends State<_SheetDeEscutaAoVivo> {
+  String _transcricao = '';
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      widget.escuta.ouvir((texto, definitivo) {
+        if (!mounted) return;
+        setState(() => _transcricao = texto);
+      }),
+    );
+  }
+
+  Future<void> _enviar() async {
+    await widget.escuta.parar();
+    if (!mounted) return;
+    Navigator.of(context).pop(_transcricao);
+  }
+
+  Future<void> _sair([String? texto]) async {
+    await widget.escuta.cancelar();
+    if (!mounted) return;
+    Navigator.of(context).pop(texto);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetDeEscuta(
+      transcricao: _transcricao,
+      aoEnviar: () => unawaited(_enviar()),
+      aoCancelar: () => unawaited(_sair()),
+      // "Aa" volta para o teclado com o que já foi dito, sem obrigar a repetir.
+      aoDigitar: () => unawaited(_sair(_transcricao)),
+    );
+  }
+}

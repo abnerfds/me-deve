@@ -484,18 +484,12 @@ void main() {
 
       await tester.pumpWidget(appCom(api, cofre));
       await tester.pumpAndSettle();
-      expect(find.text('Carlos Silva'), findsOneWidget);
-
-      // As telas de destino ainda não existem; o que se verifica aqui é que a moldura está
-      // ligada e que tocar em qualquer entrada não derruba o app.
-      await tester.tap(find.bySemanticsLabel('Nova dívida'));
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
-      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
-      await tester.tap(find.text('Resumo'));
-      await tester.pumpAndSettle();
 
       expect(find.text('Carlos Silva'), findsOneWidget);
+      expect(find.bySemanticsLabel('Nova dívida'), findsOneWidget);
+      expect(find.bySemanticsLabel('Falar com o Téo'), findsOneWidget);
+      expect(find.bySemanticsLabel('Quitados, 1'), findsOneWidget);
+      expect(find.text('Resumo'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

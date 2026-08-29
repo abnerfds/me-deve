@@ -8,6 +8,10 @@ import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
 /// Quem já deve, reconhecido enquanto o nome é digitado (`7a`).
+/// A API nomeia o campo do valor de dois jeitos: `valor` nas regras de negócio e
+/// `valor_centavos` quando o corpo nem chega a ser lido. Os dois apontam para o mesmo campo.
+bool ehOValor(String? campo) => campo == 'valor' || campo == 'valor_centavos';
+
 class DevedorReconhecido {
   const DevedorReconhecido({
     required this.id,
@@ -208,7 +212,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                       rotulo: 'Quanto?',
                       controlador: _valor,
                       autoFoco: reconhecido != null,
-                      erro: _erroDoValor ?? (campo == 'valor' ? erroDoServidor : null),
+                      erro: _erroDoValor ?? (ehOValor(campo) ? erroDoServidor : null),
                     ),
                     const SizedBox(height: Medidas.espaco12),
                     Row(

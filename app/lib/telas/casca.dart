@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:medeve_api/api.dart';
+
+import '../design/componentes/inicio.dart';
+import '../estado/chamada.dart';
+import '../estado/provedores.dart';
+import 'ajustes/fluxo_ajustes.dart';
+import 'dividas/fluxo_detalhe.dart';
+import 'dividas/fluxo_nova_divida.dart';
+import 'inicio/fluxo_inicio.dart';
+import 'pro/fluxo_pro.dart';
+import 'pro/tela_intersticial.dart';
+import 'quitados/fluxo_quitados.dart';
+import 'resumo/fluxo_resumo.dart';
+import 'teo/fluxo_teo.dart';
+
+/// A casca do app depois de entrar: as três abas de `1a` e a navegação entre as telas.
+///
+/// A navegação é achatada de propósito — tudo a no máximo dois toques do Início.
+class CascaDoApp extends ConsumerStatefulWidget {
+  const CascaDoApp({required this.aoSairDaConta, this.hoje, super.key});
+
+  final VoidCallback aoSairDaConta;
+
+  /// Injetado nos testes; em produção é o dia de hoje (RN-061 vale para o servidor, e o app
+  /// só precisa da data para desenhar calendário e rótulos).
+  final DateTime? hoje;
+
+  @override
+  ConsumerState<CascaDoApp> createState() => _CascaDoAppState();
+}
+
+class _CascaDoAppState extends ConsumerState<CascaDoApp> {
+  Aba _aba = Aba.inicio;
+
+  /// Trocado a cada retorno de uma tela que escreve, para o Início recarregar.
+  Key _chaveDoInicio = UniqueKey();
+
+  DateTime get _hoje => widget.hoje ?? DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_carregarPerfil());
+  }
+
+  /// O perfil manda em duas coisas visíveis: anúncio (RN-152) e o card do Pro em `1l`.
+  Future<void> _carregarPerfil() async {
+    try {
+      final perfil = await chamarApi(ref, () => ref.read(contaApiProvider).lerConfiguracoes());
+      if (mounted) ref.read(perfilProvider.notifier).state = perfil;
+    } catch (_) {
+      // O Início mostra o erro; a casca não precisa insistir.
+    }
+  }
+
+  void _recarregarInicio() => setState(() => _chaveDoInicio = UniqueKey());
+
+  Future<void> _abrir(Widget tela) async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => tela));
+    if (mounted) _recarregarInicio();
+  }
+
+  Future<void> _abrirDevedor(String devedorId) {
+    return _abrir(
+      FluxoDoDetalhe(
+        devedorId: devedorId,
+        hoje: _hoje,
+        aoPrecisarDoPro: () => unawaited(_abrirPro()),
+        aoRegistrarPagamento: _contarPagamento,
+      ),
+    );
+  }
+
+  Future<void> _abrirPro() => _abrir(const FluxoDoPro());
+
+  Future<void> _abrirTeo() {
+    return _abrir(
+      FluxoDoTeo(
+        aoAbrirPro: () => unawaited(_abrirPro()),
+        aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
+        aoVerResumo: () {
+          Navigator.of(context).pop();
+          setState(() => _aba = Aba.resumo);
+        },
+      ),
+    );
+  }
+
+  Future<void> _abrirNovaDivida() async {
+    final criado = await Navigator.of(context).push<DetalheDoDevedor>(
+      MaterialPageRoute(builder: (_) => FluxoDeNovaDivida(hoje: _hoje)),
+    );
+    if (!mounted) return;
+    _recarregarInicio();
+    if (criado != null) await _abrirDevedor(criado.id);
+  }
+
+  /// RN-151 — o intersticial aparece depois do 3º pagamento, nunca antes da ação.
+  Future<void> _contarPagamento({required bool quitou}) async {
+    final pro = ref.read(perfilProvider)?.pro ?? false;
+    final deveMostrar =
+        await ref.read(politicaDeIntersticialProvider).registrouPagamento(pro: pro);
+    if (!deveMostrar || !mounted) return;
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (contexto) => TelaIntersticial(
+          aoFechar: () => Navigator.of(contexto).maybePop(),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return switch (_aba) {
+      Aba.inicio => FluxoDoInicio(
+          key: _chaveDoInicio,
+          aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
+          aoNovaDivida: () => unawaited(_abrirNovaDivida()),
+          aoAbrirQuitados: () => unawaited(
+            _abrir(
+              FluxoDeQuitados(
+                aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
+              ),
+            ),
+          ),
+          aoAbrirTeo: () => unawaited(_abrirTeo()),
+          aoTrocarAba: (aba) => setState(() => _aba = aba),
+        ),
+      Aba.resumo => FluxoDoResumo(
+          aoCobrar: (atrasado) => unawaited(_abrirDevedor(atrasado.id)),
+          aoTrocarAba: (aba) => setState(() => _aba = aba),
+        ),
+      Aba.ajustes => FluxoDeAjustes(
+          aoTrocarAba: (aba) => setState(() => _aba = aba),
+          aoAbrirPro: () => unawaited(_abrirPro()),
+          aoSairDaConta: widget.aoSairDaConta,
+        ),
+    };
+  }
+}

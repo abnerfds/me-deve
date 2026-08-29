@@ -272,9 +272,7 @@ class ChipDaConversa extends StatelessWidget {
             ),
             child: Text(
               rotulo,
-              style: Tipos.chipDaConversa.copyWith(
-                color: preenchido ? Cores.branco : cor,
-              ),
+              style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -509,10 +507,7 @@ class PropostaNaConversa extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  inicial,
-                  style: Tipos.nomeDaProposta.copyWith(color: Cores.acao),
-                ),
+                child: Text(inicial, style: Tipos.nomeDaProposta.copyWith(color: Cores.acao)),
               ),
               const SizedBox(width: Medidas.espaco8),
               Expanded(
@@ -537,10 +532,7 @@ class PropostaNaConversa extends StatelessWidget {
               ],
             ],
           ),
-          for (final linha in linhas) ...[
-            const SizedBox(height: Medidas.espaco8),
-            linha,
-          ],
+          for (final linha in linhas) ...[const SizedBox(height: Medidas.espaco8), linha],
         ],
       ),
     );
@@ -780,41 +772,42 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
           container: true,
           liveRegion: true,
           label: widget.mensagem,
-          child: Container(
-            padding: const EdgeInsets.only(left: 14, right: 4),
-            decoration: const BoxDecoration(
-              color: Cores.containerVerde,
-              borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCampo)),
-            ),
-            child: Row(
-              children: [
-                Text('✓', style: Tipos.acaoDoFeito.copyWith(decoration: TextDecoration.none)),
-                const SizedBox(width: Medidas.espaco8),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Text(widget.mensagem, style: Tipos.tituloDoFeito),
-                  ),
-                ),
-                if (widget.rotuloDaAcao != null) ...[
+          // O toast flutua sobre a tela, às vezes fora de um Scaffold: o Material é dele.
+          child: Material(
+            color: Cores.containerVerde,
+            borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCampo)),
+            child: Container(
+              padding: const EdgeInsets.only(left: 14, right: 4),
+              child: Row(
+                children: [
+                  Text('✓', style: Tipos.acaoDoFeito.copyWith(decoration: TextDecoration.none)),
                   const SizedBox(width: Medidas.espaco8),
-                  Semantics(
-                    container: true,
-                    button: true,
-                    label: widget.rotuloDaAcao,
-                    excludeSemantics: true,
-                    child: InkWell(
-                      onTap: _usarAcao,
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        alignment: Alignment.center,
-                        child: Text(widget.rotuloDaAcao!, style: Tipos.acaoDoFeito),
-                      ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Text(widget.mensagem, style: Tipos.tituloDoFeito),
                     ),
                   ),
+                  if (widget.rotuloDaAcao != null) ...[
+                    const SizedBox(width: Medidas.espaco8),
+                    Semantics(
+                      container: true,
+                      button: true,
+                      label: widget.rotuloDaAcao,
+                      excludeSemantics: true,
+                      child: InkWell(
+                        onTap: _usarAcao,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          alignment: Alignment.center,
+                          child: Text(widget.rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

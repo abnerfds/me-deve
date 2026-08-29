@@ -54,18 +54,24 @@ Object traduzirFalha(Object erro) {
     if (corpo != null && corpo.trimLeft().startsWith('{')) {
       try {
         final mapa = jsonDecode(corpo) as Map<String, dynamic>;
-        return ErroDaApiLocal(
-          status: erro.code,
-          mensagem: (mapa['mensagem'] as String?) ?? 'Algo deu errado.',
-          campo: mapa['campo'] as String?,
-          regra: mapa['regra'] as String?,
-        );
+        final mensagem = mapa['mensagem'] as String?;
+        if (mensagem != null) {
+          return ErroDaApiLocal(
+            status: erro.code,
+            mensagem: mensagem,
+            // Acima de 500 não há campo culpado, mesmo que o corpo aponte um: o pedido não
+            // chegou a ser avaliado (RN-160).
+            campo: erro.code >= 500 ? null : mapa['campo'] as String?,
+            regra: mapa['regra'] as String?,
+          );
+        }
       } on FormatException {
-        // Corpo não era JSON; cai no genérico abaixo.
+        // Corpo não era JSON; cai nos genéricos abaixo.
       }
     }
-    // Código 0 é falha de conexão do client; 5xx é servidor fora. Nos dois casos o app mostra
-    // `1m`, e não uma mensagem embaixo de um campo — não há campo culpado.
+
+    // Código 0 é falha de conexão do client; 5xx sem a nossa forma de erro é servidor fora. Nos
+    // dois casos o app mostra `1m` (RN-160).
     if (erro.code == 0 || erro.code >= 500) {
       return const ErroDeRede(semInternet: false);
     }

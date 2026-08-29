@@ -98,6 +98,12 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
 - [x] `12e` Ícones com nome acessível (convenção definida, aplicada nas telas prontas)
 
+### Navegação e integração das telas
+- [x] Casca com as três abas, empilhamento de telas e recarga do Início no retorno
+- [x] Fluxos ligados à API: detalhe, nova dívida, quitados, resumo, ajustes, conta, Pro e Téo
+- [x] Fronteiras de plataforma atrás de interface: contatos, fala, loja, links e cofre
+- [x] Localização pt-BR (o seletor de data depende dela)
+
 ## Fase 6 — Integração
 
 - [x] Client Dart gerado do OpenAPI, versionado, com job de CI que reprova divergência

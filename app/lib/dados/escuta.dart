@@ -1,0 +1,73 @@
+import 'package:speech_to_text/speech_to_text.dart';
+
+/// O reconhecimento de fala do aparelho (`3c`).
+///
+/// Interface porque o microfone é canal nativo: o teste de widget não passa por ali, e simular
+/// o canal testaria o simulador. O que o app garante em teste é o que ele faz com o texto.
+abstract interface class Escuta {
+  /// Pede a permissão e prepara o reconhecimento. `false` quando não dá para ouvir — sem
+  /// permissão ou sem serviço no aparelho — e aí o Téo segue por texto (`12c`).
+  Future<bool> preparar();
+
+  /// Se o aparelho já pode ouvir agora, sem pedir nada.
+  Future<bool> disponivel();
+
+  /// Começa a ouvir. `aoOuvir` recebe a transcrição parcial e a final.
+  Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir);
+
+  /// Para de ouvir mantendo o que já foi transcrito.
+  Future<void> parar();
+
+  /// Desiste do que estava sendo dito.
+  Future<void> cancelar();
+}
+
+// Fora da cobertura: adaptador sobre o plugin de fala. Sem canal nativo não há nada a executar,
+// e a verificação de verdade é a jornada em emulador.
+// coverage:ignore-start
+class EscutaDoAndroid implements Escuta {
+  EscutaDoAndroid([SpeechToText? motor]) : _motor = motor ?? SpeechToText();
+
+  final SpeechToText _motor;
+
+  @override
+  Future<bool> preparar() => _motor.initialize();
+
+  @override
+  Future<bool> disponivel() async => _motor.isAvailable && await _motor.hasPermission;
+
+  @override
+  Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir) {
+    return _motor.listen(
+      onResult: (resultado) => aoOuvir(resultado.recognizedWords, resultado.finalResult),
+      listenOptions: SpeechListenOptions(partialResults: true, localeId: 'pt_BR'),
+    );
+  }
+
+  @override
+  Future<void> parar() => _motor.stop();
+
+  @override
+  Future<void> cancelar() => _motor.cancel();
+}
+// coverage:ignore-end
+
+/// Aparelho que não ouve — o padrão dos testes e o caminho de `12c`.
+class EscutaIndisponivel implements Escuta {
+  const EscutaIndisponivel();
+
+  @override
+  Future<bool> preparar() async => false;
+
+  @override
+  Future<bool> disponivel() async => false;
+
+  @override
+  Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir) async {}
+
+  @override
+  Future<void> parar() async {}
+
+  @override
+  Future<void> cancelar() async {}
+}

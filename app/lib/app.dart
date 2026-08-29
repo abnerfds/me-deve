@@ -1,18 +1,18 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'design/tema.dart';
 import 'estado/provedores.dart';
-import 'design/componentes/inicio.dart';
-import 'telas/inicio/fluxo_inicio.dart';
+import 'telas/casca.dart';
 import 'telas/onboarding/fluxo.dart';
 
 /// Raiz do app.
 ///
-/// Enquanto o Início não existe, entrar leva ao marcador abaixo. O fluxo de conta — os quatro
-/// passos, "Entrar" e "Esqueci minha senha" — já funciona ponta a ponta contra a API.
+/// Duas metades: a conta (`1b` a `8c`), enquanto não há sessão, e a casca com as três abas
+/// depois de entrar. A sessão que cai leva de volta para "Entrar" (RN-102).
 class AppMeDeve extends ConsumerStatefulWidget {
   const AppMeDeve({super.key});
 
@@ -40,27 +40,33 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
     });
   }
 
+  void _sair() {
+    ref.read(perfilProvider.notifier).state = null;
+    setState(() => _dentro = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     // RN-102 — quando nem a renovação salva, o app volta para "Entrar" (`8c`).
-    ref.listen(sessaoPerdidaProvider, (_, __) => setState(() => _dentro = false));
+    ref.listen(sessaoPerdidaProvider, (_, __) => _sair());
 
     return MaterialApp(
       title: 'Me Deve',
       debugShowCheckedModeBanner: false,
       theme: construirTema(),
+      // O app é só em pt-BR: sem isto, o seletor de data sai em inglês — e com `locale`
+      // pt_BR sem os delegates ele nem abre.
+      locale: const Locale('pt', 'BR'),
+      supportedLocales: const [Locale('pt', 'BR')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: _carregandoSessao
           ? const _Abertura()
           : _dentro
-              ? FluxoDoInicio(
-                  // As telas de destino ainda não existem; o Início já carrega da API de
-                  // verdade e mostra `5a`, `1f`, `11a` ou `1m` conforme a resposta.
-                  aoAbrirDevedor: (_) {},
-                  aoNovaDivida: () {},
-                  aoAbrirQuitados: () {},
-                  aoAbrirTeo: () {},
-                  aoTrocarAba: (Aba _) {},
-                )
+              ? CascaDoApp(aoSairDaConta: _sair)
               : FluxoDaConta(aoEntrarNoApp: () => setState(() => _dentro = true)),
     );
   }

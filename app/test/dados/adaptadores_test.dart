@@ -1,0 +1,65 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/dados/agenda.dart';
+import 'package:medeve/dados/erros.dart';
+import 'package:medeve/dados/escuta.dart';
+import 'package:medeve/dados/links.dart';
+import 'package:medeve/dados/loja.dart';
+import 'package:medeve/estado/chamada.dart';
+
+/// As implementações "não tem" de cada fronteira. Elas são o padrão em aparelho sem o recurso,
+/// e o que o app faz com elas é o caminho de `12c` e de `2a` sem loja.
+void main() {
+  test('agenda vazia não devolve ninguém', () async {
+    expect(await const AgendaVazia().escolher(), isNull);
+    expect(const ContatoEscolhido(nome: 'Marina').nome, 'Marina');
+  });
+
+  test('aparelho que não ouve responde não a tudo', () async {
+    const escuta = EscutaIndisponivel();
+    expect(await escuta.preparar(), isFalse);
+    expect(await escuta.disponivel(), isFalse);
+
+    var ouviu = false;
+    await escuta.ouvir((_, __) => ouviu = true);
+    await escuta.parar();
+    await escuta.cancelar();
+    expect(ouviu, isFalse);
+  });
+
+  test('aparelho sem loja não vende', () async {
+    const loja = LojaIndisponivel();
+    const oferta = OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99');
+
+    expect(await loja.disponivel(), isFalse);
+    expect(await loja.oferta(), isNull);
+    expect(await loja.comprar(oferta), isNull);
+    expect(const CompraFeita(produto: 'pro_mensal', token: 't').token, 't');
+  });
+
+  test('as saídas anotadas guardam o que teria sido aberto', () async {
+    final saidas = SaidasAnotadas();
+    await saidas.abrirWhatsApp('Oi Carlos!');
+    await saidas.abrirEndereco(Enderecos.privacidade);
+
+    expect(saidas.mensagens, ['Oi Carlos!']);
+    expect(saidas.enderecos, [Enderecos.privacidade]);
+  });
+
+  test('RN-161 — falha de rede vira mensagem de tela, sem campo culpado', () {
+    final falha = FalhaNaTela.de(const ErroDeRede(semInternet: true));
+
+    expect(falha.semInternet, isTrue);
+    expect(falha.campo, isNull);
+    expect(falha.mensagem, contains('sem internet'));
+  });
+
+  test('erro da API leva o campo, a regra e os atalhos de plano e prazo', () {
+    final falha = FalhaNaTela.de(
+      const ErroDaApiLocal(status: 402, mensagem: 'Isso faz parte do Pro.', regra: 'RN-145'),
+    );
+
+    expect(falha.precisaSerPro, isTrue);
+    expect(falha.foraDoPrazo, isFalse);
+    expect(falha.mensagem, 'Isso faz parte do Pro.');
+  });
+}

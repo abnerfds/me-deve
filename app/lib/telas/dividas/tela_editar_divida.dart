@@ -7,6 +7,7 @@ import '../../design/componentes/formulario.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
+import 'tela_nova_divida.dart' show ehOValor;
 
 /// O que a edição devolve. Só o que mudou vai para a API.
 class DadosDaEdicao {
@@ -130,7 +131,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       rotulo: 'Quanto?',
                       controlador: _valor,
                       erro: _erroDoValor ??
-                          (widget.campoComErro == 'valor' ? widget.erroDoServidor : null),
+                          (ehOValor(widget.campoComErro) ? widget.erroDoServidor : null),
                     ),
                     const SizedBox(height: Medidas.espaco16),
                     CampoDeData(
