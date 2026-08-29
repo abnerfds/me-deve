@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../design/componentes/botoes.dart';
@@ -61,24 +63,24 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
     final erroDaNova =
         _erroDaNova ?? (widget.campoComErro == 'nova_senha' ? widget.erroDoServidor : null);
 
-    return MolduraDeOnboarding(
-      aoVoltar: widget.aoVoltar,
-      espacoEntreBlocos: Medidas.espaco16,
-      espacoDoSubtitulo: 10,
+    return MolduraDeConta(
       titulo: 'Alterar senha',
-      subtitulo: 'Trocar a senha desconecta seus outros aparelhos.',
-      campos: [
+      aoVoltar: widget.aoVoltar,
+      blocos: [
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CampoDeOnboarding(
-              controlador: _atual,
-              dica: 'Senha atual',
-              rotuloSemantico: 'Senha atual',
-              erro: erroDaAtual,
-              oculto: true,
-              compacto: true,
-              autoFoco: false,
+            CampoRotulado(
+              rotulo: 'Senha atual',
+              campo: CampoDeOnboarding(
+                controlador: _atual,
+                dica: '••••••',
+                rotuloSemantico: 'Senha atual',
+                erro: erroDaAtual,
+                oculto: true,
+                compacto: true,
+                autoFoco: false,
+              ),
             ),
             Align(
               alignment: Alignment.centerRight,
@@ -90,7 +92,7 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                 child: InkWell(
                   onTap: widget.aoEsquecerSenha,
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                     child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
                   ),
                 ),
@@ -101,26 +103,29 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CampoDeOnboarding(
-              controlador: _nova,
-              dica: 'Nova senha',
-              rotuloSemantico: 'Nova senha',
-              erro: erroDaNova,
-              oculto: true,
-              compacto: true,
-              autoFoco: false,
-              aoEnviar: _salvar,
+            CampoRotulado(
+              rotulo: 'Nova senha',
+              campo: CampoDeOnboarding(
+                controlador: _nova,
+                dica: '••••••',
+                rotuloSemantico: 'Nova senha',
+                erro: erroDaNova,
+                oculto: true,
+                compacto: true,
+                autoFoco: false,
+                aoEnviar: _salvar,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Text('Pelo menos 6 caracteres.', style: Tipos.minimo),
           ],
         ),
+        BotaoMeDeve.primario(
+          rotulo: 'Salvar nova senha',
+          carregando: widget.enviando,
+          aoTocar: _salvar,
+        ),
       ],
-      acao: BotaoMeDeve.primario(
-        rotulo: 'Salvar nova senha',
-        carregando: widget.enviando,
-        aoTocar: _salvar,
-      ),
     );
   }
 }
@@ -153,9 +158,9 @@ class SheetDeSair extends StatelessWidget {
         const SizedBox(height: Medidas.espaco24),
         BotaoMeDeve.primario(rotulo: 'Sair', carregando: enviando, aoTocar: aoSair),
         const SizedBox(height: Medidas.espaco8),
-        Center(
-          child: BotaoDeTexto(rotulo: 'Cancelar', cor: Cores.textoSecundario, aoTocar: aoCancelar),
-        ),
+        // Contornado de 56dp, não botão de texto: `9b` não é destrutivo, e o desenho dá às duas
+        // saídas o mesmo peso — sair e ficar são escolhas equivalentes, nada se perde.
+        BotaoMeDeve.contornado(rotulo: 'Cancelar', aoTocar: aoCancelar),
       ],
     );
   }
@@ -193,7 +198,6 @@ class TelaExcluirConta extends StatefulWidget {
 
 class _TelaExcluirContaState extends State<TelaExcluirConta> {
   final _senha = TextEditingController();
-  bool _confirmando = false;
 
   @override
   void dispose() {
@@ -203,97 +207,96 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Cores.superficie,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              BotaoVoltar(aoTocar: widget.aoVoltar, circular: true),
-              const SizedBox(height: Medidas.espaco16),
-              Text('Excluir conta', style: Tipos.tituloTela),
-              const SizedBox(height: Medidas.espaco24),
-              Text('Isso apaga tudo, pra sempre', style: Tipos.tituloDeEstado),
-              const SizedBox(height: Medidas.espaco12),
-              _perdas(),
-              const SizedBox(height: Medidas.espaco24),
-              Text('Digite sua senha pra confirmar', style: Tipos.rotuloDeCampoDeConta),
-              const SizedBox(height: Medidas.espaco8),
-              CampoDeOnboarding(
-                controlador: _senha,
-                dica: '••••••',
-                rotuloSemantico: 'Sua senha',
-                erro: widget.erroDoServidor,
-                oculto: true,
-                compacto: true,
-                autoFoco: false,
-              ),
-              const SizedBox(height: Medidas.espaco24),
-              BotaoMeDeve.destrutivo(
-                rotulo: 'Excluir minha conta',
-                carregando: widget.enviando,
-                aoTocar: () => setState(() => _confirmando = true),
-              ),
-              const SizedBox(height: Medidas.espaco8),
-              Center(
-                child: BotaoDeTexto(
-                  rotulo: 'Cancelar',
-                  cor: Cores.textoSecundario,
-                  aoTocar: widget.aoCancelar,
-                ),
-              ),
-              const SizedBox(height: Medidas.espaco16),
-              Center(
-                child: BotaoDeTexto(
-                  rotulo: 'Excluir pelo site',
-                  cor: Cores.textoSecundario,
-                  aoTocar: widget.aoAbrirExclusaoNaWeb,
-                ),
-              ),
-              if (_confirmando) ...[
-                const SizedBox(height: Medidas.espaco16),
-                // A confirmação padrão do app (`4c`): nomeia a perda, botão com o verbo.
-                ConfirmacaoDestrutiva(
-                  titulo: 'Tem certeza?',
-                  mensagem:
-                      'Sua conta e tudo que está nela some agora. '
-                      'Não dá pra desfazer.',
-                  rotuloDaAcao: 'Excluir minha conta',
-                  enviando: widget.enviando,
-                  aoConfirmar: () => widget.aoExcluir(_senha.text),
-                  aoCancelar: () => setState(() => _confirmando = false),
-                ),
-              ],
-            ],
+    return MolduraDeConta(
+      titulo: 'Excluir conta',
+      aoVoltar: widget.aoVoltar,
+      blocos: [
+        _perdas(),
+        CampoRotulado(
+          rotulo: 'Digite sua senha pra confirmar',
+          campo: CampoDeOnboarding(
+            controlador: _senha,
+            dica: '••••••',
+            rotuloSemantico: 'Sua senha',
+            erro: widget.erroDoServidor,
+            oculto: true,
+            compacto: true,
+            autoFoco: false,
           ),
         ),
+        BotaoMeDeve.destrutivo(
+          rotulo: 'Excluir minha conta',
+          carregando: widget.enviando,
+          aoTocar: () => unawaited(_confirmar(context)),
+        ),
+        Center(
+          child: BotaoDeTexto(
+            rotulo: 'Cancelar',
+            cor: Cores.textoSecundario,
+            aoTocar: widget.aoCancelar,
+          ),
+        ),
+        Center(
+          child: BotaoDeTexto(
+            rotulo: 'Excluir pelo site',
+            cor: Cores.textoSecundario,
+            aoTocar: widget.aoAbrirExclusaoNaWeb,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A confirmação padrão do app (`4c`): sheet, nomeia a perda, botão com o verbo.
+  ///
+  /// Antes ela brotava no meio da página, empurrando o resto para baixo — o que faz a pessoa
+  /// perder de vista o botão que acabou de tocar.
+  Future<void> _confirmar(BuildContext context) async {
+    await abrirSheet<void>(
+      context,
+      (contexto) => SheetMeDeve(
+        children: [
+          ConfirmacaoDestrutiva(
+            titulo: 'Tem certeza?',
+            mensagem: 'Sua conta e tudo que está nela some agora. Não dá pra desfazer.',
+            rotuloDaAcao: 'Excluir minha conta',
+            enviando: widget.enviando,
+            aoConfirmar: () {
+              Navigator.of(contexto).pop();
+              widget.aoExcluir(_senha.text);
+            },
+            aoCancelar: () => Navigator.of(contexto).pop(),
+          ),
+        ],
       ),
     );
   }
 
+  /// O bloco vermelho de `9c`: o aviso e as três perdas dentro dele.
+  ///
+  /// O desenho põe os dois num container `#FCE8E6` de raio 18 — soltos na página, como estavam,
+  /// eles leem como texto de apoio, e o que é para pesar não pesa.
   Widget _perdas() {
     const itens = [
       'Todas as dívidas e pagamentos anotados',
       'Seu histórico com o Téo',
       'A assinatura Pro é cancelada no Google Play',
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final item in itens)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('· ', style: Tipos.corpoLongo),
-                Expanded(child: Text(item, style: Tipos.corpoLongo)),
-              ],
-            ),
-          ),
-      ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: const BoxDecoration(
+        color: Cores.containerVermelho,
+        borderRadius: BorderRadius.all(Radius.circular(18)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Isso apaga tudo, pra sempre', style: Tipos.avisoDaExclusao),
+          const SizedBox(height: Medidas.espaco8),
+          for (final item in itens) Text('· $item', style: Tipos.itemDaExclusao),
+        ],
+      ),
     );
   }
 }

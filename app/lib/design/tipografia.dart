@@ -276,8 +276,22 @@ abstract final class Tipos {
     color: Cores.textoSecundario,
   );
 
-  /// 15/700 — "Digite sua senha pra confirmar" (`9c`).
-  static final rotuloDeCampoDeConta = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+  /// 15/800 no vermelho destrutivo — "Isso apaga tudo, pra sempre" (`9c`).
+  static final avisoDaExclusao = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    color: Cores.destrutiva,
+  );
+
+  /// 13/1,55 no mesmo vermelho — cada perda listada dentro do bloco (`9c`).
+  static final itemDaExclusao = _base.copyWith(fontSize: 13, height: 1.55, color: Cores.destrutiva);
+
+  /// 13/600 cinza — o rótulo acima do campo nas telas de conta (`9a`, `9c`).
+  static final rotuloDeCampoDeConta = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    color: Cores.textoSecundario,
+  );
 
   /// 16/600 — as linhas de Ajustes (`1l`).
   static final linhaDeAjuste = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600);

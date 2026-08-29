@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
+import 'package:medeve/telas/ajustes/telas_de_conta.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
@@ -196,6 +197,27 @@ void main() {
         aoVerResumo: () {},
       ),
       '3b-teo',
+    );
+  });
+
+  testWidgets('9a — alterar senha', (tester) async {
+    await retratar(
+      tester,
+      TelaAlterarSenha(aoSalvar: (_, __) {}, aoVoltar: () {}, aoEsquecerSenha: () {}),
+      '9a-alterar-senha',
+    );
+  });
+
+  testWidgets('9c — excluir conta', (tester) async {
+    await retratar(
+      tester,
+      TelaExcluirConta(
+        aoExcluir: (_) {},
+        aoCancelar: () {},
+        aoVoltar: () {},
+        aoAbrirExclusaoNaWeb: () {},
+      ),
+      '9c-excluir-conta',
     );
   });
 }

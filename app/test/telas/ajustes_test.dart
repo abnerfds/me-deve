@@ -371,11 +371,43 @@ void main() {
 
       expect(find.text('Excluir conta'), findsOneWidget);
       expect(find.text('Isso apaga tudo, pra sempre'), findsOneWidget);
-      expect(find.text('Todas as dívidas e pagamentos anotados'), findsOneWidget);
-      expect(find.text('Seu histórico com o Téo'), findsOneWidget);
-      expect(find.text('A assinatura Pro é cancelada no Google Play'), findsOneWidget);
+      // As três perdas moram no bloco vermelho, cada uma com o marcador do desenho.
+      expect(find.text('· Todas as dívidas e pagamentos anotados'), findsOneWidget);
+      expect(find.text('· Seu histórico com o Téo'), findsOneWidget);
+      expect(find.text('· A assinatura Pro é cancelada no Google Play'), findsOneWidget);
       expect(find.text('Digite sua senha pra confirmar'), findsOneWidget);
       expect(find.text('Excluir minha conta'), findsOneWidget);
+    });
+
+    testWidgets('o aviso e as perdas ficam no bloco vermelho de `9c`', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      final bloco =
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: find.text('Isso apaga tudo, pra sempre'),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(bloco.color, Cores.containerVermelho);
+    });
+
+    testWidgets('a seta e o título ficam na mesma linha', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      // `9a` e `9c` não são telas de onboarding: o desenho põe círculo de 48 e título 22/800
+      // lado a lado, não empilhados.
+      final seta = tester.getRect(find.bySemanticsLabel('Voltar'));
+      final titulo = tester.getRect(find.text('Excluir conta'));
+      expect(titulo.center.dy, closeTo(seta.center.dy, 2));
+      expect(seta.right, lessThanOrEqualTo(titulo.left));
     });
 
     testWidgets('RN-092 — a exclusão passa pela confirmação e leva a senha', (tester) async {

@@ -172,6 +172,82 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
   }
 }
 
+/// A moldura das telas de conta (`9a`, `9c`).
+///
+/// Diferente do onboarding: a seta e o título ficam **na mesma linha** (círculo de 48 e 22/800),
+/// o padding é 16/24/20 e não há subtítulo — os campos vêm rotulados, um abaixo do outro, com 16
+/// entre blocos. Antes essas duas telas emprestavam a moldura do onboarding, que empilha a seta
+/// acima de um título de 30/800 e pede um subtítulo que o desenho não tem.
+class MolduraDeConta extends StatelessWidget {
+  const MolduraDeConta({
+    required this.titulo,
+    required this.aoVoltar,
+    required this.blocos,
+    super.key,
+  });
+
+  final String titulo;
+  final VoidCallback aoVoltar;
+
+  /// Cada bloco já vem pronto — campo rotulado, faixa, botão. O espaço entre eles é daqui.
+  final List<Widget> blocos;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Cores.superficie,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  BotaoVoltar(aoTocar: aoVoltar, circular: true),
+                  const SizedBox(width: Medidas.espaco12),
+                  Expanded(
+                    child: Text(
+                      titulo,
+                      style: Tipos.tituloTela,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              for (final bloco in blocos) ...[const SizedBox(height: Medidas.espaco16), bloco],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Um campo com o rótulo acima (`9a`, `9c`): 13/600 cinza, 6 de respiro, e o campo embaixo.
+///
+/// O desenho rotula o campo **fora** dele; usar o rótulo como placeholder faz o texto sumir
+/// assim que a pessoa começa a digitar, e aí não há mais como saber qual campo é qual.
+class CampoRotulado extends StatelessWidget {
+  const CampoRotulado({required this.rotulo, required this.campo, super.key});
+
+  final String rotulo;
+  final Widget campo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(rotulo, style: Tipos.rotuloDeCampoDeConta),
+        const SizedBox(height: 6),
+        campo,
+      ],
+    );
+  }
+}
+
 /// Estrutura comum dos passos 2 a 4 do onboarding e das telas de conta.
 ///
 /// Fundo branco (o onboarding não usa o cinza do app), padding 36/24/20 e espaçamento de 24

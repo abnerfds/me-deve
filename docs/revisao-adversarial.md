@@ -113,11 +113,16 @@ Alta:
 - [x] **C9. Sheets não recuavam com o teclado.** O recuo entrou no `SheetMeDeve`, então vale
   para todos de uma vez, e `abrirSheet` passa `isScrollControlled: true` — sem ele o sheet para
   em 9/16 da tela e o campo de `1i` fica embaixo do teclado, sem para onde rolar.
-- [ ] **C10. `9a`: cabeçalho de onboarding (título 30/800 empilhado)** onde o desenho pede seta e
-  título 22/800 na mesma linha; rótulos "Senha atual"/"Nova senha" viraram placeholder.
-- [ ] **C11. `9c`: falta o container vermelho de "Isso apaga tudo, pra sempre"**, o cabeçalho é
-  empilhado e a confirmação entra como sheet no meio da página.
-- [ ] **C12. `9b`: "Cancelar" é botão de texto** onde o desenho pede contornado de 56dp.
+- [x] **C10. `9a` usava a moldura do onboarding.** Ela empilha a seta acima de um título 30/800
+  e exige um subtítulo que o desenho não tem. Entrou `MolduraDeConta` — seta e título 22/800 na
+  mesma linha, padding 16/24/20 — e `CampoRotulado`, com o rótulo 13/600 **acima** do campo: como
+  placeholder ele sumia no primeiro caractere digitado.
+- [x] **C11. `9c`: o aviso e as perdas estavam soltos na página**, o cabeçalho empilhado e a
+  confirmação brotava no meio do texto. Agora o aviso e as três perdas ficam no container
+  vermelho do desenho, o cabeçalho usa a mesma `MolduraDeConta`, e a confirmação é sheet (`4c`)
+  — inline ela empurrava a página e tirava de vista o botão que a pessoa acabou de tocar.
+- [x] **C12. `9b`: "Cancelar" era botão de texto** onde o desenho pede contornado de 56dp — o
+  mesmo de "Gerenciar no Google Play". Sair e ficar têm o mesmo peso ali: nada se perde.
 - [ ] **C13. `12c`: a barra do Início não tem os dois estados de microfone** ("Permitir" e
   "Abrir ajustes"); `microfoneDisponivel` nem é passado.
 - [ ] **C14. `4b`/`4d`: o card verde ignora `rotuloDaAcao`** — "Ver na lista" e "Compartilhar"
