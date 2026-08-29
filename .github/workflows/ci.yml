@@ -95,3 +95,70 @@ jobs:
         working-directory: api
       - name: O client versionado bate com o OpenAPI
         run: ./scripts/verificar_contrato.sh
+
+  goldens:
+    name: Goldens — pixel no container fixado
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comparar com as imagens versionadas
+        run: ./scripts/goldens.sh
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: goldens-que-diferiram
+          path: app/test/goldens/imagens/failures
+
+  jornadas:
+    name: Jornadas em emulador
+    runs-on: ubuntu-latest
+    # As quatro jornadas de `docs/estrategia-de-testes.html`. São lentas: rodam contra uma API
+    # de verdade, com banco descartável, num emulador com aceleração por hardware.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.41.7
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Subir a API com banco descartável
+        run: docker compose up -d --build
+        working-directory: api
+        env:
+          JWT_SEGREDO: segredo-usado-somente-no-ambiente-de-integracao
+          # A jornada de sessão precisa ver o token expirar dentro do teste (RN-102).
+          MINUTOS_DO_TOKEN_DE_ACESSO: 1
+      - name: Esperar a API responder
+        run: |
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:8000/saude && exit 0
+            sleep 2
+          done
+          docker compose -f api/docker-compose.yml logs api
+          exit 1
+      - run: flutter pub get
+        working-directory: app
+      - name: Habilitar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          working-directory: app
+          # `10.0.2.2` é como o emulador enxerga o host, onde a API está publicada.
+          script: >
+            flutter test integration_test
+            --dart-define=MEDEVE_API=http://10.0.2.2:8000
+      - name: Logs da API quando a jornada falha
+        if: failure()
+        run: docker compose logs api
+        working-directory: api

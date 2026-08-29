@@ -1,0 +1,45 @@
+# Sobe a API e um Postgres descartável para desenvolver e para as jornadas em emulador.
+#
+# Em produção, o Postgres é o da VM — compartilhado com outra aplicação —, então lá só o
+# serviço `api` sobe, apontando `BANCO_URL` para o banco existente.
+services:
+  banco:
+    # A mesma imagem do Postgres da VM e dos testes.
+    image: postgres:18.3-alpine3.23
+    environment:
+      POSTGRES_USER: medeve
+      POSTGRES_PASSWORD: medeve
+      POSTGRES_DB: medeve
+    # Porta alta do lado de fora: a máquina de quem desenvolve já tem Postgres em 5432 e 5433,
+    # com dados de outras aplicações. Este banco aqui é descartável e não disputa porta com nada.
+    ports: ["55432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medeve"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      # No Postgres 18 os dados moram numa pasta por versão dentro de /var/lib/postgresql;
+      # montar o volume em .../data faz o container recusar a subir.
+      - dados-do-banco:/var/lib/postgresql
+
+  api:
+    build: .
+    depends_on:
+      banco:
+        condition: service_healthy
+    environment:
+      BANCO_URL: postgresql+asyncpg://medeve:medeve@banco:5432/medeve
+      JWT_SEGREDO: ${JWT_SEGREDO:-segredo-de-desenvolvimento-com-mais-de-32-caracteres}
+      # As jornadas em emulador precisam ver o token expirar dentro do tempo do teste.
+      MINUTOS_DO_TOKEN_DE_ACESSO: ${MINUTOS_DO_TOKEN_DE_ACESSO:-15}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:-}
+    ports: ["8000:8000"]
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.principal:app --host 0.0.0.0 --port 8000"
+
+volumes:
+  dados-do-banco:

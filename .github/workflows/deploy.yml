@@ -1,0 +1,61 @@
+name: Deploy
+
+# Só entra no ar o que passou por tudo. O workflow está escrito; falta o segredo da VM
+# (docs/plano.md, pendências de infra).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  esperar-o-ci:
+    name: O CI precisa estar verde
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lewagon/wait-on-check-action@v1.3.4
+        with:
+          ref: ${{ github.sha }}
+          running-workflow-name: O CI precisa estar verde
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-interval: 20
+          allowed-conclusions: success
+
+  deploy:
+    name: Subir na VM
+    needs: esperar-o-ci
+    runs-on: ubuntu-latest
+    environment: producao
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enviar e subir
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USUARIO }}
+          key: ${{ secrets.VM_CHAVE_SSH }}
+          script: |
+            set -euo pipefail
+            cd /opt/medeve
+            git fetch --all && git reset --hard ${{ github.sha }}
+            # Em produção sobe só a API: o Postgres é o da VM, compartilhado com outra
+            # aplicação, e o schema `medeve` já existe.
+            docker compose -f api/docker-compose.yml up -d --build api
+      - name: Smoke — o que subiu responde e fala com o banco
+        run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
+      - name: Voltar atrás quando o smoke falha
+        if: failure()
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USUARIO }}
+          key: ${{ secrets.VM_CHAVE_SSH }}
+          script: |
+            cd /opt/medeve
+            git reset --hard HEAD~1
+            docker compose -f api/docker-compose.yml up -d --build api

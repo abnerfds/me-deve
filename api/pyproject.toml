@@ -103,10 +103,13 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
-addopts = "-q --strict-markers --strict-config"
+# A avaliação do Téo fala com o modelo de verdade: é sinal noturno, não gate, e fica fora da
+# coleta padrão (docs/estrategia-de-testes.html).
+addopts = "-q --strict-markers --strict-config --ignore=tests/avaliacao"
 filterwarnings = ["error"]
 markers = [
     "lento: teste que sobe container próprio",
+    "avaliacao: fala com o modelo real; roda no noturno, nunca no gate",
 ]
 
 # ----------------------------------------------------------------------------

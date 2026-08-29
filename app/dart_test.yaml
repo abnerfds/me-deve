@@ -1,0 +1,6 @@
+# Os goldens rodam no container do `scripts/goldens.sh`, com o Flutter fixado: a mesma versão do
+# motor gráfico em todo lugar. Na máquina de quem desenvolve eles são pulados — a fonte e o
+# rasterizador do sistema mudam o pixel e a comparação viraria ruído.
+tags:
+  golden:
+    skip: "Rodam no container: scripts/goldens.sh"

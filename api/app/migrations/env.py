@@ -16,7 +16,7 @@ import os
 from typing import Any
 
 from alembic import context
-from sqlalchemy import Connection, pool
+from sqlalchemy import Connection, pool, text
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.configuracoes import SCHEMA
@@ -67,6 +67,10 @@ def rodar_offline() -> None:
 
 
 def _migrar(connection: Connection) -> None:
+    # A tabela de versão do Alembic mora dentro do schema, então ele precisa existir antes de
+    # qualquer migration rodar. Onde o usuário do banco não tiver permissão de criar schema —
+    # que é o caso do banco compartilhado —, quem cria é o DBA, e este comando não faz nada.
+    connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
     _configurar(connection)
     with context.begin_transaction():
         context.run_migrations()

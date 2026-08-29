@@ -1,0 +1,59 @@
+name: Noturno
+
+# O que é sinal, não gate (docs/estrategia-de-testes.html): roda toda noite, abre issue quando
+# piora e nunca bloqueia um merge. Misturar as duas coisas é como o gate perde a confiança.
+
+on:
+  schedule:
+    # 03:00 em São Paulo — 06:00 UTC.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  mutacao:
+    name: Mutantes no domínio
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-groups
+        working-directory: api
+      - name: mutmut sobre app/dominio
+        # O domínio é onde mutante sobrevivente significa alguma coisa: são as regras de
+        # dinheiro, status e rateio. Fora dele, o custo não paga.
+        run: uv run mutmut run --paths-to-mutate app/dominio || true
+        working-directory: api
+      - name: Relatório
+        run: uv run mutmut results > mutantes.txt || true
+        working-directory: api
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mutantes
+          path: api/mutantes.txt
+
+  teo:
+    name: Avaliação do Téo contra o modelo real
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Sem a chave, o job não roda: é sinal, não gate — não pode falhar por falta de segredo.
+    if: ${{ github.repository_owner != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-groups
+        working-directory: api
+      - name: Casos de avaliação
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "sem GEMINI_API_KEY: avaliação do Téo pulada"
+            exit 0
+          fi
+          uv run python -m pytest tests/avaliacao -q --no-cov
+        working-directory: api

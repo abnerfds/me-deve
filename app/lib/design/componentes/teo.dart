@@ -255,19 +255,23 @@ class ChipDaConversa extends StatelessWidget {
         child: InkWell(
           onTap: aoTocar,
           borderRadius: Medidas.raioPillBorda,
+          // Sem `alignment`: um Container alinhado se estica até a largura disponível, e os
+          // chips deixariam de caber lado a lado como no desenho.
           child: Container(
             constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: Medidas.raioPillBorda,
               border: preenchido ? null : Border.all(color: cor, width: Medidas.bordaCampoRepouso),
             ),
-            child: Text(
-              rotulo,
-              style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                rotulo,
+                style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
         ),

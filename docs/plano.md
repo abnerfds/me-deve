@@ -11,10 +11,12 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e branch | 301 | ruff limpo | mypy strict limpo |
-| App | **100%** linha | 256 | analyze limpo | — |
+| API | **100%** linha e branch | 385 | ruff limpo | mypy strict limpo |
+| App | **100%** linha | 432 | analyze limpo | — |
 
-APK de debug construindo. Suíte da API verde em três seeds diferentes de `pytest-randomly`.
+APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
+passando. Suíte da API verde em seeds diferentes de `pytest-randomly`. Goldens gerados no
+container com o Flutter fixado.
 
 ---
 
@@ -109,11 +111,11 @@ APK de debug construindo. Suíte da API verde em três seeds diferentes de `pyte
 - [x] Client Dart gerado do OpenAPI, versionado, com job de CI que reprova divergência
 - [x] Erro de rede distinto de servidor fora (RN-161)
 - [x] Jornada de primeiro uso e de login, contra API roteirizada
-- [ ] Golden test em container Docker com Flutter fixado
-- [ ] Jornadas `integration_test` em emulador contra a API real
-- [ ] Smoke test em produção após o deploy
-- [ ] Mutation testing noturno (`mutmut`) no domínio
-- [ ] Avaliação do Téo contra o modelo real, noturna
+- [x] Golden test em container Docker com Flutter fixado (`scripts/goldens.sh`)
+- [x] Jornadas `integration_test` em emulador contra a API real (job `jornadas` do CI)
+- [x] Smoke test em produção após o deploy (`scripts/smoke.sh`, com volta atrás no deploy)
+- [x] Mutation testing noturno (`mutmut`) no domínio
+- [x] Avaliação do Téo contra o modelo real, noturna (`tests/avaliacao`)
 
 ## Téo
 
