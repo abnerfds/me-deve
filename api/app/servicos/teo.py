@@ -8,9 +8,10 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
@@ -39,22 +40,28 @@ def e_pro(usuario: tabelas.Usuario, agora: datetime) -> bool:
     return usuario.pro_ate is not None and usuario.pro_ate > agora
 
 
-async def _contador(
-    sessao: AsyncSession, usuario_id: uuid.UUID, relogio: Relogio
-) -> tabelas.ComandoDoTeo:
-    """O contador do dia civil de São Paulo (RN-144)."""
-    hoje = relogio.hoje()
-    linha = await sessao.scalar(
-        select(tabelas.ComandoDoTeo).where(
+async def _garantir_contador(sessao: AsyncSession, usuario_id: uuid.UUID, dia: date) -> None:
+    """Cria a linha do dia, se ainda não existir.
+
+    `ON CONFLICT DO NOTHING` porque duas mensagens simultâneas no primeiro comando do dia
+    tentavam inserir as duas e a segunda estourava `uq_teo_comandos_usuario_dia` — 500 no meio
+    da conversa.
+    """
+    await sessao.execute(
+        insert(tabelas.ComandoDoTeo)
+        .values(id=uuid.uuid4(), usuario_id=usuario_id, dia=dia, usados=0)
+        .on_conflict_do_nothing(constraint="uq_teo_comandos_usuario_dia")
+    )
+
+
+async def _usados_hoje(sessao: AsyncSession, usuario_id: uuid.UUID, dia: date) -> int:
+    usados = await sessao.scalar(
+        select(tabelas.ComandoDoTeo.usados).where(
             tabelas.ComandoDoTeo.usuario_id == usuario_id,
-            tabelas.ComandoDoTeo.dia == hoje,
+            tabelas.ComandoDoTeo.dia == dia,
         )
     )
-    if linha is None:
-        linha = tabelas.ComandoDoTeo(id=uuid.uuid4(), usuario_id=usuario_id, dia=hoje, usados=0)
-        sessao.add(linha)
-        await sessao.flush()
-    return linha
+    return int(usados or 0)
 
 
 async def restantes(
@@ -66,8 +73,8 @@ async def restantes(
     """Quantos comandos grátis sobraram hoje. Nulo em quem é Pro: não há limite."""
     if e_pro(usuario, relogio.agora()):
         return None
-    linha = await _contador(sessao, usuario.id, relogio)
-    return max(0, configuracoes.comandos_gratis_do_teo_por_dia - linha.usados)
+    usados = await _usados_hoje(sessao, usuario.id, relogio.hoje())
+    return max(0, configuracoes.comandos_gratis_do_teo_por_dia - usados)
 
 
 async def _consumir(
@@ -80,15 +87,28 @@ async def _consumir(
     if e_pro(usuario, relogio.agora()):
         return None
 
-    linha = await _contador(sessao, usuario.id, relogio)
-    if linha.usados >= configuracoes.comandos_gratis_do_teo_por_dia:
+    hoje = relogio.hoje()
+    await _garantir_contador(sessao, usuario.id, hoje)
+
+    # O incremento e a checagem do teto acontecem no mesmo UPDATE: ler, comparar e gravar em
+    # passos separados deixava duas mensagens simultâneas gastarem um comando só.
+    limite = configuracoes.comandos_gratis_do_teo_por_dia
+    sobrando = await sessao.scalar(
+        update(tabelas.ComandoDoTeo)
+        .where(
+            tabelas.ComandoDoTeo.usuario_id == usuario.id,
+            tabelas.ComandoDoTeo.dia == hoje,
+            tabelas.ComandoDoTeo.usados < limite,
+        )
+        .values(usados=tabelas.ComandoDoTeo.usados + 1)
+        .returning(tabelas.ComandoDoTeo.usados)
+    )
+    if sobrando is None:
         raise PrecisaSerPro(
             "RN-144",
             "Seus comandos grátis de hoje acabaram. O Téo faz parte do Me Deve Pro.",
         )
-    linha.usados += 1
-    await sessao.flush()
-    return max(0, configuracoes.comandos_gratis_do_teo_por_dia - linha.usados)
+    return max(0, limite - int(sobrando))
 
 
 def _bloco_de_texto(texto: str) -> BlocoDaConversa:

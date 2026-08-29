@@ -127,17 +127,27 @@ async def renovar(
 ) -> esquemas.Sessao:
     """RN-102 — o app renova sozinho, sem jogar o usuário para fora."""
     agora = relogio.agora()
-    linha = await sessao.scalar(
-        select(tabelas.Sessao).where(tabelas.Sessao.token_hash == seguranca.resumir_token(token))
+
+    # Revogar e conferir no mesmo UPDATE: ler `revogada_em is None` e gravar depois deixava o
+    # mesmo token de renovação, usado duas vezes em paralelo, abrir duas cadeias de sessão — que
+    # é exatamente o reuso que a rotação existe para detectar (RN-164).
+    usuario_id = await sessao.scalar(
+        update(tabelas.Sessao)
+        .where(
+            tabelas.Sessao.token_hash == seguranca.resumir_token(token),
+            tabelas.Sessao.revogada_em.is_(None),
+            tabelas.Sessao.expira_em > agora,
+        )
+        .values(revogada_em=agora)
+        .returning(tabelas.Sessao.usuario_id)
     )
-    if linha is None or linha.revogada_em is not None or linha.expira_em <= agora:
+    if usuario_id is None:
         raise _CREDENCIAL_INVALIDA
 
-    usuario = await sessao.get(tabelas.Usuario, linha.usuario_id)
+    usuario = await sessao.get(tabelas.Usuario, usuario_id)
     if usuario is None:  # pragma: no cover -- a FK com CASCADE torna este estado inalcançável
         raise _CREDENCIAL_INVALIDA
 
-    linha.revogada_em = agora
     return await _abrir_sessao(sessao, usuario, relogio, cfg)
 
 

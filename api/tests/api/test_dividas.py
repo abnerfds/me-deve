@@ -272,3 +272,34 @@ async def test_apagar_devedor_apaga_tudo_dele(cliente: AsyncClient, marina: Cont
     assert (
         await cliente.get(f"/devedores/{criada['id']}", headers=marina.cabecalho)
     ).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("primeiro", "segundo"),
+    [
+        ("Carlos Silva", "carlos silva"),
+        ("Carlos  Silva", "Carlos Silva"),
+        ("Carlos Silva", "  Carlos   Silva  "),
+        ("Weiß", "WEISS"),
+    ],
+    ids=["maiusculas", "espaco-dobrado", "espacos-nas-pontas", "casefold"],
+)
+async def test_rn011_a_mesma_pessoa_escrita_de_outro_jeito_nao_duplica(
+    cliente: AsyncClient, marina: Conta, primeiro: str, segundo: str
+) -> None:
+    """RN-011 — o Python e o índice do Postgres têm que concordar sobre quem é a mesma pessoa."""
+    await cliente.post(
+        "/dividas",
+        json={"nome": primeiro, "valor_centavos": 60000, "emprestado_em": "2026-06-02"},
+        headers=marina.cabecalho,
+    )
+    segunda = await cliente.post(
+        "/dividas",
+        json={"nome": segundo, "valor_centavos": 30000, "emprestado_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+
+    assert segunda.status_code == 201, segunda.text
+    lista = await cliente.get("/devedores", headers=marina.cabecalho)
+    assert len(lista.json()["devedores"]) == 1
+    assert len(segunda.json()["dividas"]) == 2

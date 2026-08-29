@@ -173,6 +173,66 @@ async def test_pdf_de_historico_longo_pagina(
     assert resposta.content.count(b"/Type /Page\n") >= 2 or resposta.content.count(b"/Page") >= 2
 
 
+async def test_nome_com_emoji_nao_derruba_a_exportacao(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`Content-Disposition` é latin-1: um nome com emoji derrubava a exportação com 500."""
+    devedor = await cliente.post(
+        "/dividas",
+        json={**CONSERTO, "nome": "Ana 💜 Beatriz"},
+        headers=marina.cabecalho,
+    )
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(
+        f"/exportacoes/{devedor.json()['id']}.pdf", headers=marina.cabecalho
+    )
+
+    assert resposta.status_code == 200
+    assert (
+        resposta.headers["content-disposition"]
+        == 'attachment; filename="Ana-Beatriz-historico.pdf"'
+    )
+
+
+async def test_nome_sem_nenhuma_letra_ainda_gera_arquivo(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    devedor = await cliente.post(
+        "/dividas", json={**CONSERTO, "nome": "💜💜"}, headers=marina.cabecalho
+    )
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(
+        f"/exportacoes/{devedor.json()['id']}.csv", headers=marina.cabecalho
+    )
+
+    assert resposta.headers["content-disposition"] == 'attachment; filename="historico.csv"'
+
+
+async def test_csv_neutraliza_formula_no_nome_e_na_observacao(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """O arquivo é feito para ser mandado adiante: célula que começa com `=` executa no Excel."""
+    await cliente.post(
+        "/dividas",
+        json={
+            **CONSERTO,
+            "nome": '=HYPERLINK("http://x")',
+            "descricao": "@SUM(A1:A9)",
+        },
+        headers=marina.cabecalho,
+    )
+    await _virar_pro(sessao_da_api, marina)
+
+    lista = await cliente.get("/devedores", headers=marina.cabecalho)
+    devedor_id = lista.json()["devedores"][0]["id"]
+    conteudo = (await cliente.get(f"/exportacoes/{devedor_id}.csv", headers=marina.cabecalho)).text
+
+    assert "'=HYPERLINK" in conteudo
+    assert "'@SUM(A1:A9)" in conteudo
+
+
 async def test_exportacao_de_outro_usuario_responde_404(
     cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta, bob: Conta
 ) -> None:

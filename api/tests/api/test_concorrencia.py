@@ -1,0 +1,223 @@
+"""Duas requisições ao mesmo tempo — o que o rollback por transação não consegue simular.
+
+Os outros testes de API compartilham uma transação para ficarem rápidos e isolados. Estes aqui
+precisam do contrário: **duas conexões de verdade**, commitando de fato, porque o que está sob
+teste é o que o Postgres faz quando as duas chegam juntas. Cada teste limpa o que criou.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from collections.abc import AsyncIterator
+from datetime import date
+
+import pytest
+from sqlalchemy import delete, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+from testcontainers.community.postgres import PostgresContainer
+
+from app.configuracoes import Configuracoes
+from app.dominio.erros import ErroDeRegra
+from app.dominio.relogio import Relogio
+from app.esquemas import devedores as esquemas
+from app.infra import repositorio, seguranca, tabelas
+from app.servicos import devedores as servico
+from app.servicos import teo as servico_teo
+from tests.api.conftest import SEGREDO_DE_TESTE
+from tests.dominio import cenario
+
+pytestmark = pytest.mark.lento
+
+
+@pytest.fixture
+def configuracoes(postgres: PostgresContainer) -> Configuracoes:
+    return Configuracoes(
+        banco_url=postgres.get_connection_url(),
+        jwt_segredo=SEGREDO_DE_TESTE,
+    )
+
+
+@pytest.fixture
+def relogio() -> Relogio:
+    return cenario.RELOGIO
+
+
+@pytest.fixture
+async def duas_sessoes(engine: AsyncEngine) -> AsyncIterator[tuple[AsyncSession, AsyncSession]]:
+    """Duas sessões em conexões distintas, cada uma com a própria transação."""
+    fabrica = async_sessionmaker(bind=engine, expire_on_commit=False)
+    async with fabrica() as primeira, fabrica() as segunda:
+        yield primeira, segunda
+
+
+async def _usuario(sessao: AsyncSession, relogio: Relogio) -> uuid.UUID:
+    """Devolve só o id: depois de um rollback, o objeto ORM expira e tocar num campo dele fora
+    do contexto assíncrono do SQLAlchemy levanta `MissingGreenlet`."""
+    usuario = tabelas.Usuario(
+        id=uuid.uuid4(),
+        nome="Marina",
+        email=f"concorrencia-{uuid.uuid4().hex}@medeve.app",
+        senha_hash=seguranca.gerar_hash_de_senha("senha-boa"),
+        criado_em=relogio.agora(),
+    )
+    sessao.add(usuario)
+    await sessao.commit()
+    return usuario.id
+
+
+async def _limpar(sessao: AsyncSession, usuario_id: uuid.UUID) -> None:
+    await sessao.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario_id))
+    await sessao.commit()
+
+
+async def test_dois_pagamentos_simultaneos_nao_ultrapassam_a_divida(
+    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+) -> None:
+    """RN-041 — sem a trava, os dois liam o mesmo saldo e o devedor ficava ilegível para sempre."""
+    primeira, segunda = duas_sessoes
+    usuario_id = await _usuario(primeira, relogio)
+    try:
+        criada = await servico.criar_divida(
+            primeira,
+            usuario_id,
+            esquemas.PedidoDeDivida(
+                nome="Carlos Silva", valor_centavos=10000, emprestado_em=date(2026, 6, 2)
+            ),
+            relogio,
+        )
+        await primeira.commit()
+        devedor_id = uuid.UUID(criada.detalhe.id)
+
+        async def pagar(sessao: AsyncSession) -> str:
+            try:
+                await servico.quitar(sessao, usuario_id, devedor_id, None, relogio, configuracoes)
+                await sessao.commit()
+                return "ok"
+            except ErroDeRegra as erro:
+                await sessao.rollback()
+                return erro.regra
+
+        resultados = await asyncio.gather(pagar(primeira), pagar(segunda))
+
+        # Uma passa e a outra encontra a dívida já quitada — nunca as duas gravando o valor cheio.
+        assert sorted(resultados) == ["RN-055", "ok"]
+
+        devedor = await repositorio.carregar_devedor(primeira, usuario_id, devedor_id)
+        assert devedor.total_pago == 10000
+        assert devedor.total_aberto == 0
+    finally:
+        await _limpar(primeira, usuario_id)
+
+
+async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
+    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+) -> None:
+    """RN-144 — ler, comparar e gravar em passos separados deixava dois comandos custarem um."""
+    primeira, segunda = duas_sessoes
+    usuario_id = await _usuario(primeira, relogio)
+    try:
+
+        async def consumir(sessao: AsyncSession) -> int | None:
+            usuario_local = await sessao.get(tabelas.Usuario, usuario_id)
+            assert usuario_local is not None
+            sobrando = await servico_teo._consumir(sessao, usuario_local, relogio, configuracoes)
+            await sessao.commit()
+            return sobrando
+
+        sobrando = await asyncio.gather(consumir(primeira), consumir(segunda))
+
+        # Cada um consumiu o seu: sobram 1, não 2.
+        assert sorted(x or 0 for x in sobrando) == [1, 2]
+        usuario_final = await primeira.get(tabelas.Usuario, usuario_id)
+        assert usuario_final is not None
+        assert await servico_teo.restantes(primeira, usuario_final, relogio, configuracoes) == 1
+    finally:
+        await _limpar(primeira, usuario_id)
+
+
+async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
+    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+) -> None:
+    """RN-164 — reuso do token de renovação tem que ser detectado, não multiplicado."""
+    from app.servicos import autenticacao
+
+    primeira, segunda = duas_sessoes
+    usuario_id = await _usuario(primeira, relogio)
+    try:
+        dono = await primeira.get(tabelas.Usuario, usuario_id)
+        assert dono is not None
+        entrada = await autenticacao._abrir_sessao(primeira, dono, relogio, configuracoes)
+        await primeira.commit()
+
+        async def renovar(sessao: AsyncSession) -> str:
+            try:
+                await autenticacao.renovar(
+                    sessao, entrada.token_de_renovacao, relogio, configuracoes
+                )
+                await sessao.commit()
+                return "ok"
+            except ErroDeRegra as erro:
+                await sessao.rollback()
+                return erro.regra
+
+        resultados = await asyncio.gather(renovar(primeira), renovar(segunda))
+        assert sorted(resultados) == ["RN-101", "ok"]
+
+        vivas = await primeira.scalar(
+            text(
+                "select count(*) from medeve.sessoes "
+                "where usuario_id = :dono and revogada_em is null"
+            ),
+            {"dono": usuario_id},
+        )
+        assert vivas == 1
+    finally:
+        await _limpar(primeira, usuario_id)
+
+
+async def test_mesma_pessoa_criada_duas_vezes_ao_mesmo_tempo_vira_uma_so(
+    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio
+) -> None:
+    """RN-011 — o índice único decide, e quem chega depois anexa em vez de estourar 500."""
+    primeira, segunda = duas_sessoes
+    usuario_id = await _usuario(primeira, relogio)
+    try:
+        pedido = esquemas.PedidoDeDivida(
+            nome="Bianca Ramos", valor_centavos=8000, emprestado_em=date(2026, 8, 26)
+        )
+
+        async def criar(sessao: AsyncSession) -> None:
+            await servico.criar_divida(sessao, usuario_id, pedido, relogio)
+            await sessao.commit()
+
+        await asyncio.gather(criar(primeira), criar(segunda))
+
+        devedores = await repositorio.carregar_devedores(primeira, usuario_id)
+        assert len(devedores) == 1
+        assert len(devedores[0].dividas) == 2
+    finally:
+        await _limpar(primeira, usuario_id)
+
+
+async def test_conflito_sem_pessoa_na_releitura_sobe_o_erro(
+    sessao: AsyncSession, relogio: Relogio, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """O conflito do índice só é absorvido se a releitura achar a pessoa.
+
+    Se ela não estiver lá — o que não deveria acontecer —, o erro sobe em vez de a dívida ficar
+    presa a ninguém. Aqui a busca é forçada a não achar, para o caminho existir em teste.
+    """
+    usuario_id = await _usuario(sessao, relogio)
+    pedido = esquemas.PedidoDeDivida(
+        nome="Bianca Ramos", valor_centavos=8000, emprestado_em=date(2026, 8, 26)
+    )
+    await servico.criar_divida(sessao, usuario_id, pedido, relogio)
+
+    async def nunca_acha(*_: object, **__: object) -> None:
+        return None
+
+    monkeypatch.setattr(repositorio, "buscar_devedor_por_nome", nunca_acha)
+    with pytest.raises(IntegrityError):
+        await servico.criar_divida(sessao, usuario_id, pedido, relogio)

@@ -190,6 +190,43 @@ async def test_pagamento_com_valor_em_texto_ainda_e_entendido(
     assert corpo["blocos"][1]["titulo"] == "Pagamento de R$ 100,00 anotado"
 
 
+@pytest.mark.parametrize(
+    "valor",
+    ["uns cem", "inf", 1e400, True, 10000.7, "", None],
+    ids=["texto", "infinito-em-texto", "infinito", "booleano", "quebrado", "vazio", "nulo"],
+)
+async def test_valor_que_nao_e_centavo_inteiro_volta_como_erro(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, valor: object
+) -> None:
+    """RN-020 — nada de `float` no caminho do dinheiro, e nada de truncar em silêncio."""
+    await _criar_divida(cliente, marina)
+
+    provedor.responder_com(
+        chamar("registrar_pagamento", nome="Carlos Silva", valor_centavos=valor),
+        falar("Quanto ele pagou?"),
+    )
+    corpo = (await _falar(cliente, marina, "Carlos pagou")).json()
+
+    assert _tipos(corpo) == ["texto"]
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-1].resultado == {"erro": "Não entendi o valor"}
+
+
+@pytest.mark.parametrize("valor", [10000, "10000", 10000.0, "10000.0"])
+async def test_centavos_chegam_em_qualquer_forma_inteira(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, valor: object
+) -> None:
+    """O modelo manda inteiro, texto ou float exato; nenhum deles pode virar outro valor."""
+    await _criar_divida(cliente, marina)
+
+    provedor.responder_com(
+        chamar("registrar_pagamento", nome="Carlos Silva", valor_centavos=valor),
+        falar("Anotei!"),
+    )
+    corpo = (await _falar(cliente, marina, "Carlos pagou cem")).json()
+    assert corpo["blocos"][1]["titulo"] == "Pagamento de R$ 100,00 anotado"
+
+
 async def test_valor_ininteligivel_volta_como_erro_para_o_modelo(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:

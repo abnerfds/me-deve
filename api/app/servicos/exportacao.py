@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import uuid
 from datetime import date, datetime
 
@@ -24,6 +25,38 @@ from app.infra import repositorio, tabelas
 
 #: Margem do A4, em pontos.
 MARGEM = 56
+
+#: O que sobra de um nome depois de tirar o que não cabe num nome de arquivo.
+_PERMITIDO = re.compile(r"[^0-9A-Za-zÀ-ÿ-]+")
+
+
+def nome_do_arquivo(nome: str, extensao: str) -> str:
+    """`11f` — "Carlos-Silva-historico.pdf".
+
+    O nome vai para o cabeçalho `Content-Disposition`, que só aceita latin-1: um devedor
+    chamado "Ana 💜" derrubava a exportação inteira com `UnicodeEncodeError`, depois de o PDF
+    já ter sido gerado. Aqui sobram letras, números e hífen — e nunca aspas ou quebra de linha,
+    que quebrariam o parsing do cabeçalho.
+    """
+    limpo = _PERMITIDO.sub("-", nome).strip("-")
+    seguro = limpo.encode("ascii", "ignore").decode("ascii").strip("-")
+    if not seguro:
+        return f"historico.{extensao}"
+    return f"{seguro}-historico.{extensao}"
+
+
+#: Caracteres que fazem a planilha tratar a célula como fórmula.
+_INICIO_DE_FORMULA = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _celula(valor: str) -> str:
+    """Neutraliza fórmula em célula de texto.
+
+    O arquivo é feito para ser mandado no WhatsApp: quem abre não é necessariamente quem
+    cadastrou o nome. Um devedor chamado `=HYPERLINK(...)` executaria no Excel de quem recebeu.
+    """
+    return f"'{valor}" if valor.startswith(_INICIO_DE_FORMULA) else valor
+
 
 CABECALHO = (
     "pessoa",
@@ -58,8 +91,8 @@ async def historico_em_csv(
     escritor.writerow(CABECALHO)
     for divida in devedor.dividas:
         base = [
-            devedor.nome,
-            divida.descricao or "",
+            _celula(devedor.nome),
+            _celula(divida.descricao or ""),
             dinheiro.formatar_reais(divida.valor_centavos),
             divida.emprestado_em.isoformat(),
             divida.vence_em.isoformat() if divida.vence_em else "",
@@ -80,8 +113,7 @@ async def historico_em_csv(
                 ]
             )
 
-    arquivo = f"{devedor.nome.replace(' ', '-')}-historico.csv"
-    return arquivo, buffer.getvalue()
+    return nome_do_arquivo(devedor.nome, "csv"), buffer.getvalue()
 
 
 def _linhas_do_historico(devedor: Devedor, hoje: date) -> list[tuple[str, str, str, str]]:
@@ -182,5 +214,4 @@ async def historico_em_pdf(
     tela.showPage()
     tela.save()
 
-    arquivo = f"{devedor.nome.replace(' ', '-')}-historico.pdf"
-    return arquivo, buffer.getvalue()
+    return nome_do_arquivo(devedor.nome, "pdf"), buffer.getvalue()

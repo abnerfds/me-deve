@@ -140,3 +140,18 @@ def test_devedor_quitado_conta_no_total_mas_nao_entre_os_ativos() -> None:
     r = resumo.calcular(cenario.TODOS, cenario.HOJE)
     assert r.devedores_ativos == 4
     assert r.total_emprestado_centavos == 200000
+
+
+def test_rn132_devedor_sem_divida_nenhuma_nao_conta_como_ativo() -> None:
+    """Quem ficou sem dívidas não aparece no Início nem em Quitados; contar aqui seria mentir."""
+    orfao = Devedor(
+        identificador=UUID(int=99),
+        nome="Fantasma",
+        criado_em=datetime(2026, 7, 1, 12, 0, tzinfo=FUSO),
+        dividas=(),
+    )
+
+    com_orfao = resumo.calcular((*cenario.TODOS, orfao), cenario.HOJE)
+    sem_orfao = resumo.calcular(cenario.TODOS, cenario.HOJE)
+
+    assert com_orfao.devedores_ativos == sem_orfao.devedores_ativos

@@ -60,7 +60,9 @@ def calcular(devedores: tuple[Devedor, ...], hoje: date) -> Resumo:
     # RN-131: empate conta como melhor mês. Sem nenhum recebimento na série não há "melhor".
     melhor_mes = bool(por_mes) and recebido_no_mes >= max(por_mes.values())
 
-    ativos = [d for d in devedores if not d.quitado]
+    # `and d.dividas` como em `ordenar_para_lista`: quem ficou sem dívida nenhuma não aparece em
+    # tela alguma, e contá-lo aqui faria o Resumo dizer um número que a lista não confirma.
+    ativos = [d for d in devedores if not d.quitado and d.dividas]
     atrasados = [d for d in ativos if d.status(hoje) is StatusDivida.ATRASADA]
 
     total_emprestado = sum(d.total_emprestado for d in devedores)

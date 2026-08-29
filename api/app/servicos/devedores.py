@@ -89,13 +89,15 @@ async def criar_divida(
             nome_normalizado=validacoes.normalizar_nome_para_comparacao(nome),
             criado_em=relogio.agora(),
         )
-        sessao.add(linha)
         try:
-            await sessao.flush()
+            # Savepoint: se o índice único recusar, só esta inserção é desfeita — desfazer a
+            # transação inteira levaria junto o que o resto da requisição já tivesse feito.
+            async with sessao.begin_nested():
+                sessao.add(linha)
+                await sessao.flush()
         except IntegrityError:
             # Duas requisições criaram a mesma pessoa ao mesmo tempo: o índice único de RN-011
             # decide, e quem chegou depois anexa à que já existe em vez de devolver 500.
-            await sessao.rollback()
             existente = await repositorio.buscar_devedor_por_nome(sessao, usuario_id, nome)
             if existente is None:
                 raise

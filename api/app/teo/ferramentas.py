@@ -78,12 +78,28 @@ def _texto(valor: Any) -> str:
 
 
 def _inteiro(valor: Any, campo: str) -> int:
-    """O modelo às vezes manda "10000" ou 10000.0; qualquer outra coisa é recusada."""
+    """O modelo às vezes manda `10000`, `"10000"` ou `10000.0`; o resto é recusado.
+
+    Nada aqui passa por `float`: RN-020 proíbe ponto flutuante em caminho de dinheiro, e
+    `int(float("inf"))` levantava `OverflowError`, que escapava do tratamento e virava 500.
+    `10000.7` também é recusado — truncar em silêncio esconderia do usuário que o valor mudou.
+    """
+    if isinstance(valor, bool):
+        raise ErroDeRegra("RN-020", f"Não entendi o {campo}", campo)
+    if isinstance(valor, int):
+        return valor
+    if isinstance(valor, float):
+        if not valor.is_integer():
+            raise ErroDeRegra("RN-020", f"Não entendi o {campo}", campo)
+        return int(valor)
+
+    texto = _texto(valor)
+    if texto.endswith(".0"):
+        texto = texto[:-2]
     try:
-        numero = int(float(valor))
-    except (TypeError, ValueError) as erro:
+        return int(texto)
+    except ValueError as erro:
         raise ErroDeRegra("RN-020", f"Não entendi o {campo}", campo) from erro
-    return numero
 
 
 def _data(valor: Any, campo: str, padrao: date | None = None) -> date | None:

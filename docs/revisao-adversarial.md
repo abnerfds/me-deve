@@ -19,25 +19,25 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
   estourava `IntegrityError` → 500. Correção: coluna `nome_normalizado` (migration 0003), índice
   e consulta sobre ela, e `IntegrityError` na criação anexa à pessoa existente.
 
-- [ ] **A3. `Content-Disposition` com nome fora do latin-1 vira 500.** `exportacao.py` monta
+- [x] **A3. `Content-Disposition` com nome fora do latin-1 vira 500.** `exportacao.py` monta
   `filename="{nome}"` e Starlette codifica header em latin-1. Devedor "Ana 💜" derruba a
   exportação com `UnicodeEncodeError` depois de o PDF já ter sido gerado.
 
-- [ ] **A4. Contador de comandos grátis do Téo (RN-144) sem atomicidade.** SELECT-then-INSERT e
+- [x] **A4. Contador de comandos grátis do Téo (RN-144) sem atomicidade.** SELECT-then-INSERT e
   leitura-incremento sem lock: duas mensagens simultâneas gastam um comando só, e o primeiro
   comando do dia em paralelo viola `uq_teo_comandos_usuario_dia` → 500.
 
-- [ ] **A5. `int(float(valor))` no Téo.** `float` em caminho de dinheiro (RN-020 proíbe) e
+- [x] **A5. `int(float(valor))` no Téo.** `float` em caminho de dinheiro (RN-020 proíbe) e
   `OverflowError` de `float("inf")` escapa do `except` → 500. `10000.7` trunca em silêncio.
 
-- [ ] **A6. Rotação do refresh token com corrida.** Lê `revogada_em is None` e só depois grava:
+- [x] **A6. Rotação do refresh token com corrida.** Lê `revogada_em is None` e só depois grava:
   o mesmo token usado duas vezes em paralelo abre duas cadeias de sessão, anulando a detecção de
   reuso.
 
-- [ ] **A7. Injeção de fórmula no CSV.** Nome/observação começando com `=`, `+`, `-` ou `@`
+- [x] **A7. Injeção de fórmula no CSV.** Nome/observação começando com `=`, `+`, `-` ou `@`
   entram crus na célula; o arquivo é feito para ser mandado no WhatsApp.
 
-- [ ] **A8. RN-132 conta devedor órfão.** `resumo.calcular` filtra só `not d.quitado`;
+- [x] **A8. RN-132 conta devedor órfão.** `resumo.calcular` filtra só `not d.quitado`;
   `ordenar_para_lista` exige `d.dividas`. Quem ficou sem dívidas some das listas e continua em
   "Devedores ativos".
 
