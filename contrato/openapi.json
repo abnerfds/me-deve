@@ -21,6 +21,37 @@
         "title": "AcaoDesfazivel",
         "type": "object"
       },
+      "ArquivoExportado": {
+        "description": "`11f` — o histórico pronto para ser compartilhado.\n\nO conteúdo vai em base64 dentro do JSON, e não como corpo binário, porque o client Dart é\ngerado do OpenAPI: uma resposta binária vira `void` no client e os bytes se perdem no meio\ndo caminho — o app mostrava \"arquivo gerado\" sem arquivo nenhum.",
+        "properties": {
+          "conteudo_base64": {
+            "title": "Conteudo Base64",
+            "type": "string"
+          },
+          "nome": {
+            "description": "Como em `11f`: \"Carlos-Silva-historico.pdf\"",
+            "title": "Nome",
+            "type": "string"
+          },
+          "resumo": {
+            "title": "Resumo",
+            "type": "string"
+          },
+          "tipo": {
+            "description": "`application/pdf` ou `text/csv`",
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "tipo",
+          "conteudo_base64",
+          "resumo"
+        ],
+        "title": "ArquivoExportado",
+        "type": "object"
+      },
       "BlocoDaConversa": {
         "description": "Um pedaço da resposta do Téo. O app desenha conforme `tipo`.",
         "properties": {
@@ -1161,6 +1192,18 @@
       "Perfil": {
         "description": "O card de conta em `1l`: \"Marina · marina@gmail.com · dados na nuvem\".",
         "properties": {
+          "assinante_desde": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assinante Desde"
+          },
           "em_carencia": {
             "title": "Em Carencia",
             "type": "boolean"
@@ -2504,7 +2547,7 @@
     },
     "/exportacoes/{devedor_id}.csv": {
       "get": {
-        "description": "`11f` — \"Compartilhar histórico\". Recurso Pro (RN-145).",
+        "description": "`11f` — \"Compartilhar histórico\" em CSV. Recurso Pro (RN-145).",
         "operationId": "exportar_historico",
         "parameters": [
           {
@@ -2536,6 +2579,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoExportado"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {
@@ -2589,6 +2639,13 @@
         ],
         "responses": {
           "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoExportado"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {

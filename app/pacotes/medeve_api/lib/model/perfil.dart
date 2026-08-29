@@ -13,6 +13,7 @@ part of medeve_api;
 class Perfil {
   /// Returns a new [Perfil] instance.
   Perfil({
+    this.assinanteDesde,
     required this.emCarencia,
     required this.email,
     required this.id,
@@ -22,6 +23,8 @@ class Perfil {
     required this.pro,
     required this.proAte,
   });
+
+  DateTime? assinanteDesde;
 
   bool emCarencia;
 
@@ -41,6 +44,7 @@ class Perfil {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is Perfil &&
+    other.assinanteDesde == assinanteDesde &&
     other.emCarencia == emCarencia &&
     other.email == email &&
     other.id == id &&
@@ -53,6 +57,7 @@ class Perfil {
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (assinanteDesde == null ? 0 : assinanteDesde!.hashCode) +
     (emCarencia.hashCode) +
     (email.hashCode) +
     (id.hashCode) +
@@ -63,10 +68,15 @@ class Perfil {
     (proAte == null ? 0 : proAte!.hashCode);
 
   @override
-  String toString() => 'Perfil[emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte]';
+  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.assinanteDesde != null) {
+      json[r'assinante_desde'] = this.assinanteDesde!.toUtc().toIso8601String();
+    } else {
+      json[r'assinante_desde'] = null;
+    }
       json[r'em_carencia'] = this.emCarencia;
       json[r'email'] = this.email;
       json[r'id'] = this.id;
@@ -112,6 +122,7 @@ class Perfil {
       }());
 
       return Perfil(
+        assinanteDesde: mapDateTime(json, r'assinante_desde', r''),
         emCarencia: mapValueOfType<bool>(json, r'em_carencia')!,
         email: mapValueOfType<String>(json, r'email')!,
         id: mapValueOfType<String>(json, r'id')!,

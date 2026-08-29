@@ -8,6 +8,7 @@ antes da hora (RN-142).
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,10 +35,12 @@ async def assinatura_atual(
     return linha
 
 
-async def em_carencia(sessao: AsyncSession, usuario_id: uuid.UUID) -> bool:
-    """RN-143."""
+async def estado(sessao: AsyncSession, usuario_id: uuid.UUID) -> tuple[bool, datetime | None]:
+    """RN-143 e `12b` — se está em carência e desde quando a assinatura vale."""
     atual = await assinatura_atual(sessao, usuario_id)
-    return atual is not None and atual.em_carencia
+    if atual is None:
+        return False, None
+    return atual.em_carencia, atual.inicia_em
 
 
 async def validar(
@@ -95,4 +98,9 @@ async def validar(
     usuario.pro_ate = compra.expira_em
     await sessao.flush()
 
-    return autenticacao.montar_perfil(usuario, agora, em_carencia=compra.em_carencia)
+    return autenticacao.montar_perfil(
+        usuario,
+        agora,
+        em_carencia=compra.em_carencia,
+        assinante_desde=existente.inicia_em,
+    )

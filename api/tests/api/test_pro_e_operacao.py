@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import io
 from datetime import datetime, timedelta
 
-from httpx import AsyncClient
+from httpx import AsyncClient, Response
 from pypdf import PdfReader
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +19,12 @@ from tests.api.conftest import Conta
 def _texto_do_pdf(conteudo: bytes) -> str:
     """Lê o PDF de volta com outra biblioteca: o teste não pode confiar em quem gerou."""
     return "\n".join(pagina.extract_text() for pagina in PdfReader(io.BytesIO(conteudo)).pages)
+
+
+def _arquivo(resposta: Response) -> tuple[str, bytes, str]:
+    """Nome, bytes e resumo do arquivo exportado (`11f`)."""
+    corpo = resposta.json()
+    return corpo["nome"], base64.b64decode(corpo["conteudo_base64"]), corpo["resumo"]
 
 
 CONSERTO = {
@@ -68,9 +75,10 @@ async def test_exportar_com_pro_devolve_o_csv(
 
     resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
     assert resposta.status_code == 200
-    assert "Carlos-Silva-historico.csv" in resposta.headers["content-disposition"]
+    nome, conteudo, _ = _arquivo(resposta)
+    assert nome == "Carlos-Silva-historico.csv"
 
-    linhas = resposta.text.strip().splitlines()
+    linhas = conteudo.decode("utf-8").strip().splitlines()
     assert linhas[0].startswith("pessoa;divida")
     assert "Carlos Silva;Conserto do carro;R$ 600,00;2026-06-02;2026-08-15" in linhas[1]
     assert "R$ 150,00;2026-07-10;R$ 450,00" in linhas[1]
@@ -84,7 +92,7 @@ async def test_exportacao_de_divida_sem_pagamento_traz_o_saldo_cheio(
     await _virar_pro(sessao_da_api, marina)
 
     resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
-    linhas = resposta.text.strip().splitlines()
+    linhas = _arquivo(resposta)[1].decode("utf-8").strip().splitlines()
     assert linhas[1].endswith(";;;R$ 600,00")
 
 
@@ -115,14 +123,13 @@ async def test_pdf_com_pro_sai_como_arquivo(
     resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
 
     assert resposta.status_code == 200
-    assert resposta.headers["content-type"] == "application/pdf"
-    assert (
-        resposta.headers["content-disposition"]
-        == 'attachment; filename="Carlos-Silva-historico.pdf"'
-    )
-    # PDF de verdade: assinatura do formato e mais de uma página não é esperado aqui.
-    assert resposta.content.startswith(b"%PDF-")
-    assert resposta.content.rstrip().endswith(b"%%EOF")
+    nome, conteudo, resumo = _arquivo(resposta)
+    assert nome == "Carlos-Silva-historico.pdf"
+    assert resposta.json()["tipo"] == "application/pdf"
+    assert resumo == "1 dívida · 1 pagamento"
+    # PDF de verdade: assinatura do formato.
+    assert conteudo.startswith(b"%PDF-")
+    assert conteudo.rstrip().endswith(b"%%EOF")
 
 
 async def test_pdf_traz_o_historico_dentro(
@@ -139,7 +146,7 @@ async def test_pdf_traz_o_historico_dentro(
     await _virar_pro(sessao_da_api, marina)
 
     resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
-    texto = _texto_do_pdf(resposta.content)
+    texto = _texto_do_pdf(_arquivo(resposta)[1])
 
     assert "Carlos Silva" in texto
     assert "1 dívida · 1 pagamento" in texto
@@ -170,7 +177,8 @@ async def test_pdf_de_historico_longo_pagina(
 
     resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
 
-    assert resposta.content.count(b"/Type /Page\n") >= 2 or resposta.content.count(b"/Page") >= 2
+    conteudo = _arquivo(resposta)[1]
+    assert conteudo.count(b"/Type /Page\n") >= 2 or conteudo.count(b"/Page") >= 2
 
 
 async def test_nome_com_emoji_nao_derruba_a_exportacao(
@@ -189,10 +197,7 @@ async def test_nome_com_emoji_nao_derruba_a_exportacao(
     )
 
     assert resposta.status_code == 200
-    assert (
-        resposta.headers["content-disposition"]
-        == 'attachment; filename="Ana-Beatriz-historico.pdf"'
-    )
+    assert _arquivo(resposta)[0] == "Ana-Beatriz-historico.pdf"
 
 
 async def test_nome_sem_nenhuma_letra_ainda_gera_arquivo(
@@ -207,7 +212,7 @@ async def test_nome_sem_nenhuma_letra_ainda_gera_arquivo(
         f"/exportacoes/{devedor.json()['id']}.csv", headers=marina.cabecalho
     )
 
-    assert resposta.headers["content-disposition"] == 'attachment; filename="historico.csv"'
+    assert _arquivo(resposta)[0] == "historico.csv"
 
 
 async def test_csv_neutraliza_formula_no_nome_e_na_observacao(
@@ -227,7 +232,9 @@ async def test_csv_neutraliza_formula_no_nome_e_na_observacao(
 
     lista = await cliente.get("/devedores", headers=marina.cabecalho)
     devedor_id = lista.json()["devedores"][0]["id"]
-    conteudo = (await cliente.get(f"/exportacoes/{devedor_id}.csv", headers=marina.cabecalho)).text
+    conteudo = _arquivo(
+        await cliente.get(f"/exportacoes/{devedor_id}.csv", headers=marina.cabecalho)
+    )[1].decode("utf-8")
 
     assert "'=HYPERLINK" in conteudo
     assert "'@SUM(A1:A9)" in conteudo

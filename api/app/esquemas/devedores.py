@@ -148,3 +148,19 @@ class PagamentoRegistrado(BaseModel):
     devedor: DetalheDoDevedor
     quitou: bool = Field(description="`1t` estado QUITADO — dispara a celebração")
     desfazer: AcaoDesfazivel
+
+
+class ArquivoExportado(BaseModel):
+    """`11f` — o histórico pronto para ser compartilhado.
+
+    O conteúdo vai em base64 dentro do JSON, e não como corpo binário, porque o client Dart é
+    gerado do OpenAPI: uma resposta binária vira `void` no client e os bytes se perdem no meio
+    do caminho — o app mostrava "arquivo gerado" sem arquivo nenhum.
+    """
+
+    nome: str = Field(description='Como em `11f`: "Carlos-Silva-historico.pdf"')
+    tipo: str = Field(description="`application/pdf` ou `text/csv`")
+    conteudo_base64: str
+
+    #: "2 dívidas · 3 pagamentos" — a linha que o sheet mostra embaixo do nome.
+    resumo: str

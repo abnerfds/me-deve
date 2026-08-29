@@ -185,6 +185,8 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AcaoDesfazivel':
           return AcaoDesfazivel.fromJson(value);
+        case 'ArquivoExportado':
+          return ArquivoExportado.fromJson(value);
         case 'BlocoDaConversa':
           return BlocoDaConversa.fromJson(value);
         case 'CampoDaProposta':

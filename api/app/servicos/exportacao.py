@@ -8,6 +8,7 @@ caso do desenho de `11f`, onde o arquivo é a prova do acerto entre duas pessoas
 
 from __future__ import annotations
 
+import base64
 import csv
 import io
 import re
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dominio import dinheiro
 from app.dominio.erros import PrecisaSerPro
 from app.dominio.modelos import Devedor
+from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
 
 #: Margem do A4, em pontos.
@@ -74,6 +76,31 @@ def exigir_pro(usuario: tabelas.Usuario, agora: datetime) -> None:
     """RN-141 e RN-145."""
     if usuario.pro_ate is None or usuario.pro_ate <= agora:
         raise PrecisaSerPro
+
+
+async def exportar(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    devedor_id: uuid.UUID,
+    agora: datetime,
+    formato: str,
+) -> esquemas.ArquivoExportado:
+    """`11f` — o arquivo pronto, em base64, com a linha de resumo que o sheet mostra."""
+    if formato == "pdf":
+        nome, bytes_do_arquivo = await historico_em_pdf(sessao, usuario, devedor_id, agora)
+        tipo = "application/pdf"
+    else:
+        nome, texto = await historico_em_csv(sessao, usuario, devedor_id, agora)
+        bytes_do_arquivo = texto.encode("utf-8")
+        tipo = "text/csv; charset=utf-8"
+
+    devedor = await repositorio.carregar_devedor(sessao, usuario.id, devedor_id)
+    return esquemas.ArquivoExportado(
+        nome=nome,
+        tipo=tipo,
+        conteudo_base64=base64.b64encode(bytes_do_arquivo).decode("ascii"),
+        resumo=resumo_do_historico(devedor),
+    )
 
 
 async def historico_em_csv(
@@ -144,7 +171,7 @@ def _linhas_do_historico(devedor: Devedor, hoje: date) -> list[tuple[str, str, s
     return linhas
 
 
-def _resumo_do_pdf(devedor: Devedor) -> str:
+def resumo_do_historico(devedor: Devedor) -> str:
     """A linha do sheet de `11f`: "2 dívidas · 3 pagamentos"."""
     pagamentos = sum(1 for d in devedor.dividas for p in d.pagamentos if p.vale)
     dividas = len(devedor.dividas)
@@ -175,7 +202,7 @@ async def historico_em_pdf(
     tela.drawString(
         MARGEM,
         altura - MARGEM - 18,
-        f"{_resumo_do_pdf(devedor)} · gerado em {hoje.strftime('%d/%m/%Y')}",
+        f"{resumo_do_historico(devedor)} · gerado em {hoje.strftime('%d/%m/%Y')}",
     )
 
     tela.setFont("Helvetica-Bold", 11)

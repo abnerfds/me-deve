@@ -393,7 +393,7 @@ class DevedoresApi {
 
   /// Exportar Historico
   ///
-  /// `11f` — \"Compartilhar histórico\". Recurso Pro (RN-145).
+  /// `11f` — \"Compartilhar histórico\" em CSV. Recurso Pro (RN-145).
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -435,18 +435,26 @@ class DevedoresApi {
 
   /// Exportar Historico
   ///
-  /// `11f` — \"Compartilhar histórico\". Recurso Pro (RN-145).
+  /// `11f` — \"Compartilhar histórico\" em CSV. Recurso Pro (RN-145).
   ///
   /// Parameters:
   ///
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<void> exportarHistorico(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<ArquivoExportado?> exportarHistorico(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
     final response = await exportarHistoricoWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ArquivoExportado',) as ArquivoExportado;
+    
+    }
+    return null;
   }
 
   /// Exportar Historico Em Pdf
@@ -500,11 +508,19 @@ class DevedoresApi {
   /// * [String] devedorId (required):
   ///
   /// * [String] authorization:
-  Future<void> exportarHistoricoEmPdf(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
+  Future<ArquivoExportado?> exportarHistoricoEmPdf(String devedorId, { String? authorization, Future<void>? abortTrigger, }) async {
     final response = await exportarHistoricoEmPdfWithHttpInfo(devedorId, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ArquivoExportado',) as ArquivoExportado;
+    
+    }
+    return null;
   }
 
   /// Listar

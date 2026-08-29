@@ -27,9 +27,17 @@ _CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha s
 
 
 def montar_perfil(
-    usuario: tabelas.Usuario, agora: datetime, em_carencia: bool = False
+    usuario: tabelas.Usuario,
+    agora: datetime,
+    em_carencia: bool = False,
+    assinante_desde: datetime | None = None,
 ) -> esquemas.Perfil:
-    """O card de conta de `1l` e o estado Pro de `12b` (RN-141, RN-143)."""
+    """O card de conta de `1l` e o estado Pro de `12b` (RN-141, RN-143).
+
+    `assinante_desde` vem da assinatura, não de uma conta para trás a partir de `pro_ate`: o
+    período pago nem sempre é de 30 dias, e o cartão de `12b` mostra a data para a pessoa
+    conferir com o extrato do Play.
+    """
     pro = usuario.pro_ate is not None and usuario.pro_ate > agora
     return esquemas.Perfil(
         id=str(usuario.id),
@@ -39,6 +47,7 @@ def montar_perfil(
         lembrete_diario=usuario.lembrete_diario,
         pro=pro,
         pro_ate=usuario.pro_ate,
+        assinante_desde=assinante_desde if pro else None,
         em_carencia=pro and em_carencia,
     )
 

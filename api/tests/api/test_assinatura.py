@@ -51,11 +51,35 @@ async def test_compra_valida_liga_o_pro(
     assert corpo["pro"] is True
     assert corpo["pro_ate"].startswith("2026-09-27")
     assert corpo["em_carencia"] is False
+    # `12b` mostra "Assinante desde": vem da assinatura, não de uma conta para trás no `pro_ate`.
+    assert corpo["assinante_desde"].startswith("2026-08-27")
     assert play.consultados == [TOKEN]
 
     # E o perfil de `1l` passa a dizer o mesmo.
     perfil = await cliente.get("/configuracoes", headers=marina.cabecalho)
     assert perfil.json()["pro"] is True
+    assert perfil.json()["assinante_desde"].startswith("2026-08-27")
+
+
+async def test_quem_nunca_assinou_nao_tem_data_de_assinatura(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    perfil = await cliente.get("/configuracoes", headers=marina.cabecalho)
+
+    assert perfil.json()["pro"] is False
+    assert perfil.json()["assinante_desde"] is None
+
+
+async def test_assinatura_vencida_nao_mostra_data(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """RN-141 — sem Pro vigente, `12b` não aparece, e a data não faz sentido nenhum."""
+    play.responder_com(compra(expira=datetime(2026, 8, 1, tzinfo=UTC)))
+    await _validar(cliente, marina)
+
+    perfil = await cliente.get("/configuracoes", headers=marina.cabecalho)
+    assert perfil.json()["pro"] is False
+    assert perfil.json()["assinante_desde"] is None
 
 
 async def test_carencia_aparece_no_perfil(

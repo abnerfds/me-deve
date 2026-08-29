@@ -157,31 +157,17 @@ async def resumo(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> esque
     return await servico_resumo.calcular(sessao, usuario.id, relogio.hoje())
 
 
-@rotas.get("/exportacoes/{devedor_id}.csv", response_class=Response)
+@rotas.get("/exportacoes/{devedor_id}.csv")
 async def exportar_historico(
     devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
-) -> Response:
-    """`11f` — "Compartilhar histórico". Recurso Pro (RN-145)."""
-    arquivo, conteudo = await exportacao.historico_em_csv(
-        sessao, usuario, devedor_id, relogio.agora()
-    )
-    return Response(
-        content=conteudo,
-        media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{arquivo}"'},
-    )
+) -> esquemas.ArquivoExportado:
+    """`11f` — "Compartilhar histórico" em CSV. Recurso Pro (RN-145)."""
+    return await exportacao.exportar(sessao, usuario, devedor_id, relogio.agora(), "csv")
 
 
-@rotas.get("/exportacoes/{devedor_id}.pdf", response_class=Response)
+@rotas.get("/exportacoes/{devedor_id}.pdf")
 async def exportar_historico_em_pdf(
     devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
-) -> Response:
+) -> esquemas.ArquivoExportado:
     """`11f` — o PDF que vai no WhatsApp. Recurso Pro (RN-145)."""
-    arquivo, conteudo = await exportacao.historico_em_pdf(
-        sessao, usuario, devedor_id, relogio.agora()
-    )
-    return Response(
-        content=conteudo,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="{arquivo}"'},
-    )
+    return await exportacao.exportar(sessao, usuario, devedor_id, relogio.agora(), "pdf")

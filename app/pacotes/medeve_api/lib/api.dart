@@ -34,6 +34,7 @@ part 'api/operao_api.dart';
 part 'api/teo_api.dart';
 
 part 'model/acao_desfazivel.dart';
+part 'model/arquivo_exportado.dart';
 part 'model/bloco_da_conversa.dart';
 part 'model/campo_da_proposta.dart';
 part 'model/configuracoes_atualizadas.dart';

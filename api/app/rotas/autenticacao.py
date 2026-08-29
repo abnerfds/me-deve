@@ -110,10 +110,9 @@ async def ler_configuracoes(
     sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
 ) -> esquemas.Perfil:
     """`1l` — o card de conta e o estado do Pro, com a carência de `12b` (RN-143)."""
+    carencia, desde = await assinatura.estado(sessao, usuario.id)
     return servico.montar_perfil(
-        usuario,
-        relogio.agora(),
-        em_carencia=await assinatura.em_carencia(sessao, usuario.id),
+        usuario, relogio.agora(), em_carencia=carencia, assinante_desde=desde
     )
 
 

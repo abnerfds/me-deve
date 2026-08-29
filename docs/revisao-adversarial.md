@@ -41,11 +41,11 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
   `ordenar_para_lista` exige `d.dividas`. Quem ficou sem dívidas some das listas e continua em
   "Devedores ativos".
 
-- [ ] **A9. Exportação não entrega arquivo.** As rotas devolvem `Response` cru e o
+- [x] **A9. Exportação não entrega arquivo.** As rotas devolvem `Response` cru e o
   `_ajustar_contrato` tira o `content` do 200, então o client Dart gerado é `Future<void>` e
   descarta os bytes. Corrigir devolvendo JSON tipado (nome, conteúdo, resumo).
 
-- [ ] **A10. `12b` mostra data inventada.** O app calcula "assinante desde" como `pro_ate - 30
+- [x] **A10. `12b` mostra data inventada.** O app calcula "assinante desde" como `pro_ate - 30
   dias`. O servidor tem `Assinatura.inicia_em`; falta expor no perfil.
 
 ## B. App — correção

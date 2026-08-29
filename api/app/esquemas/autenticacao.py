@@ -74,6 +74,10 @@ class Perfil(BaseModel):
     lembrete_diario: bool
     pro: bool
     pro_ate: datetime | None
+
+    #: Quando a assinatura começou (`12b`: "Assinante desde 27/08"). Nulo em quem nunca assinou.
+    assinante_desde: datetime | None = None
+
     em_carencia: bool
 
 
