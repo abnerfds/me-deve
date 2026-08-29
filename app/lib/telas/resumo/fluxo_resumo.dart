@@ -63,6 +63,7 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
       resumo: _resumo,
       // RN-152 — assinante não vê anúncio nenhum.
       mostrarAnuncio: !(perfil?.pro ?? false),
+      anuncio: (perfil?.pro ?? false) ? null : ref.watch(anunciosProvider).faixa(),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoCobrar: widget.aoCobrar,

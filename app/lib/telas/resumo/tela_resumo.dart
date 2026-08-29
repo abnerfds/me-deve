@@ -22,6 +22,7 @@ class TelaResumo extends StatelessWidget {
     required this.aoTentarDeNovo,
     this.resumo,
     this.mostrarAnuncio = true,
+    this.anuncio,
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
@@ -38,6 +39,9 @@ class TelaResumo extends StatelessWidget {
   final VoidCallback aoTentarDeNovo;
 
   final bool mostrarAnuncio;
+
+  /// O criativo vindo da rede, quando já carregou.
+  final Widget? anuncio;
   final bool semInternet;
   final int falhasSeguidas;
   final VoidCallback? aoFalarComSuporte;
@@ -69,7 +73,7 @@ class TelaResumo extends StatelessWidget {
             ),
             Expanded(child: _miolo()),
             if (mostrarAnuncio && estado == EstadoDoInicio.comDados && !_semDados)
-              const BannerDeAnuncio(),
+              BannerDeAnuncio(criativo: anuncio),
             BarraDeAbas(ativa: Aba.resumo, aoTrocar: aoTrocarAba),
           ],
         ),

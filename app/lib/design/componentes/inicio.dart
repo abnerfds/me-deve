@@ -295,7 +295,11 @@ class _LosangoDoTeo extends StatelessWidget {
 /// Faixa do banner (`5a`, `1k`): largura da tela × 50dp, adaptativo — não o formato fixo
 /// 320×50 (`12f`). Assinante Pro não vê nenhum anúncio (RN-152).
 class BannerDeAnuncio extends StatelessWidget {
-  const BannerDeAnuncio({super.key});
+  const BannerDeAnuncio({this.criativo, super.key});
+
+  /// O anúncio da rede. Enquanto ele não carrega, fica a faixa cinza do desenho — o espaço não
+  /// pode pular de tamanho quando o anúncio chega.
+  final Widget? criativo;
 
   @override
   Widget build(BuildContext context) {
@@ -308,7 +312,7 @@ class BannerDeAnuncio extends StatelessWidget {
           border: Border(top: BorderSide(color: Cores.divisor)),
         ),
         alignment: Alignment.center,
-        child: Text('Anúncio', style: Tipos.minimo),
+        child: criativo ?? Text('Anúncio', style: Tipos.minimo),
       ),
     );
   }

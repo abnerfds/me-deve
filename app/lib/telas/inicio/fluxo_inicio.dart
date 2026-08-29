@@ -83,6 +83,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       pagina: _pagina,
       // RN-152 — assinante Pro não vê nenhum anúncio; é o delta de `12a` para `5a`.
       mostrarAnuncio: !(perfil?.pro ?? false),
+      anuncio: (perfil?.pro ?? false) ? null : ref.watch(anunciosProvider).faixa(),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoAbrirDevedor: widget.aoAbrirDevedor,

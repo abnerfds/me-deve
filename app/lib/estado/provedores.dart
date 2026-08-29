@@ -6,6 +6,7 @@ import 'package:medeve_api/api.dart';
 
 import '../dados/agenda.dart';
 import '../dados/anuncios.dart';
+import '../dados/anuncios_do_dispositivo.dart';
 import '../dados/escuta.dart';
 import '../dados/loja.dart';
 import '../dados/links.dart';
@@ -40,6 +41,9 @@ final cofreProvider = Provider<CofreDeTokens>((ref) {
   return const CofreSeguro(FlutterSecureStorage());
 });
 // coverage:ignore-end
+
+/// Os anúncios de `5a`, `1k` e `1j`. Assinante recebe `SemAnuncios` (RN-152).
+final anunciosProvider = ChangeNotifierProvider<Anuncios>((ref) => AnunciosDoAdMob());
 
 /// A loja do Play, para a assinatura de `2a`.
 final lojaProvider = Provider<Loja>((ref) => LojaDoPlay());

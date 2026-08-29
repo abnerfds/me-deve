@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/agenda.dart';
+import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/erros.dart';
 import 'package:medeve/dados/escuta.dart';
 import 'package:medeve/dados/links.dart';
@@ -24,6 +25,17 @@ void main() {
     await escuta.parar();
     await escuta.cancelar();
     expect(ouviu, isFalse);
+  });
+
+  test('sem anúncio, nada carrega e nada aparece', () async {
+    final anuncios = SemAnuncios();
+
+    await anuncios.preparar();
+    await anuncios.prepararIntersticial();
+    await anuncios.descartar();
+
+    expect(anuncios.faixa(), isNull);
+    expect(await anuncios.mostrarIntersticial(), isFalse);
   });
 
   test('aparelho sem loja não vende', () async {

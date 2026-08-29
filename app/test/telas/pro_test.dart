@@ -3,10 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/anuncios.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/design/componentes/pro.dart';
-import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
-import 'package:medeve/telas/pro/tela_intersticial.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -217,80 +215,6 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Voltar'));
       expect(voltou, isTrue);
-    });
-  });
-
-  group('1j — intersticial', () {
-    testWidgets('o ✕ está lá desde o primeiro segundo', (tester) async {
-      usarFrameDoDesign(tester);
-      var fechou = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: construirTema(),
-          home: TelaIntersticial(aoFechar: () => fechou = true),
-        ),
-      );
-
-      expect(find.text('Anúncio · fecha em 5s'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Fechar anúncio'));
-      expect(fechou, isTrue);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-
-    testWidgets('o contador anda e o anúncio se fecha sozinho', (tester) async {
-      usarFrameDoDesign(tester);
-      var fechou = 0;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: construirTema(),
-          home: TelaIntersticial(segundos: 3, aoFechar: () => fechou++),
-        ),
-      );
-
-      expect(find.text('Anúncio · fecha em 3s'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Anúncio · fecha em 2s'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Anúncio · fecha em 1s'), findsOneWidget);
-      expect(fechou, 0);
-
-      await tester.pump(const Duration(seconds: 1));
-      expect(fechou, 1);
-
-      // Fechado uma vez só: o relógio para junto.
-      await tester.pump(const Duration(seconds: 3));
-      expect(fechou, 1);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-
-    testWidgets('o criativo da rede toma o lugar do exemplo', (tester) async {
-      usarFrameDoDesign(tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: construirTema(),
-          home: TelaIntersticial(aoFechar: () {}, criativo: const Text('criativo da rede')),
-        ),
-      );
-
-      expect(find.text('criativo da rede'), findsOneWidget);
-      expect(find.text('anúncio'), findsNothing);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-
-    testWidgets('o fundo é escuro, como manda o desenho', (tester) async {
-      usarFrameDoDesign(tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: construirTema(),
-          home: TelaIntersticial(aoFechar: () {}),
-        ),
-      );
-
-      final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(scaffold.backgroundColor, Cores.texto);
-      await tester.pumpWidget(const SizedBox.shrink());
     });
   });
 

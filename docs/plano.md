@@ -95,7 +95,7 @@ container com o Flutter fixado.
 - [x] `1k` Resumo
 - [x] `11c` Quitados · `11f` Compartilhar histórico
 - [x] `1l` Configurações · `9a` Alterar senha · `9b` Sair · `9c` Excluir conta
-- [x] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial
+- [x] `2a` Plano Pro · `12b` Assinatura ativa · `1j` Intersticial (tela da rede; a frequência é nossa)
 - [x] `3b` Conversa com o Téo · `3c` Ouvindo
 - [x] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
 - [x] `12e` Ícones com nome acessível (convenção definida, aplicada nas telas prontas)
@@ -130,6 +130,6 @@ container com o Flutter fixado.
 - [ ] Usuário de banco restrito ao schema `medeve`; enquanto não existir, `--autogenerate` proibido
 - [ ] Verificar se o backup do Postgres cobre este banco
 - [ ] Projeto Firebase para FCM
-- [ ] IDs reais de AdMob e produto no Play Console
+- [ ] IDs reais de AdMob e produto no Play Console (o app roda com os de teste)
 - [ ] Chaves de Gemini e Resend em produção
 - [ ] Segredo de deploy na VM

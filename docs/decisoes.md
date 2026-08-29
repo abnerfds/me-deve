@@ -120,6 +120,20 @@ o botão nunca fica inerte.
 **O preço de `2a` e `12b` é parâmetro, não constante.** Valor e moeda vêm do Play e mudam por
 país; o app só exibe o que a loja informa. R$ 7,99 é o padrão do desenho.
 
+**O intersticial é a tela da rede, não uma tela nossa.** `1j` desenha o que o AdMob mostra —
+contador, "✕" e o criativo. O SDK apresenta isso na própria activity, e um intersticial não é um
+widget que dê para embutir. O app ficou com a única parte que é dele: a frequência de RN-151. A
+tela local que existia foi removida: mostrar um "anúncio" falso quando a rede não tem nada para
+entregar seria pior do que não mostrar nada.
+
+**A faixa só é pedida depois de saber quem é a pessoa.** RN-152 diz que assinante não vê
+anúncio; pedir o anúncio antes de o perfil chegar gastaria requisição para quem nunca veria
+nenhum — e é fácil isso virar "assinante viu por meio segundo".
+
+**Identificadores de teste do AdMob no repositório.** Os oficiais do Google, publicados por
+eles. Sem conta do Play não há como ter os reais, e uma build de desenvolvimento pedindo anúncio
+de verdade gera impressão inválida, que derruba a conta antes mesmo de ela existir.
+
 ---
 
 ## O que depende de credencial ou conta que só o usuário cria

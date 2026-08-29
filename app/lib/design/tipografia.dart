@@ -540,11 +540,4 @@ abstract final class Tipos {
     height: 1.5,
     color: Cores.textoSecundario,
   );
-
-  /// 12 monoespaçado — o contador do intersticial (`1j`), que imita o rótulo da rede.
-  static final rotuloDeAnuncio = const TextStyle(
-    fontSize: 12,
-    fontFamily: 'monospace',
-    color: Color(0x80FFFFFF),
-  );
 }

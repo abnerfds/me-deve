@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medeve/dados/agenda.dart';
+import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/escuta.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
@@ -182,6 +183,35 @@ Map<String, dynamic> respostaDoTeo(List<Map<String, dynamic>> blocos, {int? rest
   'pro': restantes == null,
 };
 
+/// Anúncios de mentira: o que se verifica é *quando* o app pede um intersticial (RN-151).
+class AnunciosDeTeste extends Anuncios {
+  int intersticiais = 0;
+  int preparos = 0;
+  int descartes = 0;
+  bool temIntersticial = true;
+
+  @override
+  Future<void> preparar() async {
+    preparos++;
+    notifyListeners();
+  }
+
+  @override
+  Widget? faixa() => const SizedBox(key: Key('faixa-de-anuncio'), height: 50);
+
+  @override
+  Future<void> prepararIntersticial() async {}
+
+  @override
+  Future<bool> mostrarIntersticial() async {
+    intersticiais++;
+    return temIntersticial;
+  }
+
+  @override
+  Future<void> descartar() async => descartes++;
+}
+
 class AgendaComContato implements Agenda {
   const AgendaComContato(this.nome);
 
@@ -246,6 +276,7 @@ class EscutaDeTeste implements Escuta {
   Loja? loja,
   Escuta? escuta,
   Agenda? agenda,
+  Anuncios? anuncios,
   VoidCallback? aoSair,
 }) {
   final saidas = SaidasAnotadas();
@@ -262,6 +293,7 @@ class EscutaDeTeste implements Escuta {
         saidasProvider.overrideWithValue(saidas),
         agendaProvider.overrideWithValue(agenda ?? const AgendaVazia()),
         lojaProvider.overrideWithValue(loja ?? const LojaIndisponivel()),
+        anunciosProvider.overrideWith((ref) => anuncios ?? SemAnuncios()),
         escutaProvider.overrideWithValue(escuta ?? const EscutaIndisponivel()),
       ],
       child: MaterialApp(
@@ -1302,6 +1334,7 @@ void main() {
       tester,
     ) async {
       usarFrameDoDesign(tester);
+      final anuncios = AnunciosDeTeste();
       final api = apiComInicio();
       for (var i = 0; i < 3; i++) {
         api
@@ -1311,7 +1344,7 @@ void main() {
           ..responder('GET /devedores', 200, lista);
       }
 
-      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpWidget(montar(api, anuncios: anuncios).arvore);
       await tester.pumpAndSettle();
 
       for (var i = 1; i <= 3; i++) {
@@ -1325,17 +1358,56 @@ void main() {
         await tester.pumpAndSettle();
 
         if (i < 3) {
-          expect(find.textContaining('Anúncio ·'), findsNothing);
+          expect(anuncios.intersticiais, 0);
           await tester.tap(find.bySemanticsLabel('Voltar'));
           await tester.pumpAndSettle();
         }
       }
 
-      // Só no terceiro, e depois da ação: o anúncio nunca aparece antes de anotar.
-      expect(find.text('Anúncio · fecha em 5s'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Fechar anúncio'));
-      await tester.pumpAndSettle();
+      // Só no terceiro, e depois da ação: o anúncio nunca é pedido antes de anotar.
+      expect(anuncios.intersticiais, 1);
       expect(find.text('Registrar pagamento'), findsOneWidget);
+    });
+
+    testWidgets('RN-152 — assinante não carrega nem faixa nem intersticial', (tester) async {
+      usarFrameDoDesign(tester);
+      final anuncios = AnunciosDeTeste();
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await tester.pumpWidget(montar(api, anuncios: anuncios).arvore);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('faixa-de-anuncio')), findsNothing);
+      expect(anuncios.preparos, 0);
+      expect(anuncios.descartes, 1);
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '1000');
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(anuncios.intersticiais, 0);
+    });
+
+    testWidgets('5a — a faixa mostra o criativo quando ele carrega', (tester) async {
+      usarFrameDoDesign(tester);
+      final anuncios = AnunciosDeTeste();
+      final api = apiComInicio();
+
+      await tester.pumpWidget(montar(api, anuncios: anuncios).arvore);
+      await tester.pumpAndSettle();
+
+      expect(anuncios.preparos, 1);
+      expect(find.byKey(const Key('faixa-de-anuncio')), findsOneWidget);
     });
   });
 

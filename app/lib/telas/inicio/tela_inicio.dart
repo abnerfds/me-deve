@@ -28,6 +28,7 @@ class TelaInicio extends StatelessWidget {
     required this.aoTentarDeNovo,
     this.pagina,
     this.mostrarAnuncio = true,
+    this.anuncio,
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
@@ -50,6 +51,9 @@ class TelaInicio extends StatelessWidget {
 
   /// `12a` — sem anúncio para quem é Pro.
   final bool mostrarAnuncio;
+
+  /// O criativo vindo da rede, quando já carregou.
+  final Widget? anuncio;
 
   /// RN-161 — sem internet é diferente de servidor fora.
   final bool semInternet;
@@ -87,7 +91,8 @@ class TelaInicio extends StatelessWidget {
             ),
             // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
             // monetizar e o primeiro uso precisa ser limpo (RN-150).
-            if (mostrarAnuncio && estado == EstadoDoInicio.comDados) const BannerDeAnuncio(),
+            if (mostrarAnuncio && estado == EstadoDoInicio.comDados)
+              BannerDeAnuncio(criativo: anuncio),
             BarraDeAbas(ativa: Aba.inicio, aoTrocar: aoTrocarAba),
           ],
         ),

@@ -34,6 +34,13 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- AdMob (RN-150 a RN-152). O identificador aqui é o **de teste** do Google: o real
+             entra quando a conta do Play existir. Com o de teste, nenhuma build mostra anúncio
+             de verdade — impressão inválida derruba a conta. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713"/>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

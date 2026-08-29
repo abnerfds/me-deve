@@ -12,7 +12,6 @@ import 'dividas/fluxo_detalhe.dart';
 import 'dividas/fluxo_nova_divida.dart';
 import 'inicio/fluxo_inicio.dart';
 import 'pro/fluxo_pro.dart';
-import 'pro/tela_intersticial.dart';
 import 'quitados/fluxo_quitados.dart';
 import 'resumo/fluxo_resumo.dart';
 import 'teo/fluxo_teo.dart';
@@ -51,10 +50,26 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   Future<void> _carregarPerfil() async {
     try {
       final perfil = await chamarApi(ref, () => ref.read(contaApiProvider).lerConfiguracoes());
-      if (mounted) ref.read(perfilProvider.notifier).state = perfil;
+      if (!mounted) return;
+      ref.read(perfilProvider.notifier).state = perfil;
+      await _prepararAnuncios(pro: perfil?.pro ?? false);
     } catch (_) {
       // O Início mostra o erro; a casca não precisa insistir.
     }
+  }
+
+  /// RN-152 — assinante não carrega anúncio nenhum: não é só esconder a faixa, é não pedir.
+  ///
+  /// Só depois de saber quem é a pessoa: pedir antes gastaria requisição de anúncio para quem
+  /// nunca vai ver nenhum.
+  Future<void> _prepararAnuncios({required bool pro}) async {
+    final anuncios = ref.read(anunciosProvider);
+    if (pro) {
+      await anuncios.descartar();
+      return;
+    }
+    await anuncios.preparar();
+    await anuncios.prepararIntersticial();
   }
 
   void _recarregarInicio() => setState(() => _chaveDoInicio = UniqueKey());
@@ -100,17 +115,15 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   }
 
   /// RN-151 — o intersticial aparece depois do 3º pagamento, nunca antes da ação.
+  ///
+  /// A tela do anúncio é da rede (`1j`); o que é do app é a frequência. Sem anúncio carregado,
+  /// nada aparece.
   Future<void> _contarPagamento({required bool quitou}) async {
     final pro = ref.read(perfilProvider)?.pro ?? false;
     final deveMostrar = await ref.read(politicaDeIntersticialProvider).registrouPagamento(pro: pro);
     if (!deveMostrar || !mounted) return;
 
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (contexto) => TelaIntersticial(aoFechar: () => Navigator.of(contexto).maybePop()),
-      ),
-    );
+    await ref.read(anunciosProvider).mostrarIntersticial();
   }
 
   @override
