@@ -27,6 +27,16 @@ que roda no CI.
 
 ### Subir a API para desenvolver
 
+Com Docker, do jeito que ela roda em produção — a API sobe com um Postgres descartável ao lado:
+
+```bash
+cd api
+JWT_SEGREDO=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))") docker compose up -d
+../scripts/smoke.sh http://localhost:8000
+```
+
+Ou direto na máquina, para iterar mais rápido:
+
 ```bash
 cd api
 cp .env.exemplo .env          # preencha BANCO_URL e JWT_SEGREDO
@@ -71,7 +81,19 @@ flutter build apk --debug
 
 # Contrato app ↔ API
 cd .. && ./scripts/verificar_contrato.sh
+
+# Goldens — pixel no container com o Flutter fixado
+./scripts/goldens.sh                 # compara
+./scripts/goldens.sh --atualizar     # regrava, depois de uma mudança de propósito
+
+# Jornadas em emulador, contra a API de verdade
+cd api && MINUTOS_DO_TOKEN_DE_ACESSO=1 docker compose up -d
+cd ../app && flutter test integration_test --dart-define=MEDEVE_API=http://10.0.2.2:8000
 ```
+
+O que é **gate** (bloqueia merge) está no `.github/workflows/ci.yml`; o que é **sinal**
+(mutantes e a avaliação do Téo contra o modelo real) roda de madrugada em `noturno.yml` e nunca
+reprova ninguém.
 
 ---
 
@@ -80,18 +102,24 @@ cd .. && ./scripts/verificar_contrato.sh
 ```
 api/
   app/dominio/        regras puras — dinheiro, status, rateio, resumo. Sem banco, sem rede.
-  app/infra/          Postgres, senhas, tokens, e-mail
+  app/infra/          Postgres, senhas, tokens, e-mail, Google Play
   app/servicos/       casos de uso
+  app/teo/            o agente: provedor, ferramentas e o loop de tool-use
   app/rotas/          endpoints
   app/migrations/     Alembic, confinado ao schema `medeve`
-  tests/              domínio · api · migrations · unidade
+  tests/              domínio · api · migrations · unidade · teo · avaliação (noturna)
+  Dockerfile          a imagem que roda em produção
+  docker-compose.yml  API + Postgres descartável
 
 app/
-  lib/design/         tokens e componentes do "Verde Claro"
-  lib/dados/          sessão e tradução de erros
-  lib/telas/          telas, uma pasta por fluxo
+  lib/design/         tokens, ícones e componentes do "Verde Claro"
+  lib/dados/          sessão, erros e as fronteiras de plataforma (contatos, fala, loja,
+                      anúncios, lembretes, links)
+  lib/estado/         provedores e a chamada autenticada
+  lib/telas/          telas e fluxos, uma pasta por área; `casca.dart` liga tudo
   pacotes/medeve_api/ client gerado do OpenAPI (não editar à mão)
-  test/               tokens · componentes · telas · dados · estado
+  test/               tokens · componentes · telas · dados · goldens
+  integration_test/   as quatro jornadas em emulador
 
 contrato/openapi.json  o contrato versionado
 design/                o design doc, fonte da verdade do layout
@@ -115,6 +143,14 @@ scripts/               geração e verificação do contrato, gate de cobertura 
 - **O contrato é gerado, não escrito.** Mudar o payload sem regenerar o client deixa o PR
   vermelho no mesmo commit.
 - **Tempo é injetado.** Nada no domínio lê o relógio do sistema; o fuso é `America/Sao_Paulo`.
+- **O agente não apaga nada sozinho.** Criar e apagar pelo Téo devolvem uma proposta; quem
+  executa é o toque da pessoa, por uma rota que não passa pelo modelo. Nenhuma sequência de
+  texto — nem um nome de devedor malicioso — vira comando.
+- **Nada de plataforma no meio do código.** Contatos, microfone, loja, anúncios, lembretes e
+  links vivem atrás de interface, com um duplo de teste do lado de cá. O que é decisão do app
+  tem teste; o que é adaptador de três linhas sobre um plugin fica declarado fora da cobertura.
+- **Goldens rodam num container com o Flutter fixado**, a mesma imagem no CI e no comando de
+  atualizar — golden gerado em máquina diferente compara ruído, não regressão.
 
 Os documentos que mandam no projeto: `design/Me Deve.dc.html` (layout),
 `docs/regras-de-negocio.md` (regras, identificadas `RN-xxx` e citadas nos testes) e
@@ -124,4 +160,8 @@ Os documentos que mandam no projeto: `design/Me Deve.dc.html` (layout),
 
 ## Onde o projeto está
 
-`docs/plano.md` traz o checklist completo com o que já está pronto e o que falta.
+`docs/plano.md` traz o checklist completo. O que falta depende de conta ou credencial que só o
+dono do produto cria: usuário restrito no Postgres compartilhado, projeto Firebase para as
+notificações, identificadores reais de AdMob e do produto no Play, chaves de Gemini e Resend em
+produção, e o segredo de deploy da VM. Até lá o app roda com os identificadores de teste do
+Google, o lembrete é local e a validação de compra recusa — que é o padrão seguro.
