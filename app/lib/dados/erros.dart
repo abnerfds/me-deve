@@ -45,6 +45,12 @@ Object traduzirFalha(Object erro) {
   if (erro is ErroDaApiLocal || erro is ErroDeRede) return erro;
 
   if (erro is ApiException) {
+    // O client gerado embrulha toda falha de conexão em `ApiException(400)` com texto em inglês
+    // ("Socket operation failed: GET /devedores"). Sem olhar o que está dentro, ficar sem
+    // internet viraria um erro de campo com essa frase na tela, e RN-161 nunca aconteceria.
+    final interna = erro.innerException;
+    if (interna != null) return traduzirFalha(interna);
+
     final corpo = erro.message;
     if (corpo != null && corpo.trimLeft().startsWith('{')) {
       try {

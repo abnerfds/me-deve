@@ -38,6 +38,9 @@ abstract final class Enderecos {
   static const assinaturaNoPlay =
       'https://play.google.com/store/account/subscriptions?package=br.com.medeve.app';
   static const suporte = 'https://medeve.app/suporte';
+
+  /// Exigência do Play: a exclusão de conta também tem de existir fora do app (`12f`).
+  static const exclusaoNaWeb = 'https://medeve.app/excluir-conta';
 }
 
 // Fora da cobertura: adaptador sobre o plugin que abre apps de fora. Não há decisão para

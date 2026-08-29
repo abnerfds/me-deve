@@ -33,6 +33,25 @@ abstract interface class Loja {
   Future<CompraFeita?> comprar(OfertaDoPro oferta);
 }
 
+/// A leitura de um evento do fluxo de compra (RN-140).
+///
+/// `minha` separa o evento de outro produto; `encerra` diz que a compra saiu do estado pendente;
+/// `aprovada` é o que vira token para o servidor conferir. Fica fora do adaptador porque é
+/// decisão, não plugin — e é o filtro que decide se a pessoa virou Pro.
+typedef LeituraDaCompra = ({bool minha, bool encerra, bool aprovada});
+
+LeituraDaCompra lerCompra(PurchaseDetails compra, String produto) {
+  final minha = compra.productID == produto;
+  final encerra = minha && compra.status != PurchaseStatus.pending;
+  return (
+    minha: minha,
+    encerra: encerra,
+    aprovada:
+        encerra &&
+        (compra.status == PurchaseStatus.purchased || compra.status == PurchaseStatus.restored),
+  );
+}
+
 // Fora da cobertura: adaptador sobre o plugin de compras. Nada aqui é verificável sem o Play
 // Console e um build assinado — o que sobra é a validação no servidor, essa sim coberta.
 // coverage:ignore-start
@@ -58,17 +77,16 @@ class LojaDoPlay implements Loja {
     if (resposta.productDetails.isEmpty) return null;
 
     final conclusao = Completer<CompraFeita?>();
-    late final StreamSubscription<List<PurchaseDetails>> assinatura;
-    assinatura = _plugin.purchaseStream.listen((compras) async {
+    final assinatura = _plugin.purchaseStream.listen((compras) async {
       for (final compra in compras) {
-        if (compra.productID != oferta.id) continue;
-        if (compra.status == PurchaseStatus.pending) continue;
+        final leitura = lerCompra(compra, oferta.id);
+        if (!leitura.encerra) continue;
 
         if (compra.pendingCompletePurchase) await _plugin.completePurchase(compra);
         if (conclusao.isCompleted) continue;
 
         conclusao.complete(
-          compra.status == PurchaseStatus.purchased || compra.status == PurchaseStatus.restored
+          leitura.aprovada
               ? CompraFeita(
                   produto: compra.productID,
                   token: compra.verificationData.serverVerificationData,
@@ -78,12 +96,16 @@ class LojaDoPlay implements Loja {
       }
     });
 
-    await _plugin.buyNonConsumable(
-      purchaseParam: PurchaseParam(productDetails: resposta.productDetails.first),
-    );
-    final feita = await conclusao.future;
-    await assinatura.cancel();
-    return feita;
+    // `finally` porque `buyNonConsumable` lança quando o Play recusa abrir a folha: sem ele a
+    // inscrição fica viva para sempre e o `await` abaixo nunca volta.
+    try {
+      await _plugin.buyNonConsumable(
+        purchaseParam: PurchaseParam(productDetails: resposta.productDetails.first),
+      );
+      return await conclusao.future;
+    } finally {
+      await assinatura.cancel();
+    }
   }
 }
 // coverage:ignore-end

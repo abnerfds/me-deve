@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/detalhe.dart';
@@ -269,6 +270,5 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
 
   /// "R$ 150,00" vira "R$ 150" nos textos corridos do detalhe.
-  String _compacto(String formatado) =>
-      formatado.endsWith(',00') ? formatado.substring(0, formatado.length - 3) : formatado;
+  String _compacto(String formatado) => compactarDinheiro(formatado);
 }

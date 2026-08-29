@@ -9,6 +9,7 @@ import '../../design/componentes/inicio.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
 import '../inicio/tela_inicio.dart';
+import '../onboarding/entrar.dart';
 import 'tela_ajustes.dart';
 import 'telas_de_conta.dart';
 
@@ -64,10 +65,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   }
 
   /// Os toggles de `1l` mudam na hora e voltam sozinhos se a chamada falhar.
-  Future<void> _mudarLembretes({bool? atraso, bool? diario}) async {
-    final atual = ref.read(perfilProvider);
-    if (atual == null) return;
-
+  Future<void> _mudarLembretes(Perfil atual, {bool? atraso, bool? diario}) async {
     final antes = atual;
     ref.read(perfilProvider.notifier).state = Perfil(
       id: atual.id,
@@ -96,10 +94,10 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     }
   }
 
-  Future<void> _alterarSenha() async {
+  Future<void> _alterarSenha(String email) async {
     await Navigator.of(
       context,
-    ).push<void>(MaterialPageRoute(builder: (_) => const _FluxoDeAlterarSenha()));
+    ).push<void>(MaterialPageRoute(builder: (_) => _FluxoDeAlterarSenha(email: email)));
   }
 
   Future<void> _sair() async {
@@ -136,9 +134,9 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       perfil: ref.watch(perfilProvider),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
-      aoMudarLembreteDeAtraso: (valor) => unawaited(_mudarLembretes(atraso: valor)),
-      aoMudarLembreteDiario: (valor) => unawaited(_mudarLembretes(diario: valor)),
-      aoAlterarSenha: () => unawaited(_alterarSenha()),
+      aoMudarLembreteDeAtraso: (perfil, valor) => unawaited(_mudarLembretes(perfil, atraso: valor)),
+      aoMudarLembreteDiario: (perfil, valor) => unawaited(_mudarLembretes(perfil, diario: valor)),
+      aoAlterarSenha: (perfil) => unawaited(_alterarSenha(perfil.email)),
       aoSair: () => unawaited(_sair()),
       aoExcluirConta: () => unawaited(_excluirConta()),
       aoAbrirPro: widget.aoAbrirPro,
@@ -147,14 +145,17 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
           unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.privacidade)),
       aoTrocarAba: widget.aoTrocarAba,
       aoTentarDeNovo: () => unawaited(_carregar()),
-      aoFalarComSuporte: () => unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte)),
+      aoFalarComSuporte: () => abrirSuporte(ref),
     );
   }
 }
 
 /// `9a` — trocar a senha derruba as outras sessões, mas não a atual.
 class _FluxoDeAlterarSenha extends ConsumerStatefulWidget {
-  const _FluxoDeAlterarSenha();
+  const _FluxoDeAlterarSenha({required this.email});
+
+  /// O e-mail da conta, para `11e` não perguntar o que já se sabe.
+  final String email;
 
   @override
   ConsumerState<_FluxoDeAlterarSenha> createState() => _FluxoDeAlterarSenhaState();
@@ -163,6 +164,14 @@ class _FluxoDeAlterarSenha extends ConsumerStatefulWidget {
 class _FluxoDeAlterarSenhaState extends ConsumerState<_FluxoDeAlterarSenha> {
   bool _enviando = false;
   FalhaNaTela? _falha;
+
+  /// `11e` — quem não lembra a senha atual pede o link por e-mail sem sair da conta. RN-103: a
+  /// tela vira confirmação de qualquer jeito, exista ou não a conta no endereço.
+  Future<void> _esquecerSenha(String email) async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => _FluxoDeEsquecimento(email: email)));
+  }
 
   Future<void> _salvar(String atual, String nova) async {
     setState(() {
@@ -196,7 +205,60 @@ class _FluxoDeAlterarSenhaState extends ConsumerState<_FluxoDeAlterarSenha> {
       campoComErro: falha?.campo ?? (falha == null ? null : 'senha_atual'),
       aoSalvar: (atual, nova) => unawaited(_salvar(atual, nova)),
       aoVoltar: () => Navigator.of(context).maybePop(),
-      aoEsquecerSenha: () => unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte)),
+      aoEsquecerSenha: () => unawaited(_esquecerSenha(widget.email)),
+    );
+  }
+}
+
+/// `11e` aberta de dentro de `9a`. O e-mail já é conhecido — não há por que perguntar de novo.
+class _FluxoDeEsquecimento extends ConsumerStatefulWidget {
+  const _FluxoDeEsquecimento({required this.email});
+
+  final String email;
+
+  @override
+  ConsumerState<_FluxoDeEsquecimento> createState() => _FluxoDeEsquecimentoState();
+}
+
+class _FluxoDeEsquecimentoState extends ConsumerState<_FluxoDeEsquecimento> {
+  bool _enviando = false;
+  bool _enviado = false;
+  String? _erro;
+
+  Future<void> _enviarLink(String email) async {
+    setState(() {
+      _enviando = true;
+      _erro = null;
+    });
+    try {
+      await chamarApi(
+        ref,
+        () => ref.read(contaApiProvider).esquecerSenha(PedidoDeEsquecimento(email: email)),
+      );
+      if (!mounted) return;
+      setState(() {
+        _enviando = false;
+        _enviado = true;
+      });
+    } catch (bruto) {
+      if (!mounted) return;
+      setState(() {
+        _enviando = false;
+        _erro = FalhaNaTela.de(bruto).mensagem;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TelaEsqueciSenha(
+      emailInicial: widget.email,
+      aoEnviarLink: (email) => unawaited(_enviarLink(email)),
+      aoVoltar: () => Navigator.of(context).maybePop(),
+      aoAbrirEmail: () => Navigator.of(context).maybePop(),
+      enviado: _enviado,
+      enviando: _enviando,
+      erroDoServidor: _erro,
     );
   }
 }
@@ -242,6 +304,8 @@ class _FluxoDeExclusaoState extends ConsumerState<_FluxoDeExclusao> {
   @override
   Widget build(BuildContext context) {
     return TelaExcluirConta(
+      aoAbrirExclusaoNaWeb: () =>
+          unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.exclusaoNaWeb)),
       enviando: _enviando,
       erroDoServidor: _falha?.mensagem,
       aoExcluir: (senha) => unawaited(_excluir(senha)),

@@ -257,6 +257,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       aoFalar: () => unawaited(_falar()),
       aoVoltar: () => Navigator.of(context).maybePop(),
       aoTentarDeNovo: () => unawaited(_carregar()),
+      aoFalarComSuporte: () => abrirSuporte(ref),
       aoDesfazer: (id) => unawaited(_desfazer(id)),
       aoConfirmarProposta: (id) => unawaited(_confirmar(id)),
       aoCancelarProposta: _tirarCard,

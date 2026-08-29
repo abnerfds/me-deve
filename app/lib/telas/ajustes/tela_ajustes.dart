@@ -38,9 +38,12 @@ class TelaAjustes extends StatelessWidget {
   final EstadoDoInicio estado;
   final Perfil? perfil;
 
-  final ValueChanged<bool> aoMudarLembreteDeAtraso;
-  final ValueChanged<bool> aoMudarLembreteDiario;
-  final VoidCallback aoAlterarSenha;
+  /// Levam o perfil junto: quem chama precisa dele e a tela já o tem em mãos aqui — sem isso o
+  /// fluxo carregaria uma guarda de nulo que nenhum teste alcança, porque o interruptor só existe
+  /// depois que o perfil chegou.
+  final void Function(Perfil perfil, bool valor) aoMudarLembreteDeAtraso;
+  final void Function(Perfil perfil, bool valor) aoMudarLembreteDiario;
+  final void Function(Perfil perfil) aoAlterarSenha;
   final VoidCallback aoSair;
   final VoidCallback aoExcluirConta;
   final VoidCallback aoAbrirPro;
@@ -106,13 +109,13 @@ class TelaAjustes extends StatelessWidget {
               titulo: 'Lembretes de cobrança',
               descricao: 'Avisar quando alguém atrasar',
               ligado: dados.lembreteAtraso,
-              aoMudar: aoMudarLembreteDeAtraso,
+              aoMudar: (valor) => aoMudarLembreteDeAtraso(dados, valor),
             ),
             LinhaComToggle(
               titulo: 'Lembrar todo dia',
               descricao: 'Às 9h, só se houver atraso',
               ligado: dados.lembreteDiario,
-              aoMudar: aoMudarLembreteDiario,
+              aoMudar: (valor) => aoMudarLembreteDiario(dados, valor),
             ),
           ],
         ),
@@ -120,15 +123,19 @@ class TelaAjustes extends StatelessWidget {
         GrupoDeAjustes(
           linhas: [
             LinhaDoPerfil(nome: dados.nome, email: dados.email),
-            LinhaComSeta(titulo: 'Alterar senha', aoTocar: aoAlterarSenha),
+            LinhaComSeta(titulo: 'Alterar senha', aoTocar: () => aoAlterarSenha(dados)),
             LinhaComSeta(titulo: 'Sair da conta', aoTocar: aoSair),
             LinhaComSeta(titulo: 'Excluir conta', destrutiva: true, aoTocar: aoExcluirConta),
           ],
         ),
         const SizedBox(height: Medidas.espaco12),
-        // Com assinatura ativa, o convite dá lugar ao card de `12b` (RN-141).
-        if (!dados.pro) CardDoPro(aoAssinar: aoAbrirPro),
-        if (!dados.pro) const SizedBox(height: Medidas.espaco12),
+        // Com assinatura ativa, o convite dá lugar ao card de `12b` (RN-141) — que é por onde o
+        // assinante chega até a tela de gerenciar.
+        if (dados.pro)
+          CardDeAssinaturaAtiva(aoAbrir: aoAbrirPro, emCarencia: dados.emCarencia)
+        else
+          CardDoPro(aoAssinar: aoAbrirPro),
+        const SizedBox(height: Medidas.espaco12),
         _rodape(),
       ],
     );

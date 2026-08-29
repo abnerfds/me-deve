@@ -151,9 +151,9 @@ void main() {
       TelaAjustes(
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
-        aoMudarLembreteDeAtraso: (_) {},
-        aoMudarLembreteDiario: (_) {},
-        aoAlterarSenha: () {},
+        aoMudarLembreteDeAtraso: (_, __) {},
+        aoMudarLembreteDiario: (_, __) {},
+        aoAlterarSenha: (_) {},
         aoSair: () {},
         aoExcluirConta: () {},
         aoAbrirPro: () {},

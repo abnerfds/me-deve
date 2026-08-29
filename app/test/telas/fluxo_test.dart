@@ -33,6 +33,10 @@ class ApiRoteirizada {
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
   }
+
+  void responderVazio(String chave, int status) {
+    respostas[chave] = http.Response('', status);
+  }
 }
 
 Map<String, dynamic> get _sessao => {
@@ -49,6 +53,7 @@ Map<String, dynamic> get _perfil => {
   'lembrete_diario': false,
   'pro': false,
   'pro_ate': null,
+  'assinante_desde': null,
   'em_carencia': false,
 };
 
@@ -133,6 +138,29 @@ void main() {
       expect(api.chamadas, contains('POST /auth/cadastro'));
       expect(await montado.cofre.ler('token_de_acesso'), 'acesso');
       expect(await montado.cofre.ler('token_de_renovacao'), 'renovacao');
+    });
+
+    testWidgets('cadastro sem corpo vira erro de nuvem, não tela travada', (tester) async {
+      // 204 numa rota que deveria devolver a sessão: o app não tem o que abrir e diz isso.
+      final api = ApiRoteirizada()..responderVazio('POST /auth/cadastro', 204);
+      var entrou = false;
+      final montado = montarFluxo(api, aoEntrar: () => entrou = true);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'senha-boa');
+      await tester.tap(find.text('Criar conta'));
+      await tester.pumpAndSettle();
+
+      expect(entrou, isFalse);
+      expect(find.textContaining('Não conseguimos falar com a nuvem agora'), findsOneWidget);
     });
 
     testWidgets('nada vai à rede antes do último passo', (tester) async {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart' as api;
 
+import '../../dados/dinheiro.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
@@ -243,17 +244,10 @@ class TelaResumo extends StatelessWidget {
     );
   }
 
-  /// A API manda o total atrasado em centavos; a soma dos formatados dos atrasados dá o texto
-  /// pronto quando há um só, que é o caso do desenho.
-  String _compacto(int centavos, List<api.DevedorAtrasado> atrasados) {
-    if (atrasados.length == 1) return atrasados.first.saldoFormatado;
-    final inteiros = centavos ~/ 100;
-    final comPontos = inteiros.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-      (m) => '${m[1]}.',
-    );
-    return 'R\$ $comPontos';
-  }
+  /// A API manda o total atrasado em centavos; com um atrasado só, o formatado dele já é o texto.
+  String _compacto(int centavos, List<api.DevedorAtrasado> atrasados) => atrasados.length == 1
+      ? compactarDinheiro(atrasados.first.saldoFormatado)
+      : dinheiroCompacto(centavos);
 
   String _textoDeAtraso(int dias) => dias == 1 ? '1 dia de atraso' : '$dias dias de atraso';
 

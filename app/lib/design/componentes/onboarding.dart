@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../cores.dart';
+import 'campos.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import '../icones.dart';
@@ -155,22 +156,9 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
                 ),
               ),
               if (widget.oculto)
-                Semantics(
-                  button: true,
-                  label: _revelado ? 'Ocultar senha' : 'Mostrar senha',
-                  child: InkResponse(
-                    onTap: () => setState(() => _revelado = !_revelado),
-                    radius: Medidas.alvoMinimo / 2,
-                    child: SizedBox(
-                      width: Medidas.alvoMinimo,
-                      height: Medidas.alvoMinimo,
-                      child: Icon(
-                        _revelado ? Icones.ocultarSenha.desenho : Icones.mostrarSenha.desenho,
-                        size: 22,
-                        color: Cores.dica,
-                      ),
-                    ),
-                  ),
+                BotaoDeVisibilidade(
+                  oculto: !_revelado,
+                  aoTocar: () => setState(() => _revelado = !_revelado),
                 ),
             ],
           ),

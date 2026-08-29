@@ -54,24 +54,31 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
   inalcançável e a ação cai na mais antiga; com zero dívidas, `StateError` no toque.
 - [x] **B2. "Marcar como quitada" do menu chama `quitarTudo`.** RN-055 vira RN-056; o endpoint
   `POST /dividas/{id}/quitar` não é chamado por ninguém.
-- [ ] **B3. Lista não pagina (RN-072, `12f`).** `listar()` sem cursor e sem detecção de fim de
+- [x] **B3. Lista não pagina (RN-072, `12f`).** `listar()` sem cursor e sem detecção de fim de
   rolagem: acima de 30 devedores a lista para.
-- [ ] **B4. "Falar com o suporte" morto em 5 telas (RN-162).** `aoFalarComSuporte` nulo em
+- [x] **B4. "Falar com o suporte" morto em 5 telas (RN-162).** `aoFalarComSuporte` nulo em
   Início, Quitados, Resumo, Téo e Detalhe → `TextButton` desabilitado.
-- [ ] **B5. Falha de rede na renovação apaga a sessão (RN-102).** `_renovarAgora` devolve `false`
+- [x] **B5. Falha de rede na renovação apaga a sessão (RN-102).** `_renovarAgora` devolve `false`
   tanto para 401 quanto para timeout; o app limpa o token de 60 dias e exige login.
-- [ ] **B6. Lembrete agendado em UTC.** `tz.setLocalLocation` só roda em `preparar()`, que só é
+- [x] **B6. Lembrete agendado em UTC.** `tz.setLocalLocation` só roda em `preparar()`, que só é
   chamado quando o toggle já está ligado; nos outros caminhos `tz.local` é UTC → 6h em vez de 9h.
-- [ ] **B7. Formatação de dinheiro divergente.** `_compacto` do Resumo descarta centavos
+- [x] **B7. Formatação de dinheiro divergente.** `_compacto` do Resumo descarta centavos
   (R$ 500,50 vira "R$ 500") e o toast do detalhe não põe separador de milhar.
-- [ ] **B8. `StreamSubscription` da loja vaza** quando `buyNonConsumable` lança.
+- [x] **B8. `StreamSubscription` da loja vaza** quando `buyNonConsumable` lança.
 - [x] **B9. Detalhe usa spinner de tela cheia** onde RN-163 pede esqueleto.
 - [x] **B10. `11f` é fachada:** "Mandar no WhatsApp" manda o texto de cobrança, "Salvar no
   celular" só fecha o sheet, e o estado `gerando` nunca acontece.
 - [x] **B11. Apagar a última dívida deixa devedor fantasma.** Usar `DELETE /devedores/{id}`.
-- [ ] **B12. `9a`/`9c` sem o olho de mostrar senha** (o `BotaoDeVisibilidade` existe e nunca é
+- [x] **B12. `9a`/`9c` sem o olho de mostrar senha** (o `BotaoDeVisibilidade` existe e nunca é
   usado) e "Esqueci minha senha" abre o suporte em vez do fluxo `11e`.
-- [ ] **B13. `12f`: falta o link web de exclusão de conta** em Ajustes (exigência do Play).
+- [x] **B13. `12f`: falta o link web de exclusão de conta** em Ajustes (exigência do Play).
+
+### Achados novos, abertos por este bloco
+
+- [x] **B14. `traduzirFalha` não olhava dentro do `ApiException`.** O client gerado embrulha toda
+  falha de conexão em `ApiException(400, "Socket operation failed: …")`, então RN-161 nunca
+  disparava: ficar sem internet aparecia como erro de campo com frase em inglês. Corrigido — mas
+  vale varrer se há outro ponto que confie no `code` do client.
 
 ## C. Fidelidade visual
 
@@ -109,14 +116,23 @@ completa quando este bloco começar.
 
 ## D. Testes e infraestrutura
 
-- [ ] **D1. O gate do app não mede branch.** `scripts/cobertura_app.py` lê só `DA:`; o CI gera
-  `--branch-coverage` e o script joga fora. 57 branches sem cobertura, incluindo o `catch (_)` de
-  sair da conta com a API fora.
-- [ ] **D2. Falta o teste que segura as exclusões de cobertura.** `tests/qualidade/` está vazio;
-  os 7 blocos `coverage:ignore` do Dart não têm formato de justificativa e ninguém confere.
-- [ ] **D3. Exclusões escondendo lógica real:** RN-146 inteira em `lembretes.dart`, o filtro do
-  `purchaseStream` em `loja.dart` e a montagem da URL do WhatsApp em `links.dart` — que a
-  estratégia manda verificar explicitamente. Os três têm seam de injeção e nenhum teste.
+- [x] **D1. O gate do app não media branch.** `scripts/cobertura_app.py` lia só `DA:`, e o CI
+  gerava `--branch-coverage` para o script jogar fora. Agora lê `BRDA:`, reprova quando rodam sem
+  a flag e exige 100% também aí. Os 66 ramos que isso revelou foram cobertos ou eliminados por
+  construção — e quatro bugs estavam escondidos atrás deles. Sobram 52 guardas
+  `if (!mounted) return;`, dispensadas com motivo escrito e forma conferida por teste.
+- [x] **D2. Faltava o teste que segura as exclusões.** `api/tests/qualidade/test_exclusoes.py`
+  exige motivo em cada `# pragma: no cover`, parágrafo `// Fora da cobertura:` acima de cada
+  bloco Dart, blocos balanceados, `omit` congelado, e que a dispensa de ramo do gate não alcance
+  nada além da guarda de ciclo de vida.
+- [x] **D3. Exclusões escondiam lógica real:** RN-146 saiu do adaptador de lembretes para
+  `agendamentoDoLembrete` + `fusoDoLembrete` (e foi assim que apareceu o fuso em UTC), o filtro
+  do `purchaseStream` virou `lerCompra`, e a URL do WhatsApp já tinha teste. Os três estão
+  cobertos.
+- [x] **D10. O duplo da API do app descartava a query string** e não exigia consumo da fila.
+  Agora roteia por caminho **mais** query e reprova roteiro que sobra — o que pegou cinco testes
+  que asseguravam coisas que a tela nunca fazia, entre eles um "recusado pelo servidor" que na
+  verdade passava pela validação local e um `12b` que não abria o Play.
 - [ ] **D4. Jornada "duas dívidas" não escolhe dívida** e assere um valor que já estava na tela.
 - [ ] **D5. Jornada "sessão" não prova expiração** — depende de `MINUTOS_DO_TOKEN_DE_ACESSO=1`
   chegar no container, e passa igual se não chegar.
@@ -128,8 +144,6 @@ completa quando este bloco começar.
   valor) e os dois testes são laços que hoje não iteram.
 - [ ] **D9. Testes tautológicos:** `callable(command.upgrade)`, `enderecoProvider == enderecoDaApi`,
   `RelogioDoSistema` comparado consigo mesmo (lê o relógio da máquina).
-- [ ] **D10. O duplo da API do app descarta a query string** (nenhuma asserção distingue
-  paginado de não paginado) e não exige que a fila de respostas seja consumida.
 - [ ] **D11. Fixtures JSON do app não são validadas contra o OpenAPI versionado.**
 - [ ] **D12. Goldens só do caminho feliz** — faltam carregando, erro (`1m`) e os três estados do
   card `5b`.
@@ -142,8 +156,9 @@ completa quando este bloco começar.
 ## E. Código morto
 
 - [ ] **E1. `ParDeTokens`** (`api/app/infra/seguranca.py`) nunca construído.
-- [ ] **E2. `AlvoDeToque` e `BotaoDeVisibilidade`** só aparecem em teste — o segundo é
-  justamente o olho que falta em `9a`/`9c`.
+- [x] **E2. `AlvoDeToque` e `BotaoDeVisibilidade`** só apareciam em teste. O segundo virou o
+  olho dos campos de senha, que tinham uma cópia inline, e passou a ser construído sobre o
+  primeiro. Também saiu o `acao` do `CabecalhoDeTela`, que nenhuma tela passava.
 - [ ] **E3. `Tempos.sheet` e `Tempos.desfazer`** declarados e nunca usados.
 - [x] **E4. Endpoints sem cliente** — resolvidos: apagar a última dívida apaga a pessoa, o selo
   de `11f` troca para CSV e o menu quita a dívida. Sobra `POST /auth/redefinir`, que depende da

@@ -5,6 +5,7 @@ import 'package:medeve/dados/erros.dart';
 import 'package:medeve/dados/escuta.dart';
 import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/estado/chamada.dart';
 import 'package:timezone/data/latest_all.dart' as fusos;
@@ -39,6 +40,51 @@ void main() {
 
     expect(anuncios.faixa(), isNull);
     expect(await anuncios.mostrarIntersticial(), isFalse);
+  });
+
+  group('RN-140 — a leitura do evento da loja', () {
+    PurchaseDetails evento(String produto, PurchaseStatus status) => PurchaseDetails(
+      productID: produto,
+      verificationData: PurchaseVerificationData(
+        localVerificationData: 'local',
+        serverVerificationData: 'token-do-play',
+        source: 'google_play',
+      ),
+      transactionDate: '1756000000000',
+      status: status,
+    );
+
+    test('compra aprovada do produto certo é a que vira token', () {
+      final leitura = lerCompra(evento('pro_mensal', PurchaseStatus.purchased), 'pro_mensal');
+      expect(leitura.minha, isTrue);
+      expect(leitura.encerra, isTrue);
+      expect(leitura.aprovada, isTrue);
+    });
+
+    test('compra restaurada também é assinatura válida', () {
+      expect(lerCompra(evento('pro_mensal', PurchaseStatus.restored), 'pro_mensal').aprovada, true);
+    });
+
+    test('pendente não encerra: a folha do Play ainda está aberta', () {
+      final leitura = lerCompra(evento('pro_mensal', PurchaseStatus.pending), 'pro_mensal');
+      expect(leitura.encerra, isFalse);
+      expect(leitura.aprovada, isFalse);
+    });
+
+    test('cancelada e com erro encerram sem aprovar', () {
+      for (final status in [PurchaseStatus.canceled, PurchaseStatus.error]) {
+        final leitura = lerCompra(evento('pro_mensal', status), 'pro_mensal');
+        expect(leitura.encerra, isTrue, reason: '$status');
+        expect(leitura.aprovada, isFalse, reason: '$status');
+      }
+    });
+
+    test('evento de outro produto é ignorado', () {
+      final leitura = lerCompra(evento('outra_coisa', PurchaseStatus.purchased), 'pro_mensal');
+      expect(leitura.minha, isFalse);
+      expect(leitura.encerra, isFalse);
+      expect(leitura.aprovada, isFalse);
+    });
   });
 
   test('aparelho sem loja não vende', () async {
@@ -139,6 +185,64 @@ void _lembretes() {
     test('às 9h em ponto já passou: o de hoje seria agora', () {
       final agora = tz.TZDateTime(tz.local, 2026, 8, 27, 9);
       expect(proximoHorario(agora), tz.TZDateTime(tz.local, 2026, 8, 28, 9));
+    });
+
+    test('o fuso do lembrete é São Paulo, não o do relógio do aparelho', () {
+      // `tz.local` fica em UTC até alguém chamar `setLocalLocation`, e isso só acontecia dentro
+      // de `preparar()`. Quem já tinha o interruptor ligado receberia o aviso às 6h.
+      tz.setLocalLocation(tz.UTC);
+      expect(fusoDoLembrete().name, 'America/Sao_Paulo');
+
+      final agora = tz.TZDateTime(fusoDoLembrete(), 2026, 8, 27, 7, 30);
+      final agendado = agendamentoDoLembrete(
+        avisarAtraso: true,
+        todoDia: true,
+        hoje: const LembreteDeHoje(atrasados: 1, primeiroNome: 'Carlos'),
+        agora: agora,
+      );
+      expect(agendado!.quando.hour, 9);
+      expect(agendado.quando.location.name, 'America/Sao_Paulo');
+      tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
+    });
+
+    test('RN-146 — os dois interruptores de `1l` valem juntos', () {
+      final agora = tz.TZDateTime(tz.local, 2026, 8, 27, 7, 30);
+      const hoje = LembreteDeHoje(atrasados: 1, primeiroNome: 'Carlos');
+
+      // Sem "avisar quando alguém atrasar", não há lembrete nenhum.
+      expect(
+        agendamentoDoLembrete(avisarAtraso: false, todoDia: true, hoje: hoje, agora: agora),
+        isNull,
+      );
+
+      // Sem ninguém atrasado, não há o que dizer.
+      expect(
+        agendamentoDoLembrete(
+          avisarAtraso: true,
+          todoDia: true,
+          hoje: const LembreteDeHoje(atrasados: 0, primeiroNome: null),
+          agora: agora,
+        ),
+        isNull,
+      );
+
+      // Sem "lembrar todo dia", o aviso sai uma vez e não se repete.
+      final umaVez = agendamentoDoLembrete(
+        avisarAtraso: true,
+        todoDia: false,
+        hoje: hoje,
+        agora: agora,
+      );
+      expect(umaVez!.repete, isFalse);
+      expect(umaVez.texto, 'Carlos está te devendo — que tal lembrar hoje?');
+
+      final todoDia = agendamentoDoLembrete(
+        avisarAtraso: true,
+        todoDia: true,
+        hoje: hoje,
+        agora: agora,
+      );
+      expect(todoDia!.repete, isTrue);
     });
 
     test('aparelho sem notificação não agenda nada', () async {

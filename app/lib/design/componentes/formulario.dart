@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../dados/dinheiro.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
@@ -276,16 +277,7 @@ class ControladorDeDinheiro extends TextEditingController {
   set centavos(int valor) => text = valor == 0 ? '' : '$valor';
 
   /// "R$ 450,00" — o que a tela desenha.
-  String get formatado {
-    final total = centavos;
-    final inteiros = total ~/ 100;
-    final resto = total % 100;
-    final comPontos = inteiros.toString().replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-      (m) => '${m[1]}.',
-    );
-    return 'R\$ $comPontos,${resto.toString().padLeft(2, '0')}';
-  }
+  String get formatado => formatarDinheiro(centavos);
 }
 
 /// Campo que abre um seletor em vez de teclado — as duas datas de `1g`.
@@ -436,13 +428,10 @@ class AvisoAmbar extends StatelessWidget {
 
 /// Cabeçalho de tela com seta e título (`1g`, `11d`, `9a`).
 class CabecalhoDeTela extends StatelessWidget {
-  const CabecalhoDeTela({required this.titulo, required this.aoVoltar, this.acao, super.key});
+  const CabecalhoDeTela({required this.titulo, required this.aoVoltar, super.key});
 
   final String titulo;
   final VoidCallback aoVoltar;
-
-  /// O "⋯" de `1h`, por exemplo.
-  final Widget? acao;
 
   @override
   Widget build(BuildContext context) {
@@ -474,7 +463,6 @@ class CabecalhoDeTela extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        if (acao != null) acao!,
       ],
     );
   }

@@ -33,9 +33,9 @@ Perfil perfil({bool pro = false, bool atraso = true, bool diario = false}) => Pe
 Widget ajustes({
   EstadoDoInicio estado = EstadoDoInicio.comDados,
   Perfil? dados,
-  ValueChanged<bool>? aoMudarAtraso,
-  ValueChanged<bool>? aoMudarDiario,
-  VoidCallback? aoAlterarSenha,
+  void Function(Perfil, bool)? aoMudarAtraso,
+  void Function(Perfil, bool)? aoMudarDiario,
+  void Function(Perfil)? aoAlterarSenha,
   VoidCallback? aoSair,
   VoidCallback? aoExcluirConta,
   VoidCallback? aoAbrirPro,
@@ -51,9 +51,9 @@ Widget ajustes({
       estado: estado,
       falhasSeguidas: falhasSeguidas,
       perfil: dados ?? (estado == EstadoDoInicio.comDados ? perfil() : null),
-      aoMudarLembreteDeAtraso: aoMudarAtraso ?? (_) {},
-      aoMudarLembreteDiario: aoMudarDiario ?? (_) {},
-      aoAlterarSenha: aoAlterarSenha ?? () {},
+      aoMudarLembreteDeAtraso: aoMudarAtraso ?? (_, __) {},
+      aoMudarLembreteDiario: aoMudarDiario ?? (_, __) {},
+      aoAlterarSenha: aoAlterarSenha ?? (_) {},
       aoSair: aoSair ?? () {},
       aoExcluirConta: aoExcluirConta ?? () {},
       aoAbrirPro: aoAbrirPro ?? () {},
@@ -83,7 +83,7 @@ void main() {
       bool? atraso;
       bool? diario;
       await tester.pumpWidget(
-        ajustes(aoMudarAtraso: (v) => atraso = v, aoMudarDiario: (v) => diario = v),
+        ajustes(aoMudarAtraso: (_, v) => atraso = v, aoMudarDiario: (_, v) => diario = v),
       );
 
       await tester.tap(find.text('Lembretes de cobrança'));
@@ -116,7 +116,7 @@ void main() {
       var excluir = false;
       await tester.pumpWidget(
         ajustes(
-          aoAlterarSenha: () => senha = true,
+          aoAlterarSenha: (_) => senha = true,
           aoSair: () => sair = true,
           aoExcluirConta: () => excluir = true,
         ),
@@ -350,6 +350,7 @@ void main() {
       ValueChanged<String>? aoExcluir,
       VoidCallback? aoCancelar,
       VoidCallback? aoVoltar,
+      VoidCallback? aoAbrirExclusaoNaWeb,
     }) {
       return MaterialApp(
         theme: construirTema(),
@@ -357,6 +358,7 @@ void main() {
           aoExcluir: aoExcluir ?? (_) {},
           aoCancelar: aoCancelar ?? () {},
           aoVoltar: aoVoltar ?? () {},
+          aoAbrirExclusaoNaWeb: aoAbrirExclusaoNaWeb ?? () {},
           erroDoServidor: erro,
           enviando: enviando,
         ),

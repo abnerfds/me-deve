@@ -49,6 +49,37 @@ tz.TZDateTime proximoHorario(tz.TZDateTime agora, {int hora = 9}) {
   return hoje.isAfter(agora) ? hoje : hoje.add(const Duration(days: 1));
 }
 
+/// O fuso em que o lembrete cai. Fixo em São Paulo: RN-146 fala nas 9h da manhã de quem usa o
+/// app, e `tz.local` é UTC até alguém chamar `setLocalLocation` — o que só acontecia dentro de
+/// `preparar()`, deixando quem já tinha o interruptor ligado com aviso às 6h.
+tz.Location fusoDoLembrete() {
+  if (!_fusosCarregados) {
+    fusos.initializeTimeZones();
+    _fusosCarregados = true;
+  }
+  return tz.getLocation('America/Sao_Paulo');
+}
+
+bool _fusosCarregados = false;
+
+/// O agendamento que sai do estado de agora (RN-146). Nulo quando não há nada a lembrar.
+typedef AgendamentoDeLembrete = ({String texto, tz.TZDateTime quando, bool repete});
+
+/// Decide o que agendar. Fora do adaptador porque é a regra, não o plugin: os dois interruptores
+/// de `1l` valem juntos — sem "avisar quando alguém atrasar" não há lembrete nenhum, e sem
+/// "lembrar todo dia" o aviso não se repete.
+AgendamentoDeLembrete? agendamentoDoLembrete({
+  required bool avisarAtraso,
+  required bool todoDia,
+  required LembreteDeHoje hoje,
+  required tz.TZDateTime agora,
+}) {
+  if (!avisarAtraso) return null;
+  final texto = textoDoLembrete(hoje);
+  if (texto == null) return null;
+  return (texto: texto, quando: proximoHorario(agora), repete: todoDia);
+}
+
 //: O identificador do lembrete diário. Reagendar com o mesmo id substitui o anterior.
 const _idDoDiario = 1;
 
@@ -71,8 +102,7 @@ class LembretesDoAndroid implements Lembretes {
 
   @override
   Future<bool> preparar() async {
-    fusos.initializeTimeZones();
-    tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
+    tz.setLocalLocation(fusoDoLembrete());
 
     await _plugin.initialize(
       settings: const InitializationSettings(
@@ -93,22 +123,25 @@ class LembretesDoAndroid implements Lembretes {
   }) async {
     await _plugin.cancel(id: _idDoDiario);
 
-    // Os dois interruptores de `1l` valem juntos: sem "avisar quando alguém atrasar", não há
-    // lembrete nenhum; sem "lembrar todo dia", o aviso não se repete.
-    if (!avisarAtraso) return;
-    final texto = textoDoLembrete(hoje);
-    if (texto == null) return;
+    final fuso = fusoDoLembrete();
+    final agendamento = agendamentoDoLembrete(
+      avisarAtraso: avisarAtraso,
+      todoDia: todoDia,
+      hoje: hoje,
+      agora: tz.TZDateTime.now(fuso),
+    );
+    if (agendamento == null) return;
 
     await _plugin.zonedSchedule(
       id: _idDoDiario,
       title: 'Me Deve',
-      body: texto,
-      scheduledDate: proximoHorario(tz.TZDateTime.now(tz.local)),
+      body: agendamento.texto,
+      scheduledDate: agendamento.quando,
       notificationDetails: const NotificationDetails(android: _canal),
       // Inexato de propósito: alarme exato exige permissão especial no Android 12+, e um
       // lembrete de cobrança não precisa cair no segundo certo.
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: todoDia ? DateTimeComponents.time : null,
+      matchDateTimeComponents: agendamento.repete ? DateTimeComponents.time : null,
     );
   }
 }

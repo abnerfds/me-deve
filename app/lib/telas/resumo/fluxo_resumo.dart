@@ -69,6 +69,7 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
       aoCobrar: widget.aoCobrar,
       aoTrocarAba: widget.aoTrocarAba,
       aoTentarDeNovo: () => unawaited(_carregar()),
+      aoFalarComSuporte: () => abrirSuporte(ref),
     );
   }
 }

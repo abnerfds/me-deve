@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../cores.dart';
+import 'botoes.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import '../icones.dart';
@@ -132,28 +133,28 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
 
 /// Sufixo de senha — "Mostrar/ocultar senha" de `12e`, com alvo de 48dp.
 class BotaoDeVisibilidade extends StatelessWidget {
-  const BotaoDeVisibilidade({required this.oculto, required this.aoTocar, super.key});
+  const BotaoDeVisibilidade({
+    required this.oculto,
+    required this.aoTocar,
+    this.cor = Cores.dica,
+    super.key,
+  });
 
   final bool oculto;
   final VoidCallback aoTocar;
 
+  /// `#6B7570` no desenho de `9a` e dos passos do onboarding.
+  final Color cor;
+
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: oculto ? 'Mostrar senha' : 'Ocultar senha',
-      child: InkResponse(
-        onTap: aoTocar,
-        radius: Medidas.alvoMinimo / 2,
-        child: SizedBox(
-          width: Medidas.alvoMinimo,
-          height: Medidas.alvoMinimo,
-          child: Icon(
-            oculto ? Icones.mostrarSenha.desenho : Icones.ocultarSenha.desenho,
-            size: 22,
-            color: Cores.textoSecundario,
-          ),
-        ),
+    return AlvoDeToque(
+      aoTocar: aoTocar,
+      rotuloSemantico: oculto ? 'Mostrar senha' : 'Ocultar senha',
+      child: Icon(
+        oculto ? Icones.mostrarSenha.desenho : Icones.ocultarSenha.desenho,
+        size: 22,
+        color: cor,
       ),
     );
   }

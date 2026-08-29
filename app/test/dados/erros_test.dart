@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:medeve/dados/erros.dart';
 import 'package:medeve_api/api.dart';
 
@@ -72,6 +73,30 @@ void main() {
       final erro = traduzirFalha(ApiException(0, 'falhou'));
       expect(erro, isA<ErroDeRede>());
       expect((erro as ErroDeRede).semInternet, isFalse);
+    });
+
+    test('RN-161 — falha de conexão embrulhada pelo client ainda é falta de internet', () {
+      // O client gerado transforma `SocketException` em `ApiException(400)` com mensagem em
+      // inglês. O que vale é o que está dentro.
+      final bruto = ApiException.withInner(
+        400,
+        'Socket operation failed: GET /devedores',
+        const SocketException('sem rota'),
+        StackTrace.empty,
+      );
+      final erro = traduzirFalha(bruto) as ErroDeRede;
+      expect(erro.semInternet, isTrue);
+    });
+
+    test('outra falha embrulhada vira "servidor fora", não erro de campo', () {
+      final bruto = ApiException.withInner(
+        400,
+        'HTTP connection failed: GET /devedores',
+        http.ClientException('conexão recusada'),
+        StackTrace.empty,
+      );
+      final erro = traduzirFalha(bruto) as ErroDeRede;
+      expect(erro.semInternet, isFalse);
     });
 
     test('SocketException é falta de internet — RN-161', () {

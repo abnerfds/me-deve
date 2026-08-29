@@ -30,6 +30,10 @@ class CofreEmMemoria implements CofreDeTokens {
 const _chaveAcesso = 'token_de_acesso';
 const _chaveRenovacao = 'token_de_renovacao';
 
+/// O que saiu de uma tentativa de renovação. `semResposta` preenchido quer dizer que a nuvem não
+/// respondeu — a sessão continua válida e o erro sobe para a tela.
+typedef Renovacao = ({bool renovou, ErroDeRede? semResposta});
+
 /// Guarda a sessão e renova sozinha quando o token de acesso expira (RN-102).
 ///
 /// A renovação acontece **uma vez por chamada**: se a segunda tentativa também der 401, o
@@ -45,7 +49,7 @@ class GerenciadorDeSessao {
 
   String? _acesso;
   String? _renovacao;
-  Future<bool>? _renovacaoEmAndamento;
+  Future<Renovacao>? _renovacaoEmAndamento;
 
   bool get autenticada => _acesso != null;
   String? get tokenDeAcesso => _acesso;
@@ -77,7 +81,12 @@ class GerenciadorDeSessao {
       final erro = traduzirFalha(bruto);
       if (erro is! ErroDaApiLocal || !erro.sessaoExpirada) throw erro;
 
-      if (!await _renovar(conta)) {
+      final renovacao = await _renovar(conta);
+      // A nuvem não respondeu: o token de renovação continua valendo e a sessão fica de pé. Quem
+      // chamou vê "sem internet" (RN-161) em vez de ser mandado para "Entrar".
+      final semResposta = renovacao.semResposta;
+      if (semResposta != null) throw semResposta;
+      if (!renovacao.renovou) {
         await limpar();
         aoPerderASessao();
         throw erro;
@@ -90,23 +99,33 @@ class GerenciadorDeSessao {
     }
   }
 
-  Future<bool> _renovar(ContaApi conta) {
+  Future<Renovacao> _renovar(ContaApi conta) {
     // Várias telas podem tomar 401 ao mesmo tempo; uma renovação só atende todas.
     return _renovacaoEmAndamento ??= _renovarAgora(conta).whenComplete(() {
       _renovacaoEmAndamento = null;
     });
   }
 
-  Future<bool> _renovarAgora(ContaApi conta) async {
+  Future<Renovacao> _renovarAgora(ContaApi conta) async {
     final renovacao = _renovacao;
-    if (renovacao == null) return false;
+    if (renovacao == null) return const (renovou: false, semResposta: null);
     try {
       final nova = await conta.renovar(PedidoDeRenovacao(tokenDeRenovacao: renovacao));
-      if (nova == null) return false;
+      if (nova == null) return const (renovou: false, semResposta: null);
       await guardar(acesso: nova.tokenDeAcesso, renovacao: nova.tokenDeRenovacao);
-      return true;
-    } catch (_) {
-      return false;
+      return const (renovou: true, semResposta: null);
+    } catch (bruto) {
+      final erro = traduzirFalha(bruto);
+      // Resposta da nuvem abaixo de 500 é recusa: o token de renovação morreu e a sessão acabou.
+      // Timeout, DNS, 5xx — nada disso diz que o token expirou, e apagá-lo por causa deles expulsa
+      // quem só está sem sinal.
+      if (erro is ErroDaApiLocal && erro.status < 500) {
+        return const (renovou: false, semResposta: null);
+      }
+      return (
+        renovou: false,
+        semResposta: erro is ErroDeRede ? erro : const ErroDeRede(semInternet: false),
+      );
     }
   }
 }

@@ -155,6 +155,7 @@ class TelaEsqueciSenha extends StatefulWidget {
     required this.aoEnviarLink,
     required this.aoVoltar,
     required this.aoAbrirEmail,
+    this.emailInicial,
     this.enviado = false,
     this.enviando = false,
     this.erroDoServidor,
@@ -164,6 +165,10 @@ class TelaEsqueciSenha extends StatefulWidget {
   final ValueChanged<String> aoEnviarLink;
   final VoidCallback aoVoltar;
   final VoidCallback aoAbrirEmail;
+
+  /// Quando `11e` é aberta de dentro de `9a`, o e-mail da conta já é conhecido e vem preenchido.
+  final String? emailInicial;
+
   final bool enviado;
   final bool enviando;
 
@@ -175,7 +180,7 @@ class TelaEsqueciSenha extends StatefulWidget {
 }
 
 class _TelaEsqueciSenhaState extends State<TelaEsqueciSenha> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.emailInicial ?? '');
   String? _erro;
 
   @override

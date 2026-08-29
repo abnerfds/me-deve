@@ -62,6 +62,7 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
       aoAbrirDevedor: widget.aoAbrirDevedor,
       aoVoltar: () => Navigator.of(context).maybePop(),
       aoTentarDeNovo: () => unawaited(_carregar()),
+      aoFalarComSuporte: () => abrirSuporte(ref),
     );
   }
 }

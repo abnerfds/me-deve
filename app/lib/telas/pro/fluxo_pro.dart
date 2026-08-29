@@ -52,7 +52,8 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
       }
 
       final compra = await ref.read(lojaProvider).comprar(oferta);
-      if (!mounted || compra == null) return;
+      if (compra == null) return;
+      if (!mounted) return;
 
       // RN-140 — o token só vale depois que o servidor conferir com o Google.
       final perfil = await chamarApi(
@@ -86,8 +87,9 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
     if (perfil != null && perfil.pro) {
       return TelaAssinaturaAtiva(
         nome: perfil.nome.trim().split(' ').first,
-        // Sem a data de início no perfil, o cartão mostra o período que está pago.
-        assinanteDesde: _data(perfil.proAte?.subtract(const Duration(days: 30))),
+        // A data vem do servidor (`Assinatura.inicia_em`): calcular "pro_ate menos 30 dias" aqui
+        // dava uma data inventada, errada em quem renovou ou trocou de plano.
+        assinanteDesde: _data(perfil.assinanteDesde),
         proximaCobranca: _data(perfil.proAte),
         preco: _oferta?.preco ?? r'R$ 7,99',
         emCarencia: perfil.emCarencia,

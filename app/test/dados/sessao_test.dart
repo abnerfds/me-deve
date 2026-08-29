@@ -140,6 +140,45 @@ void main() {
       expect(sessao.autenticada, isFalse);
     });
 
+    test('RN-102 — falha de rede na renovação não apaga a sessão', () async {
+      var perdeu = 0;
+      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
+      await sessao.guardar(acesso: 'velho', renovacao: 'r');
+
+      // O token de renovação vale 60 dias; quem está sem sinal não pode ser mandado para "Entrar".
+      final api = apiFalsa((_) async => throw const SocketException('sem rota'));
+
+      await expectLater(
+        sessao.comRenovacao(
+          () async => throw ApiException(401, jsonEncode({'mensagem': 'Sessão expirada.'})),
+          api.conta,
+        ),
+        throwsA(isA<ErroDeRede>().having((e) => e.semInternet, 'semInternet', isTrue)),
+      );
+
+      expect(perdeu, 0);
+      expect(sessao.autenticada, isTrue);
+      expect(await CofreEmMemoria().ler('token_de_renovacao'), isNull);
+    });
+
+    test('5xx na renovação também é falha de caminho, não recusa', () async {
+      var perdeu = 0;
+      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
+      await sessao.guardar(acesso: 'velho', renovacao: 'r');
+      final api = apiFalsa((_) async => http.Response('', 503));
+
+      await expectLater(
+        sessao.comRenovacao(
+          () async => throw ApiException(401, jsonEncode({'mensagem': 'Sessão expirada.'})),
+          api.conta,
+        ),
+        throwsA(isA<ErroDeRede>().having((e) => e.semInternet, 'semInternet', isFalse)),
+      );
+
+      expect(perdeu, 0);
+      expect(sessao.autenticada, isTrue);
+    });
+
     test('sem token de renovação nem tenta renovar', () async {
       var perdeu = 0;
       final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);

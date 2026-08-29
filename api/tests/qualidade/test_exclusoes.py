@@ -1,0 +1,117 @@
+"""Exclusão de cobertura é código: tem motivo escrito e passa por revisão.
+
+Este arquivo é o "teste que reprova quem esquecer" da estratégia. Ele não mede cobertura — ele
+guarda o **contrato das exclusões**, que é o que impede o gate de 100% de virar decoração:
+
+* toda `# pragma: no cover` do backend diz por quê, na mesma linha;
+* todo bloco `// coverage:ignore` do app tem, logo acima, um parágrafo `// Fora da cobertura:`;
+* a única forma de ramo dispensada pelo gate do app é a guarda de ciclo de vida do Flutter —
+  se alguém tentar esconder outra decisão atrás dela, a forma não bate e o teste reprova;
+* o `omit` do backend não cresce sem passar por aqui.
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parents[3]
+APP = RAIZ / "app" / "lib"
+API = RAIZ / "api" / "app"
+
+#: O `omit` do backend, congelado. Crescer exige mudar esta lista — e explicar no PR.
+OMIT_ESPERADO = {
+    "app/migrations/versions/*",
+    "app/migrations/env.py",
+    "app/__main__.py",
+}
+
+#: A dispensa de ramo do gate do app, repetida aqui de propósito: se `cobertura_app.py` afrouxar
+#: a forma, os dois lados divergem e este teste reprova.
+GUARDA_DE_CICLO_DE_VIDA = re.compile(r"^if \(!mounted\) return( [A-Za-z0-9_]+)?;$")
+
+
+def _dart() -> list[Path]:
+    return sorted(APP.rglob("*.dart"))
+
+
+def _python() -> list[Path]:
+    return sorted(p for p in API.rglob("*.py") if "migrations" not in p.parts)
+
+
+def test_pragma_do_backend_sempre_diz_por_que() -> None:
+    sem_motivo: list[str] = []
+    for arquivo in _python():
+        for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), 1):
+            if "pragma: no cover" not in linha:
+                continue
+            # O motivo vem depois de `--`, na mesma linha, e não pode ser uma palavra solta.
+            _, _, motivo = linha.partition("pragma: no cover")
+            if not motivo.strip().startswith("--") or len(motivo.strip()) < 20:
+                sem_motivo.append(f"{arquivo.relative_to(RAIZ)}:{numero}")
+    assert not sem_motivo, f"`# pragma: no cover` sem motivo escrito: {sem_motivo}"
+
+
+def test_bloco_ignorado_do_app_tem_paragrafo_de_justificativa() -> None:
+    sem_motivo: list[str] = []
+    for arquivo in _dart():
+        linhas = arquivo.read_text(encoding="utf-8").splitlines()
+        for numero, linha in enumerate(linhas, 1):
+            if linha.strip() != "// coverage:ignore-start":
+                continue
+            # Sobe pelos comentários imediatamente acima procurando a abertura padrão.
+            acima = []
+            i = numero - 2
+            while i >= 0 and linhas[i].strip().startswith("//"):
+                acima.append(linhas[i].strip())
+                i -= 1
+            justificativa = " ".join(reversed(acima))
+            if "Fora da cobertura:" not in justificativa or len(justificativa) < 60:
+                sem_motivo.append(f"{arquivo.relative_to(RAIZ)}:{numero}")
+    assert not sem_motivo, f"bloco excluído sem justificativa acima: {sem_motivo}"
+
+
+def test_todo_bloco_ignorado_do_app_fecha() -> None:
+    desbalanceados: list[str] = []
+    for arquivo in _dart():
+        texto = arquivo.read_text(encoding="utf-8")
+        abre = texto.count("// coverage:ignore-start")
+        fecha = texto.count("// coverage:ignore-end")
+        if abre != fecha:
+            desbalanceados.append(f"{arquivo.relative_to(RAIZ)}: {abre} abre, {fecha} fecha")
+    assert not desbalanceados, desbalanceados
+
+
+def test_a_dispensa_de_ramo_so_alcanca_a_guarda_de_ciclo_de_vida() -> None:
+    """Nada além de `if (!mounted) return;` sai da conta de ramos do app.
+
+    A regra mora em `scripts/cobertura_app.py`. Se ela for afrouxada para deixar passar uma
+    decisão de verdade — um `if` de negócio, um `??`, um `catch` —, a forma deixa de bater com a
+    daqui e o teste reprova antes de o gate mentir.
+    """
+    do_gate = re.search(
+        r'RAMO_DISPENSADO = re\.compile\(r"(.+)"\)',
+        (RAIZ / "scripts" / "cobertura_app.py").read_text(encoding="utf-8"),
+    )
+    assert do_gate, "não achei a forma dispensada em scripts/cobertura_app.py"
+    assert do_gate.group(1) == GUARDA_DE_CICLO_DE_VIDA.pattern, (
+        "a forma dispensada pelo gate mudou; revise o motivo escrito antes de aceitar"
+    )
+
+    # E a forma, aplicada ao app inteiro, não pode alcançar nenhuma outra linha.
+    fora_do_padrao: list[str] = []
+    for arquivo in _dart():
+        for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), 1):
+            texto = linha.strip()
+            if GUARDA_DE_CICLO_DE_VIDA.match(texto) and "mounted" not in texto:
+                fora_do_padrao.append(f"{arquivo.relative_to(RAIZ)}:{numero}")
+    assert not fora_do_padrao, fora_do_padrao
+
+
+def test_omit_do_backend_nao_cresceu() -> None:
+    config = tomllib.loads((RAIZ / "api" / "pyproject.toml").read_text(encoding="utf-8"))
+    omit = set(config["tool"]["coverage"]["run"]["omit"])
+    assert omit == OMIT_ESPERADO, (
+        "o `omit` da cobertura mudou: cada entrada tira um arquivo inteiro da conta"
+    )

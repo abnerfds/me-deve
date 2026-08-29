@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/dinheiro.dart';
+import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
@@ -32,6 +34,9 @@ class TelaInicio extends StatelessWidget {
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
+    this.aoChegarNoFim,
+    this.carregandoMais = false,
+    this.falhouAoCarregarMais = false,
     super.key,
   });
 
@@ -62,6 +67,18 @@ class TelaInicio extends StatelessWidget {
   final int falhasSeguidas;
 
   final VoidCallback? aoFalarComSuporte;
+
+  /// RN-072 — chamado quando a rolagem alcança o rodapé (`12f`).
+  ///
+  /// Leva a página corrente e o cursor porque é aqui que se sabe que os dois existem: o rodapé
+  /// só é construído quando há. Do outro lado isso dispensa guardas de nulo que nenhum teste
+  /// alcançaria — e que, com `!`, virariam queda em produção.
+  final void Function(PaginaDeDevedores atual, String cursor)? aoChegarNoFim;
+
+  final bool carregandoMais;
+
+  /// A levada anterior não veio: o rodapé oferece tentar de novo em vez de insistir sozinho.
+  final bool falhouAoCarregarMais;
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +137,7 @@ class TelaInicio extends StatelessWidget {
   }
 
   /// As legendas da barra usam a forma curta: "R$ 760 recebido", não "R$ 760,00 recebido".
-  String _compacto(String formatado) =>
-      formatado.endsWith(',00') ? formatado.substring(0, formatado.length - 3) : formatado;
+  String _compacto(String formatado) => compactarDinheiro(formatado);
 
   /// O erro não passa por aqui: `build` devolve `_erro()` antes de montar a moldura, porque
   /// `1m` toma a tela inteira — sem abas, sem barra do Téo.
@@ -145,11 +161,15 @@ class TelaInicio extends StatelessWidget {
 
   Widget _lista() {
     final dados = pagina!;
+    final proximo = dados.proximoCursor;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      itemCount: dados.devedores.length + 1,
+      itemCount: dados.devedores.length + 1 + (proximo == null ? 0 : 1),
       separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
       itemBuilder: (context, indice) {
+        if (proximo != null && indice == dados.devedores.length + 1) {
+          return _rodapeDaPaginacao(dados, proximo);
+        }
         if (indice == 0) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 0),
@@ -173,6 +193,29 @@ class TelaInicio extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// O fim da lista quando ainda há mais para vir (RN-072).
+  ///
+  /// Ele só é construído quando a rolagem chega até aqui, e é isso que dispara a próxima levada —
+  /// sem controlador de rolagem e sem limiar em pixels, que dependeriam da altura da tela.
+  Widget _rodapeDaPaginacao(PaginaDeDevedores atual, String cursor) {
+    final pedir = aoChegarNoFim;
+    if (falhouAoCarregarMais) {
+      return Center(
+        child: BotaoDeTexto(
+          rotulo: 'Tentar de novo',
+          cor: Cores.textoSecundario,
+          aoTocar: pedir == null ? null : () => pedir(atual, cursor),
+        ),
+      );
+    }
+    // Pede sempre que o rodapé for construído; quem decide se já há uma levada a caminho é o
+    // fluxo. Duplicar esse controle aqui daria duas autoridades sobre a mesma decisão.
+    if (pedir != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => pedir(atual, cursor));
+    }
+    return const EsqueletoDeCard();
   }
 
   /// "Conserto do carro · 02/06" — ou "quitado em 20/08" para quem já acertou (`5b`).

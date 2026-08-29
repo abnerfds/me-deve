@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/dinheiro.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/detalhe.dart';
@@ -124,10 +125,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   // Ações
   // -------------------------------------------------------------------------------------------
 
-  Future<void> _abrirPagamento({String? dividaId}) async {
-    final devedor = _devedor;
-    if (devedor == null) return;
-
+  Future<void> _abrirPagamento(DetalheDoDevedor devedor, {String? dividaId}) async {
     final dados = await showModalBottomSheet<DadosDoPagamento>(
       context: context,
       isScrollControlled: true,
@@ -159,7 +157,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       );
     });
     final resposta = registrado;
-    if (!certo || resposta == null || !mounted) return;
+    if (!certo || resposta == null) return;
+    if (!mounted) return;
 
     await widget.aoRegistrarPagamento?.call(quitou: resposta.quitou);
     if (!mounted) return;
@@ -169,7 +168,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       return;
     }
     _avisar(
-      'Pagamento de ${_formatar(dados.valorCentavos)} anotado',
+      'Pagamento de ${formatarDinheiro(dados.valorCentavos)} anotado',
       journalId: resposta.desfazer.journalId,
     );
   }
@@ -192,9 +191,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   ///
   /// O desenho não desenhou esse passo — `4e` foi feito para o caso de uma dívida só. Sem ele,
   /// as ações caíam sempre na dívida mais antiga e a segunda ficava inalcançável.
-  Future<DividaLida?> _escolherDivida(String acao) async {
-    final devedor = _devedor;
-    if (devedor == null || devedor.dividas.isEmpty) return null;
+  Future<DividaLida?> _escolherDivida(DetalheDoDevedor devedor, String acao) async {
+    if (devedor.dividas.isEmpty) return null;
     if (devedor.dividas.length == 1) return devedor.dividas.first;
 
     return showModalBottomSheet<DividaLida>(
@@ -222,10 +220,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     );
   }
 
-  Future<void> _abrirMenu() async {
-    final devedor = _devedor;
-    if (devedor == null) return;
-
+  Future<void> _abrirMenu(DetalheDoDevedor devedor) async {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -241,7 +236,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             icone: Icones.editar.desenho,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_comDivida('Editar', _editar));
+              unawaited(_comDivida(devedor, 'Editar', (d) => _editar(devedor, d)));
             },
           ),
           ItemDeMenu(
@@ -251,7 +246,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             aoTocar: () {
               Navigator.of(contexto).pop();
               // RN-055 — quitar **esta** dívida. O rodapé de `7b` é quem quita tudo (RN-056).
-              unawaited(_comDivida('Quitar', _quitarDivida));
+              unawaited(_comDivida(devedor, 'Quitar', _quitarDivida));
             },
           ),
           ItemDeMenu(
@@ -261,7 +256,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             neutro: true,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_compartilhar());
+              unawaited(_compartilhar(devedor));
             },
           ),
           ItemDeMenu(
@@ -271,7 +266,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             destrutivo: true,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_comDivida('Apagar', (divida) => _confirmarExclusao(divida)));
+              unawaited(_comDivida(devedor, 'Apagar', (d) => _confirmarExclusao(devedor, d)));
             },
           ),
         ],
@@ -279,10 +274,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     );
   }
 
-  Future<void> _editar(DividaLida divida) async {
-    final devedor = _devedor;
-    if (devedor == null) return;
-
+  Future<void> _editar(DetalheDoDevedor devedor, DividaLida divida) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (contexto) => _TelaDeEdicao(
@@ -314,7 +306,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             return null;
           },
           aoApagar: () async {
-            final certo = await _confirmarExclusao(divida);
+            final certo = await _confirmarExclusao(devedor, divida);
             if (certo && contexto.mounted) Navigator.of(contexto).pop();
           },
         ),
@@ -323,8 +315,12 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// Pergunta qual dívida quando há mais de uma e executa a ação sobre ela.
-  Future<void> _comDivida(String acao, Future<void> Function(DividaLida) fazer) async {
-    final escolhida = await _escolherDivida(acao);
+  Future<void> _comDivida(
+    DetalheDoDevedor devedor,
+    String acao,
+    Future<void> Function(DividaLida) fazer,
+  ) async {
+    final escolhida = await _escolherDivida(devedor, acao);
     if (escolhida == null || !mounted) return;
     await fazer(escolhida);
   }
@@ -339,15 +335,13 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       );
     });
     final resposta = registrado;
-    if (!certo || resposta == null || !mounted) return;
+    if (!certo || resposta == null) return;
+    if (!mounted) return;
 
     _avisar('Dívida quitada', journalId: resposta.desfazer.journalId);
   }
 
-  Future<void> _quitar() async {
-    final devedor = _devedor;
-    if (devedor == null) return;
-
+  Future<void> _quitar(DetalheDoDevedor devedor) async {
     PagamentoRegistrado? registrado;
     final certo = await _executar(() async {
       registrado = await chamarApi(
@@ -356,16 +350,14 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       );
     });
     final resposta = registrado;
-    if (!certo || resposta == null || !mounted) return;
+    if (!certo || resposta == null) return;
+    if (!mounted) return;
 
     _avisar('${devedor.nome} quitado', journalId: resposta.desfazer.journalId);
   }
 
   /// RN-123 — apagar não tem volta, então a confirmação nomeia a perda (`4c`).
-  Future<bool> _confirmarExclusao(DividaLida divida) async {
-    final devedor = _devedor;
-    if (devedor == null) return false;
-
+  Future<bool> _confirmarExclusao(DetalheDoDevedor devedor, DividaLida divida) async {
     final confirmou = await showModalBottomSheet<bool>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -401,10 +393,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// `11f` — gera o arquivo e entrega. RN-145: quem diz se há Pro é a chamada, não o app.
-  Future<void> _compartilhar() async {
-    final devedor = _devedor;
-    if (devedor == null) return;
-
+  Future<void> _compartilhar(DetalheDoDevedor devedor) async {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -434,12 +423,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     if (certo && mounted) _avisar('Desfeito');
   }
 
-  String _formatar(int centavos) {
-    final reais = (centavos ~/ 100).toString();
-    final centavosRestantes = (centavos % 100).toString().padLeft(2, '0');
-    return 'R\$ $reais,$centavosRestantes';
-  }
-
   // -------------------------------------------------------------------------------------------
 
   @override
@@ -453,6 +436,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           semInternet: falha.semInternet,
           falhasSeguidas: _falhasSeguidas,
           aoTentarDeNovo: () => unawaited(_carregar()),
+          aoFalarComSuporte: () => abrirSuporte(ref),
         );
       }
       // RN-163 — esqueleto, como em toda tela que lê da nuvem (`11a`); nunca spinner de tela
@@ -485,11 +469,11 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           hoje: widget.hoje,
           carregando: _trabalhando,
           aoVoltar: () => Navigator.of(context).maybePop(),
-          aoAbrirMenu: () => unawaited(_abrirMenu()),
-          aoRegistrarPagamento: () => unawaited(_abrirPagamento()),
+          aoAbrirMenu: () => unawaited(_abrirMenu(devedor)),
+          aoRegistrarPagamento: () => unawaited(_abrirPagamento(devedor)),
           aoCobrarNoWhatsApp: () =>
               unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca)),
-          aoQuitar: () => unawaited(_quitar()),
+          aoQuitar: () => unawaited(_quitar(devedor)),
         ),
         if (aviso != null)
           Positioned(

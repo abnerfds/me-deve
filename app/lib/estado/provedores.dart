@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -60,6 +62,12 @@ final agendaProvider = Provider<Agenda>((ref) => const AgendaDoAndroid());
 
 /// Quem abre WhatsApp, Play e as páginas de Termos e Privacidade.
 final saidasProvider = Provider<Saidas>((ref) => const SaidasDoAndroid());
+
+/// RN-162 — "Falar com o suporte" de `1m`, que toda tela de erro oferece a partir da segunda
+/// falha seguida. Fica aqui porque são seis telas chamando a mesma coisa, e cinco delas tinham
+/// ficado com o botão desabilitado por não passar nada.
+void abrirSuporte(WidgetRef ref) =>
+    unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.suporte));
 
 /// O contador local do intersticial (RN-151), guardado no mesmo cofre dos tokens.
 final politicaDeIntersticialProvider = Provider<PoliticaDeIntersticial>((ref) {

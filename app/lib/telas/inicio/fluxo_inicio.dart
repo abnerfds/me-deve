@@ -39,6 +39,8 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   PaginaDeDevedores? _pagina;
   bool _semInternet = false;
   int _falhasSeguidas = 0;
+  bool _carregandoMais = false;
+  bool _falhouAoCarregarMais = false;
 
   @override
   void initState() {
@@ -60,6 +62,8 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       setState(() {
         _pagina = pagina;
         _falhasSeguidas = 0;
+        _carregandoMais = false;
+        _falhouAoCarregarMais = false;
         _estado = (pagina == null || pagina.devedores.isEmpty)
             ? EstadoDoInicio.vazio
             : EstadoDoInicio.comDados;
@@ -72,6 +76,52 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
         _falhasSeguidas++;
         _semInternet = erro is ErroDeRede && erro.semInternet;
         _estado = EstadoDoInicio.erro;
+      });
+    }
+  }
+
+  /// RN-072 — a lista vem de 30 em 30, e a próxima levada é buscada ao chegar no fim (`12f`).
+  ///
+  /// Uma levada que falha não derruba o que já está na tela: o rodapé vira "Tentar de novo" e o
+  /// que já foi carregado continua ali.
+  Future<void> carregarMais(PaginaDeDevedores atual, String cursor) async {
+    // Reentrada: o rodapé é reconstruído a cada `setState` e pede de novo enquanto estiver na
+    // tela. Uma levada por vez.
+    if (_carregandoMais) return;
+
+    setState(() {
+      _carregandoMais = true;
+      _falhouAoCarregarMais = false;
+    });
+    try {
+      final api = ref.read(devedoresApiProvider);
+      final sessao = ref.read(sessaoProvider);
+      final conta = ref.read(contaApiProvider);
+      final proxima = await sessao.comRenovacao(() => api.listar(cursor: cursor), conta);
+      if (!mounted) return;
+
+      setState(() {
+        _carregandoMais = false;
+        if (proxima == null) {
+          _falhouAoCarregarMais = true;
+          return;
+        }
+        // Os totais vêm da levada mais recente — são do conjunto todo, não da página.
+        _pagina = PaginaDeDevedores(
+          devedores: [...atual.devedores, ...proxima.devedores],
+          proximoCursor: proxima.proximoCursor,
+          quantidadeQuitados: proxima.quantidadeQuitados,
+          totalAbertoCentavos: proxima.totalAbertoCentavos,
+          totalAbertoFormatado: proxima.totalAbertoFormatado,
+          totalRecebidoCentavos: proxima.totalRecebidoCentavos,
+          totalRecebidoFormatado: proxima.totalRecebidoFormatado,
+        );
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _carregandoMais = false;
+        _falhouAoCarregarMais = true;
       });
     }
   }
@@ -119,6 +169,10 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       aoFalarComTeo: widget.aoAbrirTeo,
       aoTrocarAba: widget.aoTrocarAba,
       aoTentarDeNovo: () => unawaited(carregar()),
+      aoFalarComSuporte: () => abrirSuporte(ref),
+      carregandoMais: _carregandoMais,
+      falhouAoCarregarMais: _falhouAoCarregarMais,
+      aoChegarNoFim: (atual, cursor) => unawaited(carregarMais(atual, cursor)),
     );
   }
 }

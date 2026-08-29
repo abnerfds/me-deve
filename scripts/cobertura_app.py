@@ -10,6 +10,7 @@ escondida numa linha de comando.
 from __future__ import annotations
 
 import fnmatch
+import re
 import sys
 from pathlib import Path
 
@@ -31,9 +32,41 @@ EXCLUIDOS = (
 
 MINIMO = 100.0
 
+#: A única forma de ramo dispensada da conta, e o motivo.
+#:
+#: `if (!mounted) return;` é a guarda de ciclo de vida do Flutter: depois de um `await`, o widget
+#: pode ter saído da árvore, e tocar em `setState` ou `context` aí estoura. O lado verdadeiro só
+#: acontece se a rota for descartada no meio exato da chamada — provocá-lo exigiria encenar essa
+#: corrida em cada um dos pontos de espera do app, e o que o teste verificaria seria a encenação,
+#: não o comportamento. A guarda continua obrigatória: é o que impede o estouro.
+#:
+#: A forma é conferida por `api/tests/qualidade/test_exclusoes.py`, que reprova qualquer linha
+#: dispensada que não seja exatamente esta guarda — nenhuma outra decisão entra por aqui.
+RAMO_DISPENSADO = re.compile(r"^if \(!mounted\) return( [A-Za-z0-9_]+)?;$")
+
 
 def _excluido(caminho: str) -> bool:
     return any(fnmatch.fnmatch(caminho, padrao) for padrao in EXCLUIDOS)
+
+
+def _dispensado(caminho: str, numero: int) -> bool:
+    """A linha é a guarda de `mounted` — a única forma que sai da conta de ramos."""
+    fonte = _linhas_de(caminho)
+    if not 1 <= numero <= len(fonte):
+        return False
+    return bool(RAMO_DISPENSADO.match(fonte[numero - 1].strip()))
+
+
+_cache: dict[str, list[str]] = {}
+
+
+def _linhas_de(caminho: str) -> list[str]:
+    if caminho not in _cache:
+        arquivo = RAIZ / "app" / caminho
+        _cache[caminho] = (
+            arquivo.read_text(encoding="utf-8").splitlines() if arquivo.exists() else []
+        )
+    return _cache[caminho]
 
 
 def _fontes_esperadas() -> set[str]:
@@ -62,7 +95,11 @@ def main() -> int:
     medidos: set[str] = set()
     linhas_totais = 0
     linhas_cobertas = 0
+    ramos_totais = 0
+    ramos_cobertos = 0
+    ramos_dispensados = 0
     descobertos: dict[str, list[int]] = {}
+    ramos_descobertos: dict[str, list[int]] = {}
 
     for linha in ARQUIVO.read_text(encoding="utf-8").splitlines():
         if linha.startswith("SF:"):
@@ -77,6 +114,19 @@ def main() -> int:
                 linhas_cobertas += 1
             else:
                 descobertos.setdefault(arquivo_atual, []).append(int(numero))
+        elif guardar and linha.startswith("BRDA:"):
+            # BRDA:<linha>,<bloco>,<ramo>,<execuções | "-">. O traço quer dizer que o bloco
+            # inteiro nunca rodou, e conta como ramo descoberto igual.
+            campos = linha[5:].split(",")
+            numero, execucoes = campos[0], campos[3]
+            if _dispensado(arquivo_atual, int(numero)):
+                ramos_dispensados += 1
+                continue
+            ramos_totais += 1
+            if execucoes != "-" and int(execucoes) > 0:
+                ramos_cobertos += 1
+            else:
+                ramos_descobertos.setdefault(arquivo_atual, []).append(int(numero))
 
     ausentes = _fontes_esperadas() - set(medidos)
     if ausentes:
@@ -92,14 +142,42 @@ def main() -> int:
     percentual = linhas_cobertas * 100 / linhas_totais
     print(f"cobertura do app: {percentual:.2f}% ({linhas_cobertas}/{linhas_totais} linhas)")
 
-    if percentual < MINIMO:
-        print(f"\nabaixo do mínimo de {MINIMO:.0f}%. Linhas sem teste:", file=sys.stderr)
-        for arquivo, numeros in sorted(descobertos.items()):
-            resumo = ", ".join(str(n) for n in numeros[:12])
-            reticencias = " …" if len(numeros) > 12 else ""
-            print(f"  {arquivo}: {resumo}{reticencias}", file=sys.stderr)
+    if ramos_totais:
+        ramo_percentual = ramos_cobertos * 100 / ramos_totais
+        dispensa = f" · {ramos_dispensados} guardas de `mounted` dispensadas"
+        print(
+            f"ramos do app: {ramo_percentual:.2f}% "
+            f"({ramos_cobertos}/{ramos_totais} ramos){dispensa}"
+        )
+    else:
+        # O `flutter test --coverage` sozinho não emite `BRDA:`. Sem `--branch-coverage` o gate
+        # mediria metade do que promete, e passaria calado — daí reprovar.
+        print(
+            "nenhum ramo medido: rode com --branch-coverage, como o CI faz",
+            file=sys.stderr,
+        )
         return 1
-    return 0
+
+    falhou = False
+    if percentual < MINIMO:
+        falhou = True
+        print(f"\nabaixo do mínimo de {MINIMO:.0f}%. Linhas sem teste:", file=sys.stderr)
+        _listar(descobertos)
+
+    if ramo_percentual < MINIMO:
+        falhou = True
+        print(f"\nabaixo do mínimo de {MINIMO:.0f}%. Ramos sem teste:", file=sys.stderr)
+        _listar(ramos_descobertos)
+
+    return 1 if falhou else 0
+
+
+def _listar(por_arquivo: dict[str, list[int]]) -> None:
+    for arquivo, numeros in sorted(por_arquivo.items()):
+        unicos = sorted(set(numeros))
+        resumo = ", ".join(str(n) for n in unicos[:12])
+        reticencias = " …" if len(unicos) > 12 else ""
+        print(f"  {arquivo}: {resumo}{reticencias}", file=sys.stderr)
 
 
 if __name__ == "__main__":

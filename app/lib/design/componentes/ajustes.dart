@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../cores.dart';
+import 'pro.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import '../icones.dart';
@@ -135,6 +136,66 @@ class LinhaDoPerfil extends StatelessWidget {
 }
 
 /// O card do Me Deve Pro em Ajustes (`1l`). Vira o card de assinatura ativa em `12b`.
+/// O card da assinatura ativa em Ajustes (`12b`: "substitui o convite em Ajustes quando há
+/// assinatura").
+///
+/// Sem ele, quem assina fica sem caminho nenhum até `12b` — o convite some e nada toma o lugar.
+class CardDeAssinaturaAtiva extends StatelessWidget {
+  const CardDeAssinaturaAtiva({required this.aoAbrir, this.emCarencia = false, super.key});
+
+  final VoidCallback aoAbrir;
+
+  /// RN-143 — a cobrança falhou e o Pro segue por até 7 dias.
+  final bool emCarencia;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Me Deve Pro, assinatura ativa. Gerenciar assinatura',
+      excludeSemantics: true,
+      child: Material(
+        color: Cores.containerVerde,
+        borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+        child: InkWell(
+          onTap: aoAbrir,
+          borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Me Deve Pro',
+                        style: Tipos.tituloDoPro,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: Medidas.espaco8),
+                    const SeloDoPro(rotulo: 'ATIVA', fundo: Cores.acao, cor: Cores.branco),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  emCarencia
+                      ? 'Não conseguimos cobrar — atualize o pagamento no Play'
+                      : 'Gerenciar assinatura',
+                  style: Tipos.descricaoDoPro,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class CardDoPro extends StatelessWidget {
   const CardDoPro({required this.aoAssinar, super.key});
 
