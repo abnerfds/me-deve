@@ -1,6 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- O app fala com a API na nuvem: sem internet, nada carrega. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- `3c` — o Téo ouvindo. É pedida em tempo de uso e negá-la não bloqueia nada (`12c`). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
+    <!-- Assinatura Me Deve Pro pelo Google Play (RN-140). -->
+    <uses-permission android:name="com.android.vending.BILLING"/>
+
     <application
-        android:label="medeve"
+        android:label="Me Deve"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -40,6 +49,20 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Abrir o WhatsApp, os Termos e a Privacidade no navegador (`1h`, `1l`). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <!-- O seletor de contatos de `1g`. -->
+        <intent>
+            <action android:name="android.intent.action.PICK"/>
+            <data android:mimeType="vnd.android.cursor.dir/contact"/>
+        </intent>
+        <!-- O reconhecimento de fala de `3c`. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
         </intent>
     </queries>
 </manifest>
