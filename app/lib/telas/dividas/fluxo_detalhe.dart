@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,14 +7,19 @@ import 'package:medeve_api/api.dart';
 
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
+import '../../design/componentes/detalhe.dart';
+import '../../dados/links.dart';
+import '../../design/cores.dart';
 import '../../design/componentes/menus.dart';
 import '../../design/componentes/sheet.dart';
 import '../../design/componentes/teo.dart';
 import '../../design/icones.dart';
+import '../../design/medidas.dart';
+import '../../design/tipografia.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
 import '../pagamento/sheet_pagamento.dart';
-import '../quitados/sheet_compartilhar.dart';
+import '../dividas/sheet_compartilhar.dart';
 import 'tela_detalhe.dart';
 import 'tela_editar_divida.dart';
 
@@ -182,6 +188,40 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     );
   }
 
+  /// Com duas dívidas ou mais, editar/quitar/apagar precisam saber qual (`7b`).
+  ///
+  /// O desenho não desenhou esse passo — `4e` foi feito para o caso de uma dívida só. Sem ele,
+  /// as ações caíam sempre na dívida mais antiga e a segunda ficava inalcançável.
+  Future<DividaLida?> _escolherDivida(String acao) async {
+    final devedor = _devedor;
+    if (devedor == null || devedor.dividas.isEmpty) return null;
+    if (devedor.dividas.length == 1) return devedor.dividas.first;
+
+    return showModalBottomSheet<DividaLida>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (contexto) => SheetMeDeve(
+        children: [
+          Text('$acao qual dívida?', style: Tipos.tituloDoSheet),
+          const SizedBox(height: Medidas.espaco12),
+          for (final divida in devedor.dividas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Medidas.espaco8),
+              child: LinhaDeDivida(
+                titulo: divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação',
+                valorFormatado: divida.saldoFormatado,
+                datas: divida.emprestadoEm.toIso8601String().substring(0, 10),
+                textoDeStatus: divida.status == 'quitada' ? 'quitada' : '',
+                percentual: divida.percentualPago,
+                status: statusDoTexto(divida.status),
+                aoTocar: () => Navigator.of(contexto).pop(divida),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _abrirMenu() async {
     final devedor = _devedor;
     if (devedor == null) return;
@@ -201,7 +241,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             icone: Icones.editar.desenho,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_editar(devedor.dividas.first));
+              unawaited(_comDivida('Editar', _editar));
             },
           ),
           ItemDeMenu(
@@ -210,7 +250,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             icone: Icones.quitar.desenho,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_quitar());
+              // RN-055 — quitar **esta** dívida. O rodapé de `7b` é quem quita tudo (RN-056).
+              unawaited(_comDivida('Quitar', _quitarDivida));
             },
           ),
           ItemDeMenu(
@@ -230,7 +271,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             destrutivo: true,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_confirmarExclusao(devedor.dividas.first));
+              unawaited(_comDivida('Apagar', (divida) => _confirmarExclusao(divida)));
             },
           ),
         ],
@@ -281,6 +322,28 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     );
   }
 
+  /// Pergunta qual dívida quando há mais de uma e executa a ação sobre ela.
+  Future<void> _comDivida(String acao, Future<void> Function(DividaLida) fazer) async {
+    final escolhida = await _escolherDivida(acao);
+    if (escolhida == null || !mounted) return;
+    await fazer(escolhida);
+  }
+
+  /// RN-055 — encerra uma dívida com o que já foi pago.
+  Future<void> _quitarDivida(DividaLida divida) async {
+    PagamentoRegistrado? registrado;
+    final certo = await _executar(() async {
+      registrado = await chamarApi(
+        ref,
+        () => ref.read(devedoresApiProvider).quitarDivida(divida.id),
+      );
+    });
+    final resposta = registrado;
+    if (!certo || resposta == null || !mounted) return;
+
+    _avisar('Dívida quitada', journalId: resposta.desfazer.journalId);
+  }
+
   Future<void> _quitar() async {
     final devedor = _devedor;
     if (devedor == null) return;
@@ -322,36 +385,43 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     );
     if (confirmou != true || !mounted) return false;
 
-    return _executar(
-      () => chamarApi(ref, () => ref.read(devedoresApiProvider).apagarDivida(divida.id)),
+    // Apagar a última dívida apaga a pessoa junto: sem isso ela ficaria no banco sem aparecer
+    // em tela nenhuma, e sem caminho para ser removida.
+    final ultima = devedor.dividas.length == 1;
+    final certo = await _executar(
+      () => chamarApi(
+        ref,
+        () => ultima
+            ? ref.read(devedoresApiProvider).apagarDevedor(devedor.id)
+            : ref.read(devedoresApiProvider).apagarDivida(divida.id),
+      ),
     );
+    if (certo && ultima && mounted) await Navigator.of(context).maybePop();
+    return certo;
   }
 
+  /// `11f` — gera o arquivo e entrega. RN-145: quem diz se há Pro é a chamada, não o app.
   Future<void> _compartilhar() async {
     final devedor = _devedor;
     if (devedor == null) return;
 
-    // RN-145 — a chamada é quem diz se há Pro; o app não decide isso sozinho.
-    final certo = await _executar(
-      () => chamarApi(ref, () => ref.read(devedoresApiProvider).exportarHistoricoEmPdf(devedor.id)),
-    );
-    if (!certo || !mounted) return;
-
-    final pagamentos = devedor.dividas.expand((d) => d.pagamentos).where((p) => !p.desfeito).length;
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (contexto) => SheetDeCompartilhar(
-        nomeDoArquivo: '${devedor.nome.replaceAll(' ', '-')}-historico.pdf',
-        resumo:
-            '${devedor.dividas.length} '
-            '${devedor.dividas.length == 1 ? 'dívida' : 'dívidas'} · '
-            '$pagamentos ${pagamentos == 1 ? 'pagamento' : 'pagamentos'} · gerado agora',
-        aoMandarNoWhatsApp: () {
+      builder: (contexto) => _SheetDeExportacao(
+        devedor: devedor,
+        exportar: (formato) => chamarApi(
+          ref,
+          () => formato == 'PDF'
+              ? ref.read(devedoresApiProvider).exportarHistoricoEmPdf(devedor.id)
+              : ref.read(devedoresApiProvider).exportarHistorico(devedor.id),
+        ),
+        saidas: ref.read(saidasProvider),
+        aoPrecisarDoPro: () {
           Navigator.of(contexto).pop();
-          unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca));
+          widget.aoPrecisarDoPro?.call();
         },
-        aoSalvarNoCelular: () => Navigator.of(contexto).pop(),
       ),
     );
   }
@@ -385,7 +455,26 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           aoTentarDeNovo: () => unawaited(_carregar()),
         );
       }
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      // RN-163 — esqueleto, como em toda tela que lê da nuvem (`11a`); nunca spinner de tela
+      // cheia, que esconde o que estava lá e não diz o que está vindo.
+      return Scaffold(
+        backgroundColor: Cores.fundo,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                EsqueletoDeCard(),
+                SizedBox(height: Medidas.espaco12),
+                EsqueletoDeCard(),
+                SizedBox(height: Medidas.espaco12),
+                EsqueletoDeCard(),
+              ],
+            ),
+          ),
+        ),
+      );
     }
 
     final aviso = _toast;
@@ -401,7 +490,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           aoCobrarNoWhatsApp: () =>
               unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca)),
           aoQuitar: () => unawaited(_quitar()),
-          aoAbrirDivida: (divida) => unawaited(_abrirPagamento(dividaId: divida.id)),
         ),
         if (aviso != null)
           Positioned(
@@ -480,6 +568,96 @@ class _TelaDeEdicaoState extends State<_TelaDeEdicao> {
           });
         }
       },
+    );
+  }
+}
+
+/// O sheet de `11f`, com o arquivo sendo gerado enquanto ele está aberto.
+///
+/// A exportação acontece aqui dentro para o estado "gerando" existir de verdade: fora, o sheet
+/// só abria com o trabalho já feito e o carregando nunca aparecia.
+class _SheetDeExportacao extends StatefulWidget {
+  const _SheetDeExportacao({
+    required this.devedor,
+    required this.exportar,
+    required this.saidas,
+    required this.aoPrecisarDoPro,
+  });
+
+  final DetalheDoDevedor devedor;
+  final Future<ArquivoExportado?> Function(String formato) exportar;
+  final Saidas saidas;
+  final VoidCallback aoPrecisarDoPro;
+
+  @override
+  State<_SheetDeExportacao> createState() => _SheetDeExportacaoState();
+}
+
+class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
+  String _formato = 'PDF';
+  ArquivoExportado? _arquivo;
+  bool _gerando = false;
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_gerar());
+  }
+
+  Future<void> _gerar() async {
+    setState(() {
+      _gerando = true;
+      _erro = null;
+    });
+    try {
+      final arquivo = await widget.exportar(_formato);
+      if (!mounted) return;
+      setState(() => _arquivo = arquivo);
+    } catch (bruto) {
+      if (!mounted) return;
+      final falha = FalhaNaTela.de(bruto);
+      // RN-145 — sem Pro, o convite do plano no lugar de uma mensagem de erro.
+      if (falha.precisaSerPro) {
+        widget.aoPrecisarDoPro();
+        return;
+      }
+      setState(() => _erro = falha.mensagem);
+    } finally {
+      if (mounted) setState(() => _gerando = false);
+    }
+  }
+
+  Future<void> _entregar({required bool noWhatsApp}) async {
+    final arquivo = _arquivo;
+    if (arquivo == null) return;
+
+    await widget.saidas.compartilharArquivo(
+      nome: arquivo.nome,
+      conteudo: base64Decode(arquivo.conteudoBase64),
+      tipo: arquivo.tipo,
+      texto: noWhatsApp ? widget.devedor.mensagemDeCobranca : null,
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final arquivo = _arquivo;
+    return SheetDeCompartilhar(
+      nomeDoArquivo: arquivo?.nome ?? 'Gerando o arquivo…',
+      resumo: _erro ?? (arquivo == null ? 'só um instante' : '${arquivo.resumo} · gerado agora'),
+      formato: _formato,
+      gerando: _gerando,
+      aoTrocarFormato: (formato) {
+        setState(() {
+          _formato = formato;
+          _arquivo = null;
+        });
+        unawaited(_gerar());
+      },
+      aoMandarNoWhatsApp: () => unawaited(_entregar(noWhatsApp: true)),
+      aoSalvarNoCelular: () => unawaited(_entregar(noWhatsApp: false)),
     );
   }
 }

@@ -321,6 +321,9 @@ class LinhaDePagamento extends StatelessWidget {
 }
 
 /// Um item da lista "Dívidas (2)" de `7b`.
+/// Um pagamento dentro da dívida aberta (`7b`).
+typedef PagamentoDaDivida = ({String valor, String detalhe});
+
 class LinhaDeDivida extends StatelessWidget {
   const LinhaDeDivida({
     required this.titulo,
@@ -330,8 +333,14 @@ class LinhaDeDivida extends StatelessWidget {
     required this.percentual,
     required this.status,
     required this.aoTocar,
+    this.aberta = false,
+    this.pagamentos = const [],
     super.key,
   });
+
+  /// `7b` — "Toque numa dívida para ver os pagamentos dela": abertos, eles aparecem aqui.
+  final bool aberta;
+  final List<PagamentoDaDivida> pagamentos;
 
   /// A observação, ou "Sem observação" quando a dívida não tem uma.
   final String titulo;
@@ -409,12 +418,30 @@ class LinhaDeDivida extends StatelessWidget {
                   status: status,
                   rotulo: '$titulo: pago $percentual por cento',
                 ),
+                if (aberta) ..._pagamentosDaDivida(),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  /// Os pagamentos da dívida aberta, logo abaixo da barra.
+  List<Widget> _pagamentosDaDivida() {
+    if (pagamentos.isEmpty) {
+      return [
+        const SizedBox(height: Medidas.espaco12),
+        Text('Nenhum pagamento nesta dívida.', style: Tipos.minimo),
+      ];
+    }
+    return [
+      const SizedBox(height: Medidas.espaco12),
+      for (final pagamento in pagamentos) ...[
+        LinhaDePagamento(valorFormatado: pagamento.valor, detalhe: pagamento.detalhe),
+        const SizedBox(height: Medidas.espaco8),
+      ],
+    ];
   }
 }
 

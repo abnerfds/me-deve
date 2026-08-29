@@ -111,7 +111,6 @@ void main() {
         aoRegistrarPagamento: () {},
         aoCobrarNoWhatsApp: () {},
         aoQuitar: () {},
-        aoAbrirDivida: (_) {},
       ),
       '1h-detalhe',
     );

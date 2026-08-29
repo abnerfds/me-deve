@@ -1,3 +1,7 @@
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Tudo que sai do app: WhatsApp, Google Play, Termos e Privacidade.
@@ -6,11 +10,26 @@ import 'package:url_launcher/url_launcher.dart';
 /// não é verificável num teste de widget, e simular o canal nativo testaria o simulador.
 abstract interface class Saidas {
   /// `1h` — abre a conversa com a mensagem pronta, que a pessoa revisa antes de enviar.
-  Future<bool> abrirWhatsApp(String mensagem, {String? telefone});
+  Future<bool> abrirWhatsApp(String mensagem);
 
   /// Termos, Privacidade e a página da assinatura no Play (`1l`, `12b`).
   Future<bool> abrirEndereco(String endereco);
+
+  /// `11f` — entrega o arquivo: a folha do sistema é quem oferece WhatsApp, Drive ou salvar.
+  Future<bool> compartilharArquivo({
+    required String nome,
+    required List<int> conteudo,
+    required String tipo,
+    String? texto,
+  });
 }
+
+/// Monta a URL do WhatsApp de `1h`.
+///
+/// Fora do adaptador de propósito: a URL é a única decisão aqui, e a estratégia manda verificá-la
+/// em teste em vez de abrir o aplicativo de verdade.
+Uri urlDoWhatsApp(String mensagem) =>
+    Uri.parse('https://wa.me/?text=${Uri.encodeComponent(mensagem)}');
 
 /// Endereços que o app abre. Ficam juntos para não se perderem no meio das telas.
 abstract final class Enderecos {
@@ -29,18 +48,35 @@ class SaidasDoAndroid implements Saidas {
   const SaidasDoAndroid();
 
   @override
-  Future<bool> abrirWhatsApp(String mensagem, {String? telefone}) {
-    final texto = Uri.encodeComponent(mensagem);
-    final numero = telefone == null ? '' : telefone.replaceAll(RegExp(r'\D'), '');
-    return launchUrl(
-      Uri.parse('https://wa.me/$numero?text=$texto'),
-      mode: LaunchMode.externalApplication,
-    );
-  }
+  Future<bool> abrirWhatsApp(String mensagem) =>
+      launchUrl(urlDoWhatsApp(mensagem), mode: LaunchMode.externalApplication);
 
   @override
   Future<bool> abrirEndereco(String endereco) =>
       launchUrl(Uri.parse(endereco), mode: LaunchMode.externalApplication);
+
+  @override
+  Future<bool> compartilharArquivo({
+    required String nome,
+    required List<int> conteudo,
+    required String tipo,
+    String? texto,
+  }) async {
+    // O arquivo passa pelo diretório temporário porque a folha de compartilhamento do Android
+    // recebe caminho, não bytes.
+    final pasta = await getTemporaryDirectory();
+    final arquivo = File('${pasta.path}/$nome');
+    await arquivo.writeAsBytes(conteudo, flush: true);
+
+    final resultado = await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(arquivo.path, mimeType: tipo, name: nome)],
+        text: texto,
+        subject: nome,
+      ),
+    );
+    return resultado.status != ShareResultStatus.unavailable;
+  }
 }
 // coverage:ignore-end
 
@@ -48,9 +84,10 @@ class SaidasDoAndroid implements Saidas {
 class SaidasAnotadas implements Saidas {
   final List<String> mensagens = [];
   final List<String> enderecos = [];
+  final List<({String nome, int bytes, String tipo, String? texto})> arquivos = [];
 
   @override
-  Future<bool> abrirWhatsApp(String mensagem, {String? telefone}) async {
+  Future<bool> abrirWhatsApp(String mensagem) async {
     mensagens.add(mensagem);
     return true;
   }
@@ -58,6 +95,17 @@ class SaidasAnotadas implements Saidas {
   @override
   Future<bool> abrirEndereco(String endereco) async {
     enderecos.add(endereco);
+    return true;
+  }
+
+  @override
+  Future<bool> compartilharArquivo({
+    required String nome,
+    required List<int> conteudo,
+    required String tipo,
+    String? texto,
+  }) async {
+    arquivos.add((nome: nome, bytes: conteudo.length, tipo: tipo, texto: texto));
     return true;
   }
 }

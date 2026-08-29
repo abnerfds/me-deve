@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
-import 'package:medeve/telas/quitados/sheet_compartilhar.dart';
+import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve_api/api.dart';
 

@@ -13,9 +13,11 @@ import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
+import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/telas/casca.dart';
+import 'package:medeve/design/componentes/campos.dart';
 
 /// Uma API roteirizada por método e caminho, que também guarda os corpos enviados.
 class ApiDeTeste {
@@ -545,8 +547,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responderVazio('DELETE /dividas/div-1', 204)
-        ..responder('GET /devedores/dev-1', 200, detalhe());
+        ..responderVazio('DELETE /devedores/dev-1', 204);
 
       await abrirDetalhe(tester, api);
       await tester.tap(find.bySemanticsLabel('Mais opções'));
@@ -559,7 +560,43 @@ void main() {
 
       await tester.tap(find.text('Apagar dívida').last);
       await tester.pumpAndSettle();
-      expect(api.chamadas, contains('DELETE /dividas/div-1'));
+
+      // Era a única dívida: a pessoa vai junto e a tela volta para o Início — sem isso ela
+      // ficaria no banco sem aparecer em tela nenhuma.
+      expect(api.chamadas, contains('DELETE /devedores/dev-1'));
+      expect(find.text('Quem me deve'), findsOneWidget);
+    });
+
+    testWidgets('4c — com duas dívidas, apagar uma pergunta qual e mantém a pessoa', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final duas = detalhe(
+        dividas: [
+          divida(),
+          divida(id: 'div-2', valor: 30000, saldo: 30000),
+        ],
+      );
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, duas)
+        ..responderVazio('DELETE /dividas/div-2', 204)
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirDetalhe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apagar dívida'));
+      await tester.pumpAndSettle();
+
+      // O desenho não previu a escolha; sem ela, a segunda dívida era inalcançável.
+      expect(find.text('Apagar qual dívida?'), findsOneWidget);
+      await tester.tap(find.text('Conserto do carro').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apagar dívida').last);
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('DELETE /dividas/div-2'));
+      expect(find.text('Registrar pagamento'), findsOneWidget);
     });
 
     testWidgets('desistir da confirmação não apaga nada', (tester) async {
@@ -581,7 +618,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('POST /devedores/dev-1/quitar', 200, pagamentoRegistrado(quitou: true))
+        ..responder('POST /dividas/div-1/quitar', 200, pagamentoRegistrado(quitou: true))
         ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 0));
 
       await abrirDetalhe(tester, api);
@@ -590,8 +627,9 @@ void main() {
       await tester.tap(find.text('Marcar como quitada'));
       await tester.pumpAndSettle();
 
-      expect(api.chamadas, contains('POST /devedores/dev-1/quitar'));
-      expect(find.text('Carlos Silva quitado'), findsOneWidget);
+      // RN-055 — o item do menu encerra **esta** dívida; quem quita tudo é o rodapé (RN-056).
+      expect(api.chamadas, contains('POST /dividas/div-1/quitar'));
+      expect(find.text('Dívida quitada'), findsOneWidget);
     });
 
     testWidgets('RN-145 — compartilhar sem Pro abre o plano', (tester) async {
@@ -611,25 +649,6 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
-    });
-
-    testWidgets('11f — com Pro, o sheet mostra o arquivo', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responderVazio('GET /exportacoes/dev-1.pdf', 200)
-        ..responder('GET /devedores/dev-1', 200, detalhe());
-
-      await abrirDetalhe(tester, api);
-      await tester.tap(find.bySemanticsLabel('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Compartilhar histórico'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-      expect(find.textContaining('1 dívida'), findsOneWidget);
     });
 
     testWidgets('erro ao carregar o detalhe mostra 1m e tenta de novo', (tester) async {
@@ -1197,7 +1216,7 @@ void main() {
       expect(api.chamadas, isNot(contains('POST /devedores/dev-1/pagamentos')));
     });
 
-    testWidgets('7c — com duas dívidas, tocar numa abre o pagamento dela', (tester) async {
+    testWidgets('7c — o pagamento escolhe de qual dívida abater', (tester) async {
       usarFrameDoDesign(tester);
       final duas = detalhe(
         dividas: [
@@ -1215,8 +1234,17 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Conserto do carro').first);
+      await tester.tap(find.text('Registrar pagamento'));
       await tester.pumpAndSettle();
+
+      // `7c` — os chips de "Abater de" aparecem quando há mais de uma dívida em aberto.
+      // Os chips de `7c` ficam no sheet; o da dívida mais antiga é o primeiro deles.
+      await tester.tap(
+        find
+            .descendant(of: find.byType(ChipMeDeve), matching: find.textContaining('Conserto'))
+            .first,
+      );
+      await tester.pump();
       await tester.enterText(find.byType(TextField).first, '10000');
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
@@ -1254,8 +1282,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responderVazio('DELETE /dividas/div-1', 204)
-        ..responder('GET /devedores/dev-1', 200, detalhe());
+        ..responderVazio('DELETE /devedores/dev-1', 204);
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -1271,8 +1298,8 @@ void main() {
       await tester.tap(find.text('Apagar dívida').last);
       await tester.pumpAndSettle();
 
-      expect(api.chamadas, contains('DELETE /dividas/div-1'));
-      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(api.chamadas, contains('DELETE /devedores/dev-1'));
+      expect(find.text('Quem me deve'), findsOneWidget);
     });
 
     testWidgets('escolher a data do pagamento passa pelo calendário', (tester) async {
@@ -1811,40 +1838,6 @@ void main() {
       expect(find.text('Carlos Silva quitado'), findsNothing);
     });
 
-    testWidgets('11f — o sheet manda no WhatsApp e salva no celular', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responderVazio('GET /exportacoes/dev-1.pdf', 200)
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responderVazio('GET /exportacoes/dev-1.pdf', 200)
-        ..responder('GET /devedores/dev-1', 200, detalhe());
-      final montado = montar(api);
-
-      await tester.pumpWidget(montado.arvore);
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Compartilhar histórico'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Mandar no WhatsApp'));
-      await tester.pumpAndSettle();
-      expect(montado.saidas.mensagens.single, contains('Oi Carlos!'));
-
-      await tester.tap(find.bySemanticsLabel('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Compartilhar histórico'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Salvar no celular'));
-      await tester.pumpAndSettle();
-      expect(find.text('Compartilhar histórico'), findsNothing);
-    });
-
     testWidgets('11d — a seta volta da edição sem salvar', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
@@ -2269,6 +2262,270 @@ void main() {
 
       expect(lembretes.preparos, 0);
       expect(lembretes.agendados.last.atraso, isFalse);
+    });
+  });
+
+  group('11f — o arquivo de verdade', () {
+    Map<String, dynamic> arquivo({String nome = 'Carlos-Silva-historico.pdf'}) => {
+      'nome': nome,
+      'tipo': nome.endsWith('.pdf') ? 'application/pdf' : 'text/csv; charset=utf-8',
+      'conteudo_base64': base64Encode(utf8.encode('conteúdo do arquivo')),
+      'resumo': '1 dívida · 1 pagamento',
+    };
+
+    Future<void> abrirCompartilhar(WidgetTester tester, ApiDeTeste api, SaidasAnotadas _) async {
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Compartilhar histórico'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('o PDF sai pela folha do sistema, com a mensagem de cobrança', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo());
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+
+      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+      expect(find.text('1 dívida · 1 pagamento · gerado agora'), findsOneWidget);
+
+      await tester.tap(find.text('Mandar no WhatsApp'));
+      await tester.pumpAndSettle();
+
+      final enviado = montado.saidas.arquivos.single;
+      expect(enviado.nome, 'Carlos-Silva-historico.pdf');
+      expect(enviado.tipo, 'application/pdf');
+      expect(enviado.bytes, greaterThan(0));
+      expect(enviado.texto, contains('Oi Carlos!'));
+    });
+
+    testWidgets('"Salvar no celular" entrega o mesmo arquivo, sem texto', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo());
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+      await tester.tap(find.text('Salvar no celular'));
+      await tester.pumpAndSettle();
+
+      expect(montado.saidas.arquivos.single.texto, isNull);
+    });
+
+    testWidgets('o selo troca o formato e gera de novo', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
+        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'));
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+
+      await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Carlos-Silva-historico.csv'), findsOneWidget);
+      expect(api.chamadas, contains('GET /exportacoes/dev-1.csv'));
+    });
+
+    testWidgets('RN-145 — sem Pro, o sheet dá lugar ao convite do plano', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 402, {
+          'mensagem': 'Isso faz parte do Me Deve Pro.',
+          'campo': null,
+          'regra': 'RN-145',
+        });
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, SaidasAnotadas());
+
+      expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
+      expect(find.text('Mandar no WhatsApp'), findsNothing);
+    });
+
+    testWidgets('falha ao gerar aparece no lugar do resumo', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 500, {'detail': 'Internal Server Error'});
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+
+      expect(find.textContaining('Não conseguimos falar com a nuvem'), findsOneWidget);
+      await tester.tap(find.text('Mandar no WhatsApp'));
+      await tester.pumpAndSettle();
+      expect(montado.saidas.arquivos, isEmpty);
+    });
+  });
+
+  group('7b — duas dívidas', () {
+    testWidgets('tocar numa dívida abre os pagamentos dela', (tester) async {
+      usarFrameDoDesign(tester);
+      final duas = detalhe(
+        dividas: [
+          divida(
+            pagamentos: [
+              {
+                'id': 'p-1',
+                'valor_centavos': 15000,
+                'valor_formatado': r'R$ 150,00',
+                'pago_em': '2026-07-10',
+                'saldo_apos_centavos': 45000,
+                'saldo_apos_formatado': r'R$ 450,00',
+                'desfeito': false,
+              },
+            ],
+          ),
+          divida(id: 'div-2', valor: 3000, saldo: 3000),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, duas);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dívidas (2)'), findsOneWidget);
+      expect(find.textContaining('ficou faltando'), findsNothing);
+
+      await tester.tap(find.byType(LinhaDeDivida).first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ficou faltando'), findsOneWidget);
+
+      // Tocar de novo fecha. Aberta, a linha cresce e o centro dela sai da tela: o toque vai
+      // no topo, que é onde o dedo iria.
+      await tester.tapAt(
+        tester.getTopLeft(find.byType(LinhaDeDivida).first) + const Offset(40, 20),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ficou faltando'), findsNothing);
+    });
+
+    testWidgets('dívida sem pagamento diz isso ao abrir', (tester) async {
+      usarFrameDoDesign(tester);
+      final duas = detalhe(
+        dividas: [
+          divida(),
+          divida(id: 'div-2', valor: 3000, saldo: 3000),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, duas);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(LinhaDeDivida).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nenhum pagamento nesta dívida.'), findsOneWidget);
+    });
+
+    testWidgets('editar com duas dívidas pergunta qual', (tester) async {
+      usarFrameDoDesign(tester);
+      final duas = detalhe(
+        dividas: [
+          divida(),
+          divida(id: 'div-2', valor: 3000, saldo: 3000),
+        ],
+      );
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, duas)
+        ..responder('PATCH /dividas/div-2', 200, {'devedor': duas, 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, duas);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar qual dívida?'), findsOneWidget);
+      await tester.tap(find.text('Conserto do carro').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+      expect(api.chamadas, contains('PATCH /dividas/div-2'));
+    });
+
+    testWidgets('desistir da escolha não faz nada', (tester) async {
+      usarFrameDoDesign(tester);
+      final duas = detalhe(
+        dividas: [
+          divida(),
+          divida(id: 'div-2', valor: 3000, saldo: 3000),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, duas);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marcar como quitada'));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(api.chamadas.where((c) => c.contains('quitar')), isEmpty);
+    });
+  });
+
+  group('RN-145 fora da exportação', () {
+    testWidgets('quitar recusado por plano abre o convite, não um aviso', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/quitar', 402, {
+          'mensagem': 'Isso faz parte do Me Deve Pro.',
+          'campo': null,
+          'regra': 'RN-145',
+        });
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marcar como quitado'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
     });
   });
 }

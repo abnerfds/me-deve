@@ -169,7 +169,6 @@ Widget tela(
   VoidCallback? aoRegistrarPagamento,
   VoidCallback? aoCobrarNoWhatsApp,
   VoidCallback? aoQuitar,
-  ValueChanged<DividaLida>? aoAbrirDivida,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -181,7 +180,6 @@ Widget tela(
       aoRegistrarPagamento: aoRegistrarPagamento ?? () {},
       aoCobrarNoWhatsApp: aoCobrarNoWhatsApp ?? () {},
       aoQuitar: aoQuitar ?? () {},
-      aoAbrirDivida: aoAbrirDivida ?? (_) {},
     ),
   );
 }
@@ -405,13 +403,72 @@ void main() {
       expect(find.byType(CaixaDeObservacao), findsNothing);
     });
 
-    testWidgets('tocar numa dívida abre a dívida', (tester) async {
+    testWidgets('tocar numa dívida abre e fecha os pagamentos dela', (tester) async {
       usarFrameDoDesign(tester);
-      DividaLida? aberta;
-      await tester.pumpWidget(tela(carlosComDuasDividas, aoAbrirDivida: (d) => aberta = d));
+      await tester.pumpWidget(tela(carlosComDuasDividas));
+
+      expect(find.text('Nenhum pagamento nesta dívida.'), findsNothing);
+
+      // `7b` — "Toque numa dívida para ver os pagamentos dela". Esta não teve nenhum.
+      await tester.tap(find.bySemanticsLabel(RegExp('^Lanche,')));
+      await tester.pumpAndSettle();
+      expect(find.text('Nenhum pagamento nesta dívida.'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Lanche,')));
-      expect(aberta?.descricao, 'Lanche');
+      await tester.pumpAndSettle();
+      expect(find.text('Nenhum pagamento nesta dívida.'), findsNothing);
+    });
+
+    testWidgets('a dívida com pagamento mostra a linha de cada um', (tester) async {
+      usarFrameDoDesign(tester);
+      final comPagamento = DetalheDoDevedor(
+        id: carlosComDuasDividas.id,
+        nome: carlosComDuasDividas.nome,
+        inicial: carlosComDuasDividas.inicial,
+        status: carlosComDuasDividas.status,
+        diasDeAtraso: carlosComDuasDividas.diasDeAtraso,
+        totalAbertoCentavos: carlosComDuasDividas.totalAbertoCentavos,
+        totalAbertoFormatado: carlosComDuasDividas.totalAbertoFormatado,
+        totalPagoCentavos: carlosComDuasDividas.totalPagoCentavos,
+        totalPagoFormatado: carlosComDuasDividas.totalPagoFormatado,
+        totalEmprestadoCentavos: carlosComDuasDividas.totalEmprestadoCentavos,
+        totalEmprestadoFormatado: carlosComDuasDividas.totalEmprestadoFormatado,
+        percentualPago: carlosComDuasDividas.percentualPago,
+        mensagemDeCobranca: carlosComDuasDividas.mensagemDeCobranca,
+        dividas: [
+          divida(
+            id: 'd1',
+            descricao: 'Conserto do carro',
+            valor: r'R$ 600,00',
+            saldo: r'R$ 450,00',
+            saldoCentavos: 45000,
+            pago: r'R$ 150,00',
+            percentual: 25,
+            emprestadoEm: DateTime(2026, 6, 2),
+            venceEm: DateTime(2026, 8, 15),
+            status: 'atrasada',
+            diasDeAtraso: 12,
+            pagamentos: [
+              PagamentoLido(
+                id: 'p1',
+                valorCentavos: 15000,
+                valorFormatado: r'R$ 150,00',
+                pagoEm: DateTime(2026, 7, 10),
+                saldoAposCentavos: 45000,
+                saldoAposFormatado: r'R$ 450,00',
+                desfeito: false,
+              ),
+            ],
+          ),
+          carlosComDuasDividas.dividas.last,
+        ],
+      );
+
+      await tester.pumpWidget(tela(comPagamento));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Conserto do carro,')));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('ficou faltando'), findsOneWidget);
     });
 
     testWidgets('dívida sem observação aparece como "Sem observação"', (tester) async {

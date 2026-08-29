@@ -51,6 +51,18 @@ void main() {
     expect(const CompraFeita(produto: 'pro_mensal', token: 't').token, 't');
   });
 
+  test('1h — a URL do WhatsApp leva a mensagem codificada, sem número', () {
+    // A estratégia manda verificar a URL montada em vez de abrir o aplicativo de verdade.
+    final url = urlDoWhatsApp('Oi Carlos! Passando pra lembrar dos R\$ 450 & do lanche.');
+
+    expect(url.host, 'wa.me');
+    expect(url.path, '/');
+    expect(url.queryParameters['text'], 'Oi Carlos! Passando pra lembrar dos R\$ 450 & do lanche.');
+    // Sem número: a pessoa escolhe o contato na própria folha do WhatsApp.
+    expect(url.toString(), startsWith('https://wa.me/?text='));
+    expect(url.toString(), contains('%26'));
+  });
+
   test('as saídas anotadas guardam o que teria sido aberto', () async {
     final saidas = SaidasAnotadas();
     await saidas.abrirWhatsApp('Oi Carlos!');

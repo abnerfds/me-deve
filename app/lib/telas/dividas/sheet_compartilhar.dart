@@ -16,6 +16,7 @@ class SheetDeCompartilhar extends StatelessWidget {
     required this.resumo,
     required this.aoMandarNoWhatsApp,
     required this.aoSalvarNoCelular,
+    this.aoTrocarFormato,
     this.formato = 'PDF',
     this.gerando = false,
     super.key,
@@ -32,6 +33,10 @@ class SheetDeCompartilhar extends StatelessWidget {
 
   /// "PDF" ou "CSV" — os dois formatos que o Pro libera (`2a`).
   final String formato;
+
+  /// Toca no selo do formato para trocar. O desenho mostra o PDF, que é o caso do WhatsApp; o
+  /// CSV é a outra metade da promessa do Pro e não teria por onde sair.
+  final ValueChanged<String>? aoTrocarFormato;
 
   final bool gerando;
 
@@ -59,30 +64,20 @@ class SheetDeCompartilhar extends StatelessWidget {
   }
 
   Widget _arquivo() {
-    return Semantics(
-      container: true,
-      label: '$formato: $nomeDoArquivo. $resumo',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: const BoxDecoration(color: Cores.fundo, borderRadius: Medidas.raioCampoBorda),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 48,
-              decoration: BoxDecoration(
-                color: Cores.containerVermelho,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                formato,
-                style: Tipos.minimoForte.copyWith(color: Cores.erro, fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(width: Medidas.espaco12),
-            Expanded(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: const BoxDecoration(color: Cores.fundo, borderRadius: Medidas.raioCampoBorda),
+      child: Row(
+        children: [
+          _SeloDoFormato(formato: formato, aoTrocar: aoTrocarFormato),
+          const SizedBox(width: Medidas.espaco12),
+          Expanded(
+            // O arquivo é anunciado inteiro, mas o selo tem nó próprio: ele é botão, e um
+            // `excludeSemantics` em volta de tudo o tornaria invisível ao leitor de tela.
+            child: Semantics(
+              container: true,
+              label: '$formato: $nomeDoArquivo. $resumo',
+              excludeSemantics: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -101,8 +96,8 @@ class SheetDeCompartilhar extends StatelessWidget {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -156,6 +151,43 @@ class _BotaoDeEnvio extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// O selo do formato. Tocável quando há para onde trocar (`11f`).
+class _SeloDoFormato extends StatelessWidget {
+  const _SeloDoFormato({required this.formato, this.aoTrocar});
+
+  final String formato;
+  final ValueChanged<String>? aoTrocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final selo = Container(
+      width: 40,
+      height: 48,
+      decoration: BoxDecoration(
+        color: Cores.containerVermelho,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        formato,
+        style: Tipos.minimoForte.copyWith(color: Cores.erro, fontWeight: FontWeight.w800),
+      ),
+    );
+
+    final trocar = aoTrocar;
+    if (trocar == null) return selo;
+
+    final outro = formato == 'PDF' ? 'CSV' : 'PDF';
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Formato $formato. Trocar para $outro',
+      excludeSemantics: true,
+      child: InkResponse(onTap: () => trocar(outro), radius: Medidas.alvoMinimo / 2, child: selo),
     );
   }
 }

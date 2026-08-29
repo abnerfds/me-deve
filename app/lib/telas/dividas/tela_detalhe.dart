@@ -13,7 +13,7 @@ import '../../design/tipografia.dart';
 /// São a mesma tela. Com uma dívida, o histórico de pagamentos ocupa o miolo e o cartão de
 /// saldo traz a régua de datas; com duas ou mais, a lista de dívidas toma o lugar do histórico
 /// (que passa a viver dentro de cada uma) e o rodapé troca para "Marcar tudo como quitado".
-class TelaDetalhe extends StatelessWidget {
+class TelaDetalhe extends StatefulWidget {
   const TelaDetalhe({
     required this.devedor,
     required this.hoje,
@@ -22,7 +22,6 @@ class TelaDetalhe extends StatelessWidget {
     required this.aoRegistrarPagamento,
     required this.aoCobrarNoWhatsApp,
     required this.aoQuitar,
-    required this.aoAbrirDivida,
     this.carregando = false,
     super.key,
   });
@@ -37,8 +36,20 @@ class TelaDetalhe extends StatelessWidget {
   final VoidCallback aoRegistrarPagamento;
   final VoidCallback aoCobrarNoWhatsApp;
   final VoidCallback aoQuitar;
-  final ValueChanged<DividaLida> aoAbrirDivida;
+
   final bool carregando;
+
+  @override
+  State<TelaDetalhe> createState() => _TelaDetalheState();
+}
+
+class _TelaDetalheState extends State<TelaDetalhe> {
+  /// Qual dívida está aberta em `7b`. Nula quando nenhuma foi tocada ainda.
+  String? _aberta;
+
+  DetalheDoDevedor get devedor => widget.devedor;
+  DateTime get hoje => widget.hoje;
+  bool get carregando => widget.carregando;
 
   bool get _umaDivida => devedor.dividas.length == 1;
 
@@ -59,8 +70,8 @@ class TelaDetalhe extends StatelessWidget {
                 inicial: devedor.inicial,
                 resumo: _resumo(),
                 status: _status,
-                aoVoltar: aoVoltar,
-                aoAbrirMenu: aoAbrirMenu,
+                aoVoltar: widget.aoVoltar,
+                aoAbrirMenu: widget.aoAbrirMenu,
               ),
               const SizedBox(height: Medidas.espaco12),
               _cartaoDeSaldo(),
@@ -193,7 +204,20 @@ class TelaDetalhe extends StatelessWidget {
                 },
                 percentual: divida.percentualPago,
                 status: status,
-                aoTocar: () => aoAbrirDivida(divida),
+                aberta: _aberta == divida.id,
+                pagamentos: [
+                  for (final pagamento in divida.pagamentos.where((p) => !p.desfeito))
+                    (
+                      valor: pagamento.valorFormatado,
+                      detalhe:
+                          '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
+                          '${_compacto(pagamento.saldoAposFormatado)}',
+                    ),
+                ],
+                // `7b` — "Toque numa dívida para ver os pagamentos dela": abre e fecha aqui
+                // mesmo. Registrar pagamento é o botão do rodapé, que pergunta de qual dívida
+                // abater (`7c`).
+                aoTocar: () => setState(() => _aberta = _aberta == divida.id ? null : divida.id),
               );
             },
           ),
@@ -211,10 +235,10 @@ class TelaDetalhe extends StatelessWidget {
         BotaoMeDeve.primario(
           rotulo: 'Registrar pagamento',
           carregando: carregando,
-          aoTocar: tudoQuitado ? null : aoRegistrarPagamento,
+          aoTocar: tudoQuitado ? null : widget.aoRegistrarPagamento,
         ),
         const SizedBox(height: Medidas.espaco8),
-        BotaoWhatsApp(aoTocar: aoCobrarNoWhatsApp),
+        BotaoWhatsApp(aoTocar: widget.aoCobrarNoWhatsApp),
         const SizedBox(height: Medidas.espaco8),
         if (!tudoQuitado)
           BotaoDeTexto(
@@ -222,7 +246,7 @@ class TelaDetalhe extends StatelessWidget {
             // vira "Marcar tudo como quitado" (`7b`).
             rotulo: _umaDivida ? 'Marcar como quitado' : 'Marcar tudo como quitado',
             cor: Cores.textoSecundario,
-            aoTocar: aoQuitar,
+            aoTocar: widget.aoQuitar,
           ),
       ],
     );

@@ -50,9 +50,9 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
 
 ## B. App — correção
 
-- [ ] **B1. `dividas.first` em editar/apagar/quitar.** Com duas dívidas (`7b`) a segunda é
+- [x] **B1. `dividas.first` em editar/apagar/quitar.** Com duas dívidas (`7b`) a segunda é
   inalcançável e a ação cai na mais antiga; com zero dívidas, `StateError` no toque.
-- [ ] **B2. "Marcar como quitada" do menu chama `quitarTudo`.** RN-055 vira RN-056; o endpoint
+- [x] **B2. "Marcar como quitada" do menu chama `quitarTudo`.** RN-055 vira RN-056; o endpoint
   `POST /dividas/{id}/quitar` não é chamado por ninguém.
 - [ ] **B3. Lista não pagina (RN-072, `12f`).** `listar()` sem cursor e sem detecção de fim de
   rolagem: acima de 30 devedores a lista para.
@@ -65,10 +65,10 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
 - [ ] **B7. Formatação de dinheiro divergente.** `_compacto` do Resumo descarta centavos
   (R$ 500,50 vira "R$ 500") e o toast do detalhe não põe separador de milhar.
 - [ ] **B8. `StreamSubscription` da loja vaza** quando `buyNonConsumable` lança.
-- [ ] **B9. Detalhe usa spinner de tela cheia** onde RN-163 pede esqueleto.
-- [ ] **B10. `11f` é fachada:** "Mandar no WhatsApp" manda o texto de cobrança, "Salvar no
+- [x] **B9. Detalhe usa spinner de tela cheia** onde RN-163 pede esqueleto.
+- [x] **B10. `11f` é fachada:** "Mandar no WhatsApp" manda o texto de cobrança, "Salvar no
   celular" só fecha o sheet, e o estado `gerando` nunca acontece.
-- [ ] **B11. Apagar a última dívida deixa devedor fantasma.** Usar `DELETE /devedores/{id}`.
+- [x] **B11. Apagar a última dívida deixa devedor fantasma.** Usar `DELETE /devedores/{id}`.
 - [ ] **B12. `9a`/`9c` sem o olho de mostrar senha** (o `BotaoDeVisibilidade` existe e nunca é
   usado) e "Esqueci minha senha" abre o suporte em vez do fluxo `11e`.
 - [ ] **B13. `12f`: falta o link web de exclusão de conta** em Ajustes (exigência do Play).
@@ -145,6 +145,7 @@ completa quando este bloco começar.
 - [ ] **E2. `AlvoDeToque` e `BotaoDeVisibilidade`** só aparecem em teste — o segundo é
   justamente o olho que falta em `9a`/`9c`.
 - [ ] **E3. `Tempos.sheet` e `Tempos.desfazer`** declarados e nunca usados.
-- [ ] **E4. Endpoints sem cliente:** `DELETE /devedores/{id}`, `GET /exportacoes/{id}.csv`,
-  `POST /dividas/{id}/quitar`, `POST /auth/redefinir` (este depende da página web).
-- [ ] **E5. `SheetDeCompartilhar` mora em `telas/quitados/`** e só é usado pelo detalhe.
+- [x] **E4. Endpoints sem cliente** — resolvidos: apagar a última dívida apaga a pessoa, o selo
+  de `11f` troca para CSV e o menu quita a dívida. Sobra `POST /auth/redefinir`, que depende da
+  página web de redefinição.
+- [x] **E5. `SheetDeCompartilhar` mora em `telas/quitados/`** e só é usado pelo detalhe.
