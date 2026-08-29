@@ -784,6 +784,15 @@
           "devedor": {
             "$ref": "#/components/schemas/DetalheDoDevedor"
           },
+          "quitado_centavos": {
+            "description": "O saldo que esta operação encerrou — o 'R$ 450 que faltavam' de `1t`. É o antes menos o depois: o app não consegue derivá-lo, porque o devedor devolvido já está com o saldo novo, e em RN-056 nada foi pago.",
+            "title": "Quitado Centavos",
+            "type": "integer"
+          },
+          "quitado_formatado": {
+            "title": "Quitado Formatado",
+            "type": "string"
+          },
           "quitou": {
             "description": "`1t` estado QUITADO — dispara a celebração",
             "title": "Quitou",
@@ -793,6 +802,8 @@
         "required": [
           "devedor",
           "quitou",
+          "quitado_centavos",
+          "quitado_formatado",
           "desfazer"
         ],
         "title": "PagamentoRegistrado",

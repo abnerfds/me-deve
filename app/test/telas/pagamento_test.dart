@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/sheet.dart';
+import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve_api/api.dart';
@@ -284,6 +285,48 @@ void main() {
       await tester.enterText(find.byType(TextField), '10000');
       await tester.tap(find.text('Confirmar pagamento'));
       expect(confirmado?.dividaId, 'd1');
+    });
+  });
+
+  group('1t — estado ATRASADO', () {
+    testWidgets('a faixa diz há quanto tempo e quanto falta', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(sheet(carlosComUmaDivida));
+
+      expect(find.text(r'12 dias de atraso · faltam R$ 450'), findsOneWidget);
+
+      // Container vermelho do desenho, não um texto solto.
+      final faixa =
+          tester
+                  .widget<Container>(
+                    find
+                        .ancestor(
+                          of: find.text(r'12 dias de atraso · faltam R$ 450'),
+                          matching: find.byType(Container),
+                        )
+                        .first,
+                  )
+                  .decoration!
+              as BoxDecoration;
+      expect(faixa.color, Cores.containerVermelho);
+    });
+
+    testWidgets('um dia de atraso fala no singular', (tester) async {
+      usarFrameDoDesign(tester);
+      final carlos = carlosComUmaDivida..diasDeAtraso = 1;
+      await tester.pumpWidget(sheet(carlos));
+
+      expect(find.text(r'1 dia de atraso · faltam R$ 450'), findsOneWidget);
+    });
+
+    testWidgets('quem está em dia não vê faixa nenhuma', (tester) async {
+      usarFrameDoDesign(tester);
+      final carlos = carlosComUmaDivida
+        ..status = 'em_dia'
+        ..diasDeAtraso = 0;
+      await tester.pumpWidget(sheet(carlos));
+
+      expect(find.textContaining('de atraso'), findsNothing);
     });
   });
 

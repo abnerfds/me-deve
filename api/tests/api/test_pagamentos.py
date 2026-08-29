@@ -53,6 +53,10 @@ async def test_pagamento_abate_do_saldo(cliente: AsyncClient, marina: Conta) -> 
     corpo = resposta.json()
     assert corpo["devedor"]["total_aberto_formatado"] == "R$ 500,00"
     assert corpo["quitou"] is False
+    # `1t` — o que esta operação encerrou, que é o que a celebração nomeia. O app não consegue
+    # derivar: o devedor devolvido já vem com o saldo novo.
+    assert corpo["quitado_centavos"] == 10000
+    assert corpo["quitado_formatado"] == "R$ 100,00"
     assert corpo["desfazer"]["journal_id"]
 
 
@@ -66,6 +70,8 @@ async def test_pagou_tudo_quita_e_dispara_a_celebracao(cliente: AsyncClient, mar
     )
     assert resposta.json()["quitou"] is True
     assert resposta.json()["devedor"]["dividas"][0]["status"] == "quitada"
+    # "Carlos quitou os R$ 600 que faltavam" — o saldo encerrado, não o total emprestado.
+    assert resposta.json()["quitado_formatado"] == "R$ 600,00"
 
 
 async def test_pagamento_maior_que_o_aberto_traz_a_mensagem_de_12d(
@@ -236,6 +242,9 @@ async def test_marcar_tudo_como_quitado_encerra_as_duas(
     assert resposta.status_code == 201
     assert resposta.json()["quitou"] is True
     assert all(d["status"] == "quitada" for d in resposta.json()["devedor"]["dividas"])
+    # RN-056 encerra sem ninguém pagar nada: o valor da celebração é o saldo perdoado, e é o
+    # único jeito de o app saber qual foi.
+    assert resposta.json()["quitado_centavos"] > 0
 
 
 async def test_quitar_quem_ja_esta_quitado_e_recusado(cliente: AsyncClient, marina: Conta) -> None:

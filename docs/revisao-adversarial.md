@@ -96,11 +96,20 @@ Alta:
   nenhuma chamada — e mesmo ele passava `transitionAnimationController: null`, então nem os
   240ms aplicava. Agora usa `sheetAnimationStyle`, e as 10 aberturas cruas passam por ele. Um
   teste em `tests/qualidade/` reprova quem chamar `showModalBottomSheet` fora do helper.
-- [ ] **C4. Anel de foco invertido** — desenho é branco colado + verde por fora.
-- [ ] **C5. Chips de atalho de `1i` empilham** em largura total (Container com `alignment`).
-- [ ] **C6. `1i`: "Pagou tudo" perde a ênfase verde permanente.**
-- [ ] **C7. `1t`: celebração diz "quitou os R$ 600" (total emprestado) em vez do saldo quitado.**
-- [ ] **C8. `1t`: falta a faixa ATRASADO no modal de pagamento.**
+- [x] **C4. Anel de foco invertido.** Dois `Container` aninhados dizem o contrário do CSS: o de
+  fora envolve o de dentro. Virou sombra com `spreadRadius`, que reproduz
+  `0 0 0 3px #fff, 0 0 0 6px #197A34` — e, por ser sombra, não empurra mais o layout 12dp a cada
+  troca de foco.
+- [x] **C5. Chips de atalho de `1i` empilhavam** em largura total: `Container` com `alignment`
+  expande até o máximo, e num `Wrap` o máximo é a largura toda.
+- [x] **C6. `1i`: "Pagou tudo" perdia a ênfase verde permanente.** O chip ganhou `enfase`,
+  separada de `selecionado`: o fundo marca a ênfase, a borda marca a escolha.
+- [x] **C7. `1t`: a celebração dizia o total emprestado no lugar do saldo quitado.** O app não
+  tinha como derivar o número: o devedor devolvido já vem com o saldo novo, e em RN-056 ninguém
+  pagou nada. `PagamentoRegistrado` passou a trazer `quitado_centavos`/`quitado_formatado`.
+- [x] **C8. `1t`: faltava a faixa ATRASADO no modal de pagamento** — "12 dias de atraso ·
+  faltam R$ 450", container vermelho. Sem ela o modal de quem atrasou era idêntico ao de quem
+  está em dia, e o desenho tem os dois como estados diferentes da mesma tela.
 - [x] **C9. Sheets não recuavam com o teclado.** O recuo entrou no `SheetMeDeve`, então vale
   para todos de uma vez, e `abrirSheet` passa `isScrollControlled: true` — sem ele o sheet para
   em 9/16 da tela e o campo de `1i` fica embaixo do teclado, sem para onde rolar.

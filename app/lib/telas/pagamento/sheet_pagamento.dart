@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/campos.dart';
+import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/formulario.dart';
 import '../../design/componentes/sheet.dart';
 import '../../design/cores.dart';
@@ -134,6 +136,13 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
       children: [
         Text('$primeiroNome pagou quanto?', style: Tipos.tituloTela),
         const SizedBox(height: Medidas.espaco16),
+        if (statusDoTexto(widget.devedor.status) == StatusVisual.atrasada) ...[
+          _FaixaDeAtraso(
+            dias: widget.devedor.diasDeAtraso,
+            faltamFormatado: compactarDinheiro(widget.devedor.totalAbertoFormatado),
+          ),
+          const SizedBox(height: Medidas.espaco16),
+        ],
         ValorDoSheet(
           controlador: _valor,
           formatar: () => _valor.formatado,
@@ -233,6 +242,34 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
   String _formatarCurto(int centavos) {
     final texto = _formatar(centavos);
     return texto.endsWith(',00') ? texto.substring(0, texto.length - 3) : texto;
+  }
+}
+
+/// `1t` estado ATRASADO — a faixa que diz há quanto tempo e quanto falta.
+///
+/// Sem ela o modal de quem está atrasado fica idêntico ao de quem está em dia, e o desenho tem
+/// os dois como estados diferentes da mesma tela.
+class _FaixaDeAtraso extends StatelessWidget {
+  const _FaixaDeAtraso({required this.dias, required this.faltamFormatado});
+
+  final int dias;
+  final String faltamFormatado;
+
+  @override
+  Widget build(BuildContext context) {
+    final tempo = dias == 1 ? '1 dia de atraso' : '$dias dias de atraso';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: const BoxDecoration(
+        color: Cores.containerVermelho,
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      child: Text(
+        '$tempo · faltam $faltamFormatado',
+        style: Tipos.statusDoCard.copyWith(color: Cores.erro),
+      ),
+    );
   }
 }
 

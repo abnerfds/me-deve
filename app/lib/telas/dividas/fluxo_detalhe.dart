@@ -177,8 +177,10 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       context,
       (contexto) => SheetDeQuitacao(
         nome: registrado.devedor.nome,
-        valorQuitadoFormatado: registrado.devedor.totalEmprestadoFormatado,
-        totalRecebidoFormatado: registrado.devedor.totalPagoFormatado,
+        // "quitou os R$ 450 que faltavam": o saldo que a operação encerrou, que o servidor
+        // informa. Aqui ia o total emprestado — R$ 600 —, que é outro número e sempre maior.
+        valorQuitadoFormatado: compactarDinheiro(registrado.quitadoFormatado),
+        totalRecebidoFormatado: compactarDinheiro(registrado.devedor.totalPagoFormatado),
         aoAgradecer: () => Navigator.of(contexto).pop(),
       ),
     );

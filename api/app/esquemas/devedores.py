@@ -150,6 +150,12 @@ class DividaEditada(BaseModel):
 class PagamentoRegistrado(BaseModel):
     devedor: DetalheDoDevedor
     quitou: bool = Field(description="`1t` estado QUITADO — dispara a celebração")
+    quitado_centavos: int = Field(
+        description="O saldo que esta operação encerrou — o 'R$ 450 que faltavam' de `1t`. "
+        "É o antes menos o depois: o app não consegue derivá-lo, porque o devedor devolvido já "
+        "está com o saldo novo, e em RN-056 nada foi pago."
+    )
+    quitado_formatado: str
     desfazer: AcaoDesfazivel
 
 

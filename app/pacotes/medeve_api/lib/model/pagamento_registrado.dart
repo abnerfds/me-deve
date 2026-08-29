@@ -15,12 +15,19 @@ class PagamentoRegistrado {
   PagamentoRegistrado({
     required this.desfazer,
     required this.devedor,
+    required this.quitadoCentavos,
+    required this.quitadoFormatado,
     required this.quitou,
   });
 
   AcaoDesfazivel desfazer;
 
   DetalheDoDevedor devedor;
+
+  /// O saldo que esta operação encerrou — o 'R$ 450 que faltavam' de `1t`. É o antes menos o depois: o app não consegue derivá-lo, porque o devedor devolvido já está com o saldo novo, e em RN-056 nada foi pago.
+  int quitadoCentavos;
+
+  String quitadoFormatado;
 
   /// `1t` estado QUITADO — dispara a celebração
   bool quitou;
@@ -29,6 +36,8 @@ class PagamentoRegistrado {
   bool operator ==(Object other) => identical(this, other) || other is PagamentoRegistrado &&
     other.desfazer == desfazer &&
     other.devedor == devedor &&
+    other.quitadoCentavos == quitadoCentavos &&
+    other.quitadoFormatado == quitadoFormatado &&
     other.quitou == quitou;
 
   @override
@@ -36,15 +45,19 @@ class PagamentoRegistrado {
     // ignore: unnecessary_parenthesis
     (desfazer.hashCode) +
     (devedor.hashCode) +
+    (quitadoCentavos.hashCode) +
+    (quitadoFormatado.hashCode) +
     (quitou.hashCode);
 
   @override
-  String toString() => 'PagamentoRegistrado[desfazer=$desfazer, devedor=$devedor, quitou=$quitou]';
+  String toString() => 'PagamentoRegistrado[desfazer=$desfazer, devedor=$devedor, quitadoCentavos=$quitadoCentavos, quitadoFormatado=$quitadoFormatado, quitou=$quitou]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'desfazer'] = this.desfazer;
       json[r'devedor'] = this.devedor;
+      json[r'quitado_centavos'] = this.quitadoCentavos;
+      json[r'quitado_formatado'] = this.quitadoFormatado;
       json[r'quitou'] = this.quitou;
     return json;
   }
@@ -64,6 +77,10 @@ class PagamentoRegistrado {
         assert(json[r'desfazer'] != null, 'Required key "PagamentoRegistrado[desfazer]" has a null value in JSON.');
         assert(json.containsKey(r'devedor'), 'Required key "PagamentoRegistrado[devedor]" is missing from JSON.');
         assert(json[r'devedor'] != null, 'Required key "PagamentoRegistrado[devedor]" has a null value in JSON.');
+        assert(json.containsKey(r'quitado_centavos'), 'Required key "PagamentoRegistrado[quitado_centavos]" is missing from JSON.');
+        assert(json[r'quitado_centavos'] != null, 'Required key "PagamentoRegistrado[quitado_centavos]" has a null value in JSON.');
+        assert(json.containsKey(r'quitado_formatado'), 'Required key "PagamentoRegistrado[quitado_formatado]" is missing from JSON.');
+        assert(json[r'quitado_formatado'] != null, 'Required key "PagamentoRegistrado[quitado_formatado]" has a null value in JSON.');
         assert(json.containsKey(r'quitou'), 'Required key "PagamentoRegistrado[quitou]" is missing from JSON.');
         assert(json[r'quitou'] != null, 'Required key "PagamentoRegistrado[quitou]" has a null value in JSON.');
         return true;
@@ -72,6 +89,8 @@ class PagamentoRegistrado {
       return PagamentoRegistrado(
         desfazer: AcaoDesfazivel.fromJson(json[r'desfazer'])!,
         devedor: DetalheDoDevedor.fromJson(json[r'devedor'])!,
+        quitadoCentavos: mapValueOfType<int>(json, r'quitado_centavos')!,
+        quitadoFormatado: mapValueOfType<String>(json, r'quitado_formatado')!,
         quitou: mapValueOfType<bool>(json, r'quitou')!,
       );
     }
@@ -122,6 +141,8 @@ class PagamentoRegistrado {
   static const requiredKeys = <String>{
     'desfazer',
     'devedor',
+    'quitado_centavos',
+    'quitado_formatado',
     'quitou',
   };
 }

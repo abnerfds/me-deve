@@ -193,6 +193,10 @@ Map<String, dynamic> detalhe({int saldo = 45000, List<Map<String, dynamic>> divi
 Map<String, dynamic> pagamentoRegistrado({bool quitou = false}) => {
   'devedor': detalhe(saldo: quitou ? 0 : 35000),
   'quitou': quitou,
+  // `1t` — o saldo que esta operação encerrou. Quitando, some o que faltava (R$ 450); num
+  // pagamento parcial, a diferença entre o antes e o depois.
+  'quitado_centavos': quitou ? 45000 : 10000,
+  'quitado_formatado': quitou ? r'R$ 450,00' : r'R$ 100,00',
   'desfazer': {'journal_id': 'j-1', 'expira_em': '2026-08-27'},
 };
 
@@ -2237,6 +2241,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Dívida quitada!'), findsOneWidget);
+      // `1t` — "quitou os R$ 450 que faltavam": o saldo encerrado, que vem do servidor. O total
+      // emprestado é R$ 600 e estava aparecendo no lugar.
+      expect(
+        find.textContaining(r'Carlos quitou os R$ 450 que faltavam — R$ 150 recebidos'),
+        findsOneWidget,
+      );
       await tester.tap(find.text('Agradecer no WhatsApp'));
       await tester.pumpAndSettle();
       expect(find.text('Dívida quitada!'), findsNothing);

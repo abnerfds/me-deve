@@ -224,6 +224,7 @@ async def registrar_pagamento(
     """
     hoje = relogio.hoje()
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id, travar=True)
+    aberto_antes = devedor.total_aberto
     parcelas = _parcelas(devedor, pedido)
 
     por_id = {d.identificador: d for d in devedor.dividas}
@@ -250,9 +251,12 @@ async def registrar_pagamento(
     )
 
     atualizado = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    encerrado = aberto_antes - atualizado.total_aberto
     return esquemas.PagamentoRegistrado(
         devedor=apresentacao.detalhe_do_devedor(atualizado, hoje),
         quitou=atualizado.quitado,
+        quitado_centavos=encerrado,
+        quitado_formatado=dinheiro.formatar_reais(encerrado),
         desfazer=esquemas.AcaoDesfazivel(
             journal_id=str(acao.id),
             expira_em=journal.expira_em(acao, configuracoes).date(),
@@ -276,6 +280,7 @@ async def quitar(
     """
     hoje = relogio.hoje()
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id, travar=True)
+    aberto_antes = devedor.total_aberto
 
     alvos = devedor.dividas_abertas()
     if divida_id is not None:
@@ -307,9 +312,12 @@ async def quitar(
     )
 
     atualizado = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    encerrado = aberto_antes - atualizado.total_aberto
     return esquemas.PagamentoRegistrado(
         devedor=apresentacao.detalhe_do_devedor(atualizado, hoje),
         quitou=True,
+        quitado_centavos=encerrado,
+        quitado_formatado=dinheiro.formatar_reais(encerrado),
         desfazer=esquemas.AcaoDesfazivel(
             journal_id=str(acao.id),
             expira_em=journal.expira_em(acao, configuracoes).date(),
