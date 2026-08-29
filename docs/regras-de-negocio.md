@@ -339,6 +339,17 @@ contador zerando à meia-noite. O 4º comando responde `402` e o app abre o conv
 
 **RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`.
 
+**RN-146** — os dois interruptores de `1l` valem juntos: sem "avisar quando alguém atrasar" não
+há lembrete nenhum; com ele e sem "lembrar todo dia", o aviso sai uma vez e não se repete.
+
+**RN-147** — o lembrete só existe se houver alguém atrasado, e sai às 9h no fuso de São Paulo.
+Com uma pessoa, o texto traz o primeiro nome; com mais de uma, só a contagem — a tela de bloqueio
+é pública, e nome de devedor ali é constrangimento.
+
+**RN-148** — enquanto não houver FCM, o lembrete é **local**, reagendado a cada abertura a partir
+da lista. O servidor é quem sabe quem atrasou a qualquer hora; com o projeto do Firebase, o
+lembrete passa a vir de lá.
+
 ---
 
 ## 13. Anúncios

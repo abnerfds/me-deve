@@ -1,0 +1,130 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as fusos;
+import 'package:timezone/timezone.dart' as tz;
+
+/// O que o app tem para lembrar hoje.
+class LembreteDeHoje {
+  const LembreteDeHoje({required this.atrasados, required this.primeiroNome});
+
+  /// Quantas pessoas estão atrasadas agora.
+  final int atrasados;
+
+  /// O primeiro nome de quem está atrasado há mais tempo. Nulo quando não há ninguém.
+  final String? primeiroNome;
+}
+
+/// Os lembretes de cobrança de `1l`.
+///
+/// Enquanto o projeto do Firebase não existir, eles são **locais**: agendados na abertura do
+/// app, a partir do que a lista trouxe. É uma aproximação honesta — o servidor é quem sabe, a
+/// qualquer hora, quem atrasou, e com FCM o lembrete passa a sair de lá (docs/plano.md).
+abstract interface class Lembretes {
+  /// Pede a permissão de notificação e prepara os canais. `false` se a pessoa recusar.
+  Future<bool> preparar();
+
+  /// Reagenda tudo a partir do estado de agora. Chamado sempre que a lista carrega.
+  Future<void> sincronizar({
+    required bool avisarAtraso,
+    required bool todoDia,
+    required LembreteDeHoje hoje,
+  });
+}
+
+/// O texto do lembrete diário (`1l`: "Às 9h, só se houver atraso").
+///
+/// Fica fora do adaptador de propósito: é a única decisão de verdade aqui, e é o que o teste
+/// verifica. Nulo quando não há nada a dizer — e aí nada é agendado.
+String? textoDoLembrete(LembreteDeHoje hoje) {
+  if (hoje.atrasados == 0) return null;
+  final nome = hoje.primeiroNome;
+  if (hoje.atrasados == 1 && nome != null) {
+    return '$nome está te devendo — que tal lembrar hoje?';
+  }
+  return '${hoje.atrasados} pessoas estão atrasadas com você.';
+}
+
+/// A hora do lembrete diário, em São Paulo. Passou das 9h, fica para amanhã.
+tz.TZDateTime proximoHorario(tz.TZDateTime agora, {int hora = 9}) {
+  final hoje = tz.TZDateTime(agora.location, agora.year, agora.month, agora.day, hora);
+  return hoje.isAfter(agora) ? hoje : hoje.add(const Duration(days: 1));
+}
+
+//: O identificador do lembrete diário. Reagendar com o mesmo id substitui o anterior.
+const _idDoDiario = 1;
+
+// Fora da cobertura: adaptador sobre o plugin de notificações. O texto e o horário — que são as
+// decisões — moram nas funções acima, com teste.
+// coverage:ignore-start
+class LembretesDoAndroid implements Lembretes {
+  LembretesDoAndroid([FlutterLocalNotificationsPlugin? plugin])
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  final FlutterLocalNotificationsPlugin _plugin;
+
+  static const _canal = AndroidNotificationDetails(
+    'lembretes',
+    'Lembretes de cobrança',
+    channelDescription: 'Avisa quando alguém está te devendo há mais tempo do que combinado.',
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+  );
+
+  @override
+  Future<bool> preparar() async {
+    fusos.initializeTimeZones();
+    tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
+
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestNotificationsPermission() ?? false;
+  }
+
+  @override
+  Future<void> sincronizar({
+    required bool avisarAtraso,
+    required bool todoDia,
+    required LembreteDeHoje hoje,
+  }) async {
+    await _plugin.cancel(id: _idDoDiario);
+
+    // Os dois interruptores de `1l` valem juntos: sem "avisar quando alguém atrasar", não há
+    // lembrete nenhum; sem "lembrar todo dia", o aviso não se repete.
+    if (!avisarAtraso) return;
+    final texto = textoDoLembrete(hoje);
+    if (texto == null) return;
+
+    await _plugin.zonedSchedule(
+      id: _idDoDiario,
+      title: 'Me Deve',
+      body: texto,
+      scheduledDate: proximoHorario(tz.TZDateTime.now(tz.local)),
+      notificationDetails: const NotificationDetails(android: _canal),
+      // Inexato de propósito: alarme exato exige permissão especial no Android 12+, e um
+      // lembrete de cobrança não precisa cair no segundo certo.
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: todoDia ? DateTimeComponents.time : null,
+    );
+  }
+}
+// coverage:ignore-end
+
+/// Aparelho sem notificação — o padrão dos testes.
+class SemLembretes implements Lembretes {
+  const SemLembretes();
+
+  @override
+  Future<bool> preparar() async => false;
+
+  @override
+  Future<void> sincronizar({
+    required bool avisarAtraso,
+    required bool todoDia,
+    required LembreteDeHoje hoje,
+  }) async {}
+}

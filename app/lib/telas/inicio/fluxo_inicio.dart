@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
 import '../../dados/erros.dart';
+import '../../dados/lembretes.dart';
 import '../../design/componentes/inicio.dart';
 import '../../estado/provedores.dart';
 import 'tela_inicio.dart';
@@ -63,6 +64,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
             ? EstadoDoInicio.vazio
             : EstadoDoInicio.comDados;
       });
+      await _reagendarLembretes(pagina);
     } catch (bruto) {
       if (!mounted) return;
       final erro = traduzirFalha(bruto);
@@ -72,6 +74,30 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
         _estado = EstadoDoInicio.erro;
       });
     }
+  }
+
+  /// `1l` — os lembretes saem do que a lista trouxe, e são reagendados a cada carga.
+  ///
+  /// É a aproximação local enquanto não há FCM: o servidor é quem sabe, a qualquer hora, quem
+  /// atrasou. Com o projeto do Firebase, o lembrete passa a vir de lá.
+  Future<void> _reagendarLembretes(PaginaDeDevedores? pagina) async {
+    final perfil = ref.read(perfilProvider);
+    if (perfil == null) return;
+
+    final atrasados = (pagina?.devedores ?? const <DevedorNaLista>[])
+        .where((d) => d.status == 'atrasada')
+        .toList();
+
+    await ref
+        .read(lembretesProvider)
+        .sincronizar(
+          avisarAtraso: perfil.lembreteAtraso,
+          todoDia: perfil.lembreteDiario,
+          hoje: LembreteDeHoje(
+            atrasados: atrasados.length,
+            primeiroNome: atrasados.isEmpty ? null : atrasados.first.nome.trim().split(' ').first,
+          ),
+        );
   }
 
   @override

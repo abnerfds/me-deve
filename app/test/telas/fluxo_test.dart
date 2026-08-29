@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:medeve/app.dart';
+import 'package:medeve/dados/anuncios_do_dispositivo.dart';
+import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
@@ -89,6 +91,8 @@ Map<String, dynamic> get _listaComCarlos => {
       cofreProvider.overrideWithValue(cofre),
       clienteHttpProvider.overrideWithValue(api.cliente),
       enderecoProvider.overrideWithValue('http://teste'),
+      anunciosProvider.overrideWith((ref) => SemAnuncios()),
+      lembretesProvider.overrideWithValue(const SemLembretes()),
     ],
     child: MaterialApp(
       theme: construirTema(),
@@ -338,6 +342,8 @@ void main() {
             cofreProvider.overrideWithValue(CofreEmMemoria()),
             clienteHttpProvider.overrideWithValue(api.cliente),
             enderecoProvider.overrideWithValue('http://teste'),
+            anunciosProvider.overrideWith((ref) => SemAnuncios()),
+            lembretesProvider.overrideWithValue(const SemLembretes()),
           ],
           child: AppMeDeve(key: UniqueKey()),
         ),
@@ -435,6 +441,9 @@ void main() {
             cofreProvider.overrideWithValue(cofre),
             clienteHttpProvider.overrideWithValue(api.cliente),
             enderecoProvider.overrideWithValue('http://teste'),
+            // As fronteiras de plataforma ficam de fora: teste de widget não sobe canal nativo.
+            anunciosProvider.overrideWith((ref) => SemAnuncios()),
+            lembretesProvider.overrideWithValue(const SemLembretes()),
           ],
           child: Consumer(
             builder: (context, ref, _) {
@@ -502,6 +511,9 @@ void main() {
             cofreProvider.overrideWithValue(cofre),
             clienteHttpProvider.overrideWithValue(api.cliente),
             enderecoProvider.overrideWithValue('http://teste'),
+            // As fronteiras de plataforma ficam de fora: teste de widget não sobe canal nativo.
+            anunciosProvider.overrideWith((ref) => SemAnuncios()),
+            lembretesProvider.overrideWithValue(const SemLembretes()),
           ],
           child: Consumer(
             builder: (context, ref, _) {

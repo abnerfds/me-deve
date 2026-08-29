@@ -8,6 +8,12 @@
     <!-- Assinatura Me Deve Pro pelo Google Play (RN-140). -->
     <uses-permission android:name="com.android.vending.BILLING"/>
 
+    <!-- Lembretes de cobrança (`1l`). No Android 13+ a permissão é pedida em tempo de uso, com
+         o app já aberto — e recusá-la não tira nada do app. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- O lembrete é reagendado na abertura; sem isto ele se perderia depois de um reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+
     <application
         android:label="Me Deve"
         android:name="${applicationName}"

@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:medeve/dados/agenda.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/escuta.dart';
+import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
@@ -212,6 +213,32 @@ class AnunciosDeTeste extends Anuncios {
   Future<void> descartar() async => descartes++;
 }
 
+/// Lembretes de mentira: guardam o que teria sido agendado (`1l`).
+class LembretesDeTeste implements Lembretes {
+  int preparos = 0;
+  final List<({bool atraso, bool diario, int atrasados, String? nome})> agendados = [];
+
+  @override
+  Future<bool> preparar() async {
+    preparos++;
+    return true;
+  }
+
+  @override
+  Future<void> sincronizar({
+    required bool avisarAtraso,
+    required bool todoDia,
+    required LembreteDeHoje hoje,
+  }) async {
+    agendados.add((
+      atraso: avisarAtraso,
+      diario: todoDia,
+      atrasados: hoje.atrasados,
+      nome: hoje.primeiroNome,
+    ));
+  }
+}
+
 class AgendaComContato implements Agenda {
   const AgendaComContato(this.nome);
 
@@ -277,6 +304,7 @@ class EscutaDeTeste implements Escuta {
   Escuta? escuta,
   Agenda? agenda,
   Anuncios? anuncios,
+  Lembretes? lembretes,
   VoidCallback? aoSair,
 }) {
   final saidas = SaidasAnotadas();
@@ -294,6 +322,7 @@ class EscutaDeTeste implements Escuta {
         agendaProvider.overrideWithValue(agenda ?? const AgendaVazia()),
         lojaProvider.overrideWithValue(loja ?? const LojaIndisponivel()),
         anunciosProvider.overrideWith((ref) => anuncios ?? SemAnuncios()),
+        lembretesProvider.overrideWithValue(lembretes ?? const SemLembretes()),
         escutaProvider.overrideWithValue(escuta ?? const EscutaIndisponivel()),
       ],
       child: MaterialApp(
@@ -2190,6 +2219,56 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
       expect(find.text('Lembretes de cobrança'), findsOneWidget);
+    });
+  });
+
+  group('1l — lembretes de cobrança', () {
+    testWidgets('o que a lista trouxe vira o lembrete', (tester) async {
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final api = apiComInicio();
+
+      await tester.pumpWidget(montar(api, lembretes: lembretes).arvore);
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, 1);
+      expect(lembretes.agendados.last.atraso, isTrue);
+      expect(lembretes.agendados.last.diario, isFalse);
+      expect(lembretes.agendados.last.atrasados, 1);
+      expect(lembretes.agendados.last.nome, 'Carlos');
+    });
+
+    testWidgets('sem ninguém atrasado, o lembrete é sincronizado vazio', (tester) async {
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final emDia = Map<String, dynamic>.from(lista);
+      emDia['devedores'] = [
+        {...carlosNaLista, 'status': 'em_dia', 'dias_de_atraso': 0},
+      ];
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, emDia)
+        ..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, lembretes: lembretes).arvore);
+      await tester.pumpAndSettle();
+
+      expect(lembretes.agendados.last.atrasados, 0);
+      expect(lembretes.agendados.last.nome, isNull);
+    });
+
+    testWidgets('com o aviso desligado, a permissão nem é pedida', (tester) async {
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final semAviso = Map<String, dynamic>.from(perfil())..['lembrete_atraso'] = false;
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, semAviso);
+
+      await tester.pumpWidget(montar(api, lembretes: lembretes).arvore);
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, 0);
+      expect(lembretes.agendados.last.atraso, isFalse);
     });
   });
 }

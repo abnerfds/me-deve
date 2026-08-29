@@ -58,7 +58,7 @@ container com o Flutter fixado.
 - [x] Varredura de isolamento sobre as 9 rotas com id de recurso, com teste de completude
 - [x] Formato único de erro, verificado no contrato
 - [x] Validação do token de compra do Google Play (RN-140 a RN-143)
-- [ ] Notificações de lembrete (depende do projeto Firebase)
+- [x] Lembretes locais de cobrança (RN-146 a RN-148); com FCM eles passam a sair do servidor
 - [x] PDF do histórico (`11f`), lido de volta no teste por outra biblioteca
 
 ## Fase 5 — Frontend
@@ -129,7 +129,7 @@ container com o Flutter fixado.
 - [x] Versão do Postgres da VM confirmada: `18.3-alpine3.23`, já usada nos testes
 - [ ] Usuário de banco restrito ao schema `medeve`; enquanto não existir, `--autogenerate` proibido
 - [ ] Verificar se o backup do Postgres cobre este banco
-- [ ] Projeto Firebase para FCM
+- [ ] Projeto Firebase para FCM (hoje o lembrete é local, reagendado na abertura)
 - [ ] IDs reais de AdMob e produto no Play Console (o app roda com os de teste)
 - [ ] Chaves de Gemini e Resend em produção
 - [ ] Segredo de deploy na VM

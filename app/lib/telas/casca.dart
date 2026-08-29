@@ -52,6 +52,9 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
       final perfil = await chamarApi(ref, () => ref.read(contaApiProvider).lerConfiguracoes());
       if (!mounted) return;
       ref.read(perfilProvider.notifier).state = perfil;
+      // A permissão de notificação é pedida uma vez, com o app já aberto e a lista à vista —
+      // não na primeira tela, quando ninguém ainda sabe o que o app faz.
+      if (perfil?.lembreteAtraso ?? false) await ref.read(lembretesProvider).preparar();
       await _prepararAnuncios(pro: perfil?.pro ?? false);
     } catch (_) {
       // O Início mostra o erro; a casca não precisa insistir.

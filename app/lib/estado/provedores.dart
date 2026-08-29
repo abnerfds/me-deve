@@ -8,6 +8,7 @@ import '../dados/agenda.dart';
 import '../dados/anuncios.dart';
 import '../dados/anuncios_do_dispositivo.dart';
 import '../dados/escuta.dart';
+import '../dados/lembretes.dart';
 import '../dados/loja.dart';
 import '../dados/links.dart';
 import '../dados/sessao.dart';
@@ -41,6 +42,9 @@ final cofreProvider = Provider<CofreDeTokens>((ref) {
   return const CofreSeguro(FlutterSecureStorage());
 });
 // coverage:ignore-end
+
+/// Os lembretes de cobrança de `1l`.
+final lembretesProvider = Provider<Lembretes>((ref) => LembretesDoAndroid());
 
 /// Os anúncios de `5a`, `1k` e `1j`. Assinante recebe `SemAnuncios` (RN-152).
 final anunciosProvider = ChangeNotifierProvider<Anuncios>((ref) => AnunciosDoAdMob());

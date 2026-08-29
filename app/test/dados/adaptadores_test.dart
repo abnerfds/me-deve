@@ -3,9 +3,12 @@ import 'package:medeve/dados/agenda.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/erros.dart';
 import 'package:medeve/dados/escuta.dart';
+import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/estado/chamada.dart';
+import 'package:timezone/data/latest_all.dart' as fusos;
+import 'package:timezone/timezone.dart' as tz;
 
 /// As implementações "não tem" de cada fronteira. Elas são o padrão em aparelho sem o recurso,
 /// e o que o app faz com elas é o caminho de `12c` e de `2a` sem loja.
@@ -65,6 +68,8 @@ void main() {
     expect(falha.mensagem, contains('sem internet'));
   });
 
+  _lembretes();
+
   test('erro da API leva o campo, a regra e os atalhos de plano e prazo', () {
     final falha = FalhaNaTela.de(
       const ErroDaApiLocal(status: 402, mensagem: 'Isso faz parte do Pro.', regra: 'RN-145'),
@@ -73,5 +78,66 @@ void main() {
     expect(falha.precisaSerPro, isTrue);
     expect(falha.foraDoPrazo, isFalse);
     expect(falha.mensagem, 'Isso faz parte do Pro.');
+  });
+}
+
+/// `1l` — o texto e a hora do lembrete diário, que é onde mora a decisão.
+void _lembretes() {
+  group('lembretes de cobrança', () {
+    setUpAll(() {
+      fusos.initializeTimeZones();
+      tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
+    });
+
+    test('sem ninguém atrasado, não há o que lembrar', () {
+      expect(textoDoLembrete(const LembreteDeHoje(atrasados: 0, primeiroNome: null)), isNull);
+    });
+
+    test('uma pessoa atrasada vira um lembrete com o primeiro nome', () {
+      expect(
+        textoDoLembrete(const LembreteDeHoje(atrasados: 1, primeiroNome: 'Carlos')),
+        'Carlos está te devendo — que tal lembrar hoje?',
+      );
+    });
+
+    test('mais de uma vira contagem, sem expor nome de ninguém na tela de bloqueio', () {
+      expect(
+        textoDoLembrete(const LembreteDeHoje(atrasados: 3, primeiroNome: 'Carlos')),
+        '3 pessoas estão atrasadas com você.',
+      );
+    });
+
+    test('sem nome conhecido, o texto cai na contagem', () {
+      expect(
+        textoDoLembrete(const LembreteDeHoje(atrasados: 1, primeiroNome: null)),
+        '1 pessoas estão atrasadas com você.',
+      );
+    });
+
+    test('antes das 9h, o lembrete é de hoje mesmo', () {
+      final agora = tz.TZDateTime(tz.local, 2026, 8, 27, 7, 30);
+      expect(proximoHorario(agora), tz.TZDateTime(tz.local, 2026, 8, 27, 9));
+    });
+
+    test('depois das 9h, fica para amanhã', () {
+      final agora = tz.TZDateTime(tz.local, 2026, 8, 27, 10, 30);
+      expect(proximoHorario(agora), tz.TZDateTime(tz.local, 2026, 8, 28, 9));
+    });
+
+    test('às 9h em ponto já passou: o de hoje seria agora', () {
+      final agora = tz.TZDateTime(tz.local, 2026, 8, 27, 9);
+      expect(proximoHorario(agora), tz.TZDateTime(tz.local, 2026, 8, 28, 9));
+    });
+
+    test('aparelho sem notificação não agenda nada', () async {
+      const lembretes = SemLembretes();
+
+      expect(await lembretes.preparar(), isFalse);
+      await lembretes.sincronizar(
+        avisarAtraso: true,
+        todoDia: true,
+        hoje: const LembreteDeHoje(atrasados: 2, primeiroNome: 'Ana'),
+      );
+    });
   });
 }
