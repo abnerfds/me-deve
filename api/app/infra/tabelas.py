@@ -23,7 +23,6 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
-    text,
 )
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -76,6 +75,11 @@ class Devedor(Base):
         ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False
     )
     nome: Mapped[str] = mapped_column(String(60), nullable=False)
+
+    #: O nome como RN-011 o compara: espaços colapsados e `casefold`. Guardado porque o Postgres
+    #: não tem `casefold`, e é ele que o índice único usa.
+    nome_normalizado: Mapped[str] = mapped_column(String(120), nullable=False)
+
     criado_em: Mapped[datetime] = _criado_em()
 
     usuario: Mapped[Usuario] = relationship(back_populates="devedores")
@@ -84,11 +88,14 @@ class Devedor(Base):
     )
 
     __table_args__ = (
-        # RN-011: nome único por usuário, sem diferenciar maiúsculas.
+        # RN-011: nome único por usuário, sem diferenciar maiúsculas. O índice é sobre a coluna
+        # normalizada, e não sobre `lower(nome)`: o Python normaliza com `casefold` e colapsa
+        # espaços internos, e comparar com `lower` no SQL deixava passar "Carlos  Silva" como
+        # pessoa diferente de "Carlos Silva".
         Index(
             "uq_devedores_usuario_nome",
             "usuario_id",
-            text("lower(nome)"),
+            "nome_normalizado",
             unique=True,
         ),
         CheckConstraint("char_length(nome) between 1 and 60", name="ck_devedores_nome"),

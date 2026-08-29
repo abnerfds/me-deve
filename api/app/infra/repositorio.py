@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import modelos, validacoes
@@ -76,24 +76,37 @@ async def carregar_devedores(
 
 
 async def buscar_linha_do_devedor(
-    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID
+    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID, *, travar: bool = False
 ) -> tabelas.Devedor:
-    """RN-091 — o filtro por dono faz parte da consulta; ausente vira `NaoEncontrado` (404)."""
-    consulta = (
-        select(tabelas.Devedor)
-        .where(tabelas.Devedor.id == devedor_id, tabelas.Devedor.usuario_id == usuario_id)
-        .execution_options(**_SEMPRE_FRESCO)
+    """RN-091 — o filtro por dono faz parte da consulta; ausente vira `NaoEncontrado` (404).
+
+    `travar` segura a linha do devedor até o fim da transação. Toda escrita que decide a partir
+    do saldo — pagamento e quitação — passa por aqui travando: sem isso, duas requisições
+    simultâneas leem o mesmo saldo, cada uma grava o valor inteiro, e a soma dos pagamentos
+    ultrapassa a dívida. O invariante de RN-041 é conferido na leitura, então o devedor ficaria
+    ilegível para sempre — 422 em toda tela — sem caminho de conserto pelo app.
+    """
+    consulta = select(tabelas.Devedor).where(
+        tabelas.Devedor.id == devedor_id, tabelas.Devedor.usuario_id == usuario_id
     )
-    linha = (await sessao.scalars(consulta)).unique().one_or_none()
+    if travar:
+        # `of` limita o lock à linha do devedor: as dívidas e os pagamentos vêm por relação, e
+        # travar tudo travaria também linhas que outra transação só quer ler.
+        consulta = consulta.with_for_update(of=tabelas.Devedor)
+    linha = (
+        (await sessao.scalars(consulta.execution_options(**_SEMPRE_FRESCO))).unique().one_or_none()
+    )
     if linha is None:
         raise NaoEncontrado
     return linha
 
 
 async def carregar_devedor(
-    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID
+    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID, *, travar: bool = False
 ) -> modelos.Devedor:
-    return para_devedor(await buscar_linha_do_devedor(sessao, usuario_id, devedor_id))
+    return para_devedor(
+        await buscar_linha_do_devedor(sessao, usuario_id, devedor_id, travar=travar)
+    )
 
 
 async def buscar_linha_da_divida(
@@ -121,12 +134,16 @@ async def carregar_divida(
 async def buscar_devedor_por_nome(
     sessao: AsyncSession, usuario_id: uuid.UUID, nome: str
 ) -> tabelas.Devedor | None:
-    """RN-011 — comparação sem diferenciar maiúsculas, para `7a` reconhecer quem já deve."""
+    """RN-011 — comparação sem diferenciar maiúsculas, para `7a` reconhecer quem já deve.
+
+    A comparação é contra a coluna já normalizada — a mesma que o índice único usa —, então o
+    que o Python considera a mesma pessoa é exatamente o que o banco recusa duplicar.
+    """
     consulta = (
         select(tabelas.Devedor)
         .where(
             tabelas.Devedor.usuario_id == usuario_id,
-            func.lower(tabelas.Devedor.nome) == validacoes.normalizar_nome_para_comparacao(nome),
+            tabelas.Devedor.nome_normalizado == validacoes.normalizar_nome_para_comparacao(nome),
         )
         .execution_options(**_SEMPRE_FRESCO)
     )

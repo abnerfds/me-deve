@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
@@ -82,10 +83,24 @@ async def criar_divida(
     ja_existia = linha is not None
     if linha is None:
         linha = tabelas.Devedor(
-            id=uuid.uuid4(), usuario_id=usuario_id, nome=nome, criado_em=relogio.agora()
+            id=uuid.uuid4(),
+            usuario_id=usuario_id,
+            nome=nome,
+            nome_normalizado=validacoes.normalizar_nome_para_comparacao(nome),
+            criado_em=relogio.agora(),
         )
         sessao.add(linha)
-        await sessao.flush()
+        try:
+            await sessao.flush()
+        except IntegrityError:
+            # Duas requisições criaram a mesma pessoa ao mesmo tempo: o índice único de RN-011
+            # decide, e quem chegou depois anexa à que já existe em vez de devolver 500.
+            await sessao.rollback()
+            existente = await repositorio.buscar_devedor_por_nome(sessao, usuario_id, nome)
+            if existente is None:
+                raise
+            linha = existente
+            ja_existia = True
 
     sessao.add(
         tabelas.Divida(
@@ -200,9 +215,13 @@ async def registrar_pagamento(
     relogio: Relogio,
     configuracoes: Configuracoes,
 ) -> esquemas.PagamentoRegistrado:
-    """`1i` e `7c` — registra e devolve a ação desfazível (RN-120)."""
+    """`1i` e `7c` — registra e devolve a ação desfazível (RN-120).
+
+    A leitura trava a linha do devedor: o rateio decide a partir do saldo, e dois pagamentos
+    simultâneos sem trava somariam mais do que a dívida (RN-041).
+    """
     hoje = relogio.hoje()
-    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id, travar=True)
     parcelas = _parcelas(devedor, pedido)
 
     por_id = {d.identificador: d for d in devedor.dividas}
@@ -254,7 +273,7 @@ async def quitar(
     encerramento. `divida_id` nulo é o "Marcar tudo como quitado" de `7b`, numa transação só.
     """
     hoje = relogio.hoje()
-    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id, travar=True)
 
     alvos = devedor.dividas_abertas()
     if divida_id is not None:
