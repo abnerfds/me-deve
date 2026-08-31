@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from app.configuracoes import SCHEMA, Configuracoes, obter_configuracoes
@@ -14,6 +16,7 @@ from app.dependencias import (
 from app.dominio.relogio import RelogioDoSistema
 from app.infra.email import CorreioDoResend, CorreioSilencioso
 from app.infra.play import VerificadorIndisponivel
+from app.principal import criar_app
 from app.teo.provedor import ProvedorGemini
 
 
@@ -63,6 +66,24 @@ def test_provedor_padrao_e_o_gemini() -> None:
         jwt_segredo="um-segredo-com-pelo-menos-32-caracteres",
     )
     assert isinstance(obter_provedor(configuracoes), ProvedorGemini)
+
+
+def test_a_chave_do_modelo_nunca_sai_no_contrato() -> None:
+    """RN-170 — o loop roda no servidor, e a chave do provedor não chega ao cliente.
+
+    O caminho por onde ela vazaria é o esquema: um campo com a chave, ou um exemplo com ela
+    dentro. O OpenAPI é o que o app inteiro enxerga da API — se não está aqui, não sai daqui.
+    """
+    esquema = json.dumps(criar_app().openapi())
+    for proibido in ("gemini_api_key", "x-goog-api-key", "resend_api_key", "jwt_segredo"):
+        assert proibido not in esquema, f"{proibido} apareceu no contrato"
+
+
+def test_nenhuma_rota_devolve_configuracao_do_servidor() -> None:
+    """RN-164 — o que o servidor sabe de si não faz parte de resposta nenhuma."""
+    esquemas = criar_app().openapi()["components"]["schemas"]
+    campos = {campo for modelo in esquemas.values() for campo in (modelo.get("properties") or {})}
+    assert not {c for c in campos if "chave" in c or "segredo" in c or "key" in c}
 
 
 def test_verificador_padrao_recusa_sem_credencial() -> None:

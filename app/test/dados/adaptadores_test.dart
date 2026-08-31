@@ -16,8 +16,8 @@ import 'package:timezone/timezone.dart' as tz;
 /// e o que o app faz com elas é o caminho de `12c` e de `2a` sem loja.
 void main() {
   test('agenda vazia não devolve ninguém', () async {
+    // `1g` — sem permissão de contatos, o botão volta sem nome e o campo continua como estava.
     expect(await const AgendaVazia().escolher(), isNull);
-    expect(const ContatoEscolhido(nome: 'Marina').nome, 'Marina');
   });
 
   test('aparelho que não ouve responde não a tudo', () async {
@@ -305,14 +305,19 @@ void _lembretes() {
       expect(todoDia!.repete, isTrue);
     });
 
-    test('aparelho sem notificação não agenda nada', () async {
+    test('aparelho sem notificação não agenda nada, e sincronizar não estoura', () async {
       const lembretes = SemLembretes();
 
       expect(await lembretes.preparar(), isFalse);
-      await lembretes.sincronizar(
-        avisarAtraso: true,
-        todoDia: true,
-        hoje: const LembreteDeHoje(atrasados: 2, primeiroNome: 'Ana'),
+      // Sincronizar sem permissão é o caminho de quem recusou o aviso: precisa ser silencioso,
+      // não uma exceção subindo no meio da abertura do Início.
+      await expectLater(
+        lembretes.sincronizar(
+          avisarAtraso: true,
+          todoDia: true,
+          hoje: const LembreteDeHoje(atrasados: 2, primeiroNome: 'Ana'),
+        ),
+        completes,
       );
     });
   });

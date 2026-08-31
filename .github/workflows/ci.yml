@@ -9,6 +9,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -120,6 +121,10 @@ jobs:
     runs-on: ubuntu-latest
     # As quatro jornadas de `docs/estrategia-de-testes.html`. São lentas: rodam contra uma API
     # de verdade, com banco descartável, num emulador com aceleração por hardware.
+    #
+    # Só no merge para a main. Todo push precisa terminar em menos de 5 minutos, e emulador não
+    # cabe nisso — quem quiser rodar antes usa `workflow_dispatch`.
+    if: github.event_name != 'pull_request'
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

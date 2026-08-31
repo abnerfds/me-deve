@@ -47,12 +47,41 @@ void main() {
       expect(nomes, hasLength(Icones.todos.length));
     });
 
-    test('a família é a arredondada do desenho', () {
-      // O `codePoint` das Rounded difere das cheias: comparar com o arredondado garante que
-      // ninguém trocou o set no meio do caminho.
-      for (final icone in Icones.todos) {
-        expect(icone.desenho.fontFamily, 'MaterialIcons');
+    test('todo ícone é da família arredondada, e nenhum é a versão cheia', () {
+      // `fontFamily` é 'MaterialIcons' para os dois sets — arredondado e cheio —, então ele não
+      // pega troca nenhuma. O que separa os dois é o `codePoint`: aqui, cada ícone do app é
+      // comparado com a variante cheia correspondente, que tem de ser **outro** ponto de código.
+      const cheios = <IconData>[
+        Icons.arrow_back,
+        Icons.mic,
+        Icons.keyboard,
+        Icons.send,
+        Icons.visibility,
+        Icons.visibility_off,
+        Icons.more_horiz,
+        Icons.edit,
+        Icons.check_circle,
+        Icons.share,
+        Icons.delete,
+        Icons.close,
+        Icons.chevron_right,
+        Icons.add,
+        Icons.home,
+        Icons.donut_small,
+        Icons.settings,
+        Icons.event,
+        Icons.notifications,
+        Icons.person,
+      ];
+      final doApp = Icones.todos.map((i) => i.desenho.codePoint).toSet();
+      for (final cheio in cheios) {
+        expect(
+          doApp,
+          isNot(contains(cheio.codePoint)),
+          reason: 'algum ícone do app é a variante cheia, não a arredondada',
+        );
       }
+
       expect(Icones.voltar.desenho, Icons.arrow_back_rounded);
       expect(Icones.voltar.desenho, isNot(Icons.arrow_back));
     });

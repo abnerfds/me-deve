@@ -347,7 +347,7 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
   irreprodutível.
 - [x] H17 [MÉDIA] as exclusões do app não têm o equivalente ao congelamento do `omit`.
 - [x] H18 [MÉDIA] `LojaDoPlay.comprar` tem lógica de verdade sob `coverage:ignore`.
-- [ ] H19 [MÉDIA] a jornada de sessão dorme 70 segundos e não verifica a variável do compose.
+- [x] H19 [MÉDIA] a jornada de sessão dorme 70 segundos e não verifica a variável do compose.
 - [x] H20 [MÉDIA] "selecionado e em repouso têm a mesma altura" não compara altura nenhuma.
 - [x] H21 [MÉDIA] "12b — assinante vê a assinatura e o atalho do Play" não abre `12b`.
 - [x] H22 [MÉDIA] RN-092 é verificada por dois 401; linhas órfãs passariam.
@@ -361,13 +361,13 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 - [x] H28 [MÉDIA] `ApiRoteirizada` não reprova roteiro que sobra, e o RN-152 não passa pelo login.
 - [x] H29 [MÉDIA] "login com corpo vazio não trava a tela" assere o que já estava na tela.
 - [x] H30 [MÉDIA] "do mais recente ao mais antigo" e "0%/100%" não verificam o que prometem.
-- [ ] H31 [BAIXA] faltam goldens de `1g`, `1c`/`8a`/`8b`, `7b`/`7c`, `11c`, `9b`, `4b`/`4c`, `12d`.
-- [ ] H32 [BAIXA] o job de jornadas roda em todo pull request.
-- [ ] H33 [BAIXA] citação de RN sem relação com o que o teste faz.
-- [ ] H34 [BAIXA] RN-170 e RN-090 citadas sem teste que as verifique.
+- [x] H31 [BAIXA] faltam goldens de `1g`, `1c`/`8a`/`8b`, `7b`/`7c`, `11c`, `9b`, `4b`/`4c`, `12d`.
+- [x] H32 [BAIXA] o job de jornadas roda em todo pull request.
+- [x] H33 [BAIXA] citação de RN sem relação com o que o teste faz.
+- [x] H34 [BAIXA] RN-170 e RN-090 citadas sem teste que as verifique.
 - [x] H35 [BAIXA] `expect(tokenInicial, isNotNull)` e `DateTime.now()` nas jornadas.
-- [ ] H36 [BAIXA] chamadas sem asserção em `adaptadores_test.dart`.
-- [ ] H37 [BAIXA] `icones_test.dart` não pega a troca de set que diz guardar.
+- [x] H36 [BAIXA] chamadas sem asserção em `adaptadores_test.dart`.
+- [x] H37 [BAIXA] `icones_test.dart` não pega a troca de set que diz guardar.
 
 ## I. Completude (14)
 
@@ -385,4 +385,4 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 - [x] I11 [BAIXA] `app/README.md` é o boilerplate do Flutter.
 - [x] I12 [BAIXA] o rollback do deploy volta para `HEAD~1` e não roda smoke depois.
 - [x] I13 [BAIXA] `1j` não tem contrapartida no app (decisão registrada, sem teste que a fixe).
-- [ ] I14 — baseline: a auditoria rodou antes das correções de F01 e G01.
+- [x] I14 — baseline: a auditoria rodou antes das correções de F01 e G01.

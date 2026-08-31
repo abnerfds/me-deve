@@ -226,8 +226,11 @@ void main() {
     final tokenInicial = await montado.cofre.ler('token_de_acesso');
     expect(tokenInicial, isNotEmpty);
 
-    // O token de acesso vale 15 minutos; a API de teste sobe com um minuto para a jornada
-    // caber no tempo do CI (MINUTOS_DO_TOKEN_DE_ACESSO=1).
+    // A única espera de verdade da suíte, e ela é o objeto do teste: o token precisa **vencer**
+    // no relógio do servidor, que não é injetável de fora do processo. A API de teste sobe com
+    // um minuto (MINUTOS_DO_TOKEN_DE_ACESSO=1), e os 70 segundos são a margem mínima; a prova
+    // de que a variável chegou é a comparação do token no fim — sem ela, esperar não provaria
+    // nada.
     await Future<void>.delayed(const Duration(seconds: 70));
     await tester.pumpAndSettle();
 

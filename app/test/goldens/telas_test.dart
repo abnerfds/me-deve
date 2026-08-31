@@ -16,14 +16,19 @@ import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
+import 'package:medeve/telas/dividas/tela_nova_divida.dart';
+import 'package:medeve/telas/onboarding/entrar.dart';
+import 'package:medeve/telas/onboarding/passos.dart';
+import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve/telas/resumo/tela_resumo.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
 
 import '../telas/ajustes_test.dart' show perfil;
-import '../telas/detalhe_test.dart' show carlosComUmaDivida;
+import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/resumo_test.dart' as resumo show retrato;
+import '../telas/quitados_test.dart' show rafael;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
 
 /// Todas as fontes do app entram no teste — a Figtree e a dos ícones.
@@ -231,6 +236,91 @@ void main() {
         ),
       ),
       '1i-pagamento',
+    );
+  });
+
+  testWidgets('7b — detalhe com duas dívidas', (tester) async {
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: carlosComDuasDividas,
+        hoje: DateTime(2026, 8, 27),
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+      ),
+      '7b-detalhe-duas-dividas',
+    );
+  });
+
+  testWidgets('7c — pagamento com escolha de dívida', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        body: SheetDePagamento(
+          devedor: carlosComDuasDividas,
+          hoje: DateTime(2026, 8, 27),
+          aoConfirmar: (_) {},
+          aoEscolherData: (a, b, c) async => null,
+        ),
+      ),
+      '7c-pagamento-duas-dividas',
+    );
+  });
+
+  testWidgets('1g — nova dívida', (tester) async {
+    await retratar(
+      tester,
+      TelaNovaDivida(
+        hoje: DateTime(2026, 8, 27),
+        aoSalvar: (_) {},
+        aoVoltar: () {},
+        aoEscolherContato: () {},
+        aoEscolherData: (a, b, c) async => null,
+      ),
+      '1g-nova-divida',
+    );
+  });
+
+  testWidgets('1c — o passo do nome no onboarding', (tester) async {
+    await retratar(
+      tester,
+      TelaNome(valorInicial: '', aoContinuar: (_) {}, aoEntrar: () {}),
+      '1c-onboarding-nome',
+    );
+  });
+
+  testWidgets('8c — entrar', (tester) async {
+    await retratar(
+      tester,
+      TelaEntrar(aoEntrar: (_, __) {}, aoCriarConta: () {}, aoEsquecerSenha: () {}),
+      '8c-entrar',
+    );
+  });
+
+  testWidgets('11c — quitados', (tester) async {
+    await retratar(
+      tester,
+      TelaQuitados(
+        estado: EstadoDoInicio.comDados,
+        quitados: [rafael],
+        aoAbrirDevedor: (_) {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+      ),
+      '11c-quitados',
+    );
+  });
+
+  testWidgets('9b — sair da conta', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        body: SheetDeSair(aoSair: () {}, aoCancelar: () {}),
+      ),
+      '9b-sair-da-conta',
     );
   });
 

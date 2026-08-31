@@ -343,7 +343,7 @@ async def test_mudar_lembrete_desliga_e_volta_com_desfazer(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:
     """`4d` — os toggles de `1l` viram comando de uma frase, e continuam reversíveis (RN-120)."""
-    # O diário nasce desligado (RN-133): quem liga por voz é quem pode desligar por voz.
+    # O diário nasce desligado (`1l`): quem liga por voz é quem pode desligar por voz.
     provedor.responder_com(chamar("mudar_lembrete", qual="diario", ligado=True), falar("Liguei."))
     await _falar(cliente, marina, "Liga o resumo diário")
 

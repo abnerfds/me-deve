@@ -87,6 +87,43 @@ async def _montar_recursos(
     }
 
 
+async def test_a_posse_e_provada_pela_cadeia_inteira(
+    cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-090 — `pagamento → dívida → devedor → usuário`, e cada elo é conferido.
+
+    O Bob tem conta, tem devedor, tem dívida e tem pagamento — só que os dele. Pedir pelos ids
+    da Marina, um a um, tem de dar 404 em cada nível: é a cadeia que decide, não o fato de o
+    recurso existir.
+    """
+    da_marina = await _montar_recursos(cliente, marina, provedor)
+    await _montar_recursos(cliente, bob, provedor)
+
+    for caminho in (
+        f"/devedores/{da_marina['devedor_id']}",
+        f"/exportacoes/{da_marina['devedor_id']}.csv",
+    ):
+        resposta = await cliente.get(caminho, headers=bob.cabecalho)
+        assert resposta.status_code == 404, caminho
+
+    # A dívida existe e é de um devedor que existe — mas de outro dono.
+    editar = await cliente.patch(
+        f"/dividas/{da_marina['divida_id']}",
+        json={"valor_centavos": 100},
+        headers=bob.cabecalho,
+    )
+    assert editar.status_code == 404
+
+    # E o journal, que é o elo mais fundo: o pagamento é da dívida, que é do devedor, que é dela.
+    desfazer = await cliente.post(
+        f"/journal/{da_marina['journal_id']}/desfazer", headers=bob.cabecalho
+    )
+    assert desfazer.status_code == 404
+
+    # Contraprova: os recursos do Bob continuam alcançáveis por ele.
+    assert (await cliente.get("/devedores", headers=bob.cabecalho)).status_code == 200
+
+
 @pytest.mark.parametrize(
     ("metodo", "rota", "corpo"), ROTAS_COM_RECURSO, ids=lambda v: v if isinstance(v, str) else ""
 )
