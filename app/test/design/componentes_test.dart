@@ -265,7 +265,7 @@ void main() {
       expect(tester.widget<Text>(find.text('Continuar')).style?.color, Cores.dica);
     });
 
-    testWidgets('11b — enviando mantém a cor cheia do botão', (tester) async {
+    testWidgets('11b — enviando, o botão é o mesmo verde a 85%', (tester) async {
       await tester.pumpWidget(
         montar(BotaoMeDeve.primario(rotulo: 'Criar conta', aoTocar: () {}, carregando: true)),
       );
@@ -273,8 +273,25 @@ void main() {
       final material = tester.widget<Material>(
         find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
       );
-      expect(material.color, Cores.acao);
+      // Continua sendo o botão verde — só um pouco recuado, como no desenho.
+      expect(material.color, Cores.acao.withValues(alpha: 0.85));
       expect(tester.widget<Text>(find.text('Criar conta')).style?.color, Cores.branco);
+    });
+
+    testWidgets('11b — o rótulo do envio troca quando a tela pede', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          BotaoMeDeve.primario(
+            rotulo: 'Entrar',
+            rotuloNoEnvio: 'Entrando…',
+            aoTocar: () {},
+            carregando: true,
+          ),
+        ),
+      );
+
+      expect(find.text('Entrando…'), findsOneWidget);
+      expect(find.text('Entrar'), findsNothing);
     });
 
     testWidgets('12d — o contornado desabilitado perde a borda forte', (tester) async {

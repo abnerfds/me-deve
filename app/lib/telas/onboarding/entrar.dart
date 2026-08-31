@@ -115,7 +115,12 @@ class _TelaEntrarState extends State<TelaEntrar> {
           ),
         ),
       ],
-      acao: BotaoMeDeve.primario(rotulo: 'Entrar', carregando: widget.enviando, aoTocar: _enviar),
+      acao: BotaoMeDeve.primario(
+        rotulo: 'Entrar',
+        rotuloNoEnvio: 'Entrando…',
+        carregando: widget.enviando,
+        aoTocar: _enviar,
+      ),
       // `8c` fecha com 16 até o rodapé; `1c`, com 24.
       espacoDoRodape: Medidas.espaco16,
       rodape: Center(

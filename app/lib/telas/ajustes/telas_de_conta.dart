@@ -78,6 +78,8 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                 rotuloSemantico: 'Senha atual',
                 erro: erroDaAtual,
                 oculto: true,
+                // `9a` — o olho só aparece no campo da senha nova.
+                comOlho: false,
                 compacto: true,
                 autoFoco: false,
               ),
@@ -224,6 +226,8 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
             rotuloSemantico: 'Sua senha',
             erro: widget.erroDoServidor,
             oculto: true,
+            // `9c` — só os pontinhos e o cursor vermelho; não há senha sendo criada aqui.
+            comOlho: false,
             compacto: true,
             destrutivo: true,
             autoFoco: false,

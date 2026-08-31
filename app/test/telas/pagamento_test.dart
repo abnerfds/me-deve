@@ -148,7 +148,8 @@ void main() {
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pump();
 
-      expect(find.text(r'Maior que os R$ 450,00 em aberto — confere o valor?'), findsOneWidget);
+      // Forma curta, como os chips do mesmo sheet (`12d`).
+      expect(find.text(r'Maior que os R$ 450 em aberto — confere o valor?'), findsOneWidget);
       expect(confirmou, isFalse);
     });
 
@@ -248,7 +249,7 @@ void main() {
       await tester.pump();
 
       // RN-030 — contra o saldo daquela dívida, não do devedor.
-      expect(find.text(r'Maior que os R$ 30,00 em aberto — confere o valor?'), findsOneWidget);
+      expect(find.text(r'Maior que os R$ 30 em aberto — confere o valor?'), findsOneWidget);
     });
 
     testWidgets('voltar para o padrão devolve o teto do devedor', (tester) async {

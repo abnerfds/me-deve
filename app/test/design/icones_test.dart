@@ -39,12 +39,15 @@ void main() {
       }
     });
 
-    test('nenhum ícone repete desenho nem nome', () {
+    test('nenhum ícone repete desenho, e o nome só repete entre as duas formas da aba', () {
       final desenhos = Icones.todos.map((i) => i.desenho).toSet();
-      final nomes = Icones.todos.map((i) => i.nome).toSet();
-
       expect(desenhos, hasLength(Icones.todos.length));
-      expect(nomes, hasLength(Icones.todos.length));
+
+      // `12e` — a aba tem duas formas, contornada e preenchida, e as duas se anunciam com o
+      // mesmo nome: para quem ouve a tela, é o mesmo destino.
+      final nomes = Icones.todos.map((i) => i.nome).toList();
+      final repetidos = nomes.where((n) => nomes.where((o) => o == n).length > 1).toSet();
+      expect(repetidos, {'Início', 'Resumo', 'Ajustes'});
     });
 
     test('todo ícone é da família arredondada, e nenhum é a versão cheia', () {

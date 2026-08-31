@@ -61,6 +61,7 @@ class CampoDeOnboarding extends StatefulWidget {
     this.erro,
     this.tipoDeTeclado,
     this.oculto = false,
+    this.comOlho = true,
     this.capitalizacao = TextCapitalization.none,
     this.formatadores,
     this.aoEnviar,
@@ -80,6 +81,11 @@ class CampoDeOnboarding extends StatefulWidget {
 
   final TextInputType? tipoDeTeclado;
   final bool oculto;
+
+  /// O olho de mostrar/ocultar. O desenho só o põe onde a senha está sendo **criada** — em
+  /// `8b` e no "Nova senha" de `9a`. Conferir a senha atual (`9a`) e confirmar a exclusão
+  /// (`9c`) mostram só os pontinhos.
+  final bool comOlho;
   final TextCapitalization capitalizacao;
   final List<TextInputFormatter>? formatadores;
   final VoidCallback? aoEnviar;
@@ -169,7 +175,7 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
                   ),
                 ),
               ),
-              if (widget.oculto)
+              if (widget.oculto && widget.comOlho)
                 BotaoDeVisibilidade(
                   oculto: !_revelado,
                   aoTocar: () => setState(() => _revelado = !_revelado),

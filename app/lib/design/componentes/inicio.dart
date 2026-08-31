@@ -447,19 +447,19 @@ class BarraDeAbas extends StatelessWidget {
         children: [
           _ItemDeAba(
             rotulo: Icones.inicio.nome,
-            icone: Icones.inicio.desenho,
+            icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
             ativa: ativa == Aba.inicio,
             aoTocar: () => aoTrocar(Aba.inicio),
           ),
           _ItemDeAba(
             rotulo: Icones.resumo.nome,
-            icone: Icones.resumo.desenho,
+            icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
             ativa: ativa == Aba.resumo,
             aoTocar: () => aoTrocar(Aba.resumo),
           ),
           _ItemDeAba(
             rotulo: Icones.ajustes.nome,
-            icone: Icones.ajustes.desenho,
+            icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
             ativa: ativa == Aba.ajustes,
             aoTocar: () => aoTrocar(Aba.ajustes),
           ),

@@ -85,6 +85,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.altura,
     this.rotuloMenor = false,
     this.paddingLateral = Medidas.espaco16,
+    this.rotuloNoEnvio,
     super.key,
   }) : _variante = _Variante.primario;
 
@@ -97,6 +98,7 @@ class BotaoMeDeve extends StatefulWidget {
   }) : altura = null,
        rotuloMenor = false,
        paddingLateral = Medidas.espaco16,
+       rotuloNoEnvio = null,
        _variante = _Variante.secundario;
 
   const BotaoMeDeve.destrutivo({
@@ -108,6 +110,7 @@ class BotaoMeDeve extends StatefulWidget {
   }) : altura = null,
        rotuloMenor = false,
        paddingLateral = Medidas.espaco16,
+       rotuloNoEnvio = null,
        _variante = _Variante.destrutivo;
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
@@ -121,6 +124,7 @@ class BotaoMeDeve extends StatefulWidget {
   }) : altura = null,
        rotuloMenor = false,
        paddingLateral = Medidas.espaco16,
+       rotuloNoEnvio = null,
        _variante = _Variante.contornado;
 
   final String rotulo;
@@ -143,6 +147,9 @@ class BotaoMeDeve extends StatefulWidget {
   /// `1m` desenha "Tentar de novo" com 40 de cada lado — o botão fica mais largo que o texto,
   /// no meio de uma tela que não tem mais nada.
   final double paddingLateral;
+
+  /// `11b` — o rótulo enquanto envia: "Entrando…" no lugar de "Entrar". Nulo mantém o mesmo.
+  final String? rotuloNoEnvio;
 
   final _Variante _variante;
 
@@ -195,7 +202,9 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
         child: Semantics(
           enabled: !_bloqueado,
           child: Material(
-            color: fundo,
+            // `11b` — enviando, o botão perde um pouco de cor: continua sendo o mesmo botão,
+            // mas ninguém espera que ele responda a um segundo toque.
+            color: widget.carregando ? fundo.withValues(alpha: 0.85) : fundo,
             borderRadius: Medidas.raioPillBorda,
             child: InkWell(
               onTap: _bloqueado ? null : widget.aoTocar,
@@ -237,7 +246,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                     // estourar a linha numa tela estreita.
                     Flexible(
                       child: Text(
-                        widget.rotulo,
+                        widget.carregando ? (widget.rotuloNoEnvio ?? widget.rotulo) : widget.rotulo,
                         style: estilo,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

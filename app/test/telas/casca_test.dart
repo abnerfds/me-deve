@@ -1536,7 +1536,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // RN-084 — o teto é o saldo em aberto; nada sai do aparelho.
-      expect(find.text(r'Maior que os R$ 450,00 em aberto — confere o valor?'), findsOneWidget);
+      expect(find.text(r'Maior que os R$ 450 em aberto — confere o valor?'), findsOneWidget);
       expect(api.chamadas, isNot(contains('POST /devedores/dev-1/pagamentos')));
     });
 

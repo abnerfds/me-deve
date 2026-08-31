@@ -447,3 +447,35 @@ Rodada sobre `2daa9a4`, com F, G, H e I zerados.
 - [x] L05 [BAIXA] faltava auditoria de dependências no noturno.
 - [x] L06 [BAIXA] o README não declarava o Python 3 que os gates usam.
 - [x] L07 — os dois "ALTA" restantes do relatório eram do estado transitório da árvore.
+
+## M. Conformidade de testes — terceira rodada (29)
+
+- [ ] M01 [MÉDIA] `ProvedorRoteirizado` descarta em silêncio o roteiro que sobra.
+- [ ] M02 [MÉDIA] o teto de rodadas é comparado com a própria constante.
+- [ ] M03 [MÉDIA] `openapi() == openapi()` compara o esquema memorizado consigo mesmo.
+- [ ] M04 [MÉDIA] RN-123 citada sem teste que prove que apagar não é desfazível.
+- [ ] M05 [MÉDIA] RN-101 — nada prova que o Argon2 roda contra o hash falso.
+- [ ] M06 [MÉDIA] faltam três dos quatro caminhos tortos das tools do Téo.
+- [ ] M07 [MÉDIA] `monkeypatch` sobre código nosso em `test_concorrencia`.
+- [ ] M08 [MÉDIA] o teste de RN-060 no app lê o relógio real dos dois lados.
+- [ ] M09 [MÉDIA] "o ▲ repinta quando a cor muda" não olha `shouldRepaint`.
+- [ ] M10 [MÉDIA] "repouso, foco e erro mudam a borda" não confere borda nenhuma.
+- [ ] M11 [MÉDIA] "a barra é sempre verde; a trilha avisa o atraso" não olha cor.
+- [ ] M12 [MÉDIA] RN-163 no detalhe (`1h`) não tem teste do esqueleto.
+- [ ] M13 [MÉDIA] quatro testes passam `campoComErro` e não conferem onde a mensagem sai.
+- [ ] M14 [MÉDIA] a cota de comandos grátis está escrita em duro no app.
+- [ ] M15 [MÉDIA] o duplo responde 401/RN-105 onde a API responde 422/RN-092.
+- [ ] M16 [MÉDIA] duplo roteiriza 402 numa rota que nunca o produz.
+- [ ] M17 [MÉDIA] `11f` só confere que os bytes existem, não o que eles são.
+- [ ] M18 [MÉDIA] `detalhe_test.divida()` monta corpo impossível (saldo formatado × centavos).
+- [ ] M19 [MÉDIA] `resumo_test` fixa um total atrasado que não fecha com a lista.
+- [ ] M20 [MÉDIA] a taxa de acerto do Téo não tem linha de base nem alerta na queda.
+- [ ] M21 [BAIXA] `tz.setLocalLocation` restaurado sem `addTearDown`.
+- [ ] M22 [BAIXA] "percentual fora da faixa" não confere o corte.
+- [ ] M23 [BAIXA] `verificar_contrato.sh` não enxerga arquivo novo não rastreado.
+- [ ] M24 [BAIXA] a completude das rotas lê o OpenAPI, não o roteador.
+- [ ] M25 [BAIXA] RN-164 citada num teste de rotação de token.
+- [ ] M26 [BAIXA] RN-132 citada num teste do menu de editar dívida.
+- [ ] M27 [BAIXA] "usa o mês corrente por padrão" manda o mês explícito.
+- [ ] M28 [BAIXA] dois testes de concorrência chamam funções privadas.
+- [ ] M29 [BAIXA] a propriedade do rateio não pode falhar pelo motivo que anuncia.

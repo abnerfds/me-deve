@@ -110,7 +110,9 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
       return;
     }
     if (centavos > _teto) {
-      setState(() => _erroLocal = 'Maior que os ${_formatar(_teto)} em aberto — confere o valor?');
+      setState(
+        () => _erroLocal = 'Maior que os ${_formatarCurto(_teto)} em aberto — confere o valor?',
+      );
       return;
     }
     setState(() => _erroLocal = null);

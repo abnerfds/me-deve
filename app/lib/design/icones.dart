@@ -34,9 +34,14 @@ abstract final class Icones {
   static const fechar = Icone(Icons.close_rounded, 'Fechar');
   static const abrir = Icone(Icons.chevron_right_rounded, 'Abrir');
   static const novaDivida = Icone(Icons.add_rounded, 'Nova dívida');
-  static const inicio = Icone(Icons.home_rounded, 'Início');
-  static const resumo = Icone(Icons.donut_small_rounded, 'Resumo');
-  static const ajustes = Icone(Icons.settings_rounded, 'Ajustes');
+
+  /// As três abas têm duas formas: contornada em repouso e preenchida na ativa (`12e`).
+  static const inicio = Icone(Icons.home_outlined, 'Início');
+  static const inicioAtivo = Icone(Icons.home_rounded, 'Início');
+  static const resumo = Icone(Icons.donut_small_outlined, 'Resumo');
+  static const resumoAtivo = Icone(Icons.donut_small_rounded, 'Resumo');
+  static const ajustes = Icone(Icons.settings_outlined, 'Ajustes');
+  static const ajustesAtivo = Icone(Icons.settings_rounded, 'Ajustes');
   static const vencimento = Icone(Icons.event_rounded, 'Vencimento');
   static const lembretes = Icone(Icons.notifications_rounded, 'Lembretes');
   static const contatos = Icone(Icons.person_rounded, 'Contatos');
@@ -65,8 +70,11 @@ abstract final class Icones {
     abrir,
     novaDivida,
     inicio,
+    inicioAtivo,
     resumo,
+    resumoAtivo,
     ajustes,
+    ajustesAtivo,
     vencimento,
     lembretes,
     contatos,
