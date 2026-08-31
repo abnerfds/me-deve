@@ -9,6 +9,9 @@ __pycache__/
 coverage.xml
 htmlcov/
 .mutmut-cache
+# A cópia mutada que o mutmut monta para rodar a suíte.
+api/mutants/
+api/mutantes.txt
 
 # Flutter / Dart
 app/.dart_tool/

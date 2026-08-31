@@ -142,7 +142,8 @@ void main() {
 
     test('RN-102 — falha de rede na renovação não apaga a sessão', () async {
       var perdeu = 0;
-      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
+      final cofre = CofreEmMemoria();
+      final sessao = GerenciadorDeSessao(cofre: cofre, aoPerderASessao: () => perdeu++);
       await sessao.guardar(acesso: 'velho', renovacao: 'r');
 
       // O token de renovação vale 60 dias; quem está sem sinal não pode ser mandado para "Entrar".
@@ -158,7 +159,9 @@ void main() {
 
       expect(perdeu, 0);
       expect(sessao.autenticada, isTrue);
-      expect(await CofreEmMemoria().ler('token_de_renovacao'), isNull);
+      // O token continua guardado: é ele que vale por 60 dias e traz a pessoa de volta quando
+      // o sinal voltar.
+      expect(await cofre.ler('token_de_renovacao'), 'r');
     });
 
     test('5xx na renovação também é falha de caminho, não recusa', () async {

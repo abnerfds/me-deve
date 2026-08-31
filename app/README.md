@@ -1,17 +1,13 @@
-# medeve
+# Me Deve — app
 
-A new Flutter project.
+O aplicativo Android. As instruções de instalação, verificação e desenvolvimento estão no
+[README do repositório](../README.md).
 
-## Getting Started
+- `lib/design/` — tokens, ícones e componentes do "Verde Claro"
+- `lib/dados/` — sessão, erros e as fronteiras de plataforma
+- `lib/estado/` — provedores e a chamada autenticada
+- `lib/telas/` — telas e fluxos; `casca.dart` liga tudo
+- `pacotes/medeve_api/` — client gerado do OpenAPI (não editar à mão)
+- `test/` e `integration_test/` — a suíte
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+O layout vem de `design/Me Deve.dc.html`, que é a fonte da verdade: divergiu, o desenho vence.

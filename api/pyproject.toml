@@ -78,6 +78,8 @@ known-first-party = ["app", "tests"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 "app/migrations/*" = ["N999", "E501"]
+# Os gates da raiz são programas de linha de comando: a saída padrão é a interface deles.
+"**/scripts/*.py" = ["T201"]
 
 # ----------------------------------------------------------------------------
 # Type check
@@ -126,7 +128,6 @@ concurrency = ["thread", "greenlet"]
 omit = [
     "app/migrations/versions/*",   # gerado pelo Alembic
     "app/migrations/env.py",       # roda dentro do Alembic, fora do processo do pytest
-    "app/__main__.py",             # só chama uvicorn
 ]
 
 [tool.coverage.report]

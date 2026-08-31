@@ -334,18 +334,18 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
   asserção.
 - [x] H06 [ALTA] o rollback do toggle só assere o rótulo da seção, que já estava na tela.
 - [x] H07 [ALTA] a jornada 2 deveria entrar por `8c` e verificar a barra; cria conta nova.
-- [ ] H08 [MÉDIA] `test_exclusoes.py` tem uma condição insatisfazível: metade do teste nunca roda.
-- [ ] H09 [MÉDIA] `test_autenticacao.py:84` compara o campo `regra` consigo mesmo.
-- [ ] H10 [MÉDIA] `sessao_test.dart:161` lê um cofre novo e vazio para provar preservação.
-- [ ] H11 [MÉDIA] `mutmut run --paths-to-mutate` não existe no mutmut 3.x: o sinal noturno de
+- [x] H08 [MÉDIA] `test_exclusoes.py` tem uma condição insatisfazível: metade do teste nunca roda.
+- [x] H09 [MÉDIA] `test_autenticacao.py:84` compara o campo `regra` consigo mesmo.
+- [x] H10 [MÉDIA] `sessao_test.dart:161` lê um cofre novo e vazio para provar preservação.
+- [x] H11 [MÉDIA] `mutmut run --paths-to-mutate` não existe no mutmut 3.x: o sinal noturno de
   mutação nunca gerou um mutante.
-- [ ] H12 [MÉDIA] a avaliação do Téo não registra taxa de acerto nem alerta na queda.
+- [x] H12 [MÉDIA] a avaliação do Téo não registra taxa de acerto nem alerta na queda.
 - [ ] H13 [MÉDIA] `divida()` fixa valores formatados que ignoram os parâmetros.
 - [ ] H14 [MÉDIA] `detalhe(saldo:)` congela `total_pago_formatado` e `percentual_pago`.
 - [ ] H15 [MÉDIA] `confereContrato` compara só as chaves de primeiro nível.
 - [ ] H16 [MÉDIA] Hypothesis sem perfil: `deadline` e seed variável deixam o vermelho
   irreprodutível.
-- [ ] H17 [MÉDIA] as exclusões do app não têm o equivalente ao congelamento do `omit`.
+- [x] H17 [MÉDIA] as exclusões do app não têm o equivalente ao congelamento do `omit`.
 - [ ] H18 [MÉDIA] `LojaDoPlay.comprar` tem lógica de verdade sob `coverage:ignore`.
 - [ ] H19 [MÉDIA] a jornada de sessão dorme 70 segundos e não verifica a variável do compose.
 - [ ] H20 [MÉDIA] "selecionado e em repouso têm a mesma altura" não compara altura nenhuma.
@@ -376,13 +376,13 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 - [ ] I03 [MÉDIA] o README diz que bastam Docker, uv e Flutter; o bloco de verificação exige
   Node, JDK e Android SDK.
 - [ ] I04 [MÉDIA] `docs/plano.md` traz contagens antigas de teste e omite o gate de ramo.
-- [ ] I05 [MÉDIA] `go_router` declarado no `pubspec.yaml` e nunca importado.
+- [x] I05 [MÉDIA] `go_router` declarado no `pubspec.yaml` e nunca importado.
 - [ ] I06 [MÉDIA] `docs/decisoes.md` diz "uma exclusão a mais no Dart"; são sete blocos.
 - [ ] I07 [BAIXA] `docs/decisoes.md` ainda fala em WeasyPrint; o PDF é ReportLab e já existe.
-- [ ] I08 [BAIXA] `api/app/__main__.py` está no `omit` e não existe.
+- [x] I08 [BAIXA] `api/app/__main__.py` está no `omit` e não existe.
 - [ ] I09 [BAIXA] `docs/plano.md` diz 9 rotas com id de recurso; são 11.
-- [ ] I10 [BAIXA] `scripts/*.py` ficam fora do lint e do type-check.
-- [ ] I11 [BAIXA] `app/README.md` é o boilerplate do Flutter.
+- [x] I10 [BAIXA] `scripts/*.py` ficam fora do lint e do type-check.
+- [x] I11 [BAIXA] `app/README.md` é o boilerplate do Flutter.
 - [ ] I12 [BAIXA] o rollback do deploy volta para `HEAD~1` e não roda smoke depois.
 - [ ] I13 [BAIXA] `1j` não tem contrapartida no app (decisão registrada, sem teste que a fixe).
 - [ ] I14 — baseline: a auditoria rodou antes das correções de F01 e G01.

@@ -12,9 +12,12 @@ guarda o **contrato das exclusões**, que é o que impede o gate de 100% de vira
 
 from __future__ import annotations
 
+import importlib.util
 import re
 import tomllib
 from pathlib import Path
+
+import pytest
 
 RAIZ = Path(__file__).resolve().parents[3]
 APP = RAIZ / "app" / "lib"
@@ -24,7 +27,6 @@ API = RAIZ / "api" / "app"
 OMIT_ESPERADO = {
     "app/migrations/versions/*",
     "app/migrations/env.py",
-    "app/__main__.py",
 }
 
 #: A dispensa de ramo do gate do app, repetida aqui de propósito: se `cobertura_app.py` afrouxar
@@ -99,14 +101,26 @@ def test_a_dispensa_de_ramo_so_alcanca_a_guarda_de_ciclo_de_vida() -> None:
         "a forma dispensada pelo gate mudou; revise o motivo escrito antes de aceitar"
     )
 
-    # E a forma, aplicada ao app inteiro, não pode alcançar nenhuma outra linha.
-    fora_do_padrao: list[str] = []
-    for arquivo in _dart():
-        for numero, linha in enumerate(arquivo.read_text(encoding="utf-8").splitlines(), 1):
-            texto = linha.strip()
-            if GUARDA_DE_CICLO_DE_VIDA.match(texto) and "mounted" not in texto:
-                fora_do_padrao.append(f"{arquivo.relative_to(RAIZ)}:{numero}")
-    assert not fora_do_padrao, fora_do_padrao
+
+@pytest.mark.parametrize(
+    ("linha", "dispensada"),
+    [
+        ("if (!mounted) return;", True),
+        ("if (!mounted) return null;", True),
+        # As formas que a dispensa **não** pode alcançar: toda decisão além da guarda continua
+        # valendo ramo, e é isto que impede o gate de 100% de virar decoração.
+        ("if (!mounted) return; salvar();", False),
+        ("if (mounted) return;", False),
+        ("if (!carregando) return;", False),
+        ("if (!mounted || vazio) return;", False),
+        ("if (!mounted) { salvar(); return; }", False),
+        ("return;", False),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_a_forma_dispensada_nao_alcanca_outra_decisao(linha: str, dispensada: bool) -> None:
+    """Sem estes casos, a única saída do gate de 100% ficaria sem prova nenhuma."""
+    assert bool(GUARDA_DE_CICLO_DE_VIDA.match(linha)) is dispensada
 
 
 def test_todo_sheet_do_app_abre_pelo_helper() -> None:
@@ -134,3 +148,36 @@ def test_omit_do_backend_nao_cresceu() -> None:
     assert omit == OMIT_ESPERADO, (
         "o `omit` da cobertura mudou: cada entrada tira um arquivo inteiro da conta"
     )
+
+
+def test_toda_exclusao_do_omit_aponta_para_algo_que_existe() -> None:
+    """Exclusão que não exclui nada esconde que a lista não é conferida contra o disco.
+
+    `app/__main__.py` ficou aqui depois de o arquivo sumir — e ninguém percebeu, porque o
+    congelamento só comparava a lista com ela mesma.
+    """
+    for padrao in OMIT_ESPERADO:
+        assert list((RAIZ / "api").glob(padrao)), f"{padrao} não casa com arquivo nenhum"
+
+
+def test_a_exclusao_do_app_tambem_e_congelada() -> None:
+    """O gate do app tem duas listas que tiram arquivo inteiro da conta.
+
+    Nenhuma pode crescer sem passar por aqui, como já acontece com o `omit` do backend.
+    """
+    caminho = RAIZ / "scripts" / "cobertura_app.py"
+    especificacao = importlib.util.spec_from_file_location("cobertura_app", caminho)
+    assert especificacao is not None and especificacao.loader is not None
+    gate = importlib.util.module_from_spec(especificacao)
+    especificacao.loader.exec_module(gate)
+
+    assert set(gate.EXCLUIDOS) == {
+        "*/pacotes/medeve_api/*",
+        "*.g.dart",
+        "*.freezed.dart",
+        "lib/main.dart",
+    }
+    assert set(gate.SO_CONSTANTES) == {
+        "lib/design/cores.dart",
+        "lib/design/medidas.dart",
+    }

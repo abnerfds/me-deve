@@ -37,6 +37,12 @@ jobs:
         working-directory: api
       - run: uv run mypy .
         working-directory: api
+      - name: Os gates da raiz também passam pelo lint e pelos tipos
+        run: |
+          uv run ruff check ../scripts
+          uv run ruff format --check ../scripts
+          uv run mypy ../scripts
+        working-directory: api
       - name: Testes com cobertura de 100%
         run: uv run python -m pytest tests --cov --cov-branch
         working-directory: api

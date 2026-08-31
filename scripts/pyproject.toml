@@ -1,0 +1,12 @@
+# Os gates da raiz são programas de linha de comando, e o `ruff` da API não alcança este
+# diretório: sem uma configuração própria, `scripts/*.py` ficava fora do lint e do type-check.
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true

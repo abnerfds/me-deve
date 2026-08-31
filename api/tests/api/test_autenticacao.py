@@ -53,36 +53,35 @@ async def test_email_repetido_responde_409_com_a_mensagem_de_11b(cliente: AsyncC
 
 
 @pytest.mark.parametrize(
-    ("corpo", "campo", "mensagem"),
+    ("corpo", "campo", "mensagem", "regra"),
     [
         (
             {"nome": "", "email": "marina@gmail.com", "senha": "senha-boa"},
             "nome",
             "Digite seu nome",
+            "RN-002",
         ),
         (
             {"nome": "Marina", "email": "marina@gmail", "senha": "senha-boa"},
             "email",
             "Digite um e-mail válido",
+            "RN-003",
         ),
         (
             {"nome": "Marina", "email": "marina@gmail.com", "senha": "12345"},
             "senha",
             "A senha precisa ter pelo menos 6 caracteres",
+            "RN-004",
         ),
     ],
 )
 async def test_validacoes_do_cadastro_batem_com_11b(
-    cliente: AsyncClient, corpo: dict[str, str], campo: str, mensagem: str
+    cliente: AsyncClient, corpo: dict[str, str], campo: str, mensagem: str, regra: str
 ) -> None:
-    """`11b` — erro embaixo do campo indicado."""
+    """`11b` — erro embaixo do campo indicado, com a regra que o produziu."""
     resposta = await cliente.post("/auth/cadastro", json=corpo)
     assert resposta.status_code == 422
-    assert resposta.json() == {
-        "mensagem": mensagem,
-        "campo": campo,
-        "regra": resposta.json()["regra"],
-    }
+    assert resposta.json() == {"mensagem": mensagem, "campo": campo, "regra": regra}
 
 
 # ---------------------------------------------------------------------------
