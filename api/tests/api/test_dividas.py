@@ -128,6 +128,28 @@ async def test_editar_valor_datas_e_observacao(cliente: AsyncClient, marina: Con
     assert divida["descricao"] == "Conserto e revisão"
 
 
+async def test_observacao_vazia_apaga_a_que_estava_la(cliente: AsyncClient, marina: Conta) -> None:
+    """`11d` — apagar o texto do campo é o jeito de tirar a observação.
+
+    Ausente quer dizer "não mexi"; vazio quer dizer "apaga". Sem a diferença, não havia caminho
+    nenhum no app para limpar uma observação já gravada.
+    """
+    criada = (await _criar(cliente, marina)).json()
+    divida_id = criada["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}", json={"descricao": ""}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["devedor"]["dividas"][0]["descricao"] is None
+
+    # E o corpo sem o campo continua não mexendo em nada.
+    intocada = await cliente.patch(
+        f"/dividas/{divida_id}", json={"valor_centavos": 70000}, headers=marina.cabecalho
+    )
+    assert intocada.json()["devedor"]["dividas"][0]["descricao"] is None
+
+
 async def test_editar_para_menos_do_que_ja_foi_pago_e_recusado(
     cliente: AsyncClient, marina: Conta
 ) -> None:

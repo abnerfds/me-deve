@@ -1829,7 +1829,7 @@
     },
     "/auth/senha": {
       "patch": {
-        "description": "`9a` — RN-105.",
+        "description": "`9a` — RN-105. Devolve o par novo: a troca derruba todas as sessões, inclusive esta.",
         "operationId": "trocar_senha",
         "parameters": [
           {
@@ -1860,7 +1860,14 @@
           "required": true
         },
         "responses": {
-          "204": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sessao"
+                }
+              }
+            },
             "description": "Successful Response"
           },
           "422": {

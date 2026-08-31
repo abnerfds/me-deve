@@ -74,17 +74,18 @@ async def redefinir(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@rotas.patch("/auth/senha", status_code=status.HTTP_204_NO_CONTENT)
+@rotas.patch("/auth/senha")
 async def trocar_senha(
     pedido: esquemas.PedidoDeTrocaDeSenha,
     sessao: Sessao,
     usuario: UsuarioAtual,
     relogio: Agora,
-) -> Response:
-    """`9a` — RN-105."""
-    await servico.trocar_senha(sessao, usuario, pedido, relogio)
+    cfg: Config,
+) -> esquemas.Sessao:
+    """`9a` — RN-105. Devolve o par novo: a troca derruba todas as sessões, inclusive esta."""
+    nova = await servico.trocar_senha(sessao, usuario, pedido, relogio, cfg)
     await sessao.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    return nova
 
 
 @rotas.post("/auth/sair", status_code=status.HTTP_204_NO_CONTENT)

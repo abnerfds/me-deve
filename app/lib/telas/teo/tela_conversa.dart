@@ -292,6 +292,13 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     ];
   }
 
+  /// O toque que executa a proposta, uma vez só.
+  ///
+  /// Enquanto a chamada está em voo o card continua na tela — e sem esta guarda dois toques
+  /// rápidos mandavam duas confirmações (RN-171).
+  VoidCallback? _umToqueSo(String id) =>
+      widget.enviando ? null : () => widget.aoConfirmarProposta(id);
+
   List<Widget> _proposta(BlocoDaConversa bloco) {
     final id = bloco.propostaId;
     if (id == null) return const [];
@@ -313,7 +320,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
             rotulo: bloco.rotuloDaAcao ?? 'Confirmar',
             cor: Cores.acao,
             preenchido: true,
-            aoTocar: () => widget.aoConfirmarProposta(id),
+            aoTocar: _umToqueSo(id),
           ),
         ],
       ),
@@ -338,7 +345,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
             rotulo: bloco.rotuloDaAcao ?? 'Apagar',
             cor: Cores.destrutiva,
             preenchido: true,
-            aoTocar: () => widget.aoConfirmarProposta(id),
+            aoTocar: _umToqueSo(id),
           ),
         ],
       ),

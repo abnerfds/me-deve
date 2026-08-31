@@ -309,16 +309,16 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
   dois e a dívida ficava com `pagamentos > valor` — 422 em toda leitura, sem conserto pelo app.
 - [x] G02 [MÉDIA] falha do Resend virava 500 em `/auth/esqueci-senha`, e isso é um oráculo de
   contas: 202 para quem não tem conta, 500 para quem tem (RN-103).
-- [ ] G03 [MÉDIA] proposta do Téo confirmada duas vezes em paralelo cria a dívida duas vezes;
+- [x] G03 [MÉDIA] proposta do Téo confirmada duas vezes em paralelo cria a dívida duas vezes;
   o card também continua tocável durante a chamada.
-- [ ] G04 [MÉDIA] trocar a senha derruba a própria sessão e o app expulsa a pessoa em até 15 min.
-- [ ] G05 [MÉDIA] não há caminho para limpar uma observação já gravada (`11d`).
-- [ ] G06 [MÉDIA] `_hoje` do app é `DateTime.now()` no fuso do aparelho e vira `pago_em` /
+- [x] G04 [MÉDIA] trocar a senha derruba a própria sessão e o app expulsa a pessoa em até 15 min.
+- [x] G05 [MÉDIA] não há caminho para limpar uma observação já gravada (`11d`).
+- [x] G06 [MÉDIA] `_hoje` do app é `DateTime.now()` no fuso do aparelho e vira `pago_em` /
   `emprestado_em`: aparelho à frente de São Paulo leva 422 num campo que ninguém preencheu.
-- [ ] G07 [MÉDIA] o sheet de pagamento fecha antes da resposta: a recusa do servidor vira toast e
+- [x] G07 [MÉDIA] o sheet de pagamento fecha antes da resposta: a recusa do servidor vira toast e
   o valor digitado se perde, em vez do erro embaixo do campo (`11b`/`12d`).
 - [x] G08 [BAIXA] perder a sessão cai no onboarding `1b` em vez de `8c` (RN-102).
-- [ ] G09 [BAIXA] todo 402 na conversa zera o contador de comandos grátis, inclusive o 402 de
+- [x] G09 [BAIXA] todo 402 na conversa zera o contador de comandos grátis, inclusive o 402 de
   RN-145 (exportação), que não gasta comando nenhum.
 
 ## H. Conformidade de testes (37)

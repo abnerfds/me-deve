@@ -125,49 +125,49 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   // Ações
   // -------------------------------------------------------------------------------------------
 
+  /// `1i` e `7c` — o pagamento acontece **dentro** do sheet.
+  ///
+  /// Fechar antes da resposta jogava fora o que a pessoa digitou e transformava a recusa do
+  /// servidor num toast solto; o desenho pede o erro embaixo do campo (`11b`, `12d`). O sheet
+  /// só fecha quando o pagamento entra.
   Future<void> _abrirPagamento(DetalheDoDevedor devedor, {String? dividaId}) async {
-    final dados = await abrirSheet<DadosDoPagamento>(
+    final feito = await abrirSheet<({PagamentoRegistrado resposta, int valorCentavos})>(
       context,
-      (contexto) => SheetDePagamento(
+      (contexto) => _PagamentoAoVivo(
         devedor: devedor,
         hoje: widget.hoje,
         dividaPreSelecionada: dividaId,
         aoEscolherData: _escolherData,
-        aoConfirmar: (valores) => Navigator.of(contexto).pop(valores),
+        registrar: (dados) => chamarApi(
+          ref,
+          () => ref
+              .read(devedoresApiProvider)
+              .registrarPagamento(
+                devedor.id,
+                PedidoDePagamento(
+                  valorCentavos: dados.valorCentavos,
+                  pagoEm: dados.pagoEm,
+                  dividaId: dados.dividaId,
+                ),
+              ),
+        ),
       ),
     );
-    if (dados == null || !mounted) return;
+    if (feito == null || !mounted) return;
 
-    PagamentoRegistrado? registrado;
-    final certo = await _executar(() async {
-      registrado = await chamarApi(
-        ref,
-        () => ref
-            .read(devedoresApiProvider)
-            .registrarPagamento(
-              devedor.id,
-              PedidoDePagamento(
-                valorCentavos: dados.valorCentavos,
-                pagoEm: dados.pagoEm,
-                dividaId: dados.dividaId,
-              ),
-            ),
-      );
-    });
-    final resposta = registrado;
-    if (!certo || resposta == null) return;
+    await _carregar();
     if (!mounted) return;
 
-    await widget.aoRegistrarPagamento?.call(quitou: resposta.quitou);
+    await widget.aoRegistrarPagamento?.call(quitou: feito.resposta.quitou);
     if (!mounted) return;
 
-    if (resposta.quitou) {
-      await _comemorar(resposta);
+    if (feito.resposta.quitou) {
+      await _comemorar(feito.resposta);
       return;
     }
     _avisar(
-      'Pagamento de ${formatarDinheiro(dados.valorCentavos)} anotado',
-      journalId: resposta.desfazer.journalId,
+      'Pagamento de ${formatarDinheiro(feito.valorCentavos)} anotado',
+      journalId: feito.resposta.desfazer.journalId,
     );
   }
 
@@ -632,6 +632,64 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
       },
       aoMandarNoWhatsApp: () => unawaited(_entregar(noWhatsApp: true)),
       aoSalvarNoCelular: () => unawaited(_entregar(noWhatsApp: false)),
+    );
+  }
+}
+
+/// `1i`/`7c` com a chamada por dentro: é o que faz o estado "enviando" existir de verdade e o
+/// erro do servidor voltar para o campo, em vez de o sheet fechar e o valor se perder.
+class _PagamentoAoVivo extends StatefulWidget {
+  const _PagamentoAoVivo({
+    required this.devedor,
+    required this.hoje,
+    required this.aoEscolherData,
+    required this.registrar,
+    this.dividaPreSelecionada,
+  });
+
+  final DetalheDoDevedor devedor;
+  final DateTime hoje;
+  final String? dividaPreSelecionada;
+  final Future<DateTime?> Function(DateTime atual, DateTime primeira, DateTime ultima)
+  aoEscolherData;
+  final Future<PagamentoRegistrado?> Function(DadosDoPagamento dados) registrar;
+
+  @override
+  State<_PagamentoAoVivo> createState() => _PagamentoAoVivoState();
+}
+
+class _PagamentoAoVivoState extends State<_PagamentoAoVivo> {
+  bool _enviando = false;
+  String? _erro;
+
+  Future<void> _confirmar(DadosDoPagamento dados) async {
+    setState(() {
+      _enviando = true;
+      _erro = null;
+    });
+    try {
+      final resposta = await widget.registrar(dados);
+      if (!mounted) return;
+      Navigator.of(context).pop((resposta: resposta!, valorCentavos: dados.valorCentavos));
+    } catch (bruto) {
+      if (!mounted) return;
+      setState(() {
+        _enviando = false;
+        _erro = FalhaNaTela.de(bruto).mensagem;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetDePagamento(
+      devedor: widget.devedor,
+      hoje: widget.hoje,
+      dividaPreSelecionada: widget.dividaPreSelecionada,
+      aoEscolherData: widget.aoEscolherData,
+      enviando: _enviando,
+      erroDoServidor: _erro,
+      aoConfirmar: (valores) => unawaited(_confirmar(valores)),
     );
   }
 }

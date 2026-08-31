@@ -179,12 +179,18 @@ class _FluxoDeAlterarSenhaState extends ConsumerState<_FluxoDeAlterarSenha> {
       _falha = null;
     });
     try {
-      await chamarApi(
+      final sessao = await chamarApi(
         ref,
         () => ref
             .read(contaApiProvider)
             .trocarSenha(PedidoDeTrocaDeSenha(senhaAtual: atual, novaSenha: nova)),
       );
+      if (!mounted) return;
+      // RN-105 derruba todas as sessões, inclusive esta: sem guardar o par que vem na resposta,
+      // a primeira renovação devolveria a pessoa para `8c` logo depois de ela trocar a senha.
+      await ref
+          .read(sessaoProvider)
+          .guardar(acesso: sessao!.tokenDeAcesso, renovacao: sessao.tokenDeRenovacao);
       if (!mounted) return;
       Navigator.of(context).pop();
     } catch (bruto) {

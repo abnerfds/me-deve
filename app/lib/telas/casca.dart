@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../dados/lembretes.dart';
 import '../design/componentes/inicio.dart';
 import '../design/medidas.dart';
 import '../estado/chamada.dart';
@@ -39,7 +40,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   /// Trocado a cada retorno de uma tela que escreve, para o Início recarregar.
   Key _chaveDoInicio = UniqueKey();
 
-  DateTime get _hoje => widget.hoje ?? DateTime.now();
+  DateTime get _hoje => widget.hoje ?? hojeEmSaoPaulo();
 
   @override
   void initState() {

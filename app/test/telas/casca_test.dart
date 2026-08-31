@@ -683,13 +683,21 @@ void main() {
       expect(saiu, isTrue);
     });
 
-    testWidgets('9a — alterar senha manda a atual e a nova', (tester) async {
+    testWidgets('9a — alterar senha manda a atual e a nova, e guarda o par novo', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
-        ..responderVazio('PATCH /auth/senha', 204);
+        ..responder('PATCH /auth/senha', 200, {
+          'token_de_acesso': 'acesso-novo',
+          'token_de_renovacao': 'renovacao-nova',
+          'expira_em': '2026-08-27T13:30:00Z',
+        });
+      final montado = montar(api);
 
-      await abrirAjustes(tester, api);
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Alterar senha'));
       await tester.pumpAndSettle();
 
@@ -701,6 +709,11 @@ void main() {
       expect(api.corpos.last['senha_atual'], 'senha-boa');
       expect(api.corpos.last['nova_senha'], 'nova-senha');
       expect(find.text('Lembretes de cobrança'), findsOneWidget);
+
+      // RN-105 derruba todas as sessões: sem guardar o par que veio na resposta, a próxima
+      // renovação expulsaria quem acabou de trocar a senha.
+      expect(await montado.cofre.ler('token_de_acesso'), 'acesso-novo');
+      expect(await montado.cofre.ler('token_de_renovacao'), 'renovacao-nova');
     });
 
     testWidgets('9c — excluir conta pede a senha e sai', (tester) async {
@@ -1131,6 +1144,34 @@ void main() {
       expect(find.text('Seus comandos grátis de hoje acabaram'), findsOneWidget);
     });
 
+    testWidgets('RN-145 — o 402 do Pro não zera os comandos grátis', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, {
+          'mensagens': <Object>[],
+          'comandos_gratis_restantes': 3,
+          'pro': false,
+        })
+        ..responder('POST /teo/mensagens', 402, {
+          'mensagem': 'Isso faz parte do Me Deve Pro.',
+          'campo': null,
+          'regra': 'RN-145',
+        });
+
+      await abrirTeo(tester, api);
+      await tester.enterText(find.byType(TextField), 'me manda o PDF de agosto');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Enviar'));
+      await tester.pumpAndSettle();
+
+      // Pedir um recurso do Pro não gasta comando: o contador continua onde estava, e a
+      // conversa segue — o convite de `4f` é para quando os três acabam (RN-144).
+      expect(find.text('Isso faz parte do Me Deve Pro.'), findsOneWidget);
+      expect(find.text('Seus comandos grátis de hoje acabaram'), findsNothing);
+      // Nenhum comando gasto: o contador continua em "0 de 3", não em "3 de 3".
+      expect(find.text('0 de 3 comandos grátis hoje'), findsOneWidget);
+    });
+
     testWidgets('4f — sem comando sobrando, o convite abre já na entrada', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
@@ -1331,6 +1372,10 @@ void main() {
 
       expect(api.chamadas, contains('POST /devedores/dev-1/pagamentos'));
       expect(find.text('Essa dívida já foi quitada em outro aparelho.'), findsOneWidget);
+      // O sheet continua aberto, com o valor digitado onde estava: fechar jogaria fora o que a
+      // pessoa acabou de escrever, e a recusa viraria um toast solto (`11b`, `12d`).
+      expect(find.text('Confirmar pagamento'), findsOneWidget);
+      expect(find.text(r'R$ 100,00'), findsWidgets);
     });
 
     testWidgets('acima do saldo, a recusa é local e o servidor nem é chamado', (tester) async {

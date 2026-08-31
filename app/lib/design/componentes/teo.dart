@@ -267,7 +267,10 @@ class ChipDaConversa extends StatelessWidget {
   });
 
   final String rotulo;
-  final VoidCallback aoTocar;
+
+  /// Nulo desabilita: o chip continua na tela, sem responder — é o que impede a segunda
+  /// confirmação enquanto a primeira ainda está em voo (RN-171).
+  final VoidCallback? aoTocar;
 
   /// A cor do texto — ou do fundo, quando preenchido.
   final Color cor;

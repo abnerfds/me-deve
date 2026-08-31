@@ -66,6 +66,16 @@ tz.Location fusoDoLembrete() {
 
 bool _fusosCarregados = false;
 
+/// O dia civil de São Paulo, que é o "hoje" do produto (RN-060, RN-063).
+///
+/// `DateTime.now()` devolve o dia do relógio do aparelho: quem está em Fernando de Noronha
+/// depois da meia-noite, ou fora do país, mandaria uma data no futuro e levaria 422 num campo
+/// que nunca preencheu.
+DateTime hojeEmSaoPaulo() {
+  final agora = tz.TZDateTime.now(fusoDoLembrete());
+  return DateTime(agora.year, agora.month, agora.day);
+}
+
 /// O agendamento que sai do estado de agora (RN-146). Nulo quando não há nada a lembrar.
 typedef AgendamentoDeLembrete = ({String texto, tz.TZDateTime quando, bool repete});
 

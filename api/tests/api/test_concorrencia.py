@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from testcontainers.community.postgres import PostgresContainer
 
 from app.configuracoes import Configuracoes
-from app.dominio.erros import ErroDeRegra
+from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, seguranca, tabelas
@@ -202,6 +202,54 @@ async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
         usuario_final = await primeira.get(tabelas.Usuario, usuario_id)
         assert usuario_final is not None
         assert await servico_teo.restantes(primeira, usuario_final, relogio, configuracoes) == 1
+    finally:
+        await _limpar(primeira, usuario_id)
+
+
+async def test_a_mesma_proposta_confirmada_duas_vezes_cria_uma_divida_so(
+    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+) -> None:
+    """RN-171 — dois toques rápidos no card de `4b` não podem virar duas dívidas."""
+    primeira, segunda = duas_sessoes
+    usuario_id = await _usuario(primeira, relogio)
+    try:
+        proposta_id = uuid.uuid4()
+        primeira.add(
+            tabelas.PropostaDoTeo(
+                id=proposta_id,
+                usuario_id=usuario_id,
+                tipo="criar_divida",
+                payload={
+                    "nome": "Bianca Ramos",
+                    "valor_centavos": 8000,
+                    "emprestado_em": "2026-08-26",
+                    "vence_em": None,
+                    "descricao": None,
+                },
+                criada_em=relogio.agora(),
+            )
+        )
+        await primeira.commit()
+
+        async def confirmar(sessao: AsyncSession) -> str:
+            usuario_local = await sessao.get(tabelas.Usuario, usuario_id)
+            assert usuario_local is not None
+            try:
+                await servico_teo.confirmar(
+                    sessao, usuario_local, proposta_id, relogio, configuracoes
+                )
+                await sessao.commit()
+                return "criou"
+            except NaoEncontrado:
+                await sessao.rollback()
+                return "recusou"
+
+        resultados = await asyncio.gather(confirmar(primeira), confirmar(segunda))
+        assert sorted(resultados) == ["criou", "recusou"]
+
+        devedores = await repositorio.carregar_devedores(primeira, usuario_id)
+        assert len(devedores) == 1
+        assert len(devedores[0].dividas) == 1
     finally:
         await _limpar(primeira, usuario_id)
 

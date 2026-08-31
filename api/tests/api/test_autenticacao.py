@@ -13,10 +13,10 @@ from httpx import AsyncClient
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.dependencias import obter_relogio
+from app.dependencias import obter_correio_configurado, obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
-from app.infra.email import CorreioSilencioso
+from app.infra.email import CorreioSilencioso, FalhaAoEnviar
 from tests.api.conftest import Conta, criar_conta, token_do_link
 from tests.dominio import cenario
 
@@ -295,6 +295,30 @@ async def test_trocar_senha_invalida_link_de_redefinicao_pendente(
     assert resposta.status_code == 401
 
 
+async def test_esqueci_senha_responde_202_mesmo_com_o_correio_fora(
+    cliente: AsyncClient, aplicacao: FastAPI, marina: Conta
+) -> None:
+    """RN-103 — a resposta é a mesma exista ou não a conta, e o fornecedor fora não muda isso.
+
+    Deixar a falha do Resend virar 500 transformaria o endpoint num oráculo de contas: 202 para
+    quem não tem conta, 500 para quem tem.
+    """
+
+    class CorreioQuebrado:
+        async def enviar_link_de_redefinicao(self, email: str, link: str) -> None:
+            raise FalhaAoEnviar("o fornecedor recusou")
+
+    aplicacao.dependency_overrides[obter_correio_configurado] = CorreioQuebrado
+
+    existente = await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    inexistente = await cliente.post("/auth/esqueci-senha", json={"email": "ninguem@medeve.app"})
+
+    assert existente.status_code == 202
+    assert inexistente.status_code == 202
+    # Mesmo corpo, byte a byte: qualquer diferença já seria um sinal de que a conta existe.
+    assert existente.content == inexistente.content
+
+
 async def test_token_de_redefinicao_desconhecido_responde_401(cliente: AsyncClient) -> None:
     resposta = await cliente.post(
         "/auth/redefinir", json={"token": "nao-existe", "nova_senha": "abc123"}
@@ -338,7 +362,7 @@ async def test_alterar_senha_derruba_as_sessoes(cliente: AsyncClient, marina: Co
         json={"senha_atual": "senha-boa", "nova_senha": "nova-senha"},
         headers=marina.cabecalho,
     )
-    assert resposta.status_code == 204
+    assert resposta.status_code == 200
 
     renovacao = await cliente.post(
         "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
@@ -347,6 +371,33 @@ async def test_alterar_senha_derruba_as_sessoes(cliente: AsyncClient, marina: Co
 
     login = await cliente.post("/auth/login", json={"email": marina.email, "senha": "nova-senha"})
     assert login.status_code == 200
+
+
+async def test_quem_troca_a_senha_continua_dentro(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-105 derruba as sessões, mas não expulsa quem acabou de fazer tudo certo (`9a`).
+
+    Sem o par novo na resposta, o token de acesso ainda valeria por alguns minutos e a primeira
+    renovação devolveria a pessoa para `8c` — logo depois de ela trocar a senha.
+    """
+    resposta = await cliente.patch(
+        "/auth/senha",
+        json={"senha_atual": "senha-boa", "nova_senha": "nova-senha"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+    nova = resposta.json()
+    assert nova["token_de_renovacao"] != marina.token_de_renovacao
+
+    # O par novo funciona: renova e alcança a lista.
+    renovada = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": nova["token_de_renovacao"]}
+    )
+    assert renovada.status_code == 200
+
+    lista = await cliente.get(
+        "/devedores", headers={"Authorization": f"Bearer {nova['token_de_acesso']}"}
+    )
+    assert lista.status_code == 200
 
 
 # ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ class FalhaNaTela {
   const FalhaNaTela({
     required this.mensagem,
     this.campo,
+    this.regra,
     this.semInternet = false,
     this.precisaSerPro = false,
     this.foraDoPrazo = false,
@@ -27,6 +28,7 @@ class FalhaNaTela {
       return FalhaNaTela(
         mensagem: erro.mensagem,
         campo: erro.campo,
+        regra: erro.regra,
         precisaSerPro: erro.precisaSerPro,
         foraDoPrazo: erro.foraDoPrazo,
       );
@@ -37,6 +39,11 @@ class FalhaNaTela {
 
   final String mensagem;
   final String? campo;
+
+  /// O identificador em `docs/regras-de-negocio.md`. Distingue recusas que chegam com o mesmo
+  /// status: 402 por comando grátis esgotado (RN-144) e 402 por recurso do Pro (RN-145).
+  final String? regra;
+
   final bool semInternet;
 
   /// RN-145 e RN-144 — o app abre o convite do plano em vez de uma tela de erro.

@@ -207,6 +207,21 @@ void _lembretes() {
       tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
     });
 
+    test('RN-060 — "hoje" é o dia de São Paulo, não o do relógio do aparelho', () {
+      // `tz.local` em UTC reproduz o aparelho fora do fuso do produto.
+      tz.setLocalLocation(tz.UTC);
+      final emSaoPaulo = tz.TZDateTime.now(fusoDoLembrete());
+      final hoje = hojeEmSaoPaulo();
+
+      expect(hoje.year, emSaoPaulo.year);
+      expect(hoje.month, emSaoPaulo.month);
+      expect(hoje.day, emSaoPaulo.day);
+      // Data pura: a hora não entra, senão "hoje" viraria "agora".
+      expect(hoje.hour, 0);
+      expect(hoje.minute, 0);
+      tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
+    });
+
     test('RN-146 — os dois interruptores de `1l` valem juntos', () {
       final agora = tz.TZDateTime(tz.local, 2026, 8, 27, 7, 30);
       const hoje = LembreteDeHoje(atrasados: 1, primeiroNome: 'Carlos');

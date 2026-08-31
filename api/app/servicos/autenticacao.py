@@ -223,12 +223,19 @@ async def trocar_senha(
     usuario: tabelas.Usuario,
     pedido: esquemas.PedidoDeTrocaDeSenha,
     relogio: Relogio,
-) -> None:
-    """`9a` — RN-105: exige a senha atual e invalida as sessões existentes."""
+    cfg: Configuracoes,
+) -> esquemas.Sessao:
+    """`9a` — RN-105: exige a senha atual e invalida as sessões existentes.
+
+    Devolve um par novo. Sem isso, quem acabou de trocar a senha também perderia a própria
+    sessão: o token de acesso duraria mais alguns minutos e, na primeira renovação, o app
+    devolveria a pessoa para `8c` — logo depois de ela fazer tudo certo.
+    """
     if not seguranca.conferir_senha(pedido.senha_atual, usuario.senha_hash):
         raise ErroDeRegra("RN-105", "Senha incorreta", "senha_atual")
     nova = validacoes.exigir_senha(pedido.nova_senha, "nova_senha")
     await _trocar_senha_e_derrubar_sessoes(sessao, usuario.id, nova, relogio.agora())
+    return await _abrir_sessao(sessao, usuario, relogio, cfg)
 
 
 async def _trocar_senha_e_derrubar_sessoes(

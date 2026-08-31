@@ -132,8 +132,10 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     } catch (bruto) {
       if (!mounted) return;
       final falha = FalhaNaTela.de(bruto);
-      // RN-144 — acabaram os comandos grátis: convite, não bloqueio.
-      acabaramOsComandos = falha.precisaSerPro;
+      // RN-144 — acabaram os comandos grátis: convite, não bloqueio. Só esta regra zera o
+      // contador: o 402 de RN-145 (um recurso do Pro dentro da conversa) não gasta comando
+      // nenhum, e dizer que os três acabaram seria mentira.
+      acabaramOsComandos = falha.regra == 'RN-144';
       if (acabaramOsComandos) {
         setState(() => _restantes = 0);
       } else {

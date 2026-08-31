@@ -157,7 +157,7 @@ void main() {
       expect(salvou, isFalse);
     });
 
-    testWidgets('observação apagada vira nula', (tester) async {
+    testWidgets('observação apagada vai vazia, e é assim que ela some', (tester) async {
       usarFrameDoDesign(tester);
       DadosDaEdicao? salvos;
       await tester.pumpWidget(tela(aoSalvar: (d) => salvos = d));
@@ -165,7 +165,9 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '   ');
       await tester.tap(find.text('Salvar alterações'));
 
-      expect(salvos?.descricao, isNull);
+      // Vazio, não nulo: o servidor entende ausente como "não mexi", e não haveria caminho no
+      // app para apagar uma observação já gravada.
+      expect(salvos?.descricao, '');
     });
 
     testWidgets('desistir do seletor mantém a data', (tester) async {

@@ -231,23 +231,33 @@ async def confirmar(
 
     Não gasta comando grátis — o comando já foi cobrado na mensagem que gerou a proposta.
     """
-    proposta = await sessao.scalar(
-        select(tabelas.PropostaDoTeo).where(
+    agora = relogio.agora()
+    # A marca vem **antes** de executar, e no mesmo UPDATE que confere se ela já existe: ler,
+    # comparar e gravar em passos separados deixava dois toques rápidos no card de `4b` criarem
+    # a mesma dívida duas vezes. Quem perder a corrida não encontra proposta para confirmar.
+    #
+    # RN-091 — de outro usuário, inexistente ou já usada: a mesma resposta.
+    marcada = await sessao.scalar(
+        update(tabelas.PropostaDoTeo)
+        .where(
             tabelas.PropostaDoTeo.id == proposta_id,
             tabelas.PropostaDoTeo.usuario_id == usuario.id,
+            tabelas.PropostaDoTeo.confirmada_em.is_(None),
         )
+        .values(confirmada_em=agora)
+        .returning(tabelas.PropostaDoTeo.id)
     )
-    # RN-091 — de outro usuário, inexistente ou já usada: a mesma resposta.
-    if proposta is None or proposta.confirmada_em is not None:
+    if marcada is None:
         raise NaoEncontrado
 
-    agora = relogio.agora()
+    proposta = await sessao.get(tabelas.PropostaDoTeo, marcada)
+    assert proposta is not None
+
     if proposta.tipo == "criar_divida":
         blocos = await _confirmar_criacao(sessao, usuario, proposta, relogio, configuracoes)
     else:
         blocos = await _confirmar_exclusao(sessao, usuario, proposta)
 
-    proposta.confirmada_em = agora
     await sessao.flush()
 
     texto = blocos[0].texto or ""

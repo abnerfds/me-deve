@@ -19,7 +19,9 @@ class DadosDaEdicao {
 
   final int valorCentavos;
   final DateTime emprestadoEm;
-  final String? descricao;
+
+  /// Texto vazio quer dizer "apagar a observação" — nunca ausente.
+  final String descricao;
 }
 
 /// `11d` — Editar dívida. Vem do menu "⋯" (`4e`).
@@ -87,12 +89,13 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
     }
     setState(() => _erroDoValor = null);
 
-    final observacao = _descricao.text.trim();
     widget.aoSalvar(
       DadosDaEdicao(
         valorCentavos: centavos,
         emprestadoEm: _emprestadoEm,
-        descricao: observacao.isEmpty ? null : observacao,
+        // Vazio vai como texto vazio, não como ausente: `11d` manda os três campos de uma vez,
+        // e mandar nulo era o mesmo que "não mexi" — não havia como apagar uma observação.
+        descricao: _descricao.text.trim(),
       ),
     );
   }
