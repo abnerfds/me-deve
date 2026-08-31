@@ -32,6 +32,7 @@ class BlocoDaConversa(BaseModel):
     texto: str | None = None
 
     #: `devedor` — o card de `3b`, com as ações "Cobrar no WhatsApp" e "Ver detalhe".
+    #: `feito` — quem o card verde abre quando a ação é "Ver na lista" (`4b`).
     devedor: DevedorNaLista | None = None
 
     #: `resumo` — os números do mês e o gráfico de `4d`.
@@ -47,6 +48,10 @@ class BlocoDaConversa(BaseModel):
     #: `proposta` e `confirmacao` — o que o toque no card executa (RN-171).
     proposta_id: str | None = None
     campos: list[CampoDaProposta] = Field(default_factory=list)
+
+    #: O rótulo da ação à direita: "Ver na lista" (`4b`), "Compartilhar" (`4d`) ou o que o card
+    #: de proposta escreve no botão. Nulo no `feito` que só dá para desfazer — aí o app escreve
+    #: "Desfazer" (RN-173).
     rotulo_da_acao: str | None = None
 
     #: `confirmacao` — "Isso apaga a dívida de R$ 380 da Ana e o histórico dela."

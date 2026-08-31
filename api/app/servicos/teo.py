@@ -25,7 +25,8 @@ from app.esquemas.teo import (
     PedidoDeMensagem,
     RespostaDoTeo,
 )
-from app.infra import tabelas
+from app.infra import repositorio, tabelas
+from app.servicos import apresentacao
 from app.servicos import devedores as servico
 from app.teo import ferramentas, loop
 from app.teo.provedor import ProvedorDeModelo, Turno
@@ -269,16 +270,22 @@ async def _confirmar_criacao(
     pedido = esquemas_devedores.PedidoDeDivida.model_validate(proposta.payload)
     criada = await servico.criar_divida(sessao, usuario.id, pedido, relogio)
     detalhe = criada.detalhe
+    hoje = relogio.hoje()
+    devedor = await repositorio.carregar_devedor(sessao, usuario.id, uuid.UUID(detalhe.id))
+    primeiro = apresentacao.primeiro_nome(detalhe.nome)
     return [
         _bloco_de_texto(f"Pronto — anotei a dívida de {detalhe.nome}."),
         BlocoDaConversa(
             tipo="feito",
-            titulo=f"{detalhe.nome} · {detalhe.total_aberto_formatado}",
+            titulo="Dívida criada",
             detalhe=(
-                "somado ao que já devia"
+                f"somado ao que {primeiro} já devia"
                 if criada.devedor_ja_existia
-                else "primeira dívida dessa pessoa"
+                else f"{primeiro} já aparece na sua lista"
             ),
+            # `4b` — o card leva direto para quem acabou de entrar na lista.
+            devedor=apresentacao.devedor_na_lista(devedor, hoje),
+            rotulo_da_acao="Ver na lista",
         ),
     ]
 

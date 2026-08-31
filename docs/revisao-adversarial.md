@@ -123,12 +123,17 @@ Alta:
   — inline ela empurrava a página e tirava de vista o botão que a pessoa acabou de tocar.
 - [x] **C12. `9b`: "Cancelar" era botão de texto** onde o desenho pede contornado de 56dp — o
   mesmo de "Gerenciar no Google Play". Sair e ficar têm o mesmo peso ali: nada se perde.
-- [ ] **C13. `12c`: a barra do Início não tem os dois estados de microfone** ("Permitir" e
+- [x] **C13. `12c`: a barra do Início não tem os dois estados de microfone** ("Permitir" e
   "Abrir ajustes"); `microfoneDisponivel` nem é passado.
-- [ ] **C14. `4b`/`4d`: o card verde ignora `rotuloDaAcao`** — "Ver na lista" e "Compartilhar"
-  nunca aparecem.
+- [x] **C14. `4b`/`4d`: o card verde ignora `rotuloDaAcao`** — "Ver na lista" e "Compartilhar"
+  nunca aparecem. O rótulo e o alvo agora vêm do bloco; "Ver na lista" fecha `4b`.
+  "Compartilhar" nasce com a ferramenta de exportação, em C16.
 - [ ] **C15. `11a`: cabeçalho não é esqueleto** (mostra "Oi, Marina" e "R$ 0,00"), barra do Téo
   aparece, 4 cards em vez de 3, faixas invertidas e barra a mais.
+
+- [ ] **C16. `4a`: paridade manual × agente incompleta.** Faltam no Téo: exportar o histórico
+  (`4d`, o card "PDF de agosto pronto" com "Compartilhar"), mexer em lembretes e conta (`4d`,
+  "Lembrete diário desligado" com "Desfazer") e levar ao plano (`2a`).
 
 Média e baixa: 60 itens de token, espaçamento e peso listados pelo revisor de fidelidade —
 cores de rótulo, tamanhos de título (20/800 em `11c`/`11d`), barra de progresso com três alturas

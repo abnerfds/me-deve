@@ -1060,6 +1060,44 @@ void main() {
       expect(find.text('Criar dívida'), findsNothing);
     });
 
+    testWidgets('4b — "Ver na lista" abre quem acabou de entrar', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, {
+          'mensagens': [
+            {
+              'id': 'm-0',
+              'papel': 'teo',
+              'texto': 'Pronto — anotei a dívida de Carlos Silva.',
+              'blocos': [
+                {
+                  'tipo': 'feito',
+                  'titulo': 'Dívida criada',
+                  'detalhe': 'Carlos já aparece na sua lista',
+                  'rotulo_da_acao': 'Ver na lista',
+                  'devedor': carlosNaLista,
+                },
+              ],
+            },
+          ],
+          'comandos_gratis_restantes': 3,
+          'pro': false,
+        })
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dívida criada'), findsOneWidget);
+      expect(find.text('Carlos já aparece na sua lista'), findsOneWidget);
+
+      await tester.tap(find.text('Ver na lista'));
+      await tester.pumpAndSettle();
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+    });
+
     testWidgets('"Corrigir" descarta a proposta sem chamar nada', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()

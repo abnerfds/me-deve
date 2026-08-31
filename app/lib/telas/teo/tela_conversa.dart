@@ -186,6 +186,29 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     );
   }
 
+  /// O card verde e a ação da direita, que muda com o caso.
+  ///
+  /// Quem traz devedor veio de uma criação e leva à pessoa na lista (`4b`); o resto é o que dá
+  /// para desfazer (RN-173).
+  Widget _feito(BlocoDaConversa bloco) {
+    final devedor = bloco.devedor;
+    if (devedor != null) {
+      return FeitoNaConversa(
+        titulo: bloco.titulo ?? '',
+        detalhe: bloco.detalhe ?? '',
+        rotuloDaAcao: bloco.rotuloDaAcao,
+        aoTocarNaAcao: () => widget.aoVerDetalhe(devedor),
+      );
+    }
+    final journalId = bloco.journalId;
+    return FeitoNaConversa(
+      titulo: bloco.titulo ?? '',
+      detalhe: bloco.detalhe ?? '',
+      rotuloDaAcao: journalId == null ? null : 'Desfazer',
+      aoTocarNaAcao: journalId == null ? null : () => widget.aoDesfazer(journalId),
+    );
+  }
+
   List<Widget> _bloco(BlocoDaConversa bloco) {
     switch (bloco.tipo) {
       case 'texto':
@@ -195,16 +218,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
       case 'resumo':
         return _resumo(bloco);
       case 'feito':
-        return [
-          FeitoNaConversa(
-            titulo: bloco.titulo ?? '',
-            detalhe: bloco.detalhe ?? '',
-            rotuloDaAcao: bloco.journalId == null ? null : 'Desfazer',
-            aoTocarNaAcao: bloco.journalId == null
-                ? null
-                : () => widget.aoDesfazer(bloco.journalId!),
-          ),
-        ];
+        return [_feito(bloco)];
       case 'proposta':
         return _proposta(bloco);
       case 'confirmacao':

@@ -411,7 +411,13 @@ async def test_confirmar_a_proposta_cria_a_divida(
     assert resposta.status_code == 200, resposta.text
     corpo = resposta.json()
     assert corpo["blocos"][0]["texto"] == "Pronto — anotei a dívida de Bianca Ramos."
-    assert corpo["blocos"][1]["detalhe"] == "primeira dívida dessa pessoa"
+    # `4b` — o card verde do desenho, com o atalho para quem acabou de entrar na lista.
+    feito = corpo["blocos"][1]
+    assert feito["titulo"] == "Dívida criada"
+    assert feito["detalhe"] == "Bianca já aparece na sua lista"
+    assert feito["rotulo_da_acao"] == "Ver na lista"
+    assert feito["devedor"]["nome"] == "Bianca Ramos"
+    assert feito["devedor"]["saldo_formatado"] == "R$ 80,00"
 
     lista = await cliente.get("/devedores", headers=marina.cabecalho)
     assert lista.json()["devedores"][0]["nome"] == "Bianca Ramos"
@@ -437,8 +443,9 @@ async def test_proposta_para_quem_ja_deve_avisa_e_soma(
             f"/teo/propostas/{proposta['proposta_id']}/confirmar", headers=marina.cabecalho
         )
     ).json()
-    assert corpo["blocos"][1]["titulo"] == "Carlos Silva · R$ 650,00"
-    assert corpo["blocos"][1]["detalhe"] == "somado ao que já devia"
+    assert corpo["blocos"][1]["titulo"] == "Dívida criada"
+    assert corpo["blocos"][1]["detalhe"] == "somado ao que Carlos já devia"
+    assert corpo["blocos"][1]["devedor"]["saldo_formatado"] == "R$ 650,00"
 
 
 async def test_proposta_confirmada_duas_vezes_nao_duplica(

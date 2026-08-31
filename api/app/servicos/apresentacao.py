@@ -114,6 +114,11 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
     )
 
 
+def primeiro_nome(nome: str) -> str:
+    """"Bianca" de "Bianca Ramos" — como o Téo e a cobrança chamam a pessoa."""
+    return nome.strip().split(" ")[0]
+
+
 def mensagem_de_cobranca(devedor: Devedor) -> str:
     """O texto pronto do WhatsApp (`1h`), editável antes de enviar.
 
@@ -121,12 +126,12 @@ def mensagem_de_cobranca(devedor: Devedor) -> str:
     Consegue acertar essa semana?"
     Com duas ou mais, o valor é o total e as observações entram entre parênteses (`7b`).
     """
-    primeiro_nome = devedor.nome.strip().split(" ")[0]
+    primeiro = primeiro_nome(devedor.nome)
     abertas = devedor.dividas_abertas()
     valor = dinheiro.formatar_reais_compacto(devedor.total_aberto)
 
     if not abertas:
-        return f"Oi {primeiro_nome}! Tudo certo entre a gente — obrigado por acertar. 🙌"
+        return f"Oi {primeiro}! Tudo certo entre a gente — obrigado por acertar. 🙌"
 
     mais_antiga = min(abertas, key=lambda d: (d.emprestado_em, str(d.identificador)))
     dia = mais_antiga.emprestado_em.strftime("%d/%m")
@@ -138,7 +143,7 @@ def mensagem_de_cobranca(devedor: Devedor) -> str:
             detalhe = f" ({' + '.join(descricoes)})"
 
     return (
-        f"Oi {primeiro_nome}! Passando pra lembrar dos {valor}{detalhe} "
+        f"Oi {primeiro}! Passando pra lembrar dos {valor}{detalhe} "
         f"que ficaram do dia {dia}. Consegue acertar essa semana?"
     )
 
