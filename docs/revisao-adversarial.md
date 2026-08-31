@@ -386,3 +386,64 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 - [x] I12 [BAIXA] o rollback do deploy volta para `HEAD~1` e não roda smoke depois.
 - [x] I13 [BAIXA] `1j` não tem contrapartida no app (decisão registrada, sem teste que a fixe).
 - [x] I14 — baseline: a auditoria rodou antes das correções de F01 e G01.
+
+---
+
+# Terceira rodada
+
+Rodada sobre `2daa9a4`, com F, G, H e I zerados.
+
+## J. Fidelidade (31)
+
+- [x] J01 [ALTA] `12c` — o microfone nunca era detectado: `isAvailable` só liga depois de
+  `initialize()`, e ninguém chamava.
+- [x] J02 [ALTA] `12f` — a faixa de anúncio é adaptativa, não 320×50 fixo.
+- [x] J03 [ALTA] `7a` — nenhum caminho de produção construía `DevedorReconhecido`.
+- [ ] J04 [MÉDIA] `11b`/`8c` — no envio o botão troca o rótulo para "Entrando…".
+- [ ] J05 [MÉDIA] `12e` — a aba ativa usa o glifo preenchido; as outras, o contornado.
+- [ ] J06 [MÉDIA] `12d` — o anel de foco vale para todo componente, não só o botão.
+- [ ] J07 [MÉDIA] `12d`/`1i` — "Maior que os R$ 450 em aberto" na forma curta.
+- [ ] J08 [MÉDIA] `9a` — "Senha atual" não tem o olho de mostrar/ocultar.
+- [ ] J09 [MÉDIA] `9c` — o campo da exclusão também não tem o olho.
+- [ ] J10 [MÉDIA] `9c` — o link da exclusão pela web mora em `1l`, não como quinto bloco aqui.
+- [ ] J11 [MÉDIA] `4d` — o valor da resposta de consulta sai em negrito **verde**.
+- [ ] J12 [MÉDIA] `2a` — o microfone do benefício tem a cápsula **e** o arco.
+- [ ] J13 [MÉDIA] `1u` — quatro alvos de toque abaixo de 48dp.
+- [ ] J14 [BAIXA] `11b` — o botão em envio vem a 85% de opacidade.
+- [ ] J15 [BAIXA] `9b` — o "Cancelar" contornado é 17/700.
+- [ ] J16 [BAIXA] `11b` — a mensagem de erro é recuada 4 à direita.
+- [ ] J17 [BAIXA] `11d` — o rótulo fica 8 acima do campo.
+- [ ] J18 [BAIXA] `11e` — o círculo da seta é puxado para fora da margem.
+- [ ] J19 [BAIXA] a seta dentro do círculo de 48 é 20, não 24.
+- [ ] J20 [BAIXA] `11f` — o spinner de "Mandar no WhatsApp" vem antes do rótulo, 20/traço 3.
+- [ ] J21 [BAIXA] `1h`/`7b` — o herói de 34 tem `letter-spacing:-1`.
+- [ ] J22 [BAIXA] `7a` — a inicial do avatar de 32 é 14.
+- [ ] J23 [BAIXA] `7a` — o container usa gap 12 (contra 16 de `1g`).
+- [ ] J24 [BAIXA] `7a` — a observação aberta é 16px com padding 15/14.
+- [ ] J25 [BAIXA] `4e` — o sheet do menu tem gap 4 entre os blocos.
+- [ ] J26 [BAIXA] `8b` — o rodapé dos termos fica a 12 do botão.
+- [ ] J27 [BAIXA] `9a`/`9c` — o cabeçalho tem `margin-left:-4px`.
+- [ ] J28 [BAIXA] `2a` — o bloco de benefícios abre 18 abaixo do título.
+- [ ] J29 [BAIXA] `2a` — a descrição do card em destaque é `#15662D` a 85%.
+- [ ] J30 [BAIXA] `1l` — a lista de benefícios do card do Pro é `#15662D` a 90%.
+- [ ] J31 [BAIXA] `4c` — os chips da confirmação destrutiva têm padding lateral 20.
+
+## K. Bugs (7)
+
+- [x] K01 [ALTA] compra paga e perdida quando a validação falha — sem restauração.
+- [x] K02 [MÉDIA] `11d` engole o erro de campo que não seja valor, data ou observação.
+- [x] K03 [MÉDIA] `_reverter_vencimento` pode violar o check de datas e virar 500.
+- [x] K04 [BAIXA] editar `emprestado_em` não confere os pagamentos já registrados (RN-031).
+- [x] K05 [BAIXA] `lazy="selectin"` carrega o grafo inteiro em toda rota autenticada.
+- [x] K06 [BAIXA] token de acesso aceito depois da sessão revogada.
+- [x] K07 [BAIXA] sair derrubava todos os aparelhos.
+
+## L. Completude (7)
+
+- [x] L01 [ALTA] `flutter analyze` acusava um issue e o CI reprovaria.
+- [x] L02 [MÉDIA] o job do Téo no noturno rodava o pytest na raiz.
+- [x] L03 [MÉDIA] `working-directory` num passo `uses:`.
+- [x] L04 [MÉDIA] faltava o job de migrations sobre dump anonimizado.
+- [x] L05 [BAIXA] faltava auditoria de dependências no noturno.
+- [x] L06 [BAIXA] o README não declarava o Python 3 que os gates usam.
+- [x] L07 — os dois "ALTA" restantes do relatório eram do estado transitório da árvore.
