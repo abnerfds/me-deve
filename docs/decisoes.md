@@ -164,6 +164,14 @@ arquivo em `GET /exportacoes/mensal.pdf`. A rota é declarada **antes** das irm�
 `mensal` não é UUID, e na ordem inversa o roteador casava `{devedor_id}.pdf` primeiro e
 respondia 422.
 
+**A validação local do app é limite, não regra duplicada.** `1i` recusa na hora um valor maior
+que o saldo, e `11d` recusa um valor abaixo do que já foi pago. Nos dois casos o app decide com
+o número que a **API mandou** — `total_aberto_centavos`, `total_pago_centavos` —, não com uma
+segunda implementação do rateio ou do status. É a diferença entre "não deixar confirmar o que já
+se sabe que o servidor recusaria" e "calcular de novo o que o servidor calcula": o primeiro é
+resposta imediata, o segundo é uma verdade paralela. O servidor continua sendo a autoridade, e
+cada uma dessas regras tem teste dos dois lados — o 422 da API e a recusa local da tela.
+
 ---
 
 ## O que depende de credencial ou conta que só o usuário cria

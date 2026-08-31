@@ -837,8 +837,16 @@ void main() {
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
 
-      // Assinante não vê o convite; chega em `12b` por outro caminho — aqui, pelo Téo.
+      // Assinante não vê o convite: no lugar dele, o card da assinatura ativa.
       expect(find.text('Experimentar 1 mês grátis'), findsNothing);
+      expect(find.text('Me Deve Pro'), findsOneWidget);
+      expect(find.text('Não conseguimos cobrar — atualize o pagamento no Play'), findsOneWidget);
+
+      // E é por ele que se chega em `12b`, com o atalho para o Play.
+      await tester.tap(find.text('Me Deve Pro'));
+      await tester.pumpAndSettle();
+      expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      expect(find.text('Gerenciar no Google Play'), findsOneWidget);
     });
   });
 

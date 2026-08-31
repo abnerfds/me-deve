@@ -203,6 +203,8 @@ void main() {
       await tester.pumpWidget(ajustes(estado: EstadoDoInicio.carregando));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(EsqueletoDeCard), findsWidgets);
+      // A segunda metade do nome: nenhuma tela cheia de spinner (`11a`).
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     testWidgets('erro reaproveita 1m', (tester) async {

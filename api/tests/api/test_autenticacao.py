@@ -5,12 +5,13 @@ As mensagens são comparadas com o texto exato de `11b`, `8b`, `9a` e `9c`.
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timedelta
 
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencias import obter_correio_configurado, obter_relogio
@@ -413,11 +414,24 @@ async def test_excluir_conta_exige_senha(cliente: AsyncClient, marina: Conta) ->
     assert resposta.json()["mensagem"] == "Senha incorreta"
 
 
-async def test_excluir_conta_apaga_tudo_em_cascata(cliente: AsyncClient, marina: Conta) -> None:
-    """RN-092 — "Isso apaga tudo, pra sempre"."""
+async def test_excluir_conta_apaga_tudo_em_cascata(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """RN-092 — "Isso apaga tudo, pra sempre".
+
+    Dois 401 não bastam: linha órfã em `dividas` ou `pagamentos` continuaria no banco, com os
+    dados de quem pediu para sumir. A conferência é nas tabelas.
+    """
+    devedor = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Carlos", "valor_centavos": 1000, "emprestado_em": "2026-08-01"},
+            headers=marina.cabecalho,
+        )
+    ).json()
     await cliente.post(
-        "/dividas",
-        json={"nome": "Carlos", "valor_centavos": 1000, "emprestado_em": "2026-08-01"},
+        f"/devedores/{devedor['id']}/pagamentos",
+        json={"valor_centavos": 500, "pago_em": "2026-08-02"},
         headers=marina.cabecalho,
     )
 
@@ -430,6 +444,27 @@ async def test_excluir_conta_apaga_tudo_em_cascata(cliente: AsyncClient, marina:
     assert (
         await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
     ).status_code == 401
+
+    dono = uuid.UUID(marina.id)
+    assert (
+        await sessao_da_api.scalar(
+            select(func.count()).select_from(tabelas.Usuario).where(tabelas.Usuario.id == dono)
+        )
+        == 0
+    )
+    for tabela, coluna in (
+        (tabelas.Devedor, tabelas.Devedor.usuario_id),
+        (tabelas.Sessao, tabelas.Sessao.usuario_id),
+        (tabelas.JournalAcao, tabelas.JournalAcao.usuario_id),
+    ):
+        sobrou = await sessao_da_api.scalar(
+            select(func.count()).select_from(tabela).where(coluna == dono)
+        )
+        assert sobrou == 0, f"{tabela.__tablename__} ficou com linha órfã"
+
+    # Dívidas e pagamentos não têm `usuario_id`: a cascata chega neles pela cadeia (RN-090).
+    assert await sessao_da_api.scalar(select(func.count()).select_from(tabelas.Divida)) == 0
+    assert await sessao_da_api.scalar(select(func.count()).select_from(tabelas.Pagamento)) == 0
 
 
 async def test_excluir_conta_com_pro_ativo_e_permitido(

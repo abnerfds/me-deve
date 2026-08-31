@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -305,6 +306,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(EsqueletoDeCard), findsWidgets);
+      // A segunda metade do nome: nenhuma tela cheia de spinner (`11a`).
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.text('Resumo'), findsNWidgets(2));
     });
 
@@ -368,6 +371,14 @@ void main() {
       expect(find.text('100%'), findsOneWidget);
       expect(find.text('140%'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      // O que o pintor decide, medido em radianos: sem arco no zero, volta inteira nos 100, e
+      // nada além disso por mais alto que venha o número.
+      expect(varreduraDoArco(0), 0);
+      expect(varreduraDoArco(-5), 0);
+      expect(varreduraDoArco(50), closeTo(math.pi, 0.0001));
+      expect(varreduraDoArco(100), closeTo(2 * math.pi, 0.0001));
+      expect(varreduraDoArco(140), closeTo(2 * math.pi, 0.0001));
     });
   });
 }

@@ -514,13 +514,19 @@ void main() {
         ),
       );
 
-      final alturas = tester
-          .widgetList<Container>(find.byType(Container))
-          .map((c) => c.constraints?.maxHeight)
-          .toList();
-      // A borda transparente no repouso existe justamente para o texto não pular 2px.
-      expect(alturas.isNotEmpty, isTrue);
-      expect(find.text('Mais antiga primeiro'), findsOneWidget);
+      // A borda transparente no repouso existe justamente para o texto não pular 2px quando o
+      // chip é selecionado — então as duas alturas têm de ser a mesma, medida na tela.
+      final selecionado = tester.getSize(find.text('Mais antiga primeiro')).height;
+      final repouso = tester.getSize(find.text(r'Conserto · R$ 450')).height;
+      expect(selecionado, repouso);
+
+      final caixaSelecionada = tester.getSize(
+        find.ancestor(of: find.text('Mais antiga primeiro'), matching: find.byType(ChipMeDeve)),
+      );
+      final caixaEmRepouso = tester.getSize(
+        find.ancestor(of: find.text(r'Conserto · R$ 450'), matching: find.byType(ChipMeDeve)),
+      );
+      expect(caixaSelecionada.height, caixaEmRepouso.height);
     });
 
     testWidgets('o alvo do chip é 48dp mesmo com 40dp de desenho', (tester) async {

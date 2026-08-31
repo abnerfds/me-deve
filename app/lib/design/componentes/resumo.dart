@@ -106,6 +106,14 @@ class RoscaDoResumo extends StatelessWidget {
   }
 }
 
+/// Quanto do círculo o arco cobre, em radianos (`1k`).
+///
+/// Fora do pintor porque é a única decisão dele: 0% não desenha arco nenhum, 100% fecha a volta,
+/// e valor fora da faixa não estoura o desenho — a API manda inteiro, mas um dia pode mandar 140
+/// por bug, e a tela não pode virar uma espiral.
+double varreduraDoArco(int percentual) =>
+    percentual <= 0 ? 0 : 2 * math.pi * (percentual.clamp(0, 100) / 100);
+
 class _PintorDaRosca extends CustomPainter {
   const _PintorDaRosca({required this.percentual});
 
@@ -124,7 +132,8 @@ class _PintorDaRosca extends CustomPainter {
       ..color = Cores.divisor;
     canvas.drawCircle(centro, raio, trilha);
 
-    if (percentual <= 0) return;
+    final varredura = varreduraDoArco(percentual);
+    if (varredura == 0) return;
 
     final arco = Paint()
       ..style = PaintingStyle.stroke
@@ -134,7 +143,7 @@ class _PintorDaRosca extends CustomPainter {
     canvas.drawArc(
       Rect.fromCircle(center: centro, radius: raio),
       -math.pi / 2,
-      2 * math.pi * (percentual.clamp(0, 100) / 100),
+      varredura,
       false,
       arco,
     );

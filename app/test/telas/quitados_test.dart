@@ -139,9 +139,13 @@ void main() {
       await tester.pumpWidget(tela(quitados: [rafael, antigo]));
 
       expect(find.byType(CardDeDevedor), findsNWidgets(2));
-      expect(find.text('Rafael Costa'), findsOneWidget);
-      expect(find.text('Bianca Ramos'), findsOneWidget);
       expect(find.text('Uber · quitado em 12/03'), findsOneWidget);
+
+      // A ordem é a que a API mandou, e a tela desenha nela: o mais recente em cima.
+      expect(
+        tester.getTopLeft(find.text('Rafael Costa')).dy,
+        lessThan(tester.getTopLeft(find.text('Bianca Ramos')).dy),
+      );
     });
 
     testWidgets('lista vazia mostra o convite, sem o rodapé', (tester) async {
@@ -161,6 +165,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(EsqueletoDeCard), findsWidgets);
+      // A segunda metade do nome: nenhuma tela cheia de spinner (`11a`).
+      expect(find.byType(CircularProgressIndicator), findsNothing);
     });
 
     testWidgets('erro reaproveita 1m', (tester) async {

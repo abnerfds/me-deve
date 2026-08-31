@@ -170,24 +170,60 @@ void main() {
       expect(salvos?.descricao, '');
     });
 
-    testWidgets('desistir do seletor mantém a data', (tester) async {
+    testWidgets('desistir do seletor mantém a data que já estava escolhida', (tester) async {
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(tela());
+      DateTime? aDevolver = DateTime(2026, 7, 10);
+      await tester.pumpWidget(tela(aoEscolherData: (_, __, ___) async => aDevolver));
 
+      // Troca a data primeiro: senão "manteve" seria só o valor inicial, e o teste passaria
+      // mesmo se desistir zerasse o campo.
       await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestei')).last);
       await tester.pumpAndSettle();
-      expect(find.text('02/06/2026'), findsOneWidget);
+      expect(find.text('10/07/2026'), findsOneWidget);
+
+      aDevolver = null;
+      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestei')).last);
+      await tester.pumpAndSettle();
+      expect(find.text('10/07/2026'), findsOneWidget);
+      expect(find.text('02/06/2026'), findsNothing);
     });
 
-    testWidgets('erro do servidor cai no campo indicado', (tester) async {
+    /// `11b` — a mensagem tem de estar **embaixo do campo que o servidor apontou**, e não
+    /// solta na tela: é o rótulo logo acima dela que diz qual campo é.
+    void conferirCampoDoErro(WidgetTester tester, String rotulo, String mensagem) {
+      final erro = find.text(mensagem);
+      expect(erro, findsOneWidget);
+
+      final alturaDoErro = tester.getTopLeft(erro).dy;
+      final alturaDoRotulo = tester.getTopLeft(find.text(rotulo)).dy;
+      expect(
+        alturaDoErro,
+        greaterThan(alturaDoRotulo),
+        reason: 'a mensagem tem de vir abaixo do rótulo "$rotulo"',
+      );
+
+      // E nenhum outro campo pode começar no meio do caminho: se começasse, a mensagem estaria
+      // embaixo do campo errado.
+      for (final outro in ['Quanto?', 'Quando emprestei', 'Observação']) {
+        if (outro == rotulo) continue;
+        final dele = tester.getTopLeft(find.text(outro)).dy;
+        expect(
+          dele > alturaDoRotulo && dele < alturaDoErro,
+          isFalse,
+          reason: 'o campo "$outro" está entre o rótulo e a mensagem',
+        );
+      }
+    }
+
+    testWidgets('11b — o erro do servidor cai embaixo do campo que ele indicou', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
         tela(erroDoServidor: 'A data não pode estar no futuro', campoComErro: 'emprestado_em'),
       );
-      expect(find.text('A data não pode estar no futuro'), findsOneWidget);
+      conferirCampoDoErro(tester, 'Quando emprestei', 'A data não pode estar no futuro');
     });
 
-    testWidgets('erro de observação cai no campo dela', (tester) async {
+    testWidgets('11b — e o de observação, embaixo da observação', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
         tela(
@@ -195,7 +231,7 @@ void main() {
           campoComErro: 'descricao',
         ),
       );
-      expect(find.text('A observação pode ter no máximo 120 caracteres'), findsOneWidget);
+      conferirCampoDoErro(tester, 'Observação', 'A observação pode ter no máximo 120 caracteres');
     });
 
     testWidgets('apagar e voltar avisam quem chamou', (tester) async {

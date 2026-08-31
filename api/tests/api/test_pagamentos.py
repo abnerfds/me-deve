@@ -243,8 +243,9 @@ async def test_marcar_tudo_como_quitado_encerra_as_duas(
     assert resposta.json()["quitou"] is True
     assert all(d["status"] == "quitada" for d in resposta.json()["devedor"]["dividas"])
     # RN-056 encerra sem ninguém pagar nada: o valor da celebração é o saldo perdoado, e é o
-    # único jeito de o app saber qual foi.
-    assert resposta.json()["quitado_centavos"] > 0
+    # único jeito de o app saber qual foi. R$ 600 do conserto mais R$ 30 do lanche.
+    assert resposta.json()["quitado_centavos"] == 63000
+    assert resposta.json()["quitado_formatado"] == "R$ 630,00"
 
 
 async def test_quitar_quem_ja_esta_quitado_e_recusado(cliente: AsyncClient, marina: Conta) -> None:

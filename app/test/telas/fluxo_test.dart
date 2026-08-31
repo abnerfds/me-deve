@@ -9,6 +9,7 @@ import 'package:medeve/app.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/sessao.dart';
+import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/design/componentes/inicio.dart';
@@ -36,6 +37,15 @@ class ApiRoteirizada {
 
   void responderVazio(String chave, int status) {
     respostas[chave] = http.Response('', status);
+  }
+
+  /// Reprova o roteiro que sobrou, como o `ApiDeTeste` de `casca_test.dart`.
+  ///
+  /// Uma resposta roteirizada e nunca pedida quer dizer que a tela não faz a chamada que o
+  /// teste supunha — e o teste passaria assim mesmo.
+  void semRoteiroSobrando() {
+    final sobrando = respostas.keys.where((chave) => !chamadas.contains(chave)).toList()..sort();
+    expect(sobrando, isEmpty, reason: 'respostas roteirizadas e nunca pedidas');
   }
 }
 
@@ -92,6 +102,7 @@ Map<String, dynamic> get _listaComCarlos => {
   VoidCallback? aoEntrar,
 }) {
   final cofre = CofreEmMemoria();
+  addTearDown(api.semRoteiroSobrando);
   final arvore = ProviderScope(
     overrides: [
       cofreProvider.overrideWithValue(cofre),
@@ -289,17 +300,31 @@ void main() {
       expect(find.textContaining('Não conseguimos falar com a nuvem agora'), findsOneWidget);
     });
 
-    testWidgets('login com corpo vazio não trava a tela', (tester) async {
+    testWidgets('login com corpo vazio não trava a tela nem entra', (tester) async {
+      var entrou = false;
       final api = ApiRoteirizada();
       api.respostas['POST /auth/login'] = http.Response('', 200);
-      await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore);
+      final montado = montarFluxo(
+        api,
+        passoInicial: PassoDaConta.entrar,
+        aoEntrar: () => entrou = true,
+      );
+      await tester.pumpWidget(montado.arvore);
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Entrar'), findsOneWidget);
+      // 200 sem corpo é resposta quebrada: ninguém entra, nada é guardado, e a tela volta a
+      // aceitar toque em vez de ficar girando para sempre.
+      expect(entrou, isFalse);
+      expect(await montado.cofre.ler('token_de_acesso'), isNull);
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      final botao = tester.widget<BotaoMeDeve>(
+        find.ancestor(of: find.text('Entrar'), matching: find.byType(BotaoMeDeve)),
+      );
+      expect(botao.carregando, isFalse);
     });
 
     testWidgets('o link leva ao onboarding e volta', (tester) async {
@@ -407,16 +432,19 @@ void main() {
   });
 
   group('raiz do app', () {
-    Widget appCom(ApiRoteirizada api, CofreEmMemoria cofre) => ProviderScope(
-      overrides: [
-        cofreProvider.overrideWithValue(cofre),
-        clienteHttpProvider.overrideWithValue(api.cliente),
-        enderecoProvider.overrideWithValue('http://teste'),
-      ],
-      // Sem `const`, o construtor é de fato chamado — em contexto const ele é avaliado
-      // em tempo de compilação e some da medição de cobertura.
-      child: AppMeDeve(key: UniqueKey()),
-    );
+    Widget appCom(ApiRoteirizada api, CofreEmMemoria cofre) {
+      addTearDown(api.semRoteiroSobrando);
+      return ProviderScope(
+        overrides: [
+          cofreProvider.overrideWithValue(cofre),
+          clienteHttpProvider.overrideWithValue(api.cliente),
+          enderecoProvider.overrideWithValue('http://teste'),
+        ],
+        // Sem `const`, o construtor é de fato chamado — em contexto const ele é avaliado
+        // em tempo de compilação e some da medição de cobertura.
+        child: AppMeDeve(key: UniqueKey()),
+      );
+    }
 
     testWidgets('sem sessão guardada abre o onboarding', (tester) async {
       await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria()));
@@ -531,7 +559,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('RN-152 — assinante Pro não vê a faixa de anúncio', (tester) async {
+    testWidgets('RN-152 — a faixa some no instante em que o perfil vira Pro', (tester) async {
       tester.view.physicalSize = const Size(412, 880);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -542,12 +570,10 @@ void main() {
       final cofre = CofreEmMemoria();
       await cofre.gravar('token_de_acesso', 'a');
       await cofre.gravar('token_de_renovacao', 'r');
-      final api = ApiRoteirizada()
-        ..responder('GET /devedores', 200, _listaComCarlos)
-        ..responder('POST /auth/login', 200, {
-          'sessao': _sessao,
-          'perfil': {..._perfil, 'pro': true},
-        });
+      // Só a lista: a virada para Pro é simulada no provider de perfil, que é o que a compra
+      // e o recarregamento fazem. Roteirizar um login que ninguém pede era encenação.
+      final api = ApiRoteirizada()..responder('GET /devedores', 200, _listaComCarlos);
+      addTearDown(api.semRoteiroSobrando);
 
       late ProviderContainer recipiente;
       await tester.pumpWidget(

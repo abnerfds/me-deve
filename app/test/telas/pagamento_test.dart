@@ -108,13 +108,23 @@ void main() {
       expect(confirmado?.pagoEm, DateTime(2026, 7, 10));
     });
 
-    testWidgets('desistir do seletor mantém a data', (tester) async {
+    testWidgets('desistir do seletor mantém a data que já estava escolhida', (tester) async {
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(sheet(carlosComUmaDivida));
+      DateTime? aDevolver = DateTime(2026, 8, 20);
+      await tester.pumpWidget(
+        sheet(carlosComUmaDivida, aoEscolherData: (_, __, ___) async => aDevolver),
+      );
 
+      // Escolhe outra data antes: sem isso, "manteve" é só o "Hoje" do estado inicial.
       await tester.tap(find.bySemanticsLabel(RegExp('^Quando')));
       await tester.pumpAndSettle();
-      expect(find.text('Hoje, 27/08'), findsOneWidget);
+      expect(find.text('20/08/2026'), findsOneWidget);
+
+      aDevolver = null;
+      await tester.tap(find.bySemanticsLabel(RegExp('^Quando')));
+      await tester.pumpAndSettle();
+      expect(find.text('20/08/2026'), findsOneWidget);
+      expect(find.text('Hoje, 27/08'), findsNothing);
     });
 
     testWidgets('valor digitado aparece formatado', (tester) async {

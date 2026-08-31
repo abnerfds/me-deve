@@ -337,8 +337,9 @@ void main() {
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.carregando));
       await tester.pump(const Duration(milliseconds: 300));
 
-      // O desenho tem três cards, não quatro.
+      // O desenho tem três cards, não quatro — e nenhum spinner de tela cheia (RN-163).
       expect(find.byType(EsqueletoDeCard), findsNWidgets(3));
+      expect(find.byType(CircularProgressIndicator), findsNothing);
       expect(find.bySemanticsLabel('Nova dívida'), findsNothing);
       // A barra de abas continua: o esqueleto substitui o conteúdo, não a moldura.
       expect(find.text('Início'), findsOneWidget);

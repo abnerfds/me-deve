@@ -236,14 +236,23 @@ void main() {
       expect(find.text('Hoje, 27/08'), findsNothing);
     });
 
-    testWidgets('desistir do seletor não muda nada', (tester) async {
+    testWidgets('desistir do seletor mantém a data que já estava escolhida', (tester) async {
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(tela());
+      DateTime? aDevolver = DateTime(2026, 8, 20);
+      await tester.pumpWidget(tela(aoEscolherData: (_, __, ___) async => aDevolver));
 
+      // Primeiro escolhe uma data diferente de hoje — sem isso, "não mudou nada" seria só o
+      // estado inicial de volta, e o teste passaria com o cancelamento zerando tudo.
       await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestou')).last);
       await tester.pumpAndSettle();
+      expect(find.text('20/08/2026'), findsOneWidget);
 
-      expect(find.text('Hoje, 27/08'), findsOneWidget);
+      // Agora abre e desiste: a data escolhida continua lá.
+      aDevolver = null;
+      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestou')).last);
+      await tester.pumpAndSettle();
+      expect(find.text('20/08/2026'), findsOneWidget);
+      expect(find.text('Hoje, 27/08'), findsNothing);
     });
 
     testWidgets('escolher o vencimento tira o convite cinza', (tester) async {
