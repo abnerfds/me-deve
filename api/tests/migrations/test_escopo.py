@@ -16,7 +16,6 @@ import re
 from pathlib import Path
 
 import pytest
-from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.config import Config
 from alembic.migration import MigrationContext
@@ -35,6 +34,24 @@ DIRETORIO_DAS_MIGRATIONS = Path(__file__).resolve().parents[2] / "app" / "migrat
 _SCHEMA_PROIBIDO = re.compile(r"\b(public|information_schema|pg_catalog)\s*\.", re.IGNORECASE)
 
 _OPERACOES_DESTRUTIVAS = ("drop_table", "drop_schema", "drop_index", "drop_constraint")
+
+#: O schema que uma operação destrutiva pode nomear — o nosso, e mais nenhum.
+_SCHEMA_PERMITIDO = re.compile(rf"""schema\s*=\s*(SCHEMA|ESQUEMA|["']{SCHEMA}["'])""")
+
+
+def violacoes_destrutivas(corpo: str) -> list[str]:
+    """As chamadas `drop_*` que não dizem, explicitamente, que é dentro de `medeve`.
+
+    Checar só a presença de `schema=` deixava passar `schema="public"`, que é exatamente a
+    linha que derrubaria a tabela da outra aplicação.
+    """
+    achados = []
+    for operacao in _OPERACOES_DESTRUTIVAS:
+        for chamada in re.finditer(rf"{operacao}\((.*?)\)", corpo, re.DOTALL):
+            argumentos = chamada.group(1)
+            if not _SCHEMA_PERMITIDO.search(argumentos):
+                achados.append(f"{operacao}({argumentos[:80]})")
+    return achados
 
 TABELAS_ESPERADAS = {
     "usuarios",
@@ -70,13 +87,26 @@ def test_migration_nao_referencia_schema_de_fora(arquivo: Path) -> None:
 @pytest.mark.parametrize("arquivo", _arquivos_de_migration(), ids=lambda p: p.name)
 def test_operacao_destrutiva_so_dentro_do_nosso_schema(arquivo: Path) -> None:
     """`drop_*` sem `schema=medeve` explícito derrubaria tabela da outra aplicação."""
-    corpo = arquivo.read_text(encoding="utf-8")
-    for operacao in _OPERACOES_DESTRUTIVAS:
-        for chamada in re.finditer(rf"{operacao}\((.*?)\)", corpo, re.DOTALL):
-            argumentos = chamada.group(1)
-            assert "schema=" in argumentos or "ESQUEMA" in argumentos, (
-                f"{arquivo.name}: {operacao} sem schema explícito — {argumentos[:80]}"
-            )
+    achados = violacoes_destrutivas(arquivo.read_text(encoding="utf-8"))
+    assert achados == [], f"{arquivo.name}: destrutiva sem o schema certo — {achados}"
+
+
+@pytest.mark.parametrize(
+    ("linha", "aceita"),
+    [
+        ('op.drop_table("devedores", schema=SCHEMA)', True),
+        ('op.drop_table("devedores", schema=ESQUEMA)', True),
+        ('op.drop_index("ix_x", table_name="devedores", schema="medeve")', True),
+        # As três que a trava existe para pegar.
+        ('op.drop_table("usuarios")', False),
+        ('op.drop_table("usuarios", schema="public")', False),
+        ('op.drop_constraint("fk", "dividas", schema="outra_app")', False),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_a_propria_trava_pega_o_schema_errado(linha: str, aceita: bool) -> None:
+    """Hoje nenhuma migration tem `drop_*`: sem estes casos, a trava passaria por vacuidade."""
+    assert (violacoes_destrutivas(linha) == []) is aceita
 
 
 def test_toda_tabela_do_modelo_tem_o_schema_medeve() -> None:
@@ -157,7 +187,4 @@ def test_configuracao_do_alembic_esta_presa_ao_schema() -> None:
     assert "include_schemas=True" in env
 
 
-def test_comando_de_upgrade_existe() -> None:
-    """Guarda contra renomear `_subir_migrations` e deixar o conftest apontando para o nada."""
-    assert callable(command.upgrade)
-    assert callable(_subir_migrations)
+

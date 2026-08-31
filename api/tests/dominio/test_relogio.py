@@ -30,12 +30,20 @@ def test_a_virada_do_dia_acontece_na_meia_noite_de_sao_paulo() -> None:
     assert inicio.hoje() == date(2026, 8, 16)
 
 
-def test_relogio_do_sistema_devolve_instante_com_fuso() -> None:
-    """RN-060 — o relógio real nunca devolve datetime ingênuo."""
-    relogio = RelogioDoSistema()
-    agora = relogio.agora()
-    assert agora.tzinfo is not None
-    assert relogio.hoje() == agora.date()
+def test_relogio_do_sistema_marca_o_fuso_do_produto() -> None:
+    """RN-060 — o relógio real nunca devolve datetime ingênuo, e é sempre São Paulo."""
+    assert RelogioDoSistema().agora().tzinfo is FUSO
+
+
+def test_hoje_do_sistema_e_a_data_do_instante_que_ele_leu(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RN-063 — "hoje" sai de `agora()`, não de uma segunda leitura do relógio da máquina.
+
+    Com o instante congelado nos 30 minutos depois da meia-noite de São Paulo — 3h30 em UTC —,
+    um `hoje()` que fosse buscar a data em UTC devolveria o dia seguinte.
+    """
+    congelado = datetime(2026, 8, 27, 0, 30, tzinfo=FUSO)
+    monkeypatch.setattr(RelogioDoSistema, "agora", lambda _: congelado)
+    assert RelogioDoSistema().hoje() == date(2026, 8, 27)
 
 
 def test_relogio_fixo_recusa_datetime_sem_fuso() -> None:

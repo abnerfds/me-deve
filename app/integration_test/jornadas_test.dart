@@ -34,12 +34,13 @@ const senha = 'senha-da-jornada';
 ///
 /// A cobrança pelo WhatsApp é conferida pela URL montada, sem abrir o app externo — como manda
 /// a estratégia.
-({Widget arvore, SaidasAnotadas saidas}) montarApp() {
+({Widget arvore, SaidasAnotadas saidas, CofreEmMemoria cofre}) montarApp() {
   final saidas = SaidasAnotadas();
+  final cofre = CofreEmMemoria();
   return (
     arvore: ProviderScope(
       overrides: [
-        cofreProvider.overrideWithValue(CofreEmMemoria()),
+        cofreProvider.overrideWithValue(cofre),
         saidasProvider.overrideWithValue(saidas),
         agendaProvider.overrideWithValue(const AgendaVazia()),
         lojaProvider.overrideWithValue(const LojaIndisponivel()),
@@ -48,6 +49,7 @@ const senha = 'senha-da-jornada';
       child: const AppMeDeve(),
     ),
     saidas: saidas,
+    cofre: cofre,
   );
 }
 
@@ -146,29 +148,41 @@ void main() {
     // `7a` — o mesmo nome anexa à conta de quem já deve (RN-011).
     await criarDivida(tester, nome: 'João Pedro', centavos: '30000');
 
-    // `7b` — o detalhe soma as duas.
+    // `7b` — o detalhe soma as duas, e nenhuma está quitada ainda.
     expect(find.textContaining('800,00'), findsWidgets);
+    expect(find.text('quitada'), findsNothing);
 
-    // `7c` — pagar escolhendo de qual dívida abater.
+    // `7c` — pagar escolhendo de qual dívida abater. Sem escolher, o rateio começaria pela
+    // mais antiga (a de R$ 500) e a jornada não provaria nada sobre a escolha.
     await tester.tap(find.text('Registrar pagamento'));
     await tester.pumpAndSettle();
+    expect(find.text('Mais antiga primeiro'), findsOneWidget);
+    await tester.tap(find.textContaining(r'Dívida · R$ 300'));
+    await tester.pump();
+
     await tester.enterText(find.byType(TextField).first, '30000');
     await tester.pump();
     await tester.tap(find.text('Confirmar pagamento'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
+    // A dívida escolhida — a mais nova — é a que fechou; a mais antiga continua inteira.
+    expect(find.text('quitada'), findsOneWidget);
     expect(find.textContaining('500,00'), findsWidgets);
   });
 
   testWidgets('sessão: token expirado renova sozinho, sem jogar para fora', (tester) async {
     final email = emailNovo();
-    await tester.pumpWidget(montarApp().arvore);
+    final montado = montarApp();
+    await tester.pumpWidget(montado.arvore);
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     await criarConta(tester, email);
     await criarDivida(tester, nome: 'Bianca Ramos', centavos: '8000');
     await tester.tap(find.bySemanticsLabel('Voltar'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    final tokenInicial = await montado.cofre.ler('token_de_acesso');
+    expect(tokenInicial, isNotNull);
 
     // O token de acesso vale 15 minutos; a API de teste sobe com um minuto para a jornada
     // caber no tempo do CI (MINUTOS_DO_TOKEN_DE_ACESSO=1).
@@ -181,5 +195,14 @@ void main() {
 
     expect(find.text('Entrar'), findsNothing);
     expect(find.textContaining('Recebi em'), findsWidgets);
+
+    // A prova de que houve renovação: o token guardado é outro. Sem isto, a jornada passaria
+    // igual se a API tivesse subido sem `MINUTOS_DO_TOKEN_DE_ACESSO=1` — o token ainda valeria
+    // e nada teria sido exercitado.
+    expect(
+      await montado.cofre.ler('token_de_acesso'),
+      isNot(tokenInicial),
+      reason: 'o token não foi renovado — a API subiu sem MINUTOS_DO_TOKEN_DE_ACESSO=1?',
+    );
   });
 }

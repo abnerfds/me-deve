@@ -63,12 +63,13 @@ void main() {
     expect(completo.comNome('Marina Souza').email, 'marina@gmail.com');
   });
 
-  test('o endereço padrão vem do dart-define', () {
+  test('sem dart-define, o app aponta para a API de produção', () {
     final container = ProviderContainer(
       overrides: [cofreProvider.overrideWithValue(CofreEmMemoria())],
     );
     addTearDown(container.dispose);
-    expect(container.read(enderecoProvider), enderecoDaApi);
-    expect(enderecoDaApi, isNotEmpty);
+    // O valor é o padrão do `String.fromEnvironment`: os testes rodam sem `--dart-define`, e
+    // um endereço de desenvolvimento vazando para o build de release iria para a loja.
+    expect(container.read(enderecoProvider), 'https://api.medeve.app');
   });
 }

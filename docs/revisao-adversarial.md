@@ -238,16 +238,16 @@ Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
   Agora roteia por caminho **mais** query e reprova roteiro que sobra — o que pegou cinco testes
   que asseguravam coisas que a tela nunca fazia, entre eles um "recusado pelo servidor" que na
   verdade passava pela validação local e um `12b` que não abria o Play.
-- [ ] **D4. Jornada "duas dívidas" não escolhe dívida** e assere um valor que já estava na tela.
-- [ ] **D5. Jornada "sessão" não prova expiração** — depende de `MINUTOS_DO_TOKEN_DE_ACESSO=1`
+- [x] **D4. Jornada "duas dívidas" não escolhe dívida** e assere um valor que já estava na tela.
+- [x] **D5. Jornada "sessão" não prova expiração** — depende de `MINUTOS_DO_TOKEN_DE_ACESSO=1`
   chegar no container, e passa igual se não chegar.
-- [ ] **D6. Falta a camada de contrato dos schemas do Téo** (varredura sobre `CATALOGO`, forma do
+- [x] **D6. Falta a camada de contrato dos schemas do Téo** (varredura sobre `CATALOGO`, forma do
   schema, descrição obrigatória) e a varredura de RN-174 por tool.
-- [ ] **D7. Smoke test não escreve nada** — a estratégia pede criar devedor, pagar, consultar
+- [x] **D7. Smoke test não escreve nada** — a estratégia pede criar devedor, pagar, consultar
   resumo e apagar. É ele que dispara o rollback.
-- [ ] **D8. Trava de migration aceita `schema="public"`** (checa presença de `schema=`, não o
+- [x] **D8. Trava de migration aceita `schema="public"`** (checa presença de `schema=`, não o
   valor) e os dois testes são laços que hoje não iteram.
-- [ ] **D9. Testes tautológicos:** `callable(command.upgrade)`, `enderecoProvider == enderecoDaApi`,
+- [x] **D9. Testes tautológicos:** `callable(command.upgrade)`, `enderecoProvider == enderecoDaApi`,
   `RelogioDoSistema` comparado consigo mesmo (lê o relógio da máquina).
 - [ ] **D11. Fixtures JSON do app não são validadas contra o OpenAPI versionado.**
 - [ ] **D12. Goldens só do caminho feliz** — faltam carregando, erro (`1m`) e os três estados do
