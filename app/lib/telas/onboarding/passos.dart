@@ -94,16 +94,10 @@ class _TelaNomeState extends State<TelaNome> {
 
 /// `8a` — Onboarding 3 de 4: e-mail.
 class TelaEmail extends StatefulWidget {
-  const TelaEmail({
-    required this.valorInicial,
-    required this.aoContinuar,
-    required this.aoVoltar,
-    super.key,
-  });
+  const TelaEmail({required this.valorInicial, required this.aoContinuar, super.key});
 
   final String valorInicial;
   final ValueChanged<String> aoContinuar;
-  final VoidCallback aoVoltar;
 
   @override
   State<TelaEmail> createState() => _TelaEmailState();
@@ -133,7 +127,6 @@ class _TelaEmailState extends State<TelaEmail> {
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
       passo: 3,
-      aoVoltar: widget.aoVoltar,
       titulo: 'E o seu e-mail?',
       subtitulo: 'Suas dívidas ficam salvas na nuvem — trocou de celular, está tudo lá.',
       campos: [
@@ -156,7 +149,7 @@ class _TelaEmailState extends State<TelaEmail> {
 class TelaSenha extends StatefulWidget {
   const TelaSenha({
     required this.aoCriarConta,
-    required this.aoVoltar,
+    required this.aoIrParaEntrar,
     this.erroDoServidor,
     this.enviando = false,
     super.key,
@@ -164,7 +157,10 @@ class TelaSenha extends StatefulWidget {
 
   /// Chamado com a senha já validada localmente; o backend revalida (RN-004).
   final ValueChanged<String> aoCriarConta;
-  final VoidCallback aoVoltar;
+
+  /// `11b` — o e-mail repetido só aparece aqui, no envio; a saída sublinhada da mensagem
+  /// ("· Entrar") leva para `8c`.
+  final VoidCallback aoIrParaEntrar;
 
   /// Mensagem vinda da API — "Esse e-mail já tem conta · Entrar", por exemplo (RN-001).
   final String? erroDoServidor;
@@ -199,7 +195,6 @@ class _TelaSenhaState extends State<TelaSenha> {
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
       passo: 4,
-      aoVoltar: widget.aoVoltar,
       titulo: 'Crie uma senha',
       subtitulo: 'Pelo menos 6 caracteres. Só você acessa suas dívidas.',
       campos: [
@@ -208,6 +203,7 @@ class _TelaSenhaState extends State<TelaSenha> {
           dica: '••••••',
           rotuloSemantico: 'Sua senha',
           erro: _erroLocal ?? widget.erroDoServidor,
+          aoTocarNaSaidaDoErro: widget.aoIrParaEntrar,
           oculto: true,
           aoEnviar: _enviar,
         ),

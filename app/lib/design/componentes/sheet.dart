@@ -119,7 +119,8 @@ class ValorDoSheet extends StatelessWidget {
       children: [
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(18),
+          // 16 é o que a régua de `1t` e o `7c` mostram; só o retrato de `1i` desenha 18.
+          padding: const EdgeInsets.all(Medidas.espaco16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(Medidas.raioCard),
             border: Border.all(

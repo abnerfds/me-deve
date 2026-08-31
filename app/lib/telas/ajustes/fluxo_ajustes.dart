@@ -141,6 +141,8 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       aoExcluirConta: () => unawaited(_excluirConta()),
       aoAbrirPro: widget.aoAbrirPro,
       aoAbrirTermos: () => unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.termos)),
+      aoAbrirExclusaoNaWeb: () =>
+          unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.exclusaoNaWeb)),
       aoAbrirPrivacidade: () =>
           unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.privacidade)),
       aoTrocarAba: widget.aoTrocarAba,

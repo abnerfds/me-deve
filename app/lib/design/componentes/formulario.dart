@@ -43,6 +43,50 @@ class RotuloDeCampo extends StatelessWidget {
   }
 }
 
+/// A mensagem de erro embaixo do campo (`11b`).
+///
+/// Quando ela traz uma saída — "Esse e-mail já tem conta · Entrar", "Senha incorreta · Esqueci
+/// minha senha" —, a parte depois do `·` vem sublinhada, e leva a algum lugar quando a tela diz
+/// para onde. O texto é do servidor; o que é decisão de tela é o destaque e o toque.
+class ErroDeCampo extends StatelessWidget {
+  const ErroDeCampo(this.mensagem, {this.aoTocarNaSaida, super.key});
+
+  final String mensagem;
+  final VoidCallback? aoTocarNaSaida;
+
+  static const _separador = ' · ';
+
+  @override
+  Widget build(BuildContext context) {
+    final corte = mensagem.indexOf(_separador);
+    if (corte == -1) return Text(mensagem, style: Tipos.erroDeCampo);
+
+    final antes = mensagem.substring(0, corte + _separador.length);
+    final saida = mensagem.substring(corte + _separador.length);
+    final texto = Text.rich(
+      TextSpan(
+        style: Tipos.erroDeCampo,
+        children: [
+          TextSpan(text: antes),
+          TextSpan(
+            text: saida,
+            style: const TextStyle(decoration: TextDecoration.underline),
+          ),
+        ],
+      ),
+    );
+
+    if (aoTocarNaSaida == null) return texto;
+    return Semantics(
+      container: true,
+      button: true,
+      label: mensagem,
+      excludeSemantics: true,
+      child: InkWell(onTap: aoTocarNaSaida, child: texto),
+    );
+  }
+}
+
 /// O padding do campo em `1g` e o de `11d`, que é um pouco mais baixo.
 const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 15);
 const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
@@ -85,7 +129,8 @@ class MolduraDeCampo extends StatelessWidget {
           ),
           child: child,
         ),
-        if (temErro) ...[const SizedBox(height: 6), Text(erro!, style: Tipos.erroDeCampo)],
+        // `11b` — a mensagem fica 8 abaixo do campo.
+        if (temErro) ...[const SizedBox(height: Medidas.espaco8), ErroDeCampo(erro!)],
       ],
     );
   }

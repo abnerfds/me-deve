@@ -262,6 +262,7 @@ void main() {
         aoAbrirPro: () {},
         aoAbrirTermos: () {},
         aoAbrirPrivacidade: () {},
+        aoAbrirExclusaoNaWeb: () {},
         aoTrocarAba: (_) {},
         aoTentarDeNovo: () {},
       ),

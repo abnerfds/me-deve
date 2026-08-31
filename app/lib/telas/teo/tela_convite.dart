@@ -64,7 +64,7 @@ class ConviteDoTeo extends StatelessWidget {
           rotuloMenor: true,
           aoTocar: aoAssinar,
         ),
-        const SizedBox(height: Medidas.espaco8),
+        const SizedBox(height: Medidas.espaco16),
         Center(
           child: BotaoDeTexto(
             rotulo: 'Usar comando grátis',

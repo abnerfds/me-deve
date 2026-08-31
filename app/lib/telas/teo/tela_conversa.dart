@@ -79,10 +79,28 @@ class TelaDaConversa extends StatefulWidget {
 
 class _TelaDaConversaState extends State<TelaDaConversa> {
   final _texto = TextEditingController();
+  final _rolagem = ScrollController();
+
+  @override
+  void didUpdateWidget(TelaDaConversa anterior) {
+    super.didUpdateWidget(anterior);
+    // `3b` — a conversa fica ancorada embaixo: a resposta nova nasce colada na barra de
+    // escrever, e não fora da tela. Depois da dobra, sem isto ninguém via o que o Téo
+    // respondeu sem rolar à mão.
+    if (widget.mensagens.length != anterior.mensagens.length) _irParaOFim();
+  }
+
+  void _irParaOFim() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_rolagem.hasClients) return;
+      _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
+    });
+  }
 
   @override
   void dispose() {
     _texto.dispose();
+    _rolagem.dispose();
     super.dispose();
   }
 
@@ -153,6 +171,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     }
 
     return ListView.separated(
+      controller: _rolagem,
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       itemCount: widget.mensagens.length,
       separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),

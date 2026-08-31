@@ -207,7 +207,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                     CampoDeDinheiro(
                       rotulo: 'Quanto?',
                       controlador: _valor,
-                      autoFoco: reconhecido != null,
+                      // `1g` abre com o valor em foco; em `7a` quem está em foco é o cartão da
+                      // pessoa reconhecida, e o valor fica em repouso.
+                      autoFoco: reconhecido == null,
                       erro: _erroDoValor ?? (ehOValor(campo) ? erroDoServidor : null),
                     ),
                     const SizedBox(height: Medidas.espaco12),

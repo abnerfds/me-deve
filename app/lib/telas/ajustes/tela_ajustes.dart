@@ -25,6 +25,7 @@ class TelaAjustes extends StatelessWidget {
     required this.aoAbrirPro,
     required this.aoAbrirTermos,
     required this.aoAbrirPrivacidade,
+    required this.aoAbrirExclusaoNaWeb,
     required this.aoTrocarAba,
     required this.aoTentarDeNovo,
     this.perfil,
@@ -49,6 +50,9 @@ class TelaAjustes extends StatelessWidget {
   final VoidCallback aoAbrirPro;
   final VoidCallback aoAbrirTermos;
   final VoidCallback aoAbrirPrivacidade;
+
+  /// A página de exclusão fora do app (`12f`), que o Play exige linkada em Ajustes.
+  final VoidCallback aoAbrirExclusaoNaWeb;
   final ValueChanged<Aba> aoTrocarAba;
   final VoidCallback aoTentarDeNovo;
 
@@ -159,9 +163,18 @@ class TelaAjustes extends StatelessWidget {
               ),
             ),
             _LinkDoRodape(rotulo: 'Política de Privacidade', aoTocar: aoAbrirPrivacidade),
+            Text(
+              ' · ',
+              style: Tipos.minimo.copyWith(
+                color: Cores.textoSecundario,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            // Exigência do Play, e o desenho pede o link aqui além de `9c` (`12f`).
+            _LinkDoRodape(rotulo: 'Excluir conta pelo site', aoTocar: aoAbrirExclusaoNaWeb),
           ],
         ),
-        const SizedBox(height: Medidas.espaco4),
+        const SizedBox(height: Medidas.espaco12),
         Text(
           'Me Deve v$versao · dados criptografados na nuvem',
           style: Tipos.minimo,

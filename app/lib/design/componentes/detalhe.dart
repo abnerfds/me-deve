@@ -58,7 +58,7 @@ class CabecalhoDoDevedor extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: Medidas.espaco8),
+        const SizedBox(width: Medidas.espaco12),
         _Redondo(
           rotulo: Icones.maisOpcoes.nome,
           icone: Icones.maisOpcoes.desenho,

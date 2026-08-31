@@ -281,27 +281,27 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 
 - [x] F01 [ALTA] `4c`/`9c` — `ConfirmacaoDestrutiva` já é um `SheetMeDeve` e os dois chamadores a
   embrulhavam em outro: duas alças, padding dobrado.
-- [ ] F02 [MÉDIA] `1g`/`7a` — o foco inicial está invertido: em `1g` o campo "Quanto?" nasce em
+- [x] F02 [MÉDIA] `1g`/`7a` — o foco inicial está invertido: em `1g` o campo "Quanto?" nasce em
   foco; em `7a`, quem nasce em foco é a pessoa. `tela_nova_divida.dart:210`
-- [ ] F03 [MÉDIA] `8a`/`8b` — as duas telas não têm seta de voltar no desenho. `passos.dart:136`
-- [ ] F04 [MÉDIA] `11b` — o erro de campo traz a saída sublinhada dentro da mensagem ("Esse
+- [x] F03 [MÉDIA] `8a`/`8b` — as duas telas não têm seta de voltar no desenho. `passos.dart:136`
+- [x] F04 [MÉDIA] `11b` — o erro de campo traz a saída sublinhada dentro da mensagem ("Esse
   e-mail já tem conta · _Entrar_"). Hoje é texto liso, sem toque.
-- [ ] F05 [MÉDIA] `3b` — a conversa fica ancorada embaixo; hoje a resposta nova nasce fora da
+- [x] F05 [MÉDIA] `3b` — a conversa fica ancorada embaixo; hoje a resposta nova nasce fora da
   tela depois da dobra. `tela_conversa.dart:155`
-- [ ] F06 [BAIXA] `9b` — gap 16 entre o subtítulo e "Sair", não 24.
-- [ ] F07 [BAIXA] `11b`/`12d` — a mensagem de erro fica 8 abaixo do campo, não 6.
-- [ ] F08 [BAIXA] `1l` — gap 12 entre os links e a linha da versão, não 4.
-- [ ] F09 [BAIXA] `2a` — 16 entre a seta e o bloco da marca, não 4.
-- [ ] F10 [BAIXA] `1t` quitado — gap 12 uniforme, inclusive antes de "Agradecer no WhatsApp".
-- [ ] F11 [BAIXA] `1m` — "Tentar de novo" com padding lateral 40.
-- [ ] F12 [BAIXA] `1c`/`8c` — o rodapé fica a 24 em `1c` e 16 em `8c`, não 12 nos dois.
-- [ ] F13 [BAIXA] `4f` — gap 16 entre o botão e "Usar comando grátis".
-- [ ] F14 [BAIXA] `7c`/`1t` — a caixa do valor tem padding 16 (só `1i` usa 18).
-- [ ] F15 [BAIXA] `12c` — o texto das barras sem microfone é `#5F6368`.
-- [ ] F16 [BAIXA] `1k` — a inicial do avatar de 40 é 16/700, não 18/700.
-- [ ] F17 [BAIXA] `1l` — falta o link da exclusão pela web no rodapé de Ajustes.
-- [ ] F18 [BAIXA] `12b` — na carência o selo continua "ATIVA"; só entra a faixa âmbar.
-- [ ] F19 [BAIXA] `1h`/`7b` — gap 12 antes do "⋯", não 8.
+- [x] F06 [BAIXA] `9b` — gap 16 entre o subtítulo e "Sair", não 24.
+- [x] F07 [BAIXA] `11b`/`12d` — a mensagem de erro fica 8 abaixo do campo, não 6.
+- [x] F08 [BAIXA] `1l` — gap 12 entre os links e a linha da versão, não 4.
+- [x] F09 [BAIXA] `2a` — 16 entre a seta e o bloco da marca, não 4.
+- [x] F10 [BAIXA] `1t` quitado — gap 12 uniforme, inclusive antes de "Agradecer no WhatsApp".
+- [x] F11 [BAIXA] `1m` — "Tentar de novo" com padding lateral 40.
+- [x] F12 [BAIXA] `1c`/`8c` — o rodapé fica a 24 em `1c` e 16 em `8c`, não 12 nos dois.
+- [x] F13 [BAIXA] `4f` — gap 16 entre o botão e "Usar comando grátis".
+- [x] F14 [BAIXA] `7c`/`1t` — a caixa do valor tem padding 16 (só `1i` usa 18).
+- [x] F15 [BAIXA] `12c` — o texto das barras sem microfone é `#5F6368`.
+- [x] F16 [BAIXA] `1k` — a inicial do avatar de 40 é 16/700, não 18/700.
+- [x] F17 [BAIXA] `1l` — falta o link da exclusão pela web no rodapé de Ajustes.
+- [x] F18 [BAIXA] `12b` — na carência o selo continua "ATIVA"; só entra a faixa âmbar.
+- [x] F19 [BAIXA] `1h`/`7b` — gap 12 antes do "⋯", não 8.
 
 ## G. Bugs (9)
 

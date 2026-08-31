@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../cores.dart';
 import 'campos.dart';
+import 'formulario.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import '../icones.dart';
@@ -66,6 +67,7 @@ class CampoDeOnboarding extends StatefulWidget {
     this.autoFoco = true,
     this.compacto = false,
     this.destrutivo = false,
+    this.aoTocarNaSaidaDoErro,
     super.key,
   });
 
@@ -91,6 +93,10 @@ class CampoDeOnboarding extends StatefulWidget {
   /// `9c` — a senha que confirma a exclusão fica vermelha desde o repouso: o campo é parte do
   /// aviso, não um campo comum que só fica vermelho ao errar.
   final bool destrutivo;
+
+  /// `11b` — o que fazer quando a pessoa toca na saída sublinhada da mensagem de erro
+  /// ("· Entrar", "· Esqueci minha senha").
+  final VoidCallback? aoTocarNaSaidaDoErro;
 
   @override
   State<CampoDeOnboarding> createState() => _CampoDeOnboardingState();
@@ -173,7 +179,7 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
         ),
         if (temErro) ...[
           const SizedBox(height: Medidas.espaco8),
-          Text(widget.erro!, style: Tipos.erroDeCampo),
+          ErroDeCampo(widget.erro!, aoTocarNaSaida: widget.aoTocarNaSaidaDoErro),
         ],
       ],
     );
@@ -271,6 +277,7 @@ class MolduraDeOnboarding extends StatelessWidget {
     this.aoVoltar,
     this.espacoEntreBlocos = Medidas.espaco24,
     this.espacoDoSubtitulo = 14,
+    this.espacoDoRodape = Medidas.espaco24,
     super.key,
   });
 
@@ -287,6 +294,9 @@ class MolduraDeOnboarding extends StatelessWidget {
   /// `8c` respira menos: 16 em vez de 24, porque tem dois campos e um link no meio.
   final double espacoEntreBlocos;
   final double espacoDoSubtitulo;
+
+  /// A folga antes do rodapé: 24 em `1c`, 16 em `8c`.
+  final double espacoDoRodape;
 
   @override
   Widget build(BuildContext context) {
@@ -313,7 +323,7 @@ class MolduraDeOnboarding extends StatelessWidget {
               SizedBox(height: espacoEntreBlocos),
               for (final campo in campos) ...[campo, SizedBox(height: espacoEntreBlocos)],
               acao,
-              if (rodape != null) ...[const SizedBox(height: Medidas.espaco12), rodape!],
+              if (rodape != null) ...[SizedBox(height: espacoDoRodape), rodape!],
             ],
           ),
         ),

@@ -316,7 +316,8 @@ class LinhaDeAtrasado extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Text(inicial, style: Tipos.inicialDoAvatar.copyWith(color: Cores.erro)),
+                // Avatar de 40, não o de 46 do card: a inicial acompanha e sai em 16/700.
+                child: Text(inicial, style: Tipos.inicialMenor.copyWith(color: Cores.erro)),
               ),
               const SizedBox(width: Medidas.espaco12),
               Expanded(

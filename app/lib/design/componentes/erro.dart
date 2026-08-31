@@ -43,6 +43,7 @@ class TelaDeErro extends StatelessWidget {
             BotaoMeDeve.primario(
               rotulo: 'Tentar de novo',
               rotuloMenor: true,
+              paddingLateral: 40,
               aoTocar: aoTentarDeNovo,
             ),
             if (falhasSeguidas >= 2)

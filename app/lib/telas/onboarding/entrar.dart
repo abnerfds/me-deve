@@ -94,6 +94,8 @@ class _TelaEntrarState extends State<TelaEntrar> {
           dica: '••••••',
           rotuloSemantico: 'Sua senha',
           erro: erroDaSenha,
+          // `11b` — "Senha incorreta · Esqueci minha senha": a saída sublinhada leva a `11e`.
+          aoTocarNaSaidaDoErro: widget.aoEsquecerSenha,
           oculto: true,
           compacto: true,
           aoEnviar: _enviar,
@@ -114,6 +116,8 @@ class _TelaEntrarState extends State<TelaEntrar> {
         ),
       ],
       acao: BotaoMeDeve.primario(rotulo: 'Entrar', carregando: widget.enviando, aoTocar: _enviar),
+      // `8c` fecha com 16 até o rodapé; `1c`, com 24.
+      espacoDoRodape: Medidas.espaco16,
       rodape: Center(
         child: Semantics(
           button: true,

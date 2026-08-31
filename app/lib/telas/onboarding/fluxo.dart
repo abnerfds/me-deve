@@ -114,8 +114,32 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
     }
   }
 
+  /// Para onde o botão de voltar do Android leva, a partir de cada passo.
+  ///
+  /// `1c`, `8a` e `8b` não têm seta na tela — o desenho começa direto nos pontinhos. Voltar é
+  /// do sistema, e sem isto a pessoa ficaria presa no passo em que estivesse.
+  PassoDaConta? get _passoAnterior => switch (_passo) {
+    PassoDaConta.boasVindas => null,
+    PassoDaConta.nome => PassoDaConta.boasVindas,
+    PassoDaConta.email => PassoDaConta.nome,
+    PassoDaConta.senha => PassoDaConta.email,
+    PassoDaConta.entrar => PassoDaConta.boasVindas,
+    PassoDaConta.esqueciSenha => PassoDaConta.entrar,
+  };
+
   @override
   Widget build(BuildContext context) {
+    final anterior = _passoAnterior;
+    return PopScope(
+      canPop: anterior == null,
+      onPopInvokedWithResult: (saiu, _) {
+        if (!saiu && anterior != null) _ir(anterior);
+      },
+      child: _tela(),
+    );
+  }
+
+  Widget _tela() {
     switch (_passo) {
       case PassoDaConta.boasVindas:
         return TelaBoasVindas(aoContinuar: () => _ir(PassoDaConta.nome));
@@ -137,13 +161,12 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
             ref.read(rascunhoProvider.notifier).update((r) => r.comEmail(email));
             _ir(PassoDaConta.senha);
           },
-          aoVoltar: () => _ir(PassoDaConta.nome),
         );
 
       case PassoDaConta.senha:
         return TelaSenha(
           aoCriarConta: _criarConta,
-          aoVoltar: () => _ir(PassoDaConta.email),
+          aoIrParaEntrar: () => _ir(PassoDaConta.entrar),
           erroDoServidor: _erro,
           enviando: _enviando,
         );

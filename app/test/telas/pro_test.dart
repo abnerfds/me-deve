@@ -189,7 +189,9 @@ void main() {
       await tester.pumpWidget(tela(emCarencia: true, aoGerenciar: () => gerenciou = true));
 
       expect(find.byType(FaixaDeCarencia), findsOneWidget);
-      expect(find.text('EM CARÊNCIA'), findsOneWidget);
+      // O selo continua "ATIVA": os benefícios seguem por até 7 dias, e quem avisa é a faixa.
+      expect(find.text('ATIVA'), findsOneWidget);
+      expect(find.text('EM CARÊNCIA'), findsNothing);
       expect(find.text('Você é Pro, Marina'), findsOneWidget);
       expect(find.byType(LinhaDeBeneficioAtivo), findsNWidgets(3));
       expect(

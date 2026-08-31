@@ -759,6 +759,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(montado.saidas.enderecos.single, contains('termos'));
+
+      // O Play exige a exclusão fora do app, e o desenho a quer linkada aqui também (`12f`).
+      await tester.tap(find.text('Excluir conta pelo site'));
+      await tester.pumpAndSettle();
+      expect(montado.saidas.enderecos.last, contains('excluir-conta'));
     });
   });
 

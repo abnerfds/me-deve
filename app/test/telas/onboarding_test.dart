@@ -79,9 +79,7 @@ void main() {
 
   group('8a — e-mail', () {
     testWidgets('mostra o texto do desenho e o passo 3', (tester) async {
-      await tester.pumpWidget(
-        montar(TelaEmail(valorInicial: '', aoContinuar: (_) {}, aoVoltar: () {})),
-      );
+      await tester.pumpWidget(montar(TelaEmail(valorInicial: '', aoContinuar: (_) {})));
 
       expect(find.text('E o seu e-mail?'), findsOneWidget);
       expect(
@@ -92,9 +90,7 @@ void main() {
     });
 
     testWidgets('e-mail sem domínio mostra a mensagem de 11b', (tester) async {
-      await tester.pumpWidget(
-        montar(TelaEmail(valorInicial: '', aoContinuar: (_) {}, aoVoltar: () {})),
-      );
+      await tester.pumpWidget(montar(TelaEmail(valorInicial: '', aoContinuar: (_) {})));
 
       await tester.enterText(find.byType(TextField), 'marina@gmail');
       await tester.tap(find.text('Continuar'));
@@ -106,7 +102,7 @@ void main() {
     testWidgets('e-mail válido segue', (tester) async {
       String? recebido;
       await tester.pumpWidget(
-        montar(TelaEmail(valorInicial: '', aoContinuar: (e) => recebido = e, aoVoltar: () {})),
+        montar(TelaEmail(valorInicial: '', aoContinuar: (e) => recebido = e)),
       );
 
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
@@ -117,7 +113,7 @@ void main() {
 
   group('8b — senha', () {
     testWidgets('mostra o texto do desenho, o passo 4 e o aviso de termos', (tester) async {
-      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})));
+      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {})));
 
       expect(find.text('Crie uma senha'), findsOneWidget);
       expect(find.text('Pelo menos 6 caracteres. Só você acessa suas dívidas.'), findsOneWidget);
@@ -127,7 +123,7 @@ void main() {
     });
 
     testWidgets('senha curta mostra a mensagem de 8b', (tester) async {
-      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})));
+      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {})));
 
       await tester.enterText(find.byType(TextField), '12345');
       await tester.tap(find.text('Criar conta'));
@@ -139,7 +135,7 @@ void main() {
     testWidgets('senha de 6 caracteres é aceita', (tester) async {
       String? recebida;
       await tester.pumpWidget(
-        montar(TelaSenha(aoCriarConta: (s) => recebida = s, aoVoltar: () {})),
+        montar(TelaSenha(aoCriarConta: (s) => recebida = s, aoIrParaEntrar: () {})),
       );
 
       await tester.enterText(find.byType(TextField), '123456');
@@ -147,23 +143,35 @@ void main() {
       expect(recebida, '123456');
     });
 
-    testWidgets('erro do servidor aparece embaixo do campo', (tester) async {
+    testWidgets('11b — o erro do servidor traz a saída sublinhada e ela leva a `8c`', (
+      tester,
+    ) async {
+      var foiParaEntrar = false;
       await tester.pumpWidget(
         montar(
           TelaSenha(
             aoCriarConta: (_) {},
-            aoVoltar: () {},
+            aoIrParaEntrar: () => foiParaEntrar = true,
             erroDoServidor: 'Esse e-mail já tem conta · Entrar',
           ),
         ),
       );
 
       expect(find.text('Esse e-mail já tem conta · Entrar'), findsOneWidget);
+
+      // A parte depois do `·` é a saída: sublinhada e tocável.
+      final texto = tester.widget<Text>(find.text('Esse e-mail já tem conta · Entrar'));
+      final saida = (texto.textSpan! as TextSpan).children!.last as TextSpan;
+      expect(saida.text, 'Entrar');
+      expect(saida.style?.decoration, TextDecoration.underline);
+
+      await tester.tap(find.text('Esse e-mail já tem conta · Entrar'));
+      expect(foiParaEntrar, isTrue);
     });
 
     testWidgets('estado de envio mostra o spinner ao lado do rótulo', (tester) async {
       await tester.pumpWidget(
-        montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {}, enviando: true)),
+        montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {}, enviando: true)),
       );
 
       // `11a` — spinner no botão, nunca tela cheia de loading.
@@ -172,7 +180,7 @@ void main() {
     });
 
     testWidgets('a senha começa oculta e o olho revela', (tester) async {
-      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoVoltar: () {})));
+      await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {})));
 
       expect(tester.widget<TextField>(find.byType(TextField)).obscureText, isTrue);
       await tester.tap(find.bySemanticsLabel('Mostrar senha'));

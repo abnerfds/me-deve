@@ -492,8 +492,11 @@ abstract final class Tipos {
   /// 14/700 — o nome no card do devedor dentro da conversa (`3b`).
   static final nomeNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
-  /// 15/700 — a inicial no avatar desse card.
+  /// 15/700 — a inicial no avatar de 36 do card da conversa (`3b`).
   static final inicialNaConversa = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// 16/700 — a inicial no avatar de 40 da lista de atrasados (`1k`).
+  static final inicialMenor = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
 
   /// 14/800 — o valor no card do devedor dentro da conversa (`3b`).
   static final valorNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);

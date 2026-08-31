@@ -320,7 +320,7 @@ class SheetDeQuitacao extends StatelessWidget {
           style: Tipos.avisoDeQuitacao,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: Medidas.espaco16),
+        const SizedBox(height: Medidas.espaco12),
         BotaoDeAgradecimento(aoTocar: aoAgradecer),
       ],
     );

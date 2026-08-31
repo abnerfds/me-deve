@@ -159,7 +159,7 @@ class SheetDeSair extends StatelessWidget {
           'Suas dívidas continuam salvas na nuvem. É só entrar de novo quando quiser.',
           style: Tipos.corpoLongo,
         ),
-        const SizedBox(height: Medidas.espaco24),
+        const SizedBox(height: Medidas.espaco16),
         BotaoMeDeve.primario(rotulo: 'Sair', carregando: enviando, aoTocar: aoSair),
         const SizedBox(height: Medidas.espaco8),
         // Contornado de 56dp, não botão de texto: `9b` não é destrutivo, e o desenho dá às duas

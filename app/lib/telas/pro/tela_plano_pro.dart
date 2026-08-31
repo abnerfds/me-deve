@@ -44,7 +44,7 @@ class TelaPlanoPro extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               BotaoVoltar(aoTocar: aoVoltar, circular: true),
-              const SizedBox(height: Medidas.espaco4),
+              const SizedBox(height: Medidas.espaco16),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,

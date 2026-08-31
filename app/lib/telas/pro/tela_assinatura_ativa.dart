@@ -100,11 +100,9 @@ class TelaAssinaturaAtiva extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SeloDoPro(
-              rotulo: emCarencia ? 'EM CARÊNCIA' : 'ATIVA',
-              fundo: emCarencia ? Cores.avisoEscura : Cores.acao,
-              cor: Cores.branco,
-            ),
+            // O selo continua "ATIVA" na carência: os benefícios seguem valendo por até 7
+            // dias (RN-143), e quem avisa da cobrança é a faixa âmbar acima do card.
+            const SeloDoPro(rotulo: 'ATIVA', fundo: Cores.acao, cor: Cores.branco),
             const SizedBox(height: Medidas.espaco8),
             Text('Você é Pro, $nome', style: Tipos.tituloDaAssinatura),
             const SizedBox(height: Medidas.espaco8),

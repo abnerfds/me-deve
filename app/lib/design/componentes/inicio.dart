@@ -336,7 +336,11 @@ class BarraDoTeo extends StatelessWidget {
                 Expanded(
                   child: Text(
                     _dicaDoEstado,
-                    style: Tipos.dicaDoTeo,
+                    // Sem microfone o texto explica uma pendência, e vem um degrau mais escuro
+                    // que a dica normal de `5a` (`12c`).
+                    style: microfone == EstadoDoMicrofone.disponivel
+                        ? Tipos.dicaDoTeo
+                        : Tipos.dicaDoTeo.copyWith(color: Cores.textoSecundario),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

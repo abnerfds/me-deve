@@ -181,6 +181,12 @@ void main() {
       expect(api.chamadas, isEmpty);
     });
 
+    /// O botão de voltar do Android, que é o único caminho de volta em `1c`, `8a` e `8b`.
+    Future<void> simularVoltarDoSistema(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('voltar preserva o que já foi digitado', (tester) async {
       final api = ApiRoteirizada();
       await tester.pumpWidget(montarFluxo(api).arvore);
@@ -194,12 +200,11 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Voltar'));
-      await tester.pumpAndSettle();
+      // `1c`, `8a` e `8b` não têm seta na tela: voltar é o botão do Android, e o fluxo o trata.
+      await simularVoltarDoSistema(tester);
       expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'marina@gmail.com');
 
-      await tester.tap(find.bySemanticsLabel('Voltar'));
-      await tester.pumpAndSettle();
+      await simularVoltarDoSistema(tester);
       expect(tester.widget<TextField>(find.byType(TextField)).controller?.text, 'Marina');
     });
 
@@ -225,6 +230,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Esse e-mail já tem conta · Entrar'), findsOneWidget);
+
+      // `11b` — a saída sublinhada leva a `8c`, que é o que a mensagem promete.
+      await tester.tap(find.text('Esse e-mail já tem conta · Entrar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
     });
   });
 

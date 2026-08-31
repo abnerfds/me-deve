@@ -84,6 +84,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.icone,
     this.altura,
     this.rotuloMenor = false,
+    this.paddingLateral = Medidas.espaco16,
     super.key,
   }) : _variante = _Variante.primario;
 
@@ -95,6 +96,7 @@ class BotaoMeDeve extends StatefulWidget {
     super.key,
   }) : altura = null,
        rotuloMenor = false,
+       paddingLateral = Medidas.espaco16,
        _variante = _Variante.secundario;
 
   const BotaoMeDeve.destrutivo({
@@ -105,6 +107,7 @@ class BotaoMeDeve extends StatefulWidget {
     super.key,
   }) : altura = null,
        rotuloMenor = false,
+       paddingLateral = Medidas.espaco16,
        _variante = _Variante.destrutivo;
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
@@ -117,6 +120,7 @@ class BotaoMeDeve extends StatefulWidget {
     super.key,
   }) : altura = null,
        rotuloMenor = false,
+       paddingLateral = Medidas.espaco16,
        _variante = _Variante.contornado;
 
   final String rotulo;
@@ -135,6 +139,10 @@ class BotaoMeDeve extends StatefulWidget {
 
   /// 16/700 em vez de 17/700: os botões de `1m` e `4f`, onde o rótulo é uma frase.
   final bool rotuloMenor;
+
+  /// `1m` desenha "Tentar de novo" com 40 de cada lado — o botão fica mais largo que o texto,
+  /// no meio de uma tela que não tem mais nada.
+  final double paddingLateral;
 
   final _Variante _variante;
 
@@ -193,7 +201,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
               onTap: _bloqueado ? null : widget.aoTocar,
               borderRadius: Medidas.raioPillBorda,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+                padding: EdgeInsets.symmetric(horizontal: widget.paddingLateral),
                 height: altura,
                 decoration: BoxDecoration(
                   borderRadius: Medidas.raioPillBorda,

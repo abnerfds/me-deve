@@ -4,6 +4,7 @@ import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/design/cores.dart';
@@ -689,6 +690,24 @@ void main() {
         find.descendant(of: find.byType(EsqueletoDeCard), matching: find.byType(ExcludeSemantics)),
         findsWidgets,
       );
+    });
+  });
+
+  group('11b — a mensagem de erro e a saída dentro dela', () {
+    testWidgets('sem `·`, a mensagem é texto simples', (tester) async {
+      await tester.pumpWidget(montar(const ErroDeCampo('Digite um e-mail válido')));
+      expect(find.text('Digite um e-mail válido'), findsOneWidget);
+      expect(find.byType(InkWell), findsNothing);
+    });
+
+    testWidgets('com saída e sem destino, ela é sublinhada mas não toca', (tester) async {
+      await tester.pumpWidget(montar(const ErroDeCampo('Senha incorreta · Esqueci minha senha')));
+
+      final texto = tester.widget<Text>(find.text('Senha incorreta · Esqueci minha senha'));
+      final saida = (texto.textSpan! as TextSpan).children!.last as TextSpan;
+      expect(saida.style?.decoration, TextDecoration.underline);
+      // Sem destino não há toque: sublinhar o que não leva a lugar nenhum seria promessa falsa.
+      expect(find.byType(InkWell), findsNothing);
     });
   });
 

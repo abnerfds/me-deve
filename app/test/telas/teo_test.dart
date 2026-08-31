@@ -115,6 +115,41 @@ void main() {
       );
     });
 
+    testWidgets('sem lista na tela, ancorar embaixo não faz nada', (tester) async {
+      usarFrameDoDesign(tester);
+      final registro = Registro();
+      await tester.pumpWidget(conversa(registro, mensagens: [daPessoa('oi')]));
+      await tester.pumpAndSettle();
+
+      // A conversa some da tela — `1m` toma o lugar dela — e a mensagem nova chega junto.
+      await tester.pumpWidget(
+        conversa(registro, estado: EstadoDoInicio.erro, mensagens: [daPessoa('oi'), doTeo('e aí')]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('3b — a conversa fica ancorada embaixo quando chega resposta', (tester) async {
+      usarFrameDoDesign(tester);
+      final registro = Registro();
+      final muitas = [for (var i = 0; i < 12; i++) daPessoa('mensagem número $i')];
+
+      await tester.pumpWidget(conversa(registro, mensagens: muitas));
+      await tester.pumpAndSettle();
+
+      // Mais mensagens do que cabem na tela: a última só aparece se a lista rolar sozinha.
+      await tester.pumpWidget(
+        conversa(registro, mensagens: [...muitas, doTeo('a última palavra')]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('a última palavra'), findsOneWidget);
+      final posicao = tester.widget<Scrollable>(find.byType(Scrollable).first).controller!.position;
+      expect(posicao.pixels, posicao.maxScrollExtent);
+    });
+
     testWidgets('pergunta e resposta ficam em balões de lados diferentes', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
