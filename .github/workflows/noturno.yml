@@ -38,8 +38,6 @@ jobs:
     name: Avaliação do Téo contra o modelo real
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Sem a chave, o job não roda: é sinal, não gate — não pode falhar por falta de segredo.
-    if: ${{ github.repository_owner != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5

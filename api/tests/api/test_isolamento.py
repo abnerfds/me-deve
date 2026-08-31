@@ -1,5 +1,9 @@
 """A varredura que protege contra a única falha realmente catastrófica: ler a dívida de outro.
 
+RN-090 — todo recurso pertence a exatamente um usuário pela cadeia
+`pagamento → dívida → devedor → usuário`, e é essa cadeia que cada rota percorre antes de
+responder.
+
 Não confie em revisão de código para isso. A varredura é parametrizada sobre **todas** as rotas
 que recebem id de recurso, e o teste de completude reprova quando alguém adiciona uma rota nova
 e esquece de incluí-la aqui.
@@ -123,9 +127,10 @@ async def test_dono_alcanca_o_proprio_recurso(
     resposta = await cliente.request(metodo, caminho, json=corpo, headers=marina.cabecalho)
 
     # 402 conta como passar: o dono foi reconhecido e barrado pelo plano (RN-145), não pela posse.
-    assert resposta.status_code < 400 or resposta.status_code == 402, (
-        f"{metodo} {caminho}: {resposta.text}"
-    )
+    # Um 3xx aqui seria redirecionamento — e um redirecionamento silencioso esconderia
+    # exatamente o que esta contraprova existe para mostrar.
+    aceitos = {*range(200, 300), 402}
+    assert resposta.status_code in aceitos, f"{metodo} {caminho}: {resposta.text}"
 
 
 @pytest.mark.parametrize(

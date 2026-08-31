@@ -24,8 +24,13 @@ EXCLUIDOS = (
     "*.g.dart",
     "*.freezed.dart",
     "lib/main.dart",
-    # Só constantes: sem linha executável, o lcov não emite registro para eles. Os valores são
-    # verificados em test/design/tokens_test.dart.
+)
+
+#: Arquivos que são só constantes. Não entram na conta porque não têm o que executar — e o gate
+#: **prova** isso: se um deles passar a emitir linha no lcov, ganhou lógica e precisa de teste,
+#: em vez de sair da medição por causa do nome do arquivo. Os valores em si são verificados em
+#: `test/design/tokens_test.dart`.
+SO_CONSTANTES = (
     "lib/design/cores.dart",
     "lib/design/medidas.dart",
 )
@@ -47,6 +52,10 @@ RAMO_DISPENSADO = re.compile(r"^if \(!mounted\) return( [A-Za-z0-9_]+)?;$")
 
 def _excluido(caminho: str) -> bool:
     return any(fnmatch.fnmatch(caminho, padrao) for padrao in EXCLUIDOS)
+
+
+def _so_constantes(caminho: str) -> bool:
+    return any(fnmatch.fnmatch(caminho, padrao) for padrao in SO_CONSTANTES)
 
 
 def _dispensado(caminho: str, numero: int) -> bool:
@@ -80,7 +89,7 @@ def _fontes_esperadas() -> set[str]:
     encontrados = set()
     for caminho in lib.rglob("*.dart"):
         relativo = caminho.relative_to(RAIZ / "app").as_posix()
-        if not _excluido(relativo):
+        if not _excluido(relativo) and not _so_constantes(relativo):
             encontrados.add(relativo)
     return encontrados
 
@@ -93,6 +102,7 @@ def main() -> int:
     arquivo_atual = ""
     guardar = False
     medidos: set[str] = set()
+    constantes_com_codigo: set[str] = set()
     linhas_totais = 0
     linhas_cobertas = 0
     ramos_totais = 0
@@ -104,9 +114,11 @@ def main() -> int:
     for linha in ARQUIVO.read_text(encoding="utf-8").splitlines():
         if linha.startswith("SF:"):
             arquivo_atual = linha[3:].strip()
-            guardar = not _excluido(arquivo_atual)
+            guardar = not _excluido(arquivo_atual) and not _so_constantes(arquivo_atual)
             if guardar:
                 medidos.add(arquivo_atual)
+        elif linha.startswith("DA:") and _so_constantes(arquivo_atual):
+            constantes_com_codigo.add(arquivo_atual)
         elif guardar and linha.startswith("DA:"):
             numero, execucoes = linha[3:].split(",")[:2]
             linhas_totais += 1
@@ -127,6 +139,15 @@ def main() -> int:
                 ramos_cobertos += 1
             else:
                 ramos_descobertos.setdefault(arquivo_atual, []).append(int(numero))
+
+    if constantes_com_codigo:
+        print(
+            "\nestes arquivos deveriam ser só constantes e agora têm código executável:",
+            file=sys.stderr,
+        )
+        for caminho in sorted(constantes_com_codigo):
+            print(f"  {caminho} — tire de SO_CONSTANTES e escreva o teste", file=sys.stderr)
+        return 1
 
     ausentes = _fontes_esperadas() - set(medidos)
     if ausentes:

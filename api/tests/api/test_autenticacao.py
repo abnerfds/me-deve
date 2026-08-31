@@ -10,9 +10,12 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencias import obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
+from app.infra import tabelas
 from app.infra.email import CorreioSilencioso
 from tests.api.conftest import Conta, criar_conta, token_do_link
 from tests.dominio import cenario
@@ -377,6 +380,27 @@ async def test_excluir_conta_apaga_tudo_em_cascata(cliente: AsyncClient, marina:
     assert (
         await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
     ).status_code == 401
+
+
+async def test_excluir_conta_com_pro_ativo_e_permitido(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """RN-093 — assinatura ativa não prende ninguém à conta.
+
+    Quem cancela a cobrança é o Google Play, do lado de lá; a API não tem como (e não deve) usar
+    a assinatura como motivo para recusar a exclusão — seria exatamente o que o Play proíbe.
+    """
+    await sessao_da_api.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.email == marina.email)
+        .values(pro_ate=datetime(2027, 1, 1, tzinfo=FUSO))
+    )
+    await sessao_da_api.commit()
+
+    resposta = await cliente.post(
+        "/auth/conta/excluir", json={"senha": "senha-boa"}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 204
 
 
 # ---------------------------------------------------------------------------

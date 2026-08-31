@@ -109,6 +109,18 @@ def test_a_propria_trava_pega_o_schema_errado(linha: str, aceita: bool) -> None:
     assert (violacoes_destrutivas(linha) == []) is aceita
 
 
+def test_nenhuma_tabela_persiste_status_de_divida() -> None:
+    """RN-054 — o status é derivado da data na leitura; gravado, ficaria defasado à meia-noite.
+
+    Uma coluna `status` (ou `atrasada`, ou `dias_de_atraso`) em qualquer tabela é o começo de um
+    job noturno que o produto não tem e não quer.
+    """
+    proibidas = {"status", "atrasada", "esta_atrasada", "dias_de_atraso"}
+    for tabela in Base.metadata.tables.values():
+        achadas = proibidas & {coluna.name for coluna in tabela.columns}
+        assert achadas == set(), f"{tabela.name} persiste status derivado: {achadas}"
+
+
 def test_toda_tabela_do_modelo_tem_o_schema_medeve() -> None:
     """A `MetaData` inteira precisa nascer presa ao schema; um `schema=None` vaza para o public."""
     for tabela in Base.metadata.tables.values():

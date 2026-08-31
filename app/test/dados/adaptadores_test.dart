@@ -153,24 +153,24 @@ void _lembretes() {
       expect(textoDoLembrete(const LembreteDeHoje(atrasados: 0, primeiroNome: null)), isNull);
     });
 
-    test('uma pessoa atrasada vira um lembrete com o primeiro nome', () {
+    test('RN-147 — uma pessoa atrasada vira um lembrete com o primeiro nome', () {
       expect(
         textoDoLembrete(const LembreteDeHoje(atrasados: 1, primeiroNome: 'Carlos')),
         'Carlos está te devendo — que tal lembrar hoje?',
       );
     });
 
-    test('mais de uma vira contagem, sem expor nome de ninguém na tela de bloqueio', () {
+    test('RN-147 — mais de uma vira contagem, sem nome na tela de bloqueio', () {
       expect(
         textoDoLembrete(const LembreteDeHoje(atrasados: 3, primeiroNome: 'Carlos')),
         '3 pessoas estão atrasadas com você.',
       );
     });
 
-    test('sem nome conhecido, o texto cai na contagem', () {
+    test('sem nome conhecido, o texto cai na contagem — no singular', () {
       expect(
         textoDoLembrete(const LembreteDeHoje(atrasados: 1, primeiroNome: null)),
-        '1 pessoas estão atrasadas com você.',
+        '1 pessoa está atrasada com você.',
       );
     });
 
@@ -189,7 +189,7 @@ void _lembretes() {
       expect(proximoHorario(agora), tz.TZDateTime(tz.local, 2026, 8, 28, 9));
     });
 
-    test('o fuso do lembrete é São Paulo, não o do relógio do aparelho', () {
+    test('RN-147 — o fuso do lembrete é São Paulo, não o do relógio do aparelho', () {
       // `tz.local` fica em UTC até alguém chamar `setLocalLocation`, e isso só acontecia dentro
       // de `preparar()`. Quem já tinha o interruptor ligado receberia o aviso às 6h.
       tz.setLocalLocation(tz.UTC);

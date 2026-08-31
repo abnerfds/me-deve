@@ -6,6 +6,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/erro.dart';
+import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
 import 'package:medeve/telas/ajustes/telas_de_conta.dart';
@@ -41,7 +44,11 @@ Future<void> carregarFontes() async {
 }
 
 /// O frame do desenho: 412×880, densidade 1. Qualquer outro tamanho muda o retrato inteiro.
-Future<void> retratar(WidgetTester tester, Widget tela, String nome) async {
+///
+/// `animado` é para as telas que nunca assentam — o esqueleto de `11a` pulsa para sempre, e
+/// `pumpAndSettle` ali só devolveria um timeout. Nelas o retrato é tirado num instante fixo da
+/// animação, o que mantém o golden determinístico.
+Future<void> retratar(WidgetTester tester, Widget tela, String nome, {bool animado = false}) async {
   tester.view.physicalSize = const Size(412, 880);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -57,7 +64,11 @@ Future<void> retratar(WidgetTester tester, Widget tela, String nome) async {
       home: tela,
     ),
   );
-  await tester.pumpAndSettle();
+  if (animado) {
+    await tester.pump(const Duration(milliseconds: 300));
+  } else {
+    await tester.pumpAndSettle();
+  }
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('imagens/$nome.png'));
 }
 
@@ -98,6 +109,97 @@ void main() {
         aoTentarDeNovo: () {},
       ),
       '1f-vazio',
+    );
+  });
+
+  testWidgets('11a — Início carregando', (tester) async {
+    await retratar(
+      tester,
+      TelaInicio(
+        estado: EstadoDoInicio.carregando,
+        nome: 'Marina',
+        aoAbrirDevedor: (_) {},
+        aoNovaDivida: () {},
+        aoAbrirQuitados: () {},
+        aoAbrirTeo: () {},
+        aoFalarComTeo: () {},
+        aoTrocarAba: (_) {},
+        aoTentarDeNovo: () {},
+      ),
+      '11a-carregando',
+      animado: true,
+    );
+  });
+
+  testWidgets('1m — erro, com o suporte da segunda falha', (tester) async {
+    await retratar(
+      tester,
+      TelaDeErro(aoTentarDeNovo: () {}, falhasSeguidas: 2, aoFalarComSuporte: () {}),
+      '1m-erro',
+    );
+  });
+
+  testWidgets('5b — os três estados do card', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: Cores.fundo,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                for (final card in [
+                  (
+                    nome: 'Ana Beatriz',
+                    inicial: 'A',
+                    contexto: 'Pix da viagem · 14/07',
+                    valor: r'R$ 380,00',
+                    status: 'em dia',
+                    pago: r'R$ 20,00',
+                    percentual: 5,
+                    visual: StatusVisual.emDia,
+                  ),
+                  (
+                    nome: 'Carlos Silva',
+                    inicial: 'C',
+                    contexto: 'Conserto do carro · 02/06',
+                    valor: r'R$ 450,00',
+                    status: '12 dias de atraso',
+                    pago: r'R$ 150,00',
+                    percentual: 25,
+                    visual: StatusVisual.atrasada,
+                  ),
+                  (
+                    nome: 'Rafael Costa',
+                    inicial: 'R',
+                    contexto: 'Ingresso do show · quitado em 20/08',
+                    valor: r'R$ 200,00',
+                    status: 'quitado',
+                    pago: r'R$ 200,00',
+                    percentual: 100,
+                    visual: StatusVisual.quitada,
+                  ),
+                ]) ...[
+                  CardDeDevedor(
+                    nome: card.nome,
+                    inicial: card.inicial,
+                    linhaDeContexto: card.contexto,
+                    valorFormatado: card.valor,
+                    textoDeStatus: card.status,
+                    pagoFormatado: card.pago,
+                    percentual: card.percentual,
+                    status: card.visual,
+                    aoTocar: () {},
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      '5b-estados-do-card',
     );
   });
 

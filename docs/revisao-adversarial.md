@@ -249,12 +249,12 @@ Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
   valor) e os dois testes são laços que hoje não iteram.
 - [x] **D9. Testes tautológicos:** `callable(command.upgrade)`, `enderecoProvider == enderecoDaApi`,
   `RelogioDoSistema` comparado consigo mesmo (lê o relógio da máquina).
-- [ ] **D11. Fixtures JSON do app não são validadas contra o OpenAPI versionado.**
-- [ ] **D12. Goldens só do caminho feliz** — faltam carregando, erro (`1m`) e os três estados do
+- [x] **D11. Fixtures JSON do app não são validadas contra o OpenAPI versionado.**
+- [x] **D12. Goldens só do caminho feliz** — faltam carregando, erro (`1m`) e os três estados do
   card `5b`.
-- [ ] **D13. Dez RNs sem teste que as cite:** RN-054, RN-090, RN-093, RN-146, RN-147, RN-148,
+- [x] **D13. Dez RNs sem teste que as cite:** RN-054, RN-090, RN-093, RN-146, RN-147, RN-148,
   RN-150, RN-162, RN-163, RN-174.
-- [ ] **D14. Menores:** contraprova de isolamento aceita 3xx; `if` decorativo no noturno;
+- [x] **D14. Menores:** contraprova de isolamento aceita 3xx; `if` decorativo no noturno;
   exclusão por caminho de `cores.dart`/`medidas.dart`; `ProvedorRoteirizado` responde "Pronto!"
   quando o roteiro acaba, em vez de reprovar.
 

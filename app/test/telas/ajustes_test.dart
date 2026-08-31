@@ -194,7 +194,9 @@ void main() {
       expect(escolhida, Aba.inicio);
     });
 
-    testWidgets('carregando mostra skeletons', (tester) async {
+    testWidgets('RN-163 — carregando mostra skeletons, nunca tela cheia de spinner', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(ajustes(estado: EstadoDoInicio.carregando));
       await tester.pump(const Duration(milliseconds: 300));

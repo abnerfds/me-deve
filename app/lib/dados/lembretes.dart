@@ -40,7 +40,11 @@ String? textoDoLembrete(LembreteDeHoje hoje) {
   if (hoje.atrasados == 1 && nome != null) {
     return '$nome está te devendo — que tal lembrar hoje?';
   }
-  return '${hoje.atrasados} pessoas estão atrasadas com você.';
+  // Sem o nome, sobra a contagem — e ela concorda: uma pessoa atrasada não são "1 pessoas".
+  final plural = hoje.atrasados == 1;
+  return plural
+      ? '1 pessoa está atrasada com você.'
+      : '${hoje.atrasados} pessoas estão atrasadas com você.';
 }
 
 /// A hora do lembrete diário, em São Paulo. Passou das 9h, fica para amanhã.

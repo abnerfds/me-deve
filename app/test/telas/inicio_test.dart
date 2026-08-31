@@ -263,10 +263,19 @@ void main() {
       }
     });
 
-    testWidgets('o banner aparece — anúncio só em Início e Resumo', (tester) async {
+    testWidgets('RN-150 — o banner aparece; anúncio só em Início e Resumo', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio());
       expect(find.byType(BannerDeAnuncio), findsOneWidget);
+    });
+
+    testWidgets('RN-150 — nem no vazio, nem no erro, nem no carregando', (tester) async {
+      usarFrameDoDesign(tester);
+      for (final estado in [EstadoDoInicio.vazio, EstadoDoInicio.erro, EstadoDoInicio.carregando]) {
+        await tester.pumpWidget(inicio(estado: estado));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.byType(BannerDeAnuncio), findsNothing, reason: '$estado');
+      }
     });
   });
 
@@ -333,7 +342,9 @@ void main() {
       expect(find.text('Início'), findsOneWidget);
     });
 
-    testWidgets('o cabeçalho também é esqueleto, e a barra do Téo não vem', (tester) async {
+    testWidgets('RN-163 — o cabeçalho também é esqueleto, e a barra do Téo não vem', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.carregando));
       await tester.pump(const Duration(milliseconds: 300));

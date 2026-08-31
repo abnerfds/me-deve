@@ -276,10 +276,13 @@ class _Carregando extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       children: [
-        // A barra no lugar de "Quem me deve".
+        // A barra no lugar de "Quem me deve". O `Align` é o que deixa ela ter 110: dentro de
+        // uma lista, o filho recebe a largura inteira como restrição apertada.
         PulsoDoEsqueleto(
-          construtor: (context, forte, fraca) =>
-              FaixaDoEsqueleto(cor: forte, largura: 110, altura: 13, raio: 7),
+          construtor: (context, forte, fraca) => Align(
+            alignment: Alignment.centerLeft,
+            child: FaixaDoEsqueleto(cor: forte, largura: 110, altura: 13, raio: 7),
+          ),
         ),
         const SizedBox(height: Medidas.espaco12),
         const EsqueletoDeCard(),
