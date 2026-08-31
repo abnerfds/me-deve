@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, status
@@ -71,26 +73,54 @@ ProvedorAtual = Annotated[ProvedorDeModelo, Depends(obter_provedor)]
 VerificadorAtual = Annotated[VerificadorDePlay, Depends(obter_verificador_do_play)]
 
 
-async def obter_usuario(
+@dataclass(frozen=True, slots=True)
+class Portador:
+    """Quem está do outro lado do token — e por qual sessão.
+
+    A sessão importa porque "sair" derruba **um** aparelho (`9b`), não todos, e porque trocar a
+    senha precisa expulsar quem já estava dentro.
+    """
+
+    usuario: tabelas.Usuario
+    sessao_id: uuid.UUID
+
+
+async def obter_portador(
     sessao: Sessao,
     configuracoes: Config,
     relogio: Agora,
     authorization: Annotated[str | None, Header()] = None,
-) -> tabelas.Usuario:
+) -> Portador:
     """Resolve o portador do token. Token ausente, inválido ou expirado responde 401 (RN-102)."""
     if authorization is None or not authorization.lower().startswith("bearer "):
         raise _NAO_AUTENTICADO
 
-    usuario_id = seguranca.ler_token_de_acesso(
-        authorization[7:].strip(), configuracoes, relogio.agora()
-    )
-    if usuario_id is None:
+    lido = seguranca.ler_token_de_acesso(authorization[7:].strip(), configuracoes, relogio.agora())
+    if lido is None:
         raise _NAO_AUTENTICADO
+    usuario_id, sessao_id = lido
 
-    usuario = await sessao.scalar(select(tabelas.Usuario).where(tabelas.Usuario.id == usuario_id))
+    # A sessão precisa estar viva. Sem esta conferência, o token continuaria valendo até quinze
+    # minutos depois de a pessoa trocar a senha justamente para expulsar quem entrou no aparelho
+    # dela — e "sair" não teria como derrubar só um aparelho.
+    usuario = await sessao.scalar(
+        select(tabelas.Usuario)
+        .join(tabelas.Sessao, tabelas.Sessao.usuario_id == tabelas.Usuario.id)
+        .where(
+            tabelas.Usuario.id == usuario_id,
+            tabelas.Sessao.id == sessao_id,
+            tabelas.Sessao.revogada_em.is_(None),
+        )
+    )
     if usuario is None:
         raise _NAO_AUTENTICADO
-    return usuario
+    return Portador(usuario=usuario, sessao_id=sessao_id)
+
+
+async def obter_usuario(portador: Annotated[Portador, Depends(obter_portador)]) -> tabelas.Usuario:
+    """A maioria das rotas só quer saber de quem é o pedido."""
+    return portador.usuario
 
 
 UsuarioAtual = Annotated[tabelas.Usuario, Depends(obter_usuario)]
+PortadorAtual = Annotated[Portador, Depends(obter_portador)]

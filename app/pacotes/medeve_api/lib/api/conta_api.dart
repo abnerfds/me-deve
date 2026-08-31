@@ -470,7 +470,7 @@ class ContaApi {
 
   /// Sair
   ///
-  /// `9b` — os dados ficam na nuvem.
+  /// `9b` — os dados ficam na nuvem, e só este aparelho sai.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -509,7 +509,7 @@ class ContaApi {
 
   /// Sair
   ///
-  /// `9b` — os dados ficam na nuvem.
+  /// `9b` — os dados ficam na nuvem, e só este aparelho sai.
   ///
   /// Parameters:
   ///

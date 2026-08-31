@@ -58,12 +58,18 @@ def precisa_reprocessar(hash_guardado: str) -> bool:
 
 
 def gerar_token_de_acesso(
-    usuario_id: UUID, agora: datetime, configuracoes: Configuracoes
+    usuario_id: UUID, sessao_id: UUID, agora: datetime, configuracoes: Configuracoes
 ) -> tuple[str, datetime]:
-    """Token curto (RN-100). Carrega só o id do usuário — nada de e-mail nem de nome."""
+    """Token curto (RN-100). Carrega o id do usuário e o da sessão — nada de e-mail nem de nome.
+
+    O `sid` é o que permite revogar de verdade: sem ele, o token continuaria valendo até
+    quinze minutos depois de a pessoa trocar a senha para expulsar quem entrou no aparelho dela,
+    e "sair" num aparelho derrubaria todos os outros por falta de como distinguir a sessão.
+    """
     expira = agora + timedelta(minutes=configuracoes.minutos_do_token_de_acesso)
     corpo: dict[str, Any] = {
         "sub": str(usuario_id),
+        "sid": str(sessao_id),
         "iat": int(agora.timestamp()),
         "exp": int(expira.timestamp()),
         "tipo": "acesso",
@@ -71,8 +77,10 @@ def gerar_token_de_acesso(
     return jwt.encode(corpo, configuracoes.jwt_segredo, algorithm=ALGORITMO), expira
 
 
-def ler_token_de_acesso(token: str, configuracoes: Configuracoes, agora: datetime) -> UUID | None:
-    """Devolve o id do usuário, ou `None` quando o token é inválido ou expirou (RN-102).
+def ler_token_de_acesso(
+    token: str, configuracoes: Configuracoes, agora: datetime
+) -> tuple[UUID, UUID] | None:
+    """Devolve (usuário, sessão), ou `None` quando o token é inválido ou expirou (RN-102).
 
     A expiração é conferida contra o **relógio injetado**, não contra o relógio da máquina
     (RN-061). Deixar a PyJWT olhar o relógio do sistema faria a suíte depender da data em que
@@ -92,11 +100,12 @@ def ler_token_de_acesso(token: str, configuracoes: Configuracoes, agora: datetim
     try:
         expira = int(corpo["exp"])
         identificador = UUID(str(corpo["sub"]))
+        da_sessao = UUID(str(corpo["sid"]))
     except (KeyError, TypeError, ValueError):
         return None
     if agora.timestamp() >= expira:
         return None
-    return identificador
+    return identificador, da_sessao
 
 
 def gerar_token_opaco() -> str:

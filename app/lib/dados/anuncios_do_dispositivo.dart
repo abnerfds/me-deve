@@ -51,15 +51,28 @@ class AnunciosDoAdMob extends Anuncios {
   @override
   Future<void> preparar() async {
     await MobileAds.instance.initialize();
-    _carregarFaixa();
+    await _carregarFaixa();
   }
 
-  void _carregarFaixa() {
-    _faixa?.dispose();
+  Future<void> _carregarFaixa() async {
+    unawaited(_faixa?.dispose() ?? Future<void>.value());
     _faixaPronta = false;
+
+    // `12f` — a faixa é adaptativa: a largura da tela, não os 320 fixos. Num aparelho de 412dp
+    // o formato fixo renderiza estreito e centralizado, com falha dos dois lados.
+    final largura = MediaQueryData.fromView(
+      WidgetsBinding.instance.platformDispatcher.views.first,
+    ).size.width.truncate();
+    final tamanho =
+        await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
+          Orientation.portrait,
+          largura,
+        ) ??
+        AdSize.banner;
+
     _faixa = BannerAd(
       adUnitId: idDaFaixa,
-      size: AdSize.banner,
+      size: tamanho,
       request: const AdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (_) {
@@ -72,7 +85,8 @@ class AnunciosDoAdMob extends Anuncios {
           notifyListeners();
         },
       ),
-    )..load();
+    );
+    unawaited(_faixa!.load());
   }
 
   @override

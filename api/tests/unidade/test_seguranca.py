@@ -5,6 +5,7 @@ Camada sem banco e sem rede: só criptografia e codificação.
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 
 import jwt
@@ -71,36 +72,54 @@ def test_reprocessa_hash_gerado_com_parametros_fracos() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_token_valido_devolve_o_id_do_usuario(cfg: Configuracoes) -> None:
-    """RN-100."""
+def test_token_valido_devolve_o_usuario_e_a_sessao(cfg: Configuracoes) -> None:
+    """RN-100 — e o `sid`, que é o que permite revogar de verdade."""
     identificador = cenario.CARLOS.identificador
-    token, expira = seguranca.gerar_token_de_acesso(identificador, AGORA, cfg)
+    da_sessao = uuid.uuid4()
+    token, expira = seguranca.gerar_token_de_acesso(identificador, da_sessao, AGORA, cfg)
     assert expira == AGORA + timedelta(minutes=cfg.minutos_do_token_de_acesso)
-    assert seguranca.ler_token_de_acesso(token, cfg, AGORA) == identificador
+    assert seguranca.ler_token_de_acesso(token, cfg, AGORA) == (identificador, da_sessao)
+
+
+def test_token_sem_sessao_e_recusado(cfg: Configuracoes) -> None:
+    """Um token antigo, emitido antes de o `sid` existir, não vale mais como credencial."""
+    corpo = {
+        "sub": str(cenario.CARLOS.identificador),
+        "exp": int((AGORA + timedelta(hours=1)).timestamp()),
+        "tipo": "acesso",
+    }
+    token = jwt.encode(corpo, cfg.jwt_segredo, algorithm=seguranca.ALGORITMO)
+    assert seguranca.ler_token_de_acesso(token, cfg, AGORA) is None
 
 
 def test_token_carrega_so_o_id(cfg: Configuracoes) -> None:
     """RN-164 — nada de e-mail nem de nome dentro do token."""
-    token, _ = seguranca.gerar_token_de_acesso(cenario.CARLOS.identificador, AGORA, cfg)
+    token, _ = seguranca.gerar_token_de_acesso(
+        cenario.CARLOS.identificador, uuid.uuid4(), AGORA, cfg
+    )
     corpo = jwt.decode(
         token,
         cfg.jwt_segredo,
         algorithms=[seguranca.ALGORITMO],
         options={"verify_exp": False},  # o relógio do cenário canônico está no passado real
     )
-    assert set(corpo) == {"sub", "iat", "exp", "tipo"}
+    assert set(corpo) == {"sub", "sid", "iat", "exp", "tipo"}
 
 
 def test_token_expirado_e_recusado_pelo_relogio_injetado(cfg: Configuracoes) -> None:
     """RN-061 e RN-102 — a expiração é medida pelo relógio do domínio."""
-    token, _ = seguranca.gerar_token_de_acesso(cenario.CARLOS.identificador, AGORA, cfg)
+    token, _ = seguranca.gerar_token_de_acesso(
+        cenario.CARLOS.identificador, uuid.uuid4(), AGORA, cfg
+    )
     depois = AGORA + timedelta(minutes=cfg.minutos_do_token_de_acesso + 1)
     assert seguranca.ler_token_de_acesso(token, cfg, depois) is None
 
 
 def test_token_assinado_com_outro_segredo_e_recusado(cfg: Configuracoes) -> None:
     outro = Configuracoes(banco_url=cfg.banco_url, jwt_segredo="outro-segredo-de-32-caracteres!!")
-    token, _ = seguranca.gerar_token_de_acesso(cenario.CARLOS.identificador, AGORA, outro)
+    token, _ = seguranca.gerar_token_de_acesso(
+        cenario.CARLOS.identificador, uuid.uuid4(), AGORA, outro
+    )
     assert seguranca.ler_token_de_acesso(token, cfg, AGORA) is None
 
 

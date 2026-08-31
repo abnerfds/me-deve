@@ -373,6 +373,57 @@ async def test_alterar_senha_derruba_as_sessoes(cliente: AsyncClient, marina: Co
     assert login.status_code == 200
 
 
+async def test_sair_derruba_so_o_aparelho_que_pediu(cliente: AsyncClient, marina: Conta) -> None:
+    """`9b` — sair no tablet não pode obrigar a digitar a senha de novo no telefone."""
+    outro = (
+        await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    ).json()["sessao"]
+
+    saiu = await cliente.post("/auth/sair", headers=marina.cabecalho)
+    assert saiu.status_code == 204
+
+    # O aparelho que saiu perde o acesso na hora, mesmo com o token ainda dentro da validade.
+    assert (await cliente.get("/devedores", headers=marina.cabecalho)).status_code == 401
+
+    # O outro continua dentro.
+    ainda = await cliente.get(
+        "/devedores", headers={"Authorization": f"Bearer {outro['token_de_acesso']}"}
+    )
+    assert ainda.status_code == 200
+
+
+async def test_trocar_a_senha_expulsa_quem_ja_estava_dentro(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-105 — trocar a senha é o que se faz quando alguém entrou no aparelho.
+
+    De nada adiantaria derrubar só os tokens de renovação: o de acesso do invasor continuaria
+    valendo por até quinze minutos, e nesse tempo ele lê a lista, registra pagamento e apaga
+    dívida.
+    """
+    invasor = (
+        await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    ).json()["sessao"]
+    assert (
+        await cliente.get(
+            "/devedores", headers={"Authorization": f"Bearer {invasor['token_de_acesso']}"}
+        )
+    ).status_code == 200
+
+    trocada = await cliente.patch(
+        "/auth/senha",
+        json={"senha_atual": "senha-boa", "nova_senha": "outra-senha-boa"},
+        headers=marina.cabecalho,
+    )
+    assert trocada.status_code == 200
+
+    assert (
+        await cliente.get(
+            "/devedores", headers={"Authorization": f"Bearer {invasor['token_de_acesso']}"}
+        )
+    ).status_code == 401
+
+
 async def test_quem_troca_a_senha_continua_dentro(cliente: AsyncClient, marina: Conta) -> None:
     """RN-105 derruba as sessões, mas não expulsa quem acabou de fazer tudo certo (`9a`).
 
@@ -388,16 +439,16 @@ async def test_quem_troca_a_senha_continua_dentro(cliente: AsyncClient, marina: 
     nova = resposta.json()
     assert nova["token_de_renovacao"] != marina.token_de_renovacao
 
-    # O par novo funciona: renova e alcança a lista.
-    renovada = await cliente.post(
-        "/auth/renovar", json={"token_de_renovacao": nova["token_de_renovacao"]}
-    )
-    assert renovada.status_code == 200
-
+    # O par novo funciona: alcança a lista e renova.
     lista = await cliente.get(
         "/devedores", headers={"Authorization": f"Bearer {nova['token_de_acesso']}"}
     )
     assert lista.status_code == 200
+
+    renovada = await cliente.post(
+        "/auth/renovar", json={"token_de_renovacao": nova["token_de_renovacao"]}
+    )
+    assert renovada.status_code == 200
 
 
 # ---------------------------------------------------------------------------

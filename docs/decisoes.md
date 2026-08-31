@@ -182,4 +182,7 @@ Não é escolha de escopo. Entram com identificadores de teste e variável de am
 - IDs reais de AdMob e o fluxo de compra real no Play Console;
 - chaves de Gemini e Resend em produção;
 - usuário Postgres restrito ao schema `medeve` no banco compartilhado;
-- segredo de deploy na VM.
+- segredo de deploy na VM;
+- dump anonimizado de produção para o CI aplicar as migrations em cima (`ci.yml` já tem o job,
+  condicionado ao segredo `DUMP_ANONIMIZADO_URL`): enquanto não houver produção, não há dado
+  real para provar nada.

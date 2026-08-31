@@ -30,8 +30,27 @@ abstract interface class Escuta {
   Future<void> cancelar();
 }
 
+/// Se o aparelho pode ouvir agora (`12c`) — a decisão, fora do adaptador.
+///
+/// `hasPermission` só consulta: não abre diálogo nenhum, e é o que separa "ainda não pedimos"
+/// de "já foi concedida". Sem permissão, a barra do Início mostra o convite de `12c` e mais
+/// nada acontece pelas costas de ninguém.
+///
+/// Com a permissão na mão, é preciso **ligar o motor**: `isAvailable` é falso enquanto ninguém
+/// chamar `initialize`, e ninguém chamava — a barra mostrava "o mic está sem permissão" para
+/// quem tinha dado a permissão no primeiro uso e reabria o app depois.
+Future<bool> podeOuvir({
+  required Future<bool> Function() temPermissao,
+  required bool motorLigado,
+  required Future<bool> Function() ligarMotor,
+}) async {
+  if (!await temPermissao()) return false;
+  return motorLigado || await ligarMotor();
+}
+
 // Fora da cobertura: adaptador sobre o plugin de fala. Sem canal nativo não há nada a executar,
-// e a verificação de verdade é a jornada em emulador.
+// e a verificação de verdade é a jornada em emulador. A decisão de quando o aparelho pode ouvir
+// mora em `podeOuvir`, acima, e tem teste.
 // coverage:ignore-start
 class EscutaDoAndroid implements Escuta {
   EscutaDoAndroid([SpeechToText? motor]) : _motor = motor ?? SpeechToText();
@@ -42,7 +61,11 @@ class EscutaDoAndroid implements Escuta {
   Future<bool> preparar() => _motor.initialize();
 
   @override
-  Future<bool> disponivel() async => _motor.isAvailable && await _motor.hasPermission;
+  Future<bool> disponivel() => podeOuvir(
+    temPermissao: () => _motor.hasPermission,
+    motorLigado: _motor.isAvailable,
+    ligarMotor: _motor.initialize,
+  );
 
   @override
   Future<void> abrirAjustes() => AppSettings.openAppSettings();

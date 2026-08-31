@@ -9,8 +9,9 @@ Monorepo: `api/` (Python 3.13 / FastAPI) e `app/` (Flutter, Android).
 
 ## Do zero numa máquina limpa
 
-Para instalar e rodar as duas suítes, três coisas: **Docker** (o Postgres de teste sobe
-sozinho), [**uv**](https://docs.astral.sh/uv/) e **Flutter 3.41.7**.
+Para instalar e rodar as duas suítes, quatro coisas: **Docker** (o Postgres de teste sobe
+sozinho), [**uv**](https://docs.astral.sh/uv/), **Flutter 3.41.7** e **Python 3** — os gates de
+`scripts/` são programas de linha de comando.
 
 A verificação completa mais abaixo pede outras duas, que o CI também instala: **Node 24** (o
 gerador do client Dart roda por `npx`) e **JDK 17** com o **Android SDK** (para

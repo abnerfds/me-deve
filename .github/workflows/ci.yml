@@ -116,6 +116,49 @@ jobs:
           name: goldens-que-diferiram
           path: app/test/goldens/imagens/failures
 
+  migrations-sobre-producao:
+    name: Migrations sobre um dump anonimizado
+    runs-on: ubuntu-latest
+    # O que o CI não consegue provar com banco vazio: que a migration roda sobre dados reais,
+    # com os volumes e as sujeiras que só produção tem. Roda no merge para a main, e só quando o
+    # dump existe — hoje não existe, porque não há produção ainda (docs/plano.md, infra).
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sem dump configurado, não há o que provar
+        id: dump
+        run: |
+          if [ -z "${{ secrets.DUMP_ANONIMIZADO_URL }}" ]; then
+            echo "sem DUMP_ANONIMIZADO_URL: passo pulado até existir produção"
+            echo "tem=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "tem=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: astral-sh/setup-uv@v5
+        if: steps.dump.outputs.tem == 'sim'
+        with:
+          enable-cache: true
+      - run: uv sync --all-groups
+        if: steps.dump.outputs.tem == 'sim'
+        working-directory: api
+      - name: Subir um Postgres e restaurar o dump
+        if: steps.dump.outputs.tem == 'sim'
+        run: |
+          docker run -d --name dump -e POSTGRES_PASSWORD=medeve -p 55433:5432 \
+            postgres:18.3-alpine3.23
+          for _ in $(seq 1 30); do
+            docker exec dump pg_isready -U postgres && break
+            sleep 2
+          done
+          curl -sSfL "${{ secrets.DUMP_ANONIMIZADO_URL }}" -o dump.sql
+          docker exec -i dump psql -U postgres < dump.sql
+      - name: Aplicar as migrations sobre os dados de verdade
+        if: steps.dump.outputs.tem == 'sim'
+        env:
+          BANCO_URL: postgresql+asyncpg://postgres:medeve@localhost:55433/postgres
+        run: uv run alembic upgrade head
+        working-directory: api
+
   jornadas:
     name: Jornadas em emulador
     runs-on: ubuntu-latest

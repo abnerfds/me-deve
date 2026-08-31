@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/dinheiro.dart';
+import '../../design/componentes/cartoes.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
 import 'tela_nova_divida.dart';
@@ -36,6 +38,62 @@ class _FluxoDeNovaDividaState extends ConsumerState<FluxoDeNovaDivida> {
   bool _enviando = false;
   FalhaNaTela? _falha;
   String? _nomeDoContato;
+
+  /// Quem já está na lista, para reconhecer o nome enquanto a pessoa digita (`7a`).
+  ///
+  /// Vem da primeira levada de `5a` — trinta pessoas (RN-072). Quem tiver mais que isso e
+  /// digitar o nome de alguém da segunda página não vê o aviso; o servidor anexa à mesma pessoa
+  /// do mesmo jeito (RN-011), então o pior caso é a tela deixar de avisar, não errar.
+  List<DevedorNaLista> _naLista = const [];
+  DevedorReconhecido? _reconhecido;
+
+  @override
+  void initState() {
+    super.initState();
+    _reconhecido = widget.reconhecido;
+    unawaited(_carregarQuemJaDeve());
+  }
+
+  Future<void> _carregarQuemJaDeve() async {
+    try {
+      final pagina = await chamarApi(ref, () => ref.read(devedoresApiProvider).listar());
+      if (!mounted) return;
+      setState(() => _naLista = pagina?.devedores ?? const []);
+    } catch (_) {
+      // Sem a lista, a tela segue sendo `1g`: o aviso de `7a` é um extra, não um pré-requisito.
+    }
+  }
+
+  /// `7a` — o mesmo casamento que o servidor faz: nome igual, sem diferenciar maiúsculas.
+  void _procurar(String nome) {
+    final alvo = nome.trim().toLowerCase();
+    final achado = _naLista.where((d) => d.nome.toLowerCase() == alvo).firstOrNull;
+    final reconhecido = achado == null ? null : _paraReconhecido(achado);
+    if (reconhecido?.id == _reconhecido?.id) return;
+    setState(() => _reconhecido = reconhecido);
+  }
+
+  DevedorReconhecido _paraReconhecido(DevedorNaLista devedor) {
+    final status = statusDoTexto(devedor.status);
+    final valor = compactarDinheiro(devedor.saldoFormatado);
+    final descricao = devedor.descricao;
+    final contexto = [
+      if (descricao != null && descricao.isNotEmpty) descricao.toLowerCase(),
+      // A lista de `5a` só traz quem ainda deve: quitado vive em `11c` e não chega aqui.
+      status == StatusVisual.atrasada ? 'atrasada' : 'em dia',
+    ].join(', ');
+
+    return DevedorReconhecido(
+      id: devedor.id,
+      nome: devedor.nome,
+      inicial: devedor.inicial,
+      status: status,
+      aviso:
+          'O ${devedor.nome.split(' ').first} já te deve $valor '
+          '($contexto). A nova entra na lista dele.',
+      destaqueDoAviso: valor,
+    );
+  }
 
   Future<void> _escolherContato() async {
     final contato = await ref.read(agendaProvider).escolher();
@@ -82,7 +140,8 @@ class _FluxoDeNovaDividaState extends ConsumerState<FluxoDeNovaDivida> {
       nomeInicial: _nomeDoContato ?? widget.nomeInicial,
       key: ValueKey(_nomeDoContato),
       descricaoInicial: widget.descricaoInicial,
-      reconhecido: widget.reconhecido,
+      reconhecido: _reconhecido,
+      aoNomeMudar: _procurar,
       enviando: _enviando,
       erroDoServidor: falha?.mensagem,
       campoComErro: falha?.campo,

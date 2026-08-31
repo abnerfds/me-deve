@@ -50,10 +50,10 @@ void confereContrato<T>(
 /// instantes viram o texto ISO que a API manda.
 Object? _canonico(Object? valor) => jsonDecode(jsonEncode(valor, toEncodable: _paraJson));
 
-Object? _paraJson(Object? valor) => switch (valor) {
-  DateTime data => data.toUtc().toIso8601String(),
-  _ => (valor as dynamic).toJson(),
-};
+Object? _paraJson(Object? valor) {
+  if (valor is DateTime) return valor.toUtc().toIso8601String();
+  return (valor as dynamic).toJson();
+}
 
 /// Milissegundos zerados não são diferença de contrato: `2026-09-27T03:00:00Z` e
 /// `2026-09-27T03:00:00.000Z` são o mesmo instante.

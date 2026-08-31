@@ -8,6 +8,7 @@ from app.dependencias import (
     Agora,
     Config,
     CorreioAtual,
+    PortadorAtual,
     Sessao,
     UsuarioAtual,
     VerificadorAtual,
@@ -89,9 +90,9 @@ async def trocar_senha(
 
 
 @rotas.post("/auth/sair", status_code=status.HTTP_204_NO_CONTENT)
-async def sair(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> Response:
-    """`9b` — os dados ficam na nuvem."""
-    await servico.sair(sessao, usuario.id, relogio.agora())
+async def sair(sessao: Sessao, portador: PortadorAtual, relogio: Agora) -> Response:
+    """`9b` — os dados ficam na nuvem, e só este aparelho sai."""
+    await servico.sair(sessao, portador.sessao_id, relogio.agora())
     await sessao.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

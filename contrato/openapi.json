@@ -1786,7 +1786,7 @@
     },
     "/auth/sair": {
       "post": {
-        "description": "`9b` — os dados ficam na nuvem.",
+        "description": "`9b` — os dados ficam na nuvem, e só este aparelho sai.",
         "operationId": "sair",
         "parameters": [
           {

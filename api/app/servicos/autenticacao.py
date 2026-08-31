@@ -60,11 +60,12 @@ async def _abrir_sessao(
 ) -> esquemas.Sessao:
     """RN-100 — par de tokens. Do de renovação guardamos só o hash (RN-164)."""
     agora = relogio.agora()
-    acesso, expira = seguranca.gerar_token_de_acesso(usuario.id, agora, cfg)
+    identificador = uuid.uuid4()
+    acesso, expira = seguranca.gerar_token_de_acesso(usuario.id, identificador, agora, cfg)
     renovacao = seguranca.gerar_token_opaco()
     sessao.add(
         tabelas.Sessao(
-            id=uuid.uuid4(),
+            id=identificador,
             usuario_id=usuario.id,
             token_hash=seguranca.resumir_token(renovacao),
             expira_em=agora + timedelta(days=cfg.dias_do_token_de_renovacao),
@@ -263,11 +264,15 @@ async def _trocar_senha_e_derrubar_sessoes(
     await sessao.flush()
 
 
-async def sair(sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime) -> None:
-    """`9b` — "Suas dívidas continuam salvas na nuvem"."""
+async def sair(sessao: AsyncSession, sessao_id: uuid.UUID, agora: datetime) -> None:
+    """`9b` — "Suas dívidas continuam salvas na nuvem".
+
+    Derruba **este** aparelho, não todos: sair no tablet não pode obrigar a digitar a senha de
+    novo no telefone. Quem quer derrubar tudo troca a senha (RN-105).
+    """
     await sessao.execute(
         update(tabelas.Sessao)
-        .where(tabelas.Sessao.usuario_id == usuario_id, tabelas.Sessao.revogada_em.is_(None))
+        .where(tabelas.Sessao.id == sessao_id, tabelas.Sessao.revogada_em.is_(None))
         .values(revogada_em=agora)
     )
     await sessao.flush()

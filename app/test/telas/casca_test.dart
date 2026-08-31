@@ -321,13 +321,97 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nova dívida'), findsWidgets);
 
-      await tester.enterText(find.byType(TextField).first, 'Carlos Silva');
+      // Nome que ainda não está na lista: é o caminho de `1g`, com o botão "Salvar".
+      await tester.enterText(find.byType(TextField).first, 'Bianca Ramos');
       await tester.enterText(find.byType(TextField).at(1), '60000');
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
-      expect(api.corpos.first['nome'], 'Carlos Silva');
+      expect(api.corpos.first['nome'], 'Bianca Ramos');
       expect(api.corpos.first['valor_centavos'], 60000);
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+    });
+
+    testWidgets('7a — o aviso diz em que pé está a dívida de quem foi reconhecido', (tester) async {
+      usarFrameDoDesign(tester);
+      final emDia = Map<String, dynamic>.from(lista);
+      emDia['devedores'] = [
+        {...carlosNaLista, 'status': 'em_dia', 'dias_de_atraso': 0, 'descricao': null},
+        {...outroNaLista('dev-2', 'Rafael Costa'), 'status': 'quitada', 'descricao': 'Show'},
+      ];
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, emDia)
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, emDia);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.pumpAndSettle();
+
+      // Sem observação, o aviso fica só com o estado.
+      await tester.enterText(find.byType(TextField).first, 'Carlos Silva');
+      await tester.pumpAndSettle();
+      expect(
+        find.text(r'O Carlos já te deve R$ 450 (em dia). A nova entra na lista dele.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('7a — sem a lista, a tela segue sendo `1g`', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores', 503, {'mensagem': 'fora do ar'});
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'Carlos Silva');
+      await tester.pumpAndSettle();
+
+      // O aviso de `7a` é um extra: sem a lista, ninguém é reconhecido e o botão segue "Salvar".
+      expect(find.textContaining('já te deve'), findsNothing);
+      expect(find.text('Salvar'), findsOneWidget);
+    });
+
+    testWidgets('7a — digitar o nome de quem já deve mostra o aviso e troca o botão', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('POST /dividas', 201, detalhe())
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.pumpAndSettle();
+
+      // Antes de digitar, a tela é `1g`.
+      expect(find.text('Salvar'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).first, 'carlos silva');
+      await tester.pumpAndSettle();
+
+      // Sem diferenciar maiúsculas, como o servidor faz (RN-011).
+      expect(
+        find.text(
+          r'O Carlos já te deve R$ 450 (conserto do carro, atrasada). '
+          'A nova entra na lista dele.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Adicionar às dívidas do Carlos'), findsOneWidget);
+      expect(find.text('Salvar'), findsNothing);
+
+      // O campo de nome deu lugar ao cartão da pessoa (`7a`), então o valor é o primeiro campo.
+      await tester.enterText(find.byType(TextField).first, '3000');
+      await tester.tap(find.text('Adicionar às dívidas do Carlos'));
+      await tester.pumpAndSettle();
+
+      // Vai o nome como está guardado, não como foi digitado: é a mesma pessoa (RN-011).
+      expect(api.corpos.first['nome'], 'Carlos Silva');
       expect(find.text('Registrar pagamento'), findsOneWidget);
     });
 

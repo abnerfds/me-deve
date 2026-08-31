@@ -186,6 +186,66 @@ void main() {
 
 /// `1l` — o texto e a hora do lembrete diário, que é onde mora a decisão.
 void _lembretes() {
+  group('12c — quando o aparelho pode ouvir', () {
+    test('sem permissão, não liga o motor nem pede nada', () async {
+      var ligou = false;
+      final pode = await podeOuvir(
+        temPermissao: () async => false,
+        motorLigado: false,
+        ligarMotor: () async {
+          ligou = true;
+          return true;
+        },
+      );
+
+      expect(pode, isFalse);
+      // Ligar o motor abriria o diálogo do sistema pelas costas de quem só abriu o app.
+      expect(ligou, isFalse);
+    });
+
+    test('com permissão e motor desligado, liga em silêncio', () async {
+      var ligou = false;
+      final pode = await podeOuvir(
+        temPermissao: () async => true,
+        motorLigado: false,
+        ligarMotor: () async {
+          ligou = true;
+          return true;
+        },
+      );
+
+      // `isAvailable` é falso enquanto ninguém chamar `initialize` — e era por isso que a barra
+      // mostrava o convite de `12c` para quem já tinha dado a permissão.
+      expect(pode, isTrue);
+      expect(ligou, isTrue);
+    });
+
+    test('motor já ligado responde na hora, sem ligar de novo', () async {
+      var ligou = false;
+      final pode = await podeOuvir(
+        temPermissao: () async => true,
+        motorLigado: true,
+        ligarMotor: () async {
+          ligou = true;
+          return true;
+        },
+      );
+
+      expect(pode, isTrue);
+      expect(ligou, isFalse);
+    });
+
+    test('motor que não liga responde que não dá para ouvir', () async {
+      final pode = await podeOuvir(
+        temPermissao: () async => true,
+        motorLigado: false,
+        ligarMotor: () async => false,
+      );
+
+      expect(pode, isFalse);
+    });
+  });
+
   group('lembretes de cobrança', () {
     setUpAll(() {
       fusos.initializeTimeZones();

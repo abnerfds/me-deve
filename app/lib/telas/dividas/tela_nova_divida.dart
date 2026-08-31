@@ -63,6 +63,7 @@ class TelaNovaDivida extends StatefulWidget {
     required this.aoVoltar,
     required this.aoEscolherContato,
     required this.aoEscolherData,
+    this.aoNomeMudar,
     this.reconhecido,
     this.nomeInicial = '',
     this.descricaoInicial,
@@ -85,6 +86,9 @@ class TelaNovaDivida extends StatefulWidget {
 
   /// `7a` — preenchido quando o nome digitado casa com alguém que já deve.
   final DevedorReconhecido? reconhecido;
+
+  /// Avisa a cada tecla no campo de nome, para o fluxo procurar quem já está na lista (`7a`).
+  final ValueChanged<String>? aoNomeMudar;
 
   final String nomeInicial;
 
@@ -113,6 +117,13 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
   String? _erroDoNome;
   String? _erroDoValor;
   String? _erroDaData;
+
+  @override
+  void initState() {
+    super.initState();
+    // `7a` — quem digita um nome que já existe vê o aviso na hora, sem esperar o envio.
+    _nome.addListener(() => widget.aoNomeMudar?.call(_nome.text.trim()));
+  }
 
   @override
   void dispose() {
