@@ -15,6 +15,7 @@ import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
+import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/telas/casca.dart';
@@ -329,22 +330,30 @@ class LojaDeTeste implements Loja {
 }
 
 class EscutaDeTeste implements Escuta {
-  EscutaDeTeste({this.tem = true, this.texto = 'Carlos pagou cem'});
+  EscutaDeTeste({this.tem = true, this.concede = true, this.texto = 'Carlos pagou cem'});
 
   bool tem;
+
+  /// Se o pedido de permissão é aceito. `false` reproduz quem recusa (`12c`).
+  final bool concede;
+
   final String texto;
   int preparos = 0;
   int cancelamentos = 0;
+  int ajustesAbertos = 0;
 
   @override
   Future<bool> preparar() async {
     preparos++;
-    tem = true;
-    return true;
+    tem = concede;
+    return concede;
   }
 
   @override
   Future<bool> disponivel() async => tem;
+
+  @override
+  Future<void> abrirAjustes() async => ajustesAbertos++;
 
   @override
   Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir) async {
@@ -386,7 +395,10 @@ class EscutaDeTeste implements Escuta {
         lojaProvider.overrideWithValue(loja ?? const LojaIndisponivel()),
         anunciosProvider.overrideWith((ref) => anuncios ?? SemAnuncios()),
         lembretesProvider.overrideWithValue(lembretes ?? const SemLembretes()),
-        escutaProvider.overrideWithValue(escuta ?? const EscutaIndisponivel()),
+        // O padrão tem microfone: sem ele a barra do Início vira a pílula de `12c` e some o
+        // botão de falar, que é por onde quase todo teste entra no Téo. Quem testa `12c` passa
+        // a escuta explicitamente.
+        escutaProvider.overrideWithValue(escuta ?? EscutaDeTeste()),
       ],
       child: MaterialApp(
         theme: construirTema(),
@@ -952,7 +964,11 @@ void main() {
     Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
+      // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
+      await tester.tap(
+        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
+      );
       await tester.pumpAndSettle();
 
       // Sem Pro, o convite de `4f` abre antes da conversa; entrar nela é o primeiro toque.
@@ -1901,7 +1917,11 @@ void main() {
     Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
+      // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
+      await tester.tap(
+        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
+      );
       await tester.pumpAndSettle();
 
       // Sem Pro, o convite de `4f` abre antes da conversa; entrar nela é o primeiro toque.
@@ -2599,7 +2619,11 @@ void main() {
 
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
+      // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
+      await tester.tap(
+        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Usar comando grátis'));
       await tester.pumpAndSettle();
@@ -2611,6 +2635,61 @@ void main() {
 
       expect(escuta.preparos, 0);
       expect(find.text('Fale ou digite…'), findsOneWidget);
+    });
+  });
+
+  group('12c — o microfone na barra do Início', () {
+    testWidgets('sem permissão, a barra troca o mic pela pílula que a resolve', (tester) async {
+      usarFrameDoDesign(tester);
+      final escuta = EscutaDeTeste(tem: false);
+      final api = apiComInicio();
+
+      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Digite pro Téo — o mic está sem permissão'), findsOneWidget);
+      expect(find.bySemanticsLabel('Falar com o Téo'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Permitir'));
+      await tester.pumpAndSettle();
+
+      expect(escuta.preparos, 1);
+      expect(find.bySemanticsLabel('Falar com o Téo'), findsOneWidget);
+      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsOneWidget);
+    });
+
+    testWidgets('recusado, o caminho passa a ser os Ajustes do Android', (tester) async {
+      usarFrameDoDesign(tester);
+      final escuta = EscutaDeTeste(tem: false, concede: false);
+      final api = apiComInicio();
+
+      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Permitir'));
+      await tester.pumpAndSettle();
+
+      // O Android não mostra o pedido duas vezes: depois da recusa só os Ajustes resolvem.
+      expect(find.text('Ative o microfone nos Ajustes do Android'), findsOneWidget);
+      expect(find.bySemanticsLabel('Permitir'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Abrir ajustes'));
+      await tester.pumpAndSettle();
+
+      expect(escuta.ajustesAbertos, 1);
+      expect(escuta.preparos, 1);
+    });
+
+    testWidgets('com permissão, a barra já nasce com o botão de falar', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio();
+
+      await tester.pumpWidget(montar(api, escuta: EscutaDeTeste()).arvore);
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('Falar com o Téo'), findsOneWidget);
+      expect(find.bySemanticsLabel('Permitir'), findsNothing);
+      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsOneWidget);
     });
   });
 

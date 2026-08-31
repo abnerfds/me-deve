@@ -1,3 +1,4 @@
+import 'package:app_settings/app_settings.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 /// O reconhecimento de fala do aparelho (`3c`).
@@ -11,6 +12,13 @@ abstract interface class Escuta {
 
   /// Se o aparelho já pode ouvir agora, sem pedir nada.
   Future<bool> disponivel();
+
+  /// `12c` — abre os Ajustes do Android na página do app.
+  ///
+  /// Depois de "não perguntar de novo" o pedido do sistema não aparece mais, e o único caminho
+  /// para ligar o microfone é esse. Sem ele o segundo estado de `12c` seria um botão que não
+  /// leva a lugar nenhum.
+  Future<void> abrirAjustes();
 
   /// Começa a ouvir. `aoOuvir` recebe a transcrição parcial e a final.
   Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir);
@@ -37,6 +45,9 @@ class EscutaDoAndroid implements Escuta {
   Future<bool> disponivel() async => _motor.isAvailable && await _motor.hasPermission;
 
   @override
+  Future<void> abrirAjustes() => AppSettings.openAppSettings();
+
+  @override
   Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir) {
     return _motor.listen(
       onResult: (resultado) => aoOuvir(resultado.recognizedWords, resultado.finalResult),
@@ -61,6 +72,9 @@ class EscutaIndisponivel implements Escuta {
 
   @override
   Future<bool> disponivel() async => false;
+
+  @override
+  Future<void> abrirAjustes() async {}
 
   @override
   Future<void> ouvir(void Function(String texto, bool definitivo) aoOuvir) async {}

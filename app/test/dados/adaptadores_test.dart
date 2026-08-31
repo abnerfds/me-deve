@@ -28,6 +28,8 @@ void main() {
     await escuta.ouvir((_, __) => ouviu = true);
     await escuta.parar();
     await escuta.cancelar();
+    // Sem microfone não há o que ajustar: abrir os Ajustes é um nada que não quebra a tela.
+    await escuta.abrirAjustes();
     expect(ouviu, isFalse);
   });
 

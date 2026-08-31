@@ -42,10 +42,37 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   bool _carregandoMais = false;
   bool _falhouAoCarregarMais = false;
 
+  /// `12c` — começa em "pode pedir" e só vira "disponível" depois de conferir com o aparelho.
+  EstadoDoMicrofone _microfone = EstadoDoMicrofone.podePedir;
+
   @override
   void initState() {
     super.initState();
     unawaited(carregar());
+    unawaited(_conferirMicrofone());
+  }
+
+  Future<void> _conferirMicrofone() async {
+    final tem = await ref.read(escutaProvider).disponivel();
+    if (!mounted) return;
+    setState(() {
+      if (tem) _microfone = EstadoDoMicrofone.disponivel;
+    });
+  }
+
+  /// `12c` — o toque na pílula. Enquanto o sistema ainda mostra o pedido, "Permitir" resolve;
+  /// depois de uma recusa ele não reaparece, e o único caminho é os Ajustes do Android.
+  Future<void> _pedirMicrofone() async {
+    final escuta = ref.read(escutaProvider);
+    if (_microfone == EstadoDoMicrofone.soNosAjustes) {
+      await escuta.abrirAjustes();
+      return;
+    }
+    final concedeu = await escuta.preparar();
+    if (!mounted) return;
+    setState(() {
+      _microfone = concedeu ? EstadoDoMicrofone.disponivel : EstadoDoMicrofone.soNosAjustes;
+    });
   }
 
   Future<void> carregar() async {
@@ -173,6 +200,8 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       carregandoMais: _carregandoMais,
       falhouAoCarregarMais: _falhouAoCarregarMais,
       aoChegarNoFim: (atual, cursor) => unawaited(carregarMais(atual, cursor)),
+      microfone: _microfone,
+      aoPedirMicrofone: () => unawaited(_pedirMicrofone()),
     );
   }
 }

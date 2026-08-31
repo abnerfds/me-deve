@@ -37,6 +37,8 @@ class TelaInicio extends StatelessWidget {
     this.aoChegarNoFim,
     this.carregandoMais = false,
     this.falhouAoCarregarMais = false,
+    this.microfone = EstadoDoMicrofone.disponivel,
+    this.aoPedirMicrofone,
     super.key,
   });
 
@@ -80,6 +82,11 @@ class TelaInicio extends StatelessWidget {
   /// A levada anterior não veio: o rodapé oferece tentar de novo em vez de insistir sozinho.
   final bool falhouAoCarregarMais;
 
+  /// `12c` — o que a barra do Téo oferece, conforme a permissão de microfone.
+  final EstadoDoMicrofone microfone;
+
+  final VoidCallback? aoPedirMicrofone;
+
   @override
   Widget build(BuildContext context) {
     if (estado == EstadoDoInicio.erro) {
@@ -111,6 +118,8 @@ class TelaInicio extends StatelessWidget {
                       : 'Pergunte pro Téo: "Carlos pagou 100"',
                   aoTocar: aoAbrirTeo,
                   aoFalar: aoFalarComTeo,
+                  microfone: microfone,
+                  aoPedirMicrofone: aoPedirMicrofone,
                 ),
                 // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
                 // monetizar e o primeiro uso precisa ser limpo (RN-150).

@@ -180,16 +180,69 @@ class BotaoNovaDivida extends StatelessWidget {
   }
 }
 
+/// O que a barra do Téo pode oferecer agora (`12c`).
+enum EstadoDoMicrofone {
+  /// Tem permissão: o botão redondo verde com o microfone.
+  disponivel,
+
+  /// Ainda dá para pedir ao sistema: a pílula "Permitir".
+  podePedir,
+
+  /// A pessoa já recusou e o pedido não reaparece: a pílula "Abrir ajustes".
+  soNosAjustes,
+}
+
+/// A pílula das duas barras sem microfone de `12c`.
+///
+/// "Permitir" é verde clara — é o caminho que a gente quer; "Abrir ajustes" é contornada, porque
+/// leva para fora do app.
+class _PilulaDoMicrofone extends StatelessWidget {
+  const _PilulaDoMicrofone({required this.rotulo, required this.verde, required this.aoTocar});
+
+  final String rotulo;
+  final bool verde;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: rotulo,
+      // Sem a ação aqui, o nó vira só rótulo e o botão da barra o engole na sua própria leitura.
+      onTap: aoTocar,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: aoTocar,
+        borderRadius: Medidas.raioPillBorda,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: verde ? Cores.containerVerde : Colors.transparent,
+            borderRadius: Medidas.raioPillBorda,
+            border: verde ? null : Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+          ),
+          child: Text(
+            rotulo,
+            style: Tipos.pilulaDoMicrofone.copyWith(color: verde ? Cores.acaoEscura : Cores.texto),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// A barra do Téo na base do Início (`5a`, `1f`).
 ///
-/// Dá para falar **ou** digitar. Sem permissão de microfone o botão vira teclado e o texto muda
-/// (`12c`) — o Téo continua 100% funcional por texto.
+/// Dá para falar **ou** digitar. Sem permissão o botão de microfone dá lugar à pílula que
+/// resolve a permissão, e o texto explica o porquê (`12c`) — o Téo continua 100% funcional por
+/// texto.
 class BarraDoTeo extends StatelessWidget {
   const BarraDoTeo({
     required this.dica,
     required this.aoTocar,
     required this.aoFalar,
-    this.microfoneDisponivel = true,
+    this.microfone = EstadoDoMicrofone.disponivel,
+    this.aoPedirMicrofone,
     this.rotuloDaAcao,
     super.key,
   });
@@ -200,10 +253,20 @@ class BarraDoTeo extends StatelessWidget {
   final VoidCallback aoTocar;
   final VoidCallback aoFalar;
 
-  /// `12c` — sem permissão, o botão de microfone vira teclado.
-  final bool microfoneDisponivel;
+  /// `12c` — o que a barra oferece agora.
+  final EstadoDoMicrofone microfone;
+
+  /// O toque na pílula de `12c`: pedir a permissão ou abrir os Ajustes.
+  final VoidCallback? aoPedirMicrofone;
 
   final String? rotuloDaAcao;
+
+  /// `12c` — sem microfone a barra explica o porquê no lugar da dica de fala.
+  String get _dicaDoEstado => switch (microfone) {
+    EstadoDoMicrofone.disponivel => dica,
+    EstadoDoMicrofone.podePedir => 'Digite pro Téo — o mic está sem permissão',
+    EstadoDoMicrofone.soNosAjustes => 'Ative o microfone nos Ajustes do Android',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -228,38 +291,43 @@ class BarraDoTeo extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const _LosangoDoTeo(),
-                const SizedBox(width: Medidas.espaco12),
+                // Sem permissão a barra vira um convite de texto: o losango sai para o aviso
+                // caber numa linha só, como no desenho de `12c`.
+                if (microfone == EstadoDoMicrofone.disponivel) ...[
+                  const _LosangoDoTeo(),
+                  const SizedBox(width: Medidas.espaco12),
+                ],
                 Expanded(
                   child: Text(
-                    dica,
+                    _dicaDoEstado,
                     style: Tipos.dicaDoTeo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: Medidas.espaco12),
-                Semantics(
-                  button: true,
-                  label:
-                      rotuloDaAcao ??
-                      (microfoneDisponivel ? Icones.microfone.nome : Icones.teclado.nome),
-                  child: InkResponse(
-                    onTap: aoFalar,
-                    radius: Medidas.ladoMic / 2,
-                    child: Container(
-                      width: Medidas.ladoMic,
-                      height: Medidas.ladoMic,
-                      decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        microfoneDisponivel ? Icones.microfone.desenho : Icones.teclado.desenho,
-                        size: 22,
-                        color: Cores.branco,
+                if (microfone == EstadoDoMicrofone.disponivel)
+                  Semantics(
+                    button: true,
+                    label: rotuloDaAcao ?? Icones.microfone.nome,
+                    child: InkResponse(
+                      onTap: aoFalar,
+                      radius: Medidas.ladoMic / 2,
+                      child: Container(
+                        width: Medidas.ladoMic,
+                        height: Medidas.ladoMic,
+                        decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+                        alignment: Alignment.center,
+                        child: Icon(Icones.microfone.desenho, size: 22, color: Cores.branco),
                       ),
                     ),
+                  )
+                else
+                  _PilulaDoMicrofone(
+                    rotulo: microfone == EstadoDoMicrofone.podePedir ? 'Permitir' : 'Abrir ajustes',
+                    verde: microfone == EstadoDoMicrofone.podePedir,
+                    aoTocar: aoPedirMicrofone,
                   ),
-                ),
               ],
             ),
           ),
