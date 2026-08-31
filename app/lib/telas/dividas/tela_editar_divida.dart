@@ -116,7 +116,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(titulo: 'Editar dívida', aoVoltar: widget.aoVoltar),
+              CabecalhoDeTela(titulo: 'Editar dívida', aoVoltar: widget.aoVoltar, compacto: true),
               const SizedBox(height: Medidas.espaco16),
               _pessoaFixa(),
               const SizedBox(height: Medidas.espaco16),
@@ -127,6 +127,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                     CampoDeDinheiro(
                       rotulo: 'Quanto?',
                       controlador: _valor,
+                      paraEditar: true,
                       erro:
                           _erroDoValor ??
                           (ehOValor(widget.campoComErro) ? widget.erroDoServidor : null),
@@ -136,6 +137,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       rotulo: 'Quando emprestei',
                       texto: _textoDaData(),
                       aoTocar: _escolherData,
+                      paraEditar: true,
                       erro: widget.campoComErro == 'emprestado_em' ? widget.erroDoServidor : null,
                     ),
                     const SizedBox(height: Medidas.espaco16),
@@ -143,6 +145,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       rotulo: 'Observação',
                       controlador: _descricao,
                       dica: 'Conserto do carro',
+                      paraEditar: true,
                       maximoDeCaracteres: 120,
                       erro: widget.campoComErro == 'descricao' ? widget.erroDoServidor : null,
                     ),

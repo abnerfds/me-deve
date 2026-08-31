@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../cores.dart';
@@ -510,16 +512,18 @@ class EstadoIlustrado extends StatelessWidget {
   const EstadoIlustrado({
     required this.titulo,
     required this.descricao,
-    required this.icone,
     required this.corDoCirculo,
     required this.corDaForma,
+    this.icone,
     this.acoes = const [],
     super.key,
   });
 
   final String titulo;
   final String descricao;
-  final IconData icone;
+
+  /// Nulo em `1m`, onde a forma é o losango vazio — sem nada escrito dentro.
+  final IconData? icone;
   final Color corDoCirculo;
   final Color corDaForma;
   final List<Widget> acoes;
@@ -537,16 +541,7 @@ class EstadoIlustrado extends StatelessWidget {
               height: 120,
               decoration: BoxDecoration(color: corDoCirculo, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: corDaForma,
-                  borderRadius: BorderRadius.circular(Medidas.raioCard),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icone, size: 30, color: Cores.branco),
-              ),
+              child: _forma(),
             ),
             const SizedBox(height: Medidas.espaco16),
             Text(titulo, style: Tipos.tituloDeEstado, textAlign: TextAlign.center),
@@ -556,6 +551,35 @@ class EstadoIlustrado extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  /// `1f` e os vazios: quadrado de 56, raio 18, com o ícone dentro. `1m`: o losango de 52, raio
+  /// 16, girado — sem ícone, porque a forma sozinha já é o aviso.
+  Widget _forma() {
+    final glifo = icone;
+    if (glifo == null) {
+      return Transform.rotate(
+        angle: math.pi / 4,
+        child: Container(
+          width: 52,
+          height: 52,
+          decoration: BoxDecoration(
+            color: corDaForma,
+            borderRadius: BorderRadius.circular(Medidas.espaco16),
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        color: corDaForma,
+        borderRadius: BorderRadius.circular(Medidas.raioCard),
+      ),
+      alignment: Alignment.center,
+      child: Icon(glifo, size: 30, color: Cores.branco),
     );
   }
 }

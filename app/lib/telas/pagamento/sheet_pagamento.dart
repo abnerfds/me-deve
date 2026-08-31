@@ -299,6 +299,7 @@ class SheetDeQuitacao extends StatelessWidget {
   Widget build(BuildContext context) {
     final primeiroNome = nome.trim().split(' ').first;
     return SheetMeDeve(
+      alinhamento: CrossAxisAlignment.center,
       children: [
         Center(
           child: Container(
@@ -309,13 +310,15 @@ class SheetDeQuitacao extends StatelessWidget {
             child: Icon(Icones.confirmado.desenho, size: 34, color: Cores.acao),
           ),
         ),
-        const SizedBox(height: Medidas.espaco16),
-        Text('Dívida quitada!', style: Tipos.tituloTela),
+        const SizedBox(height: Medidas.espaco12),
+        // `1t` — o card inteiro é centralizado, não só o círculo.
+        Text('Dívida quitada!', style: Tipos.tituloTela, textAlign: TextAlign.center),
         const SizedBox(height: Medidas.espaco12),
         Text(
           '$primeiroNome quitou os $valorQuitadoFormatado que faltavam — '
           '$totalRecebidoFormatado recebidos no total. Que tal avisar que está tudo certo?',
           style: Tipos.avisoDeQuitacao,
+          textAlign: TextAlign.center,
         ),
         const SizedBox(height: Medidas.espaco16),
         BotaoDeAgradecimento(aoTocar: aoAgradecer),

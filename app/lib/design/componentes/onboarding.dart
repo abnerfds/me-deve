@@ -65,6 +65,7 @@ class CampoDeOnboarding extends StatefulWidget {
     this.aoEnviar,
     this.autoFoco = true,
     this.compacto = false,
+    this.destrutivo = false,
     super.key,
   });
 
@@ -87,6 +88,10 @@ class CampoDeOnboarding extends StatefulWidget {
   /// `8c` usa 17/600 em vez dos 20/600 dos passos do onboarding.
   final bool compacto;
 
+  /// `9c` — a senha que confirma a exclusão fica vermelha desde o repouso: o campo é parte do
+  /// aviso, não um campo comum que só fica vermelho ao errar.
+  final bool destrutivo;
+
   @override
   State<CampoDeOnboarding> createState() => _CampoDeOnboardingState();
 }
@@ -95,14 +100,17 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
   final _foco = FocusNode();
   late bool _revelado = !widget.oculto;
 
-  /// Repouso: borda 1,5 cinza. Foco: 2 verde. Erro: 2 vermelho (`1u`).
+  /// Repouso: borda 1,5 cinza. Foco: 2 verde. Erro: 2 vermelho (`1u`). Em `9c`, 2 destrutiva
+  /// sempre.
   Color get _corDaBorda {
+    if (widget.destrutivo) return Cores.destrutiva;
     if (widget.erro != null) return Cores.erro;
     return _foco.hasFocus ? Cores.acao : Cores.borda;
   }
 
-  double get _larguraDaBorda =>
-      widget.erro != null || _foco.hasFocus ? Medidas.bordaCampoFoco : Medidas.bordaCampoRepouso;
+  double get _larguraDaBorda => widget.destrutivo || widget.erro != null || _foco.hasFocus
+      ? Medidas.bordaCampoFoco
+      : Medidas.bordaCampoRepouso;
 
   @override
   void initState() {
@@ -142,7 +150,7 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
                   textCapitalization: widget.capitalizacao,
                   inputFormatters: widget.formatadores,
                   onSubmitted: (_) => widget.aoEnviar?.call(),
-                  cursorColor: Cores.acao,
+                  cursorColor: widget.destrutivo ? Cores.destrutiva : Cores.acao,
                   cursorWidth: 2,
                   style: estilo,
                   decoration: InputDecoration(

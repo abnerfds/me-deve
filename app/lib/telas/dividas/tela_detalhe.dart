@@ -70,6 +70,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                 nome: devedor.nome,
                 inicial: devedor.inicial,
                 resumo: _resumo(),
+                resumoNeutro: !_umaDivida,
                 status: _status,
                 aoVoltar: widget.aoVoltar,
                 aoAbrirMenu: widget.aoAbrirMenu,

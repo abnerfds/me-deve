@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../cores.dart';
 import 'botoes.dart';
 import 'inicio.dart';
-import '../icones.dart';
 
 /// `1m` — o estado de erro, de tela cheia. Sem abas, sem barra do Téo: não há o que fazer
 /// nesta tela além de tentar de novo.
@@ -38,7 +37,6 @@ class TelaDeErro extends StatelessWidget {
               ? 'Suas anotações continuam salvas — a gente sincroniza quando voltar.'
               : 'Não conseguimos falar com a nuvem agora. Suas anotações estão salvas lá — '
                     'nada se perdeu.',
-          icone: semInternet ? Icones.semInternet.desenho : Icones.alerta.desenho,
           corDoCirculo: Cores.containerVermelho,
           corDaForma: Cores.erro,
           acoes: [

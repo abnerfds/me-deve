@@ -43,8 +43,6 @@ abstract final class Icones {
 
   /// Os três abaixo não estão na tabela de `12e` porque não são alvo de toque: aparecem dentro
   /// de blocos que já têm nome próprio (`1m`, `1t`, `12b`).
-  static const semInternet = Icone(Icons.wifi_off_rounded, 'Sem internet');
-  static const alerta = Icone(Icons.priority_high_rounded, 'Atenção');
   static const confirmado = Icone(Icons.check_rounded, 'Pronto');
   static const abatido = Icone(Icons.arrow_downward_rounded, 'Abatido');
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
@@ -72,8 +70,6 @@ abstract final class Icones {
     vencimento,
     lembretes,
     contatos,
-    semInternet,
-    alerta,
     confirmado,
     abatido,
     cobrancaFalhou,

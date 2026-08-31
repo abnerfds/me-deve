@@ -1130,9 +1130,7 @@ void main() {
           'comandos_gratis_restantes': null,
           'pro': true,
         })
-        ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 503, {
-          'mensagem': 'fora do ar',
-        });
+        ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 503, {'mensagem': 'fora do ar'});
       final montado = montar(api);
 
       await tester.pumpWidget(montado.arvore);

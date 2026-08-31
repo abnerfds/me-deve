@@ -172,11 +172,37 @@ class BalaoDaPessoa extends StatelessWidget {
   }
 }
 
+/// Todo valor em reais dentro da fala do Téo — "R$ 450,00", "R$ 320".
+final _valorNaFala = RegExp(r'R\$\s?\d[\d.]*(?:,\d{2})?');
+
 /// O balão do Téo: cinza claro, à esquerda (`3b`).
+///
+/// Os valores saem em negrito, como no desenho: quem lê a resposta procura o número antes da
+/// frase. O destaque é decisão de tela — o servidor manda texto, não marcação.
 class BalaoDoTeo extends StatelessWidget {
   const BalaoDoTeo({required this.texto, super.key});
 
   final String texto;
+
+  /// Quebra a fala em pedaços comuns e pedaços em negrito, preservando a ordem.
+  List<TextSpan> _pedacos() {
+    final pedacos = <TextSpan>[];
+    var fim = 0;
+    for (final achado in _valorNaFala.allMatches(texto)) {
+      if (achado.start > fim) {
+        pedacos.add(TextSpan(text: texto.substring(fim, achado.start)));
+      }
+      pedacos.add(
+        TextSpan(
+          text: achado[0],
+          style: Tipos.balao.copyWith(fontWeight: FontWeight.w700),
+        ),
+      );
+      fim = achado.end;
+    }
+    if (fim < texto.length) pedacos.add(TextSpan(text: texto.substring(fim)));
+    return pedacos;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +217,7 @@ class BalaoDoTeo extends StatelessWidget {
           bottomRight: Radius.circular(20),
         ),
       ),
-      child: Text(texto, style: Tipos.balao),
+      child: Text.rich(TextSpan(style: Tipos.balao, children: _pedacos())),
     );
   }
 }

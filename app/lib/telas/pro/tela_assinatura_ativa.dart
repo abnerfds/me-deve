@@ -45,7 +45,7 @@ class TelaAssinaturaAtiva extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(titulo: 'Me Deve Pro', aoVoltar: aoVoltar),
+              CabecalhoDeTela(titulo: 'Me Deve Pro', aoVoltar: aoVoltar, circuloBranco: true),
               const SizedBox(height: Medidas.espaco12),
               Expanded(
                 child: ListView(

@@ -184,6 +184,9 @@ abstract final class Tipos {
   /// 17/400 — o texto digitado nos campos de `1g`.
   static final valorDeCampo = _base.copyWith(fontSize: 17);
 
+  /// 17/600 — o valor lido dentro do campo de `11d`, onde os três campos têm o mesmo peso.
+  static final valorDeCampoEditar = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
+
   /// 16/400 — os campos de data, um pouco menores por virem lado a lado (`1g`).
   static final dataDeCampo = _base.copyWith(fontSize: 16);
 
@@ -371,9 +374,6 @@ abstract final class Tipos {
 
   /// 16/400 — corpo.
   static final corpo = _base.copyWith(fontSize: 16, height: 1.45);
-
-  /// 16/700 — nome no card.
-  static final corpoForte = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
 
   /// 15/700 — rótulo de botão secundário.
   static final botaoSecundario = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);

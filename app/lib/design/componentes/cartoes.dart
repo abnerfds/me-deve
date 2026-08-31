@@ -22,11 +22,11 @@ Color corDoStatus(StatusVisual status) => switch (status) {
 };
 
 /// Fundo da trilha da barra: é ele que avisa o atraso, não a barra (`5b`).
-Color _trilhaDoStatus(StatusVisual status) => switch (status) {
-  StatusVisual.atrasada => Cores.containerVermelho,
-  StatusVisual.quitada => Cores.containerVerde,
-  StatusVisual.emDia => Cores.divisor,
-};
+///
+/// Só o atraso troca a trilha. Quitado com menos de 100% pago (`4e` — "encerra com o que já foi
+/// pago") deixaria a parte que faltou pintada de verde, como se tivesse voltado.
+Color _trilhaDoStatus(StatusVisual status) =>
+    status == StatusVisual.atrasada ? Cores.containerVermelho : Cores.divisor;
 
 /// Avatar do card (`5a`, `5b`).
 ///
@@ -79,10 +79,20 @@ class Avatar extends StatelessWidget {
 /// trilha, que vira o container vermelho. Quitado usa cores rebaixadas explícitas, nunca
 /// opacidade sobre o card: opacidade derrubaria o contraste AA junto.
 class BarraDeProgresso extends StatelessWidget {
-  const BarraDeProgresso({required this.percentual, required this.status, this.rotulo, super.key});
+  const BarraDeProgresso({
+    required this.percentual,
+    required this.status,
+    this.altura = Medidas.alturaBarraDeProgresso,
+    this.rotulo,
+    super.key,
+  });
 
   final int percentual;
   final StatusVisual status;
+
+  /// O desenho usa três alturas: 8 no card da lista (`5b`), 10 no card de saldo (`1h`) e 7 na
+  /// dívida dentro da lista de `7b`.
+  final double altura;
 
   /// Sobrescreve o texto anunciado ao leitor de tela.
   final String? rotulo;
@@ -92,9 +102,9 @@ class BarraDeProgresso extends StatelessWidget {
     return Semantics(
       label: rotulo ?? 'Pago $percentual por cento',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(Medidas.alturaBarraDeProgresso / 2),
+        borderRadius: BorderRadius.circular(altura / 2),
         child: SizedBox(
-          height: Medidas.alturaBarraDeProgresso,
+          height: altura,
           child: Stack(
             children: [
               Container(color: _trilhaDoStatus(status)),
@@ -147,8 +157,9 @@ class CardDeDevedor extends StatelessWidget {
   Widget build(BuildContext context) {
     final corDoValor = status == StatusVisual.emDia ? Cores.texto : corDoStatus(status);
 
-    // `12f` — o valor nunca trunca: acima de R$ 99.999 a fonte cai de 18 para 15.
-    final valorLongo = valorFormatado.length > 11;
+    // `12f` — o valor nunca trunca: acima de R$ 99.999 a fonte cai de 18 para 15. O corte é por
+    // comprimento, e "R$ 99.999,00" tem 12 caracteres: o limite ainda cabe inteiro.
+    final valorLongo = valorFormatado.length > 12;
 
     return Semantics(
       container: true,
@@ -157,7 +168,13 @@ class CardDeDevedor extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: Cores.superficie,
-        borderRadius: Medidas.raioCardBorda,
+        // `5b` — o atraso ganha borda; os outros dois estados não têm nenhuma.
+        shape: RoundedRectangleBorder(
+          borderRadius: Medidas.raioCardBorda,
+          side: status == StatusVisual.atrasada
+              ? const BorderSide(color: Cores.bordaDoAtrasado, width: 1.5)
+              : BorderSide.none,
+        ),
         child: InkWell(
           onTap: aoTocar,
           borderRadius: Medidas.raioCardBorda,

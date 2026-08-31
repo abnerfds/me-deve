@@ -221,6 +221,7 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
             erro: widget.erroDoServidor,
             oculto: true,
             compacto: true,
+            destrutivo: true,
             autoFoco: false,
           ),
         ),

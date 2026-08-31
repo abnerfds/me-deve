@@ -180,10 +180,14 @@ class GraficoDeMeses extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
+      padding: compacto
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
+          : const EdgeInsets.all(18),
+      decoration: BoxDecoration(
         color: Cores.superficie,
-        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+        borderRadius: BorderRadius.circular(compacto ? Medidas.espaco16 : Medidas.raioCardGrande),
+        // Na conversa o card branco fica sobre outro branco: sem a borda ele some.
+        border: compacto ? Border.all(color: Cores.divisor) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,14 +197,14 @@ class GraficoDeMeses extends StatelessWidget {
             const SizedBox(height: Medidas.espaco12),
           ],
           SizedBox(
-            height: compacto ? 70 : 90,
+            height: compacto ? 64 : 90,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 for (var i = 0; i < meses.length; i++) ...[
-                  if (i > 0) const SizedBox(width: Medidas.espaco12),
+                  if (i > 0) SizedBox(width: compacto ? Medidas.espaco8 : Medidas.espaco12),
                   Expanded(
-                    child: _Barra(mes: meses[i], maior: maior),
+                    child: _Barra(mes: meses[i], maior: maior, compacto: compacto),
                   ),
                 ],
               ],
@@ -213,10 +217,11 @@ class GraficoDeMeses extends StatelessWidget {
 }
 
 class _Barra extends StatelessWidget {
-  const _Barra({required this.mes, required this.maior});
+  const _Barra({required this.mes, required this.maior, this.compacto = false});
 
   final MesDoGrafico mes;
   final int maior;
+  final bool compacto;
 
   @override
   Widget build(BuildContext context) {
@@ -231,14 +236,15 @@ class _Barra extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (mes.corrente)
+          // Na conversa o valor já está escrito no balão logo acima do gráfico (`4d`).
+          if (mes.corrente && !compacto)
             Text(
               mes.valorFormatado,
               style: Tipos.valorDoMes,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-          const SizedBox(height: Medidas.espaco4),
+          SizedBox(height: compacto ? 3 : Medidas.espaco4),
           Flexible(
             child: FractionallySizedBox(
               heightFactor: fracao.clamp(0.02, 1.0),
@@ -246,15 +252,17 @@ class _Barra extends StatelessWidget {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: cor,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(8),
-                    bottom: Radius.circular(4),
-                  ),
+                  borderRadius: compacto
+                      ? BorderRadius.circular(6)
+                      : const BorderRadius.vertical(
+                          top: Radius.circular(8),
+                          bottom: Radius.circular(4),
+                        ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: Medidas.espaco4),
+          SizedBox(height: compacto ? 3 : Medidas.espaco4),
           Text(
             mes.rotulo,
             style: mes.corrente

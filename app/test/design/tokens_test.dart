@@ -94,7 +94,6 @@ void main() {
         'valorCardLongo': Tipos.valorCardLongo,
         'botao': Tipos.botao,
         'corpo': Tipos.corpo,
-        'corpoForte': Tipos.corpoForte,
         'botaoSecundario': Tipos.botaoSecundario,
         'corpoLongo': Tipos.corpoLongo,
         'acaoTexto': Tipos.acaoTexto,
@@ -135,7 +134,7 @@ void main() {
 
     test('os papéis de peso seguem o design', () {
       expect(Tipos.corpo.fontWeight ?? FontWeight.w400, FontWeight.w400);
-      expect(Tipos.corpoForte.fontWeight, FontWeight.w700);
+      expect(Tipos.botaoSecundario.fontWeight, FontWeight.w700);
       expect(Tipos.botao.fontWeight, FontWeight.w700);
       expect(Tipos.tituloTela.fontWeight, FontWeight.w800);
       expect(Tipos.campoDeOnboarding.fontWeight, FontWeight.w600);

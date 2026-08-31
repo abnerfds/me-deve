@@ -260,9 +260,10 @@ class LinhaComToggle extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(titulo, style: Tipos.corpoForte),
+                      // Mesma medida das outras linhas de `1l`: 16/600 e apoio 13/400.
+                      Text(titulo, style: Tipos.linhaDeAjuste),
                       const SizedBox(height: 2),
-                      Text(descricao, style: Tipos.apoio),
+                      Text(descricao, style: Tipos.status),
                     ],
                   ),
                 ),

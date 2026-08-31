@@ -58,7 +58,12 @@ class TelaQuitados extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(titulo: 'Quitados', aoVoltar: aoVoltar),
+              CabecalhoDeTela(
+                titulo: 'Quitados',
+                aoVoltar: aoVoltar,
+                compacto: true,
+                circuloBranco: true,
+              ),
               const SizedBox(height: Medidas.espaco12),
               Text(
                 'Todo mundo que já acertou com você fica guardado aqui, '

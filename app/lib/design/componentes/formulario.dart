@@ -9,26 +9,32 @@ import '../icones.dart';
 
 /// Rótulo acima do campo (`1g`): 13/600 cinza, com o "(opcional)" em peso normal.
 class RotuloDeCampo extends StatelessWidget {
-  const RotuloDeCampo(this.texto, {this.sufixoOpcional, super.key});
+  const RotuloDeCampo(this.texto, {this.sufixoOpcional, this.paraEditar = false, super.key});
 
   final String texto;
 
   /// "(opcional)" em `1g` — mesma linha, peso 400 para não competir com o rótulo.
   final String? sufixoOpcional;
 
+  /// `11d` escreve o rótulo em 700; `1g`, em 600.
+  final bool paraEditar;
+
   @override
   Widget build(BuildContext context) {
+    final estilo = paraEditar
+        ? Tipos.rotuloDeCampo.copyWith(fontWeight: FontWeight.w700)
+        : Tipos.rotuloDeCampo;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Text.rich(
         TextSpan(
-          style: Tipos.rotuloDeCampo,
+          style: estilo,
           children: [
             TextSpan(text: texto),
             if (sufixoOpcional != null)
               TextSpan(
                 text: ' $sufixoOpcional',
-                style: Tipos.rotuloDeCampo.copyWith(fontWeight: FontWeight.w400),
+                style: estilo.copyWith(fontWeight: FontWeight.w400),
               ),
           ],
         ),
@@ -36,6 +42,10 @@ class RotuloDeCampo extends StatelessWidget {
     );
   }
 }
+
+/// O padding do campo em `1g` e o de `11d`, que é um pouco mais baixo.
+const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 15);
+const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 
 /// Moldura de campo do formulário (`1g`): raio 16, borda 1,5 cinza em repouso, 2 verde no foco,
 /// 2 vermelha no erro — com a mensagem 13/700 logo abaixo (`11b`).
@@ -93,6 +103,7 @@ class CampoDeTexto extends StatefulWidget {
     this.autoFoco = false,
     this.capitalizacao = TextCapitalization.sentences,
     this.maximoDeCaracteres,
+    this.paraEditar = false,
     super.key,
   });
 
@@ -108,6 +119,9 @@ class CampoDeTexto extends StatefulWidget {
   final bool autoFoco;
   final TextCapitalization capitalizacao;
   final int? maximoDeCaracteres;
+
+  /// Em `11d` os três campos têm o mesmo desenho: 17/600 e padding 14/16.
+  final bool paraEditar;
 
   @override
   State<CampoDeTexto> createState() => _CampoDeTextoState();
@@ -130,20 +144,22 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
 
   @override
   Widget build(BuildContext context) {
+    final estilo = widget.paraEditar ? Tipos.valorDeCampoEditar : Tipos.valorDeCampo;
     final campo = MolduraDeCampo(
       focado: _foco.hasFocus,
       erro: widget.erro,
+      padding: widget.paraEditar ? _padraoDeEdicao : _padraoDoFormulario,
       child: TextField(
         controller: widget.controlador,
         focusNode: _foco,
         autofocus: widget.autoFoco,
         textCapitalization: widget.capitalizacao,
         maxLength: widget.maximoDeCaracteres,
-        style: Tipos.valorDeCampo,
+        style: estilo,
         cursorColor: Cores.acao,
         decoration: InputDecoration(
           hintText: widget.dica,
-          hintStyle: Tipos.valorDeCampo.copyWith(color: Cores.dica),
+          hintStyle: estilo.copyWith(color: Cores.dica),
           border: InputBorder.none,
           isDense: true,
           counterText: '',
@@ -155,7 +171,11 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RotuloDeCampo(widget.rotulo, sufixoOpcional: widget.sufixoOpcional),
+        RotuloDeCampo(
+          widget.rotulo,
+          sufixoOpcional: widget.sufixoOpcional,
+          paraEditar: widget.paraEditar,
+        ),
         if (widget.acaoLateral == null)
           campo
         else
@@ -182,6 +202,7 @@ class CampoDeDinheiro extends StatefulWidget {
     required this.controlador,
     this.erro,
     this.autoFoco = false,
+    this.paraEditar = false,
     super.key,
   });
 
@@ -189,6 +210,9 @@ class CampoDeDinheiro extends StatefulWidget {
   final ControladorDeDinheiro controlador;
   final String? erro;
   final bool autoFoco;
+
+  /// Em `11d` o valor não é o herói da tela: sai 17/600, igual aos outros dois campos.
+  final bool paraEditar;
 
   @override
   State<CampoDeDinheiro> createState() => _CampoDeDinheiroState();
@@ -214,10 +238,11 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RotuloDeCampo(widget.rotulo),
+        RotuloDeCampo(widget.rotulo, paraEditar: widget.paraEditar),
         MolduraDeCampo(
           focado: _foco.hasFocus,
           erro: widget.erro,
+          padding: widget.paraEditar ? _padraoDeEdicao : _padraoDoFormulario,
           child: Stack(
             children: [
               // O texto de verdade fica invisível por cima; embaixo, a versão com os centavos
@@ -235,7 +260,7 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
                 autofocus: widget.autoFoco,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                style: Tipos.valorDigitado.copyWith(color: Colors.transparent),
+                style: _estiloDoValor.copyWith(color: Colors.transparent),
                 cursorColor: Cores.acao,
                 decoration: const InputDecoration(
                   border: InputBorder.none,
@@ -250,16 +275,22 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
     );
   }
 
+  TextStyle get _estiloDoValor =>
+      widget.paraEditar ? Tipos.valorDeCampoEditar : Tipos.valorDigitado;
+
   Widget _valorPintado() {
     final texto = widget.controlador.formatado;
     final virgula = texto.lastIndexOf(',');
     return Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: texto.substring(0, virgula), style: Tipos.valorDigitado),
+          TextSpan(text: texto.substring(0, virgula), style: _estiloDoValor),
           TextSpan(
             text: texto.substring(virgula),
-            style: Tipos.valorDigitado.copyWith(color: Cores.dica, fontWeight: FontWeight.w600),
+            // Em `11d` o valor é uma linha só, sem os centavos rebaixados de `1g`.
+            style: widget.paraEditar
+                ? _estiloDoValor
+                : _estiloDoValor.copyWith(color: Cores.dica, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -289,6 +320,7 @@ class CampoDeData extends StatelessWidget {
     this.vazio = false,
     this.erro,
     this.sufixoOpcional,
+    this.paraEditar = false,
     super.key,
   });
 
@@ -305,12 +337,15 @@ class CampoDeData extends StatelessWidget {
   final String? erro;
   final String? sufixoOpcional;
 
+  /// Em `11d` a data tem o mesmo desenho dos outros campos: 17/600 e padding 14/16.
+  final bool paraEditar;
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RotuloDeCampo(rotulo, sufixoOpcional: sufixoOpcional),
+        RotuloDeCampo(rotulo, sufixoOpcional: sufixoOpcional, paraEditar: paraEditar),
         Semantics(
           container: true,
           button: true,
@@ -322,10 +357,14 @@ class CampoDeData extends StatelessWidget {
             child: MolduraDeCampo(
               focado: false,
               erro: erro,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+              padding: paraEditar
+                  ? _padraoDeEdicao
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
               child: Text(
                 texto,
-                style: Tipos.dataDeCampo.copyWith(color: vazio ? Cores.dica : Cores.texto),
+                style: (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).copyWith(
+                  color: vazio ? Cores.dica : Cores.texto,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -427,15 +466,27 @@ class AvisoAmbar extends StatelessWidget {
 }
 
 /// Cabeçalho de tela com seta e título (`1g`, `11d`, `9a`).
+///
+/// Duas medidas no desenho: as telas de formulário (`1g`, `12b`) usam gap 12 e título 22/800;
+/// as de dentro de um fluxo (`11c`, `11d`) usam gap 8, título 20/800 e puxam o círculo 8 para
+/// fora do padding. E o círculo é branco quando o fundo da tela é o cinza `#F8F9FA`.
 class CabecalhoDeTela extends StatelessWidget {
-  const CabecalhoDeTela({required this.titulo, required this.aoVoltar, super.key});
+  const CabecalhoDeTela({
+    required this.titulo,
+    required this.aoVoltar,
+    this.compacto = false,
+    this.circuloBranco = false,
+    super.key,
+  });
 
   final String titulo;
   final VoidCallback aoVoltar;
+  final bool compacto;
+  final bool circuloBranco;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final linha = Row(
       children: [
         Semantics(
           container: true,
@@ -448,22 +499,29 @@ class CabecalhoDeTela extends StatelessWidget {
             child: Container(
               width: Medidas.alvoMinimo,
               height: Medidas.alvoMinimo,
-              decoration: const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: circuloBranco ? Cores.superficie : Cores.superficieApoio,
+                shape: BoxShape.circle,
+              ),
               alignment: Alignment.center,
               child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
             ),
           ),
         ),
-        const SizedBox(width: Medidas.espaco12),
+        SizedBox(width: compacto ? Medidas.espaco8 : Medidas.espaco12),
         Expanded(
           child: Text(
             titulo,
-            style: Tipos.tituloTela,
+            style: compacto ? Tipos.tituloSecao : Tipos.tituloTela,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
     );
+
+    // O `margin-left:-8` do desenho: o círculo encosta na margem da tela, e o título vem junto.
+    if (!compacto) return linha;
+    return Transform.translate(offset: const Offset(-8, 0), child: linha);
   }
 }

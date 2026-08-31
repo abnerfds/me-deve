@@ -15,6 +15,7 @@ class CabecalhoDoDevedor extends StatelessWidget {
     required this.status,
     required this.aoVoltar,
     required this.aoAbrirMenu,
+    this.resumoNeutro = false,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class CabecalhoDoDevedor extends StatelessWidget {
 
   /// "Atrasado · era pra 15/08" ou "2 dívidas · 1 atrasada".
   final String resumo;
+
+  /// A contagem de `7b` é cinza; a linha de status de `1h` é colorida.
+  final bool resumoNeutro;
 
   final StatusVisual status;
   final VoidCallback aoVoltar;
@@ -43,7 +47,11 @@ class CabecalhoDoDevedor extends StatelessWidget {
               Text(nome, style: Tipos.nomeDoDevedor, maxLines: 1, overflow: TextOverflow.ellipsis),
               Text(
                 resumo,
-                style: Tipos.resumoDoDevedor.copyWith(color: corDoStatus(status)),
+                // `7b` — a contagem de dívidas é informação neutra, 12/600 cinza; só a linha de
+                // status de `1h` ("Atrasado · era pra 15/08") se pinta pelo estado.
+                style: resumoNeutro
+                    ? Tipos.rotuloDoSaldo
+                    : Tipos.resumoDoDevedor.copyWith(color: corDoStatus(status)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -179,7 +187,12 @@ class CartaoDeSaldo extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          BarraDeProgresso(percentual: percentual, status: status, rotulo: legendaEsquerda),
+          BarraDeProgresso(
+            percentual: percentual,
+            status: status,
+            altura: 10,
+            rotulo: legendaEsquerda,
+          ),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -416,6 +429,7 @@ class LinhaDeDivida extends StatelessWidget {
                 BarraDeProgresso(
                   percentual: percentual,
                   status: status,
+                  altura: 7,
                   rotulo: '$titulo: pago $percentual por cento',
                 ),
                 if (aberta) ..._pagamentosDaDivida(),

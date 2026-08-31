@@ -9,10 +9,18 @@ import '../tipografia.dart';
 ///
 /// Tudo ao alcance do polegar — é o motivo de o app usar sheet em vez de diálogo centralizado.
 class SheetMeDeve extends StatelessWidget {
-  const SheetMeDeve({required this.children, this.padding, super.key});
+  const SheetMeDeve({
+    required this.children,
+    this.padding,
+    this.alinhamento = CrossAxisAlignment.start,
+    super.key,
+  });
 
   final List<Widget> children;
   final EdgeInsets? padding;
+
+  /// `1t` quitado é o único centralizado inteiro.
+  final CrossAxisAlignment alinhamento;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +40,7 @@ class SheetMeDeve extends StatelessWidget {
           top: false,
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: alinhamento,
             children: [
               const AlcaDoSheet(),
               const SizedBox(height: Medidas.espaco16),

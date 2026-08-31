@@ -53,6 +53,9 @@ abstract final class Cores {
 
   static const containerVerde = Color(0xFFE6F4EA);
   static const containerVermelho = Color(0xFFFCE8E6);
+
+  /// A borda do card atrasado (`5b`) — o aviso que o card dá antes de alguém ler o valor.
+  static const bordaDoAtrasado = Color(0xFFFADAD7);
   static const containerAviso = Color(0xFFFFF8E1);
 
   /// Barras do gráfico do Resumo (`1k`). 3,3:1 — passa como gráfico não textual.
