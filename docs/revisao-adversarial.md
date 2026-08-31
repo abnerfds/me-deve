@@ -136,12 +136,88 @@ Alta:
   desligado" com "Desfazer", `4d`). Levar ao plano (`2a`) já existia: sem Pro a conversa
   responde 402 e o app abre `4f`.
 
-Média e baixa: 60 itens de token, espaçamento e peso listados pelo revisor de fidelidade —
-cores de rótulo, tamanhos de título (20/800 em `11c`/`11d`), barra de progresso com três alturas
-diferentes no desenho, borda `#FADAD7` no card atrasado, losango de erro rotacionado em `1m`,
-mini-gráfico de `4d` com borda e barras próprias, rich text nos balões do Téo, foco em chips e
-botões redondos, fade de 150ms na troca de aba. Reabrir o revisor de fidelidade para a lista
-completa quando este bloco começar.
+### C17. A varredura completa do revisor de fidelidade
+
+Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
+
+**Alta**
+
+- [ ] C17-01 `5b`/`5a` — card atrasado tem `border:1.5px solid #FADAD7`; `CardDeDevedor` não tem
+  borda nenhuma. `cartoes.dart:158`
+- [ ] C17-02 `1h`/`7b` — a barra do card de saldo é 10dp raio 5; usa a de 8. `detalhe.dart:182`
+- [ ] C17-03 `7b` — a barra de cada dívida é 7dp raio 4; usa a de 8. `detalhe.dart:416`
+- [ ] C17-04 `1m` — o losango é um quadrado 52 raio 16 `#C5221F` girado 45° dentro do círculo
+  `#FCE8E6`; hoje é um retângulo 56 raio 18 com ícone branco. `inicio.dart:540`
+- [ ] C17-05 `4d` — o mini-gráfico é card próprio (borda `#E8EAED`, raio 16, padding 14/16,
+  altura 64, gap 8, barras raio 6); usa o card de `1k`. `resumo.dart:181`
+- [ ] C17-06 `11d` — "Quanto?" é campo de texto 17/600, borda 1,5; usa o `CampoDeDinheiro` de
+  `1g`. `tela_editar_divida.dart:127`
+- [ ] C17-07 `9c` — o campo de senha tem borda 2 `#B3261E`; `CampoDeOnboarding` não tem estado
+  destrutivo. `telas_de_conta.dart:217`
+- [ ] C17-08 `1t` — o card QUITADO é centralizado inteiro; só o círculo está.
+  `sheet_pagamento.dart:301`
+- [ ] C17-09 `3b`/`4d` — os balões do Téo têm rich text (valor em negrito, verde no recebido);
+  `BalaoDoTeo` pinta tudo igual. `teo.dart:176`
+- [ ] C17-10 `11c`/`11d` — cabeçalho com gap 8, título 20/800 e círculo branco em `11c`;
+  `CabecalhoDeTela` usa gap 12, 22/800 e `#F1F3F4`. `formulario.dart:451`
+
+**Média**
+
+- [ ] C17-11 `7b` — "2 dívidas · 1 atrasada" é 12/600 `#5F6368`; sai colorido pelo status.
+  `detalhe.dart:46`
+- [ ] C17-12 `1l` — linha de lembrete é 16/600 + 13/400; usa 16/700 + 14/400. `campos.dart:263`
+- [ ] C17-13 `12c` — o contador de comandos é 12/600 `#5F6368`; usa 12/700 `#197A34`.
+  `teo.dart:95`
+- [ ] C17-14 `3b` — chips da conversa têm padding 11/18 (altura ~40); o container visível está
+  com `minHeight: 48`. `teo.dart:261`
+- [ ] C17-15 `12f` — a troca de aba é fade de 150ms; hoje é um `switch` seco. `casca.dart:134`
+- [ ] C17-16 `1h`/`7b` — "Registrar pagamento" tem 58dp; usa 56. `tela_detalhe.dart:236`
+- [ ] C17-17 `5b`/`11c` — a trilha da barra no quitado é `#E8EAED`; usa `#E6F4EA`.
+  `cartoes.dart:27`
+- [ ] C17-18 `3c` — a transcrição pinta o valor em verde; sai sem destaque.
+  `sheet_de_escuta.dart:44`
+- [ ] C17-19 `3b`/`4c` — chip contornado tem borda `#82898A` e texto `#5F6368`, e "Cancelar" tem
+  texto `#202124`; hoje borda e texto usam a mesma cor. `tela_conversa.dart:251`
+- [ ] C17-20 `4c` — "Não dá pra desfazer." vai em negrito dentro do aviso. `teo.dart:564`
+- [ ] C17-21 `5a` — o mic da barra abre `3c`, não `3b`: `aoFalarComTeo` recebe o callback de
+  `aoAbrirTeo`. `fluxo_inicio.dart:196`
+- [ ] C17-22 `1u`/`9b`/`11f` — a alça do sheet é 40×4 raio 2 (36×4 em `9b`); é 40×5 raio 3.
+  `sheet.dart:56`
+
+**Baixa**
+
+- [ ] C17-23 `11b` — o spinner do botão vem antes do rótulo, 20dp, gap 8; vem depois, 18, gap 12.
+  `botoes.dart:210`
+- [ ] C17-24 `1h`/`7b` — "Marcar como quitado" é 14/600; usa 14/700. `tela_detalhe.dart:245`
+- [ ] C17-25 `12b` — o círculo de voltar é branco. `tela_assinatura_ativa.dart:48`
+- [ ] C17-26 `1f` — o zero é `R$ 0,00` inteiro em 38/800 `#6B7570`; parte os centavos.
+  `inicio.dart:96`
+- [ ] C17-27 `1m` — "Tentar de novo" é 16/700 com padding 0/40. `erro.dart:45`
+- [ ] C17-28 `4f` — "Assinar Pro · 1 mês grátis" é 16/700. `tela_convite.dart:62`
+- [ ] C17-29 `1k` — a rosca é raio 45 com traço 14 dentro de 110; enche os 110. `resumo.dart:118`
+- [ ] C17-30 `1k` — "recebido" dentro da rosca é `#5F6368`; usa `#6B7570`. `resumo.dart:99`
+- [ ] C17-31 `2a` — "1º MÊS GRÁTIS" é 12/700; usa 12/800. `pro.dart:142`
+- [ ] C17-32 `1l` — o rodapé de links é 12/600; usa 12/700. `tela_ajustes.dart:191`
+- [ ] C17-33 `9a` — "Esqueci minha senha" é 13/700; usa 14/700. `telas_de_conta.dart:96`
+- [ ] C17-34 `9b` — o corpo fica a 8 do título; usa 12. `telas_de_conta.dart:153`
+- [ ] C17-35 `11d` — rótulos de campo são 13/700 (13/600 em `1g`). `formulario.dart:25`
+- [ ] C17-36 `11d` — "Quando emprestei" e "Observação" são 17/600 com padding 14/16.
+  `tela_editar_divida.dart:135`
+- [ ] C17-37 `3b` — o miolo do losango do cabeçalho é 14 num círculo de 40; usa 16. `teo.dart:26`
+- [ ] C17-38 `12c` — a pílula "Assinar Pro" tem padding 10/16; usa 14. `teo.dart:133`
+- [ ] C17-39 `3b` — a barra de escrever tem gap 12 e padding 0/8/0/16; usa gap 8 e 3 à direita.
+  `teo.dart:598`
+- [ ] C17-40 `3b` — a inicial do avatar na conversa é 15/700; usa 14/700. `teo.dart:337`
+- [ ] C17-41 `4b`/`4c`/`4d` — o ✓ do card verde é `#197A34` a 18dp; é `#15662D` a 16.
+  `teo.dart:406`
+- [ ] C17-42 `3b`/`4c` — os balões são 78% e 88–90% da largura; são 300 e 340 fixos.
+  `teo.dart:156`
+- [ ] C17-43 `3c` — o "Aa" é 15/800 `#5F6368`; usa 13/700. `sheet_de_escuta.dart:68`
+- [ ] C17-44 `3c` — o rodapé é 13/400 `#6B7570`; usa `#5F6368`. `sheet_de_escuta.dart:86`
+- [ ] C17-45 `11f` — o sheet tem gap 16 entre todos os blocos; usa 8 entre os dois botões.
+  `sheet_compartilhar.dart:57`
+- [ ] C17-46 `12f` — o valor do card encolhe acima de R$ 99.999; o corte por comprimento pega
+  "R$ 99.999,00" (12 caracteres) e já encolhe o limite. `cartoes.dart:151`
 
 ## D. Testes e infraestrutura
 
