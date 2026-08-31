@@ -353,6 +353,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.byType(TopoDoInicioCarregando), findsOneWidget);
+      // Sem `const` de propósito: assim o construtor roda de verdade, como rodaria se o topo
+      // viesse de uma variável.
+      expect(TopoDoInicioCarregando(key: UniqueKey()).key, isNotNull);
       // Nada de saudação nem de total inventado enquanto a lista não chegou.
       expect(find.textContaining('Oi,'), findsNothing);
       expect(find.text(r'R$ 0,00'), findsNothing);

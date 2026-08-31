@@ -14,6 +14,13 @@ import '../tipografia.dart';
 class AnelDeFoco extends StatelessWidget {
   const AnelDeFoco({required this.focado, required this.raio, required this.child, super.key});
 
+  /// Envolve um componente tocável com o anel, cuidando também de escutar o foco (`12d`).
+  ///
+  /// `12d` pede o anel em **tudo** que recebe foco, não só nos botões: quem navega por teclado
+  /// ou por controle precisa ver onde está.
+  static Widget aoRedorDe({required double raio, required Widget child}) =>
+      _ComAnelDeFoco(raio: raio, child: child);
+
   final bool focado;
   final double raio;
   final Widget child;
@@ -32,6 +39,29 @@ class AnelDeFoco extends StatelessWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+/// O anel de `12d` com o `Focus` junto, para quem não tem estado próprio.
+class _ComAnelDeFoco extends StatefulWidget {
+  const _ComAnelDeFoco({required this.raio, required this.child});
+
+  final double raio;
+  final Widget child;
+
+  @override
+  State<_ComAnelDeFoco> createState() => _ComAnelDeFocoState();
+}
+
+class _ComAnelDeFocoState extends State<_ComAnelDeFoco> {
+  bool _focado = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      onFocusChange: (tem) => setState(() => _focado = tem),
+      child: AnelDeFoco(focado: _focado, raio: widget.raio, child: widget.child),
     );
   }
 }
@@ -115,14 +145,18 @@ class BotaoMeDeve extends StatefulWidget {
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
   /// (`12b`), uma saída importante que não compete com nenhuma ação verde na tela.
+  ///
+  /// O corpo do rótulo muda com o peso da tela: 17/700 no "Cancelar" de `9b`, que fica logo
+  /// abaixo do primário e tem de parecer do mesmo tamanho, e 16 em `12b` (`rotuloMenor`), dentro
+  /// do card do Pro.
   const BotaoMeDeve.contornado({
     required this.rotulo,
     required this.aoTocar,
     this.carregando = false,
     this.icone,
+    this.rotuloMenor = false,
     super.key,
   }) : altura = null,
-       rotuloMenor = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
        _variante = _Variante.contornado;
@@ -190,7 +224,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
         : Cores.branco;
     final estilo = switch (widget._variante) {
       _Variante.secundario => Tipos.botaoSecundario,
-      _Variante.contornado => Tipos.botaoContornado,
+      _Variante.contornado => Tipos.botao,
       _ => Tipos.botao,
     }.copyWith(color: corDoTexto, fontSize: widget.rotuloMenor ? 16 : null);
 
@@ -283,18 +317,21 @@ class BotaoDeTexto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-      child: TextButton(
-        onPressed: aoTocar,
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, Medidas.alvoMinimo),
-          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12),
-          shape: const RoundedRectangleBorder(borderRadius: Medidas.raioPillBorda),
-        ),
-        child: Text(
-          rotulo,
-          style: Tipos.acaoTexto.copyWith(color: cor ?? Cores.acao, fontWeight: peso),
+    return AnelDeFoco.aoRedorDe(
+      raio: Medidas.raioPill,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+        child: TextButton(
+          onPressed: aoTocar,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, Medidas.alvoMinimo),
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12),
+            shape: const RoundedRectangleBorder(borderRadius: Medidas.raioPillBorda),
+          ),
+          child: Text(
+            rotulo,
+            style: Tipos.acaoTexto.copyWith(color: cor ?? Cores.acao, fontWeight: peso),
+          ),
         ),
       ),
     );

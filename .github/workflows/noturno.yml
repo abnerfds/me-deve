@@ -78,6 +78,14 @@ jobs:
           print(f"acerto do Téo contra o modelo real: {acerto:.1f}% ({total - falhas}/{total})")
           Path("api/acerto-do-teo.txt").write_text(f"{acerto:.1f}\n")
           PY
+      - name: A taxa não pode cair
+        # Sinal, como o resto do noturno. A linha de base fica versionada em
+        # `api/acerto-do-teo-base.txt`, e sobe com `scripts/acerto_do_teo.py --gravar` quando a
+        # melhora for real — não quando alguém quiser calar o alerta.
+        if: always()
+        run: |
+          test -f api/acerto-do-teo.txt || { echo "avaliação não rodou"; exit 0; }
+          python3 scripts/acerto_do_teo.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -85,6 +93,7 @@ jobs:
           path: |
             api/avaliacao.txt
             api/acerto-do-teo.txt
+            api/acerto-do-teo-base.txt
 
   dependencias:
     name: Auditoria de dependências

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/dados/dinheiro.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
@@ -17,32 +18,38 @@ void usarFrameDoDesign(WidgetTester tester) {
   });
 }
 
+/// Um pagamento como a API o devolve: os centavos mandam, e o texto sai deles.
+///
+/// Escrever o valor formatado à mão deixava a fixture contar uma história que o servidor nunca
+/// contaria — R$ 150 de "pago" ao lado de zero centavo pagos —, e o teste passava porque só
+/// olhava o texto.
 PagamentoLido pagamento({
   required String id,
-  required String valor,
+  required int centavos,
   required DateTime pagoEm,
-  required String saldoApos,
+  required int saldoAposCentavos,
   bool desfeito = false,
 }) {
   return PagamentoLido(
     id: id,
-    valorCentavos: 0,
-    valorFormatado: valor,
+    valorCentavos: centavos,
+    valorFormatado: formatarDinheiro(centavos),
     pagoEm: pagoEm,
-    saldoAposCentavos: 0,
-    saldoAposFormatado: saldoApos,
+    saldoAposCentavos: saldoAposCentavos,
+    saldoAposFormatado: formatarDinheiro(saldoAposCentavos),
     desfeito: desfeito,
   );
 }
 
+/// Uma dívida como a API a devolve: saldo, texto e percentual saem do valor e do que foi pago.
+///
+/// O percentual é o mesmo arredondamento do servidor (RN-052), e o saldo é o que sobra — assim a
+/// fixture não consegue afirmar "25% pagos" numa dívida sem pagamento nenhum.
 DividaLida divida({
   required String id,
   required String descricao,
-  required String valor,
-  required String saldo,
-  int saldoCentavos = 0,
-  required String pago,
-  required int percentual,
+  required int centavos,
+  int pagoCentavos = 0,
   required DateTime emprestadoEm,
   DateTime? venceEm,
   DateTime? quitadaEm,
@@ -50,15 +57,16 @@ DividaLida divida({
   int diasDeAtraso = 0,
   List<PagamentoLido> pagamentos = const [],
 }) {
+  final saldo = centavos - pagoCentavos;
   return DividaLida(
     id: id,
-    valorCentavos: 0,
-    valorFormatado: valor,
-    saldoCentavos: saldoCentavos,
-    saldoFormatado: saldo,
-    totalPagoCentavos: 0,
-    totalPagoFormatado: pago,
-    percentualPago: percentual,
+    valorCentavos: centavos,
+    valorFormatado: formatarDinheiro(centavos),
+    saldoCentavos: saldo,
+    saldoFormatado: formatarDinheiro(saldo),
+    totalPagoCentavos: pagoCentavos,
+    totalPagoFormatado: formatarDinheiro(pagoCentavos),
+    percentualPago: centavos == 0 ? 0 : (pagoCentavos * 100 / centavos).round(),
     descricao: descricao,
     emprestadoEm: emprestadoEm,
     venceEm: venceEm,
@@ -87,11 +95,8 @@ DetalheDoDevedor get carlosComUmaDivida => DetalheDoDevedor(
     divida(
       id: 'd1',
       descricao: 'emprestei pro conserto do carro.',
-      valor: r'R$ 600,00',
-      saldo: r'R$ 450,00',
-      saldoCentavos: 45000,
-      pago: r'R$ 150,00',
-      percentual: 25,
+      centavos: 60000,
+      pagoCentavos: 15000,
       emprestadoEm: DateTime(2026, 6, 2),
       venceEm: DateTime(2026, 8, 15),
       status: 'atrasada',
@@ -99,15 +104,15 @@ DetalheDoDevedor get carlosComUmaDivida => DetalheDoDevedor(
       pagamentos: [
         pagamento(
           id: 'p1',
-          valor: r'R$ 100,00',
+          centavos: 10000,
           pagoEm: DateTime(2026, 7, 10),
-          saldoApos: r'R$ 450,00',
+          saldoAposCentavos: 45000,
         ),
         pagamento(
           id: 'p2',
-          valor: r'R$ 50,00',
+          centavos: 5000,
           pagoEm: DateTime(2026, 6, 20),
-          saldoApos: r'R$ 550,00',
+          saldoAposCentavos: 55000,
         ),
       ],
     ),
@@ -135,26 +140,14 @@ DetalheDoDevedor get carlosComDuasDividas => DetalheDoDevedor(
     divida(
       id: 'd1',
       descricao: 'Conserto do carro',
-      valor: r'R$ 600,00',
-      saldo: r'R$ 450,00',
-      saldoCentavos: 45000,
-      pago: r'R$ 150,00',
-      percentual: 25,
+      centavos: 60000,
+      pagoCentavos: 15000,
       emprestadoEm: DateTime(2026, 6, 2),
       venceEm: DateTime(2026, 8, 15),
       status: 'atrasada',
       diasDeAtraso: 12,
     ),
-    divida(
-      id: 'd2',
-      descricao: 'Lanche',
-      valor: r'R$ 30,00',
-      saldo: r'R$ 30,00',
-      saldoCentavos: 3000,
-      pago: r'R$ 0,00',
-      percentual: 0,
-      emprestadoEm: hoje,
-    ),
+    divida(id: 'd2', descricao: 'Lanche', centavos: 3000, emprestadoEm: hoje),
   ],
   mensagemDeCobranca:
       'Oi Carlos! Passando pra lembrar dos R\$ 480 '
@@ -293,15 +286,7 @@ void main() {
         totalEmprestadoFormatado: r'R$ 400,00',
         percentualPago: 0,
         dividas: [
-          divida(
-            id: 'd9',
-            descricao: '',
-            valor: r'R$ 400,00',
-            saldo: r'R$ 400,00',
-            pago: r'R$ 0,00',
-            percentual: 0,
-            emprestadoEm: DateTime(2026, 7, 14),
-          ),
+          divida(id: 'd9', descricao: '', centavos: 40000, emprestadoEm: DateTime(2026, 7, 14)),
         ],
         mensagemDeCobranca: 'Oi Ana!',
       );
@@ -335,10 +320,8 @@ void main() {
           divida(
             id: 'd3',
             descricao: 'Parcela do celular',
-            valor: r'R$ 500,00',
-            saldo: r'R$ 250,00',
-            pago: r'R$ 250,00',
-            percentual: 50,
+            centavos: 50000,
+            pagoCentavos: 25000,
             emprestadoEm: DateTime(2026, 7, 20),
             venceEm: DateTime(2026, 9, 20),
           ),
@@ -439,11 +422,8 @@ void main() {
           divida(
             id: 'd1',
             descricao: 'Conserto do carro',
-            valor: r'R$ 600,00',
-            saldo: r'R$ 450,00',
-            saldoCentavos: 45000,
-            pago: r'R$ 150,00',
-            percentual: 25,
+            centavos: 60000,
+            pagoCentavos: 15000,
             emprestadoEm: DateTime(2026, 6, 2),
             venceEm: DateTime(2026, 8, 15),
             status: 'atrasada',
@@ -487,24 +467,8 @@ void main() {
         totalEmprestadoFormatado: r'R$ 30,00',
         percentualPago: 0,
         dividas: [
-          divida(
-            id: 'a',
-            descricao: '',
-            valor: r'R$ 20,00',
-            saldo: r'R$ 20,00',
-            pago: r'R$ 0,00',
-            percentual: 0,
-            emprestadoEm: DateTime(2026, 8, 1),
-          ),
-          divida(
-            id: 'b',
-            descricao: '',
-            valor: r'R$ 10,00',
-            saldo: r'R$ 10,00',
-            pago: r'R$ 0,00',
-            percentual: 0,
-            emprestadoEm: DateTime(2026, 8, 2),
-          ),
+          divida(id: 'a', descricao: '', centavos: 2000, emprestadoEm: DateTime(2026, 8, 1)),
+          divida(id: 'b', descricao: '', centavos: 1000, emprestadoEm: DateTime(2026, 8, 2)),
         ],
         mensagemDeCobranca: 'Oi Rafael!',
       );
@@ -537,19 +501,17 @@ void main() {
           divida(
             id: 'd5',
             descricao: 'Ingresso do show',
-            valor: r'R$ 200,00',
-            saldo: r'R$ 0,00',
-            pago: r'R$ 200,00',
-            percentual: 100,
+            centavos: 20000,
+            pagoCentavos: 20000,
             emprestadoEm: DateTime(2026, 5, 20),
             quitadaEm: DateTime(2026, 8, 20),
             status: 'quitada',
             pagamentos: [
               pagamento(
                 id: 'p5',
-                valor: r'R$ 200,00',
+                centavos: 20000,
                 pagoEm: DateTime(2026, 8, 20),
-                saldoApos: r'R$ 0,00',
+                saldoAposCentavos: 0,
               ),
             ],
           ),
@@ -586,17 +548,14 @@ void main() {
           divida(
             id: 'd6',
             descricao: 'Pix',
-            valor: r'R$ 400,00',
-            saldo: r'R$ 400,00',
-            pago: r'R$ 0,00',
-            percentual: 0,
+            centavos: 40000,
             emprestadoEm: DateTime(2026, 7, 14),
             pagamentos: [
               pagamento(
                 id: 'p6',
-                valor: r'R$ 20,00',
+                centavos: 2000,
                 pagoEm: DateTime(2026, 8, 3),
-                saldoApos: r'R$ 380,00',
+                saldoAposCentavos: 38000,
                 desfeito: true,
               ),
             ],

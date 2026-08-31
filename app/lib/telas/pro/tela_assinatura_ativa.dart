@@ -64,6 +64,8 @@ class TelaAssinaturaAtiva extends StatelessWidget {
               const SizedBox(height: Medidas.espaco12),
               BotaoMeDeve.contornado(
                 rotulo: 'Gerenciar no Google Play',
+                // `12b` desenha este em 16; o "Cancelar" de `9b` é 17.
+                rotuloMenor: true,
                 aoTocar: aoGerenciarNoPlay,
               ),
               const SizedBox(height: Medidas.espaco12),

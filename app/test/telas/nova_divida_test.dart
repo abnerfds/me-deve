@@ -5,6 +5,8 @@ import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 
+import '../apoio/erro_de_campo.dart';
+
 final hoje = DateTime(2026, 8, 27);
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -212,7 +214,13 @@ void main() {
         tela(erroDoServidor: 'A data não pode estar no futuro', campoComErro: 'emprestado_em'),
       );
 
-      expect(find.text('A data não pode estar no futuro'), findsOneWidget);
+      conferirErroSobOCampo(
+        tester,
+        rotulo: 'Quando emprestou?',
+        mensagem: 'A data não pode estar no futuro',
+        // A observação de `1g` começa fechada, atrás de "Adicionar observação".
+        outrosCampos: const ['Quem pegou emprestado?', 'Quanto?'],
+      );
     });
 
     testWidgets('o envio mostra o spinner no botão', (tester) async {
@@ -330,6 +338,57 @@ void main() {
 
       final aviso = tester.widget<AvisoAmbar>(find.byType(AvisoAmbar));
       expect(aviso.destaque, r'R$ 450');
+    });
+
+    testWidgets('a inicial do avatar de 32 é 14, e não a proporção do card', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(reconhecido: carlos));
+
+      final avatar = tester.widget<Avatar>(find.byType(Avatar));
+      expect(avatar.lado, 32);
+      expect(tester.widget<Text>(find.text('C')).style?.fontSize, 14);
+    });
+
+    testWidgets('7a aperta o respiro do container para 12', (tester) async {
+      usarFrameDoDesign(tester);
+
+      // `1g` — 16 entre o cabeçalho e o primeiro campo.
+      await tester.pumpWidget(tela());
+      final semReconhecido =
+          tester.getTopLeft(find.text('Quem pegou emprestado?')).dy -
+          tester.getBottomLeft(find.text('Nova dívida')).dy;
+
+      // `7a` — o cartão da pessoa e o aviso âmbar entram, e o container fecha para 12.
+      await tester.pumpWidget(tela(reconhecido: carlos));
+      final comReconhecido =
+          tester.getTopLeft(find.text('Quem pegou emprestado?')).dy -
+          tester.getBottomLeft(find.text('Nova dívida')).dy;
+
+      expect(semReconhecido - comReconhecido, 4);
+    });
+
+    testWidgets('a observação aberta é 16 com o padding das datas', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(reconhecido: carlos, descricaoInicial: 'Lanche'));
+
+      // Em `7a` o nome vira cartão, então o único campo de texto na tela é a observação.
+      final campo = find.byType(CampoDeTexto);
+      expect(campo, findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.descendant(of: campo, matching: find.byType(TextField)))
+            .style
+            ?.fontSize,
+        16,
+      );
+      expect(
+        tester
+            .widget<MolduraDeCampo>(
+              find.descendant(of: campo, matching: find.byType(MolduraDeCampo)),
+            )
+            .padding,
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+      );
     });
   });
 

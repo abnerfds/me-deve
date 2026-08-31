@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/onboarding.dart';
+import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/onboarding/boas_vindas.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
@@ -225,7 +227,15 @@ void main() {
 
     testWidgets('credencial errada aparece embaixo da senha', (tester) async {
       await tester.pumpWidget(tela(erro: 'Senha incorreta · Esqueci minha senha', campo: 'senha'));
-      expect(find.text('Senha incorreta · Esqueci minha senha'), findsOneWidget);
+
+      // `8c` não tem rótulo escrito em cima do campo: quem diz de qual campo a mensagem fala é a
+      // posição dela, dentro do campo da senha. Só achar o texto na tela deixaria passar a
+      // mensagem pendurada no e-mail — e a pessoa corrigiria o campo errado.
+      final senha = find.byType(CampoDeOnboarding).at(1);
+      final email = find.byType(CampoDeOnboarding).first;
+      final mensagem = find.text('Senha incorreta · Esqueci minha senha');
+      expect(find.descendant(of: senha, matching: mensagem), findsOneWidget);
+      expect(find.descendant(of: email, matching: mensagem), findsNothing);
     });
 
     testWidgets('envia e-mail e senha', (tester) async {
@@ -282,6 +292,26 @@ void main() {
   });
 
   group('11e — esqueci minha senha', () {
+    testWidgets('a seta sai da margem e tem 20 dentro do círculo de 48', (tester) async {
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        montar(TelaEsqueciSenha(aoEnviarLink: (_) {}, aoVoltar: () {}, aoAbrirEmail: () {})),
+      );
+
+      // O círculo encosta no canto: com a margem de 24 e o recuo de -8, ele começa em 16.
+      final circulo = tester.getRect(find.byType(BotaoVoltar));
+      expect(circulo.left, 16);
+      expect(circulo.size, const Size(48, 48));
+
+      // E a seta dentro dele é 20 — 24 encostava nas bordas.
+      expect(tester.widget<Icon>(find.byIcon(Icones.voltar.desenho)).size, 20);
+    });
+
     testWidgets('e-mail inválido mostra o erro e não envia', (tester) async {
       var enviou = false;
       await tester.pumpWidget(

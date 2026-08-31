@@ -6,10 +6,13 @@ client Dart é gerado deste esquema, então o que este arquivo garante é o que 
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
 
+from app.principal import criar_app
 from tests.api.conftest import Conta
 
 #: Chaves obrigatórias de toda resposta de erro.
@@ -113,6 +116,18 @@ def test_resposta_sem_corpo_nao_declara_corpo(aplicacao: FastAPI) -> None:
                 )
 
 
-def test_openapi_e_estavel_entre_chamadas(aplicacao: FastAPI) -> None:
-    """O esquema é memorizado; se mudasse a cada chamada, o job de contrato oscilaria."""
-    assert aplicacao.openapi() == aplicacao.openapi()
+def test_openapi_e_estavel_entre_montagens(aplicacao: FastAPI) -> None:
+    """Duas montagens do zero têm de dar o mesmo esquema, byte a byte.
+
+    Pedir o esquema duas vezes da **mesma** aplicação não prova nada: o FastAPI memoriza em
+    `openapi_schema` e devolve o mesmo objeto. Quem regenera o contrato é o CI, num processo
+    novo — o que precisa ser estável é a montagem, e ordem de dicionário ou `set` no meio do
+    caminho faria o job de contrato acusar deriva sem ninguém ter mexido em nada.
+    """
+    primeiro = aplicacao.openapi()
+    segundo = criar_app().openapi()
+    assert json.dumps(segundo, sort_keys=False) == json.dumps(primeiro, sort_keys=False)
+
+    # E, dentro da mesma aplicação, o esquema é memorizado: montar de novo a cada `/openapi.json`
+    # custaria caro à toa numa rota que a documentação chama a todo instante.
+    assert aplicacao.openapi() is primeiro

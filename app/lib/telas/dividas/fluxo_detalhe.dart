@@ -95,12 +95,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       return true;
     } catch (bruto) {
       if (!mounted) return false;
-      final falha = FalhaNaTela.de(bruto);
-      if (falha.precisaSerPro) {
-        widget.aoPrecisarDoPro?.call();
-      } else {
-        _avisar(falha.mensagem);
-      }
+      // Quitar, apagar e desfazer não são recursos do Pro (RN-144 e RN-145 falam do Téo e da
+      // exportação): o que chega aqui é erro de regra ou de rede, e vira toast.
+      _avisar(FalhaNaTela.de(bruto).mensagem);
       return false;
     } finally {
       if (mounted) setState(() => _trabalhando = false);

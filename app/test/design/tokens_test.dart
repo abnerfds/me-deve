@@ -115,6 +115,15 @@ void main() {
       }
     });
 
+    test('o herói de 34 tem o -1 de espaçamento do desenho', () {
+      // `1h` e `7b` — o número grande fica frouxo com espaçamento normal; o -1 é o que o faz
+      // ler como um bloco só. Vale para os dois heróis, o de 38 e o de 34.
+      expect(Tipos.heroiMenor.letterSpacing, -1);
+      expect(Tipos.heroi.letterSpacing, -1);
+      // E não vale para o corpo: o recuo é dos números grandes.
+      expect(Tipos.corpo.letterSpacing, isNot(-1));
+    });
+
     test('12 é o mínimo absoluto', () {
       expect(Tipos.minimo.fontSize, 12);
       expect(Tipos.minimoForte.fontSize, 12);

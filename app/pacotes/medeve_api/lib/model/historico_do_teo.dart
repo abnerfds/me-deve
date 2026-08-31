@@ -13,10 +13,13 @@ part of medeve_api;
 class HistoricoDoTeo {
   /// Returns a new [HistoricoDoTeo] instance.
   HistoricoDoTeo({
+    required this.comandosGratisPorDia,
     this.comandosGratisRestantes,
     this.mensagens = const [],
     required this.pro,
   });
+
+  int comandosGratisPorDia;
 
   int? comandosGratisRestantes;
 
@@ -26,6 +29,7 @@ class HistoricoDoTeo {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is HistoricoDoTeo &&
+    other.comandosGratisPorDia == comandosGratisPorDia &&
     other.comandosGratisRestantes == comandosGratisRestantes &&
     _deepEquality.equals(other.mensagens, mensagens) &&
     other.pro == pro;
@@ -33,15 +37,17 @@ class HistoricoDoTeo {
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (comandosGratisPorDia.hashCode) +
     (comandosGratisRestantes == null ? 0 : comandosGratisRestantes!.hashCode) +
     (mensagens.hashCode) +
     (pro.hashCode);
 
   @override
-  String toString() => 'HistoricoDoTeo[comandosGratisRestantes=$comandosGratisRestantes, mensagens=$mensagens, pro=$pro]';
+  String toString() => 'HistoricoDoTeo[comandosGratisPorDia=$comandosGratisPorDia, comandosGratisRestantes=$comandosGratisRestantes, mensagens=$mensagens, pro=$pro]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+      json[r'comandos_gratis_por_dia'] = this.comandosGratisPorDia;
     if (this.comandosGratisRestantes != null) {
       json[r'comandos_gratis_restantes'] = this.comandosGratisRestantes;
     } else {
@@ -63,6 +69,8 @@ class HistoricoDoTeo {
       // Note 1: the values aren't checked for validity beyond being non-null.
       // Note 2: this code is stripped in release mode!
       assert(() {
+        assert(json.containsKey(r'comandos_gratis_por_dia'), 'Required key "HistoricoDoTeo[comandos_gratis_por_dia]" is missing from JSON.');
+        assert(json[r'comandos_gratis_por_dia'] != null, 'Required key "HistoricoDoTeo[comandos_gratis_por_dia]" has a null value in JSON.');
         assert(json.containsKey(r'mensagens'), 'Required key "HistoricoDoTeo[mensagens]" is missing from JSON.');
         assert(json[r'mensagens'] != null, 'Required key "HistoricoDoTeo[mensagens]" has a null value in JSON.');
         assert(json.containsKey(r'pro'), 'Required key "HistoricoDoTeo[pro]" is missing from JSON.');
@@ -71,6 +79,7 @@ class HistoricoDoTeo {
       }());
 
       return HistoricoDoTeo(
+        comandosGratisPorDia: mapValueOfType<int>(json, r'comandos_gratis_por_dia')!,
         comandosGratisRestantes: mapValueOfType<int>(json, r'comandos_gratis_restantes'),
         mensagens: MensagemDaConversa.listFromJson(json[r'mensagens']),
         pro: mapValueOfType<bool>(json, r'pro')!,
@@ -121,6 +130,7 @@ class HistoricoDoTeo {
 
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
+    'comandos_gratis_por_dia',
     'mensagens',
     'pro',
   };

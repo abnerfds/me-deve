@@ -10,6 +10,8 @@ import 'package:medeve/telas/ajustes/telas_de_conta.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/erro_de_campo.dart';
+
 void usarFrameDoDesign(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 880);
   tester.view.devicePixelRatio = 1.0;
@@ -142,10 +144,12 @@ void main() {
 
       expect(find.text('Me Deve Pro'), findsOneWidget);
       expect(find.text('1º MÊS GRÁTIS'), findsOneWidget);
-      expect(
-        find.text('Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz'),
-        findsOneWidget,
+      final beneficios = find.text(
+        'Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz',
       );
+      expect(beneficios, findsOneWidget);
+      // `1l` — a lista fica a 90% do verde escuro, um degrau atrás do título do card.
+      expect(tester.widget<Text>(beneficios).style?.color, Cores.acaoEscura.withValues(alpha: 0.9));
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
       expect(find.text(r'depois R$ 7,99/mês · cancele pelo Google Play'), findsOneWidget);
 
@@ -284,7 +288,12 @@ void main() {
     testWidgets('RN-105 — senha atual errada aparece no campo dela', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(erro: 'Senha incorreta', campo: 'senha_atual'));
-      expect(find.text('Senha incorreta'), findsOneWidget);
+      conferirErroSobOCampo(
+        tester,
+        rotulo: 'Senha atual',
+        mensagem: 'Senha incorreta',
+        outrosCampos: const ['Nova senha'],
+      );
     });
 
     testWidgets('a saída para esquecer e a seta avisam quem chamou', (tester) async {
@@ -329,6 +338,13 @@ void main() {
         findsOneWidget,
       );
 
+      // `9b` — os dois botões têm o mesmo corpo de 17/700: o "Cancelar" contornado não é um
+      // botão menor, é o mesmo botão sem o verde.
+      expect(tester.widget<Text>(find.text('Sair')).style?.fontSize, 17);
+      final cancelar = tester.widget<Text>(find.text('Cancelar'));
+      expect(cancelar.style?.fontSize, 17);
+      expect(cancelar.style?.fontWeight, FontWeight.w700);
+
       await tester.tap(find.text('Sair'));
       await tester.tap(find.text('Cancelar'));
       expect(saiu, isTrue);
@@ -364,7 +380,6 @@ void main() {
           aoExcluir: aoExcluir ?? (_) {},
           aoCancelar: aoCancelar ?? () {},
           aoVoltar: aoVoltar ?? () {},
-          aoAbrirExclusaoNaWeb: aoAbrirExclusaoNaWeb ?? () {},
           erroDoServidor: erro,
           enviando: enviando,
         ),

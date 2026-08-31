@@ -25,7 +25,8 @@ class RotuloDeCampo extends StatelessWidget {
         ? Tipos.rotuloDeCampo.copyWith(fontWeight: FontWeight.w700)
         : Tipos.rotuloDeCampo;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      // `1g` cola o rótulo no campo com 6; `11d` respira 8.
+      padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 6),
       child: Text.rich(
         TextSpan(
           style: estilo,
@@ -56,10 +57,19 @@ class ErroDeCampo extends StatelessWidget {
 
   static const _separador = ' · ';
 
+  /// `11b` — a mensagem é recuada 4 à direita, alinhada com o texto **dentro** do campo, e não
+  /// com a borda dele.
+  static const _recuo = EdgeInsets.only(left: Medidas.espaco4);
+
   @override
   Widget build(BuildContext context) {
     final corte = mensagem.indexOf(_separador);
-    if (corte == -1) return Text(mensagem, style: Tipos.erroDeCampo);
+    if (corte == -1) {
+      return Padding(
+        padding: _recuo,
+        child: Text(mensagem, style: Tipos.erroDeCampo),
+      );
+    }
 
     final antes = mensagem.substring(0, corte + _separador.length);
     final saida = mensagem.substring(corte + _separador.length);
@@ -76,13 +86,16 @@ class ErroDeCampo extends StatelessWidget {
       ),
     );
 
-    if (aoTocarNaSaida == null) return texto;
-    return Semantics(
-      container: true,
-      button: true,
-      label: mensagem,
-      excludeSemantics: true,
-      child: InkWell(onTap: aoTocarNaSaida, child: texto),
+    if (aoTocarNaSaida == null) return Padding(padding: _recuo, child: texto);
+    return Padding(
+      padding: _recuo,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: mensagem,
+        excludeSemantics: true,
+        child: InkWell(onTap: aoTocarNaSaida, child: texto),
+      ),
     );
   }
 }
@@ -90,6 +103,9 @@ class ErroDeCampo extends StatelessWidget {
 /// O padding do campo em `1g` e o de `11d`, que é um pouco mais baixo.
 const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 15);
 const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
+
+/// O das datas e o da observação aberta de `7a`.
+const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 15);
 
 /// Moldura de campo do formulário (`1g`): raio 16, borda 1,5 cinza em repouso, 2 verde no foco,
 /// 2 vermelha no erro — com a mensagem 13/700 logo abaixo (`11b`).
@@ -149,6 +165,7 @@ class CampoDeTexto extends StatefulWidget {
     this.capitalizacao = TextCapitalization.sentences,
     this.maximoDeCaracteres,
     this.paraEditar = false,
+    this.compacto = false,
     super.key,
   });
 
@@ -167,6 +184,9 @@ class CampoDeTexto extends StatefulWidget {
 
   /// Em `11d` os três campos têm o mesmo desenho: 17/600 e padding 14/16.
   final bool paraEditar;
+
+  /// A observação aberta de `7a`: 16 em vez de 17, e padding 15/14 como o das datas.
+  final bool compacto;
 
   @override
   State<CampoDeTexto> createState() => _CampoDeTextoState();
@@ -189,11 +209,19 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
 
   @override
   Widget build(BuildContext context) {
-    final estilo = widget.paraEditar ? Tipos.valorDeCampoEditar : Tipos.valorDeCampo;
+    final estilo = widget.paraEditar
+        ? Tipos.valorDeCampoEditar
+        : widget.compacto
+        ? Tipos.dataDeCampo
+        : Tipos.valorDeCampo;
     final campo = MolduraDeCampo(
       focado: _foco.hasFocus,
       erro: widget.erro,
-      padding: widget.paraEditar ? _padraoDeEdicao : _padraoDoFormulario,
+      padding: widget.paraEditar
+          ? _padraoDeEdicao
+          : widget.compacto
+          ? _padraoCompacto
+          : _padraoDoFormulario,
       child: TextField(
         controller: widget.controlador,
         focusNode: _foco,

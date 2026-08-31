@@ -193,7 +193,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CabecalhoDeTela(titulo: 'Nova dívida', aoVoltar: widget.aoVoltar),
-              const SizedBox(height: Medidas.espaco16),
+              // `1g` respira 16 entre cabeçalho, campos e botão; `7a`, que ganhou o cartão da
+              // pessoa e o aviso âmbar, aperta para 12 e cabe na mesma tela.
+              SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -255,6 +257,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                         controlador: _descricao,
                         dica: 'Conserto do carro',
                         maximoDeCaracteres: 120,
+                        // Aberta, a observação tem o corpo das datas (16) e o mesmo padding
+                        // 15/14 — é uma linha de apoio, não um campo principal (`7a`).
+                        compacto: true,
                         erro: campo == 'descricao' ? erroDoServidor : null,
                       )
                     else
@@ -262,7 +267,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                   ],
                 ),
               ),
-              const SizedBox(height: Medidas.espaco16),
+              SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12),
               BotaoMeDeve.primario(
                 rotulo: reconhecido == null
                     ? 'Salvar'
@@ -287,7 +292,12 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
           child: Row(
             children: [
-              Avatar(inicial: reconhecido.inicial, status: reconhecido.status, lado: 32),
+              Avatar(
+                inicial: reconhecido.inicial,
+                status: reconhecido.status,
+                lado: 32,
+                tamanhoDaInicial: 14,
+              ),
               const SizedBox(width: Medidas.espaco8),
               Expanded(
                 child: Text(

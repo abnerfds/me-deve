@@ -50,9 +50,42 @@ def test_confere_senha_certa_e_recusa_errada() -> None:
     assert seguranca.conferir_senha("senha-ruim", guardado) is False
 
 
-def test_usuario_inexistente_gasta_o_mesmo_trabalho_e_recusa() -> None:
-    """RN-101 — sem hash guardado, ainda calculamos, para o tempo não revelar quem tem conta."""
+def test_usuario_inexistente_gasta_o_mesmo_trabalho_e_recusa(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """RN-101 — sem hash guardado, ainda calculamos, para o tempo não revelar quem tem conta.
+
+    Só recusar não basta: um `return False` antes do Argon2 passaria igual, e é justamente esse
+    atalho que devolve a resposta rápido demais e denuncia quem não tem conta. O espião fica no
+    `verify` do argon2 — biblioteca de fora, não código nosso — e continua chamando o de verdade,
+    para o teste ver o hash que foi conferido sem trocar o que acontece.
+    """
+    conferidos: list[str] = []
+    verdadeiro = seguranca._hasher
+
+    class Espiao:
+        """Delega tudo ao Argon2 de verdade; só anota qual hash foi conferido.
+
+        O `PasswordHasher` tem `__slots__`, então o jeito de espiar é trocar o objeto, não o
+        método dele.
+        """
+
+        def verify(self, alvo: str, senha: str) -> bool:
+            conferidos.append(alvo)
+            return verdadeiro.verify(alvo, senha)
+
+        def __getattr__(self, nome: str) -> object:
+            return getattr(verdadeiro, nome)
+
+    monkeypatch.setattr(seguranca, "_hasher", Espiao())
+
     assert seguranca.conferir_senha("qualquer", None) is False
+    assert conferidos == [seguranca._HASH_FALSO]
+    monkeypatch.undo()
+    # E o hash falso é um Argon2id de verdade, com os mesmos parâmetros: um valor curto qualquer
+    # estouraria antes de gastar CPU nenhuma, e o tempo voltaria a diferenciar.
+    assert seguranca._HASH_FALSO.startswith("$argon2id$")
+    assert seguranca.precisa_reprocessar(seguranca._HASH_FALSO) is False
 
 
 def test_hash_corrompido_nao_estoura() -> None:

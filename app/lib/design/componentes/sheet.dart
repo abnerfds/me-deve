@@ -130,6 +130,10 @@ class ValorDoSheet extends StatelessWidget {
           ),
           child: Stack(
             alignment: Alignment.center,
+            // O campo transparente responde por 48dp de altura sem empurrar o layout: a área
+            // que sobra cai sobre o padding do próprio container, como a auditoria de toque
+            // pede ("o que é menor visualmente ganha hit area de 48dp na implementação").
+            clipBehavior: Clip.none,
             children: [
               ValueListenableBuilder<TextEditingValue>(
                 valueListenable: controlador,
@@ -153,18 +157,24 @@ class ValorDoSheet extends StatelessWidget {
                   );
                 },
               ),
-              TextField(
-                controller: controlador,
-                autofocus: true,
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textAlign: TextAlign.center,
-                style: Tipos.valorDoSheet.copyWith(color: Colors.transparent),
-                cursorColor: Cores.acao,
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
+              Positioned.fill(
+                child: OverflowBox(
+                  minHeight: Medidas.alvoMinimo,
+                  maxHeight: Medidas.alvoMinimo,
+                  child: TextField(
+                    controller: controlador,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    textAlign: TextAlign.center,
+                    style: Tipos.valorDoSheet.copyWith(color: Colors.transparent),
+                    cursorColor: Cores.acao,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      isDense: true,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
                 ),
               ),
             ],

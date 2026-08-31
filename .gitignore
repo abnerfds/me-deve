@@ -12,6 +12,9 @@ htmlcov/
 # A cópia mutada que o mutmut monta para rodar a suíte.
 api/mutants/
 api/mutantes.txt
+api/avaliacao.txt
+# A medição de cada noite é artefato; a linha de base (`acerto-do-teo-base.txt`) é versionada.
+api/acerto-do-teo.txt
 
 # Flutter / Dart
 app/.dart_tool/

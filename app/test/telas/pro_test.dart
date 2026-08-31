@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/anuncios.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/design/componentes/pro.dart';
+import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
@@ -67,6 +68,48 @@ void main() {
 
       final cards = tester.widgetList<CardDeBeneficio>(find.byType(CardDeBeneficio));
       expect(cards.map((c) => c.destaque), [true, false, false]);
+
+      // `2a` — o bloco de benefícios abre 18 abaixo do título.
+      final titulo = tester.getBottomLeft(
+        find.text('Sem anúncios, sem limites e com um assistente que ouve você'),
+      );
+      final primeiro = tester.getTopLeft(find.byType(CardDeBeneficio).first);
+      expect(primeiro.dy - titulo.dy, 18);
+    });
+
+    testWidgets('2a — o microfone do benefício tem a cápsula e o arco', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      // O arco é o que faz a forma virar microfone em vez de comprimido. Ele é pintado, não é
+      // asset: o que dá para afirmar é que existe um pintor ali e que ele não repinta à toa.
+      final pintor = tester
+          .widgetList<CustomPaint>(
+            find.descendant(
+              of: find.byType(CardDeBeneficio).first,
+              matching: find.byType(CustomPaint),
+            ),
+          )
+          .map((c) => c.painter)
+          .whereType<CustomPainter>()
+          .single;
+      expect(pintor.shouldRepaint(pintor), isFalse);
+    });
+
+    testWidgets('2a — o card em destaque tem a descrição a 85% do verde escuro', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      final descricao = tester.widget<Text>(
+        find.text(
+          '"Téo, anota que o Carlos pagou 100" — fale e o app faz. Incluso na mensalidade.',
+        ),
+      );
+      expect(descricao.style?.color, Cores.acaoEscura.withValues(alpha: 0.85));
+
+      // Nos cards sem destaque, o cinza de sempre: o recuo só existe dentro do bloco verde.
+      final semDestaque = tester.widget<Text>(find.text('Banner e intersticial somem na hora'));
+      expect(semDestaque.style?.color, isNot(Cores.acaoEscura.withValues(alpha: 0.85)));
     });
 
     testWidgets('a faixa de preço traz oferta, valor e período', (tester) async {
@@ -164,6 +207,14 @@ void main() {
       await tester.pumpWidget(tela());
 
       expect(find.byType(LinhaDeBeneficioAtivo), findsNWidgets(3));
+      // A última linha não tem divisor embaixo — é o que fecha o bloco. Sem `const` de
+      // propósito: assim o construtor roda de verdade, como rodaria se o rótulo viesse de uma
+      // variável.
+      expect(LinhaDeBeneficioAtivo(rotulo: 'Zero anúncios', ultima: true).ultima, isTrue);
+      expect(
+        tester.widgetList<LinhaDeBeneficioAtivo>(find.byType(LinhaDeBeneficioAtivo)).last.ultima,
+        isTrue,
+      );
       expect(find.bySemanticsLabel('Zero anúncios, incluído'), findsOneWidget);
     });
 

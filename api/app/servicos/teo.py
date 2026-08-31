@@ -173,6 +173,7 @@ async def conversa(
     return HistoricoDoTeo(
         mensagens=[_ler_mensagem(linha) for linha in linhas],
         comandos_gratis_restantes=await restantes(sessao, usuario, relogio, configuracoes),
+        comandos_gratis_por_dia=configuracoes.comandos_gratis_do_teo_por_dia,
         pro=e_pro(usuario, relogio.agora()),
     )
 
@@ -216,6 +217,7 @@ async def responder(
         mensagem_id=str(mensagem.id),
         blocos=blocos,
         comandos_gratis_restantes=sobrando,
+        comandos_gratis_por_dia=configuracoes.comandos_gratis_do_teo_por_dia,
         pro=e_pro(usuario, agora),
     )
 
@@ -266,6 +268,7 @@ async def confirmar(
         mensagem_id=str(mensagem.id),
         blocos=blocos,
         comandos_gratis_restantes=await restantes(sessao, usuario, relogio, configuracoes),
+        comandos_gratis_por_dia=configuracoes.comandos_gratis_do_teo_por_dia,
         pro=e_pro(usuario, agora),
     )
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../dados/dinheiro.dart';
+import 'botoes.dart';
 import '../cores.dart';
 import '../icones.dart';
 import '../medidas.dart';
@@ -189,8 +190,9 @@ class BalaoDaPessoa extends StatelessWidget {
 
 /// O balão do Téo: cinza claro, à esquerda (`3b`).
 ///
-/// Os valores saem em negrito, como no desenho: quem lê a resposta procura o número antes da
-/// frase. O destaque é decisão de tela — o servidor manda texto, não marcação.
+/// Os valores saem em negrito **verde** (`4d`): quem lê a resposta procura o número antes da
+/// frase, e o verde é o que o separa do resto sem precisar de outra linha. O destaque é decisão
+/// de tela — o servidor manda texto, não marcação.
 class BalaoDoTeo extends StatelessWidget {
   const BalaoDoTeo({required this.texto, super.key});
 
@@ -216,7 +218,9 @@ class BalaoDoTeo extends StatelessWidget {
             for (final pedaco in pedacosDeDinheiro(texto))
               TextSpan(
                 text: pedaco.texto,
-                style: pedaco.valor ? Tipos.balao.copyWith(fontWeight: FontWeight.w700) : null,
+                style: pedaco.valor
+                    ? Tipos.balao.copyWith(fontWeight: FontWeight.w700, color: Cores.acao)
+                    : null,
               ),
           ],
         ),
@@ -263,6 +267,7 @@ class ChipDaConversa extends StatelessWidget {
     this.cor = Cores.textoSecundario,
     this.corDaBorda = Cores.borda,
     this.preenchido = false,
+    this.folgaLateral = 18,
     super.key,
   });
 
@@ -282,6 +287,10 @@ class ChipDaConversa extends StatelessWidget {
   /// O chip da ação principal (`Criar dívida`, `Apagar dívida`) é chapado.
   final bool preenchido;
 
+  /// 18 na conversa (`3b`, `4b`); 20 na confirmação destrutiva de `4c`, onde os dois chips são
+  /// a decisão inteira e ganham corpo.
+  final double folgaLateral;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -289,34 +298,37 @@ class ChipDaConversa extends StatelessWidget {
       button: true,
       label: rotulo,
       excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: Medidas.raioPillBorda,
-        child: InkWell(
-          onTap: aoTocar,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: Material(
+          color: Colors.transparent,
           borderRadius: Medidas.raioPillBorda,
-          // A pílula tem 40 de altura, como no desenho; os 4 de folga em cima e embaixo são o
-          // que leva a área de toque aos 48 exigidos, sem engordar o chip.
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            // Sem `alignment`: um Container alinhado se estica até a largura disponível, e os
-            // chips deixariam de caber lado a lado como no desenho.
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-              decoration: BoxDecoration(
-                color: preenchido ? cor : null,
-                borderRadius: Medidas.raioPillBorda,
-                border: preenchido
-                    ? null
-                    : Border.all(color: corDaBorda, width: Medidas.bordaCampoRepouso),
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  rotulo,
-                  style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioPillBorda,
+            // A pílula tem 40 de altura, como no desenho; os 4 de folga em cima e embaixo são
+            // o que leva a área de toque aos 48 exigidos, sem engordar o chip.
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              // Sem `alignment`: um Container alinhado se estica até a largura disponível, e
+              // os chips deixariam de caber lado a lado como no desenho.
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: folgaLateral, vertical: 11),
+                decoration: BoxDecoration(
+                  color: preenchido ? cor : null,
+                  borderRadius: Medidas.raioPillBorda,
+                  border: preenchido
+                      ? null
+                      : Border.all(color: corDaBorda, width: Medidas.bordaCampoRepouso),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    rotulo,
+                    style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ),
@@ -673,16 +685,21 @@ class CampoDaConversa extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: TextField(
-                controller: controlador,
-                onSubmitted: (_) => aoEnviar(),
-                textInputAction: TextInputAction.send,
-                style: Tipos.dicaDoTeo.copyWith(color: Cores.texto),
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  hintText: 'Fale ou digite…',
-                  hintStyle: Tipos.dicaDoTeo,
+              // A barra tem 52 de altura, mas o campo denso só respondia por 26: o alvo mínimo
+              // de 48 (`1u`) vale para ele também, e aqui cabe sem mexer no desenho.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                child: TextField(
+                  controller: controlador,
+                  onSubmitted: (_) => aoEnviar(),
+                  textInputAction: TextInputAction.send,
+                  style: Tipos.dicaDoTeo.copyWith(color: Cores.texto),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    hintText: 'Fale ou digite…',
+                    hintStyle: Tipos.dicaDoTeo,
+                  ),
                 ),
               ),
             ),

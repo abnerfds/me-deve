@@ -107,9 +107,17 @@ class _TelaEntrarState extends State<TelaEntrar> {
             label: 'Esqueci minha senha',
             child: InkWell(
               onTap: widget.aoEsquecerSenha,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+              // O texto tem 19 de altura; o alvo, 48 (`1u`). Sem o mínimo, a saída de quem
+              // esqueceu a senha ficava com metade do alvo que o Android pede.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+                  ),
+                ),
               ),
             ),
           ),

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_editar_divida.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/erro_de_campo.dart';
 import 'detalhe_test.dart' show carlosComUmaDivida, hoje;
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -188,39 +190,28 @@ void main() {
       expect(find.text('02/06/2026'), findsNothing);
     });
 
-    /// `11b` — a mensagem tem de estar **embaixo do campo que o servidor apontou**, e não
-    /// solta na tela: é o rótulo logo acima dela que diz qual campo é.
-    void conferirCampoDoErro(WidgetTester tester, String rotulo, String mensagem) {
-      final erro = find.text(mensagem);
-      expect(erro, findsOneWidget);
+    testWidgets('11d — o rótulo fica 8 acima do campo', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
 
-      final alturaDoErro = tester.getTopLeft(erro).dy;
-      final alturaDoRotulo = tester.getTopLeft(find.text(rotulo)).dy;
-      expect(
-        alturaDoErro,
-        greaterThan(alturaDoRotulo),
-        reason: 'a mensagem tem de vir abaixo do rótulo "$rotulo"',
-      );
-
-      // E nenhum outro campo pode começar no meio do caminho: se começasse, a mensagem estaria
-      // embaixo do campo errado.
-      for (final outro in ['Quanto?', 'Quando emprestei', 'Observação']) {
-        if (outro == rotulo) continue;
-        final dele = tester.getTopLeft(find.text(outro)).dy;
-        expect(
-          dele > alturaDoRotulo && dele < alturaDoErro,
-          isFalse,
-          reason: 'o campo "$outro" está entre o rótulo e a mensagem',
-        );
-      }
-    }
+      // `1g` cola o rótulo no campo com 6; a tela de editar respira 8. É o tipo de coisa que
+      // ninguém vê sozinha e que, somada, muda o ritmo da tela inteira.
+      final rotulo = tester.getRect(find.text('Quanto?'));
+      final campo = tester.getRect(find.byType(MolduraDeCampo).first);
+      expect(campo.top - rotulo.bottom, 8);
+    });
 
     testWidgets('11b — o erro do servidor cai embaixo do campo que ele indicou', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
         tela(erroDoServidor: 'A data não pode estar no futuro', campoComErro: 'emprestado_em'),
       );
-      conferirCampoDoErro(tester, 'Quando emprestei', 'A data não pode estar no futuro');
+      conferirErroSobOCampo(
+        tester,
+        rotulo: 'Quando emprestei',
+        mensagem: 'A data não pode estar no futuro',
+        outrosCampos: const ['Quanto?', 'Observação'],
+      );
     });
 
     testWidgets('11b — o erro que não é de campo nenhum ainda aparece', (tester) async {
@@ -254,7 +245,12 @@ void main() {
           campoComErro: 'descricao',
         ),
       );
-      conferirCampoDoErro(tester, 'Observação', 'A observação pode ter no máximo 120 caracteres');
+      conferirErroSobOCampo(
+        tester,
+        rotulo: 'Observação',
+        mensagem: 'A observação pode ter no máximo 120 caracteres',
+        outrosCampos: const ['Quanto?', 'Quando emprestei'],
+      );
     });
 
     testWidgets('apagar e voltar avisam quem chamou', (tester) async {

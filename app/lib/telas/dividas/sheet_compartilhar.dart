@@ -129,6 +129,19 @@ class _BotaoDeEnvio extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
+              // `11b` — o spinner vem **antes** do rótulo, 20 com traço 3, como em todo botão
+              // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
+              if (carregando) ...[
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    valueColor: AlwaysStoppedAnimation(Cores.branco),
+                  ),
+                ),
+                const SizedBox(width: Medidas.espaco8),
+              ],
               Flexible(
                 child: Text(
                   rotulo,
@@ -137,17 +150,6 @@ class _BotaoDeEnvio extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (carregando) ...[
-                const SizedBox(width: Medidas.espaco12),
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    valueColor: AlwaysStoppedAnimation(Cores.branco),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

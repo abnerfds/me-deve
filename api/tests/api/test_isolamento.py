@@ -14,11 +14,14 @@ RN-091: a resposta é **404, nunca 403** — 403 confirmaria que o recurso exist
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable, Iterator
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
+from fastapi.routing import APIRoute
 from httpx import AsyncClient
+from starlette.routing import BaseRoute
 
 from tests.api.conftest import Conta
 from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar
@@ -204,25 +207,41 @@ async def test_sem_token_nao_se_alcanca_nada(
     assert resposta.status_code == 401
 
 
+def _todas_as_rotas(rotas: Iterable[BaseRoute]) -> Iterator[APIRoute]:
+    """Achata os routers incluídos até chegar nas rotas de verdade."""
+    for rota in rotas:
+        internas = getattr(rota, "routes", None) or getattr(
+            getattr(rota, "original_router", None), "routes", None
+        )
+        if internas:
+            yield from _todas_as_rotas(internas)
+        elif isinstance(rota, APIRoute):
+            yield rota
+
+
 def test_toda_rota_com_id_de_recurso_esta_na_varredura(aplicacao: FastAPI) -> None:
     """O teste de completude.
 
     Sem ele, a varredura vira uma lista que envelhece: alguém adiciona um endpoint com id no
     caminho, esquece de incluir aqui, e o buraco passa despercebido.
 
-    A lista de rotas vem do **OpenAPI** — a mesma fonte de onde o client Dart é gerado —, e não
-    de `app.routes`, que nas versões recentes do FastAPI não achata os routers incluídos e
-    devolveria um conjunto vazio (isto é, um teste que passa sem verificar nada).
+    A lista vem do **roteador**, não do OpenAPI: rota com `include_in_schema=False` não aparece
+    no esquema, e uma delas existe (`GET /nova-senha`). Uma rota escondida do contrato com id de
+    recurso no caminho ficaria de fora da varredura de isolamento sem ninguém notar — o esquema
+    diz o que o client Dart enxerga, não o que o servidor atende.
+
+    O achatamento é recursivo porque as versões recentes do FastAPI guardam cada router incluído
+    num invólucro (`original_router`) em vez de copiar as rotas para `app.routes`.
     """
     declaradas = {(metodo, rota) for metodo, rota, _ in ROTAS_COM_RECURSO}
 
     registradas: set[tuple[str, str]] = set()
-    for caminho, operacoes in aplicacao.openapi()["paths"].items():
-        parametros = set(re.findall(r"\{(\w+)\}", caminho))
+    for rota in _todas_as_rotas(aplicacao.routes):
+        parametros = set(re.findall(r"\{(\w+)\}", rota.path))
         if not parametros or parametros <= _PARAMETROS_IGNORADOS:
             continue
-        for metodo in operacoes:
-            registradas.add((metodo.upper(), caminho))
+        for metodo in rota.methods or set():
+            registradas.add((metodo.upper(), rota.path))
 
     assert registradas, (
         "nenhuma rota com id de recurso encontrada — o teste não está verificando nada"

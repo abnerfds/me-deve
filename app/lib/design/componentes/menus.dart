@@ -87,7 +87,12 @@ class MenuDoDevedor extends StatelessWidget {
             ],
           ),
         ),
-        for (var i = 0; i < itens.length; i++) _LinhaDeMenu(item: itens[i], comLinhaAcima: i > 0),
+        // `4e` — 4 entre os blocos do sheet. Cada linha já tem 15 de padding próprio; o gap é o
+        // que separa o cabeçalho da pessoa das opções sem abrir um vão.
+        for (var i = 0; i < itens.length; i++) ...[
+          const SizedBox(height: Medidas.espaco4),
+          _LinhaDeMenu(item: itens[i], comLinhaAcima: i > 0),
+        ],
       ],
     );
   }

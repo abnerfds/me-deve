@@ -7,7 +7,7 @@ camada significar alguma coisa.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
 import pytest
@@ -93,10 +93,20 @@ def play() -> VerificadorRoteirizado:
 
 
 @pytest.fixture
-def provedor() -> ProvedorRoteirizado:
+def provedor() -> Iterator[ProvedorRoteirizado]:
     """O modelo é roteirizado em toda a suíte: a chave do Gemini nunca sai do servidor, e o
-    teste não pode depender de rede nem de resposta variável."""
-    return ProvedorRoteirizado()
+    teste não pode depender de rede nem de resposta variável.
+
+    No fim, o roteiro tem de estar vazio. Resposta programada e não consumida quer dizer que o
+    loop deu uma volta a **menos** do que o teste supunha — o espelho de acabar antes da hora, e
+    igualmente invisível se ninguém conferir.
+    """
+    roteirizado = ProvedorRoteirizado()
+    yield roteirizado
+    assert not roteirizado.roteiro, (
+        f"sobraram {len(roteirizado.roteiro)} respostas no roteiro do modelo — "
+        "o loop chamou o modelo menos vezes do que o teste programou"
+    )
 
 
 @pytest.fixture

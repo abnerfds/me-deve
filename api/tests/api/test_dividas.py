@@ -6,7 +6,10 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra import tabelas
 from tests.api.conftest import Conta
 
 BASE = {
@@ -311,6 +314,41 @@ async def test_apagar_divida_deixa_a_pessoa_sem_nada(cliente: AsyncClient, marin
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     assert lista["devedores"] == []
     assert quitados == []
+
+
+async def test_apagar_nao_deixa_nada_para_desfazer(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """RN-123 — apagar não é desfazível, e a prova é o journal continuar vazio.
+
+    Editar vencimento, receber pagamento e trocar lembrete gravam a ação reversível de RN-120.
+    Apagar não pode gravar: uma linha aqui viraria um "Desfazer" que o serviço não sabe reverter,
+    e a pessoa acharia que a dívida volta.
+    """
+    criada = (await _criar(cliente, marina)).json()
+
+    async def acoes_no_journal() -> int:
+        total = await sessao_da_api.scalar(
+            select(func.count())
+            .select_from(tabelas.JournalAcao)
+            .where(tabelas.JournalAcao.usuario_id == marina.id)
+        )
+        return total or 0
+
+    assert await acoes_no_journal() == 0
+
+    apagada = await cliente.delete(
+        f"/dividas/{criada['dividas'][0]['id']}", headers=marina.cabecalho
+    )
+    assert apagada.status_code == 204
+    assert apagada.content == b""
+    assert await acoes_no_journal() == 0
+
+    outra = (await _criar(cliente, marina)).json()
+    apagado = await cliente.delete(f"/devedores/{outra['id']}", headers=marina.cabecalho)
+    assert apagado.status_code == 204
+    assert apagado.content == b""
+    assert await acoes_no_journal() == 0
 
 
 async def test_apagar_uma_das_duas_dividas_mantem_a_outra(

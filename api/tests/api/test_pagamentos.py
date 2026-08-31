@@ -91,7 +91,7 @@ async def test_pagamento_maior_que_o_aberto_traz_a_mensagem_de_12d(
         headers=marina.cabecalho,
     )
     assert resposta.status_code == 422
-    assert resposta.json()["mensagem"] == "Maior que os R$ 450,00 em aberto — confere o valor?"
+    assert resposta.json()["mensagem"] == "Maior que os R$ 450 em aberto — confere o valor?"
     assert resposta.json()["campo"] == "valor"
 
 
@@ -188,7 +188,7 @@ async def test_escolher_divida_acima_do_saldo_dela_e_recusado(
         headers=marina.cabecalho,
     )
     assert resposta.status_code == 422
-    assert resposta.json()["mensagem"] == "Maior que os R$ 30,00 em aberto — confere o valor?"
+    assert resposta.json()["mensagem"] == "Maior que os R$ 30 em aberto — confere o valor?"
 
 
 async def test_pagamento_transborda_entre_as_dividas(cliente: AsyncClient, marina: Conta) -> None:

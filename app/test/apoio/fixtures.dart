@@ -45,6 +45,9 @@ Map<String, dynamic> outroNaLista(String id, String nome) => {
   'inicial': nome[0],
   'status': 'em_dia',
   'dias_de_atraso': 0,
+  // Quem está em dia não tem dívida atrasada: herdar o 1 do Carlos montava um card que diz
+  // "em dia" e conta uma atrasada ao mesmo tempo.
+  'quantidade_atrasadas': 0,
 };
 
 Map<String, dynamic> paginaCom(List<Map<String, dynamic>> devedores, {String? cursor}) => {
@@ -109,7 +112,12 @@ Map<String, dynamic> detalhe({int saldo = 45000, List<Map<String, dynamic>> divi
       'total_emprestado_centavos': 60000,
       'total_emprestado_formatado': formatarDinheiro(60000),
       'percentual_pago': ((60000 - saldo) * 100 / 60000).round(),
-      'dividas': dividas.isEmpty ? [divida(saldo: saldo)] : dividas,
+      // Saldo zero é dívida **quitada** (RN-050): deixar o status "atrasada" aqui montava o
+      // corpo que a API nunca devolve, e a transição atrasada → quitada da tela de detalhe
+      // nunca era exercitada com um corpo de verdade.
+      'dividas': dividas.isEmpty
+          ? [divida(saldo: saldo, status: saldo == 0 ? 'quitada' : 'atrasada')]
+          : dividas,
       'mensagem_de_cobranca': 'Oi Carlos! Passando pra lembrar dos R\$ 450.',
     };
 
@@ -160,9 +168,14 @@ Map<String, dynamic> get resumo => {
   ],
 };
 
-Map<String, dynamic> respostaDoTeo(List<Map<String, dynamic>> blocos, {int? restantes}) => {
+Map<String, dynamic> respostaDoTeo(
+  List<Map<String, dynamic>> blocos, {
+  int? restantes,
+  int porDia = 3,
+}) => {
   'mensagem_id': 'm-1',
   'blocos': blocos,
   'comandos_gratis_restantes': restantes,
+  'comandos_gratis_por_dia': porDia,
   'pro': restantes == null,
 };

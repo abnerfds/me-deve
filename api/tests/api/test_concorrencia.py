@@ -21,12 +21,16 @@ from testcontainers.community.postgres import PostgresContainer
 from app.configuracoes import Configuracoes
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.relogio import Relogio
+from app.esquemas import autenticacao as esquemas_auth
 from app.esquemas import devedores as esquemas
+from app.esquemas.teo import PedidoDeMensagem
 from app.infra import repositorio, seguranca, tabelas
+from app.servicos import autenticacao
 from app.servicos import devedores as servico
 from app.servicos import teo as servico_teo
 from tests.api.conftest import SEGREDO_DE_TESTE
 from tests.dominio import cenario
+from tests.teo.roteiro import ProvedorRoteirizado, falar
 
 pytestmark = pytest.mark.lento
 
@@ -52,14 +56,17 @@ async def duas_sessoes(engine: AsyncEngine) -> AsyncIterator[tuple[AsyncSession,
         yield primeira, segunda
 
 
-async def _usuario(sessao: AsyncSession, relogio: Relogio) -> uuid.UUID:
+_SENHA = "senha-boa"
+
+
+async def _usuario(sessao: AsyncSession, relogio: Relogio, email: str | None = None) -> uuid.UUID:
     """Devolve só o id: depois de um rollback, o objeto ORM expira e tocar num campo dele fora
     do contexto assíncrono do SQLAlchemy levanta `MissingGreenlet`."""
     usuario = tabelas.Usuario(
         id=uuid.uuid4(),
         nome="Marina",
-        email=f"concorrencia-{uuid.uuid4().hex}@medeve.app",
-        senha_hash=seguranca.gerar_hash_de_senha("senha-boa"),
+        email=email or f"concorrencia-{uuid.uuid4().hex}@medeve.app",
+        senha_hash=seguranca.gerar_hash_de_senha(_SENHA),
         criado_em=relogio.agora(),
     )
     sessao.add(usuario)
@@ -189,11 +196,19 @@ async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
     try:
 
         async def consumir(sessao: AsyncSession) -> int | None:
+            """Uma mensagem inteira, pela porta da frente: é `responder` que gasta o comando."""
             usuario_local = await sessao.get(tabelas.Usuario, usuario_id)
             assert usuario_local is not None
-            sobrando = await servico_teo._consumir(sessao, usuario_local, relogio, configuracoes)
+            resposta = await servico_teo.responder(
+                sessao,
+                usuario_local,
+                PedidoDeMensagem(texto="oi"),
+                relogio,
+                configuracoes,
+                ProvedorRoteirizado(falar("Oi!")),
+            )
             await sessao.commit()
-            return sobrando
+            return resposta.comandos_gratis_restantes
 
         sobrando = await asyncio.gather(consumir(primeira), consumir(segunda))
 
@@ -257,15 +272,25 @@ async def test_a_mesma_proposta_confirmada_duas_vezes_cria_uma_divida_so(
 async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
     duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
 ) -> None:
-    """RN-164 — reuso do token de renovação tem que ser detectado, não multiplicado."""
-    from app.servicos import autenticacao
+    """RN-102 — a renovação rotaciona: o token usado morre e o reuso não abre outra sessão.
+
+    RN-164 diz o que a resposta de erro não pode conter, e não é o que está em jogo aqui.
+    """
 
     primeira, segunda = duas_sessoes
-    usuario_id = await _usuario(primeira, relogio)
+    email = f"renovacao-{uuid.uuid4().hex}@medeve.app"
+    usuario_id = await _usuario(primeira, relogio, email)
     try:
-        dono = await primeira.get(tabelas.Usuario, usuario_id)
-        assert dono is not None
-        entrada = await autenticacao._abrir_sessao(primeira, dono, relogio, configuracoes)
+        # Pela porta da frente: quem abre sessão é o login (`8c`), e é o par de tokens dele que
+        # a corrida tenta usar duas vezes.
+        entrada = (
+            await autenticacao.entrar(
+                primeira,
+                esquemas_auth.PedidoDeLogin(email=email, senha=_SENHA),
+                relogio,
+                configuracoes,
+            )
+        ).sessao
         await primeira.commit()
 
         async def renovar(sessao: AsyncSession) -> str:
@@ -319,22 +344,19 @@ async def test_mesma_pessoa_criada_duas_vezes_ao_mesmo_tempo_vira_uma_so(
 
 
 async def test_conflito_sem_pessoa_na_releitura_sobe_o_erro(
-    sessao: AsyncSession, relogio: Relogio, monkeypatch: pytest.MonkeyPatch
+    sessao: AsyncSession, relogio: Relogio
 ) -> None:
     """O conflito do índice só é absorvido se a releitura achar a pessoa.
 
-    Se ela não estiver lá — o que não deveria acontecer —, o erro sobe em vez de a dívida ficar
-    presa a ninguém. Aqui a busca é forçada a não achar, para o caminho existir em teste.
+    Quando ela não está lá, o erro sobe em vez de a dívida ficar presa a ninguém. O caso real é a
+    conta ter sido apagada (`9c`) enquanto a requisição corria: a inserção da pessoa passa a
+    violar a chave estrangeira, não o índice único, e a releitura não tem o que achar. Forçar isso
+    trocando o repositório por um dublê provaria só que o dublê foi chamado.
     """
-    usuario_id = await _usuario(sessao, relogio)
+    apagado = uuid.uuid4()
     pedido = esquemas.PedidoDeDivida(
         nome="Bianca Ramos", valor_centavos=8000, emprestado_em=date(2026, 8, 26)
     )
-    await servico.criar_divida(sessao, usuario_id, pedido, relogio)
 
-    async def nunca_acha(*_: object, **__: object) -> None:
-        return None
-
-    monkeypatch.setattr(repositorio, "buscar_devedor_por_nome", nunca_acha)
     with pytest.raises(IntegrityError):
-        await servico.criar_divida(sessao, usuario_id, pedido, relogio)
+        await servico.criar_divida(sessao, apagado, pedido, relogio)

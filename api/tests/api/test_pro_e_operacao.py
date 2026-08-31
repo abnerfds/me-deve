@@ -119,10 +119,15 @@ async def test_mes_fora_do_calendario_e_recusado(
     assert antigo.json()["mensagem"] == "Ano fora do que dá para exportar."
 
 
-async def test_pdf_do_mes_usa_o_mes_corrente_por_padrao(
+async def test_pdf_de_um_pagamento_fala_no_singular(
     cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
 ) -> None:
-    """Um pagamento único fala no singular, como a linha do card."""
+    """Um pagamento único fala no singular, como a linha do card.
+
+    O nome antigo prometia "usa o mês corrente por padrão" e mandava `?ano=2026&mes=8` — o
+    contrário do que dizia. O padrão do mês corrente é da ferramenta do Téo, e quem o verifica é
+    `test_exportar_mes_sem_mes_usa_o_corrente`; nesta rota, ano e mês são obrigatórios.
+    """
     await _virar_pro(sessao_da_api, marina)
     carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
     await cliente.post(

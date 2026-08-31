@@ -243,7 +243,17 @@ void main() {
         sheet(gerando: true, aoMandar: () => mandou = true, aoSalvar: () => salvou = true),
       );
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      // `11b` — o spinner é o mesmo de todo botão do app: 20 de lado, traço 3, e **antes** do
+      // rótulo.
+      final spinner = find.byType(CircularProgressIndicator);
+      expect(spinner, findsOneWidget);
+      expect(tester.getSize(spinner), const Size(20, 20));
+      expect(tester.widget<CircularProgressIndicator>(spinner).strokeWidth, 3);
+      expect(
+        tester.getTopLeft(spinner).dx,
+        lessThan(tester.getTopLeft(find.text('Mandar no WhatsApp')).dx),
+      );
+
       await tester.tap(find.text('Mandar no WhatsApp'));
       await tester.tap(find.text('Salvar no celular'));
       expect(mandou, isFalse);

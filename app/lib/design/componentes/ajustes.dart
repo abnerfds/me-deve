@@ -236,7 +236,8 @@ class CardDoPro extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz',
-            style: Tipos.descricaoDoPro,
+            // `1l` — 90% do verde escuro: a lista fica um degrau atrás do título do card.
+            style: Tipos.descricaoDoPro.copyWith(color: Cores.acaoEscura.withValues(alpha: 0.9)),
           ),
           const SizedBox(height: 14),
           _BotaoDoPro(rotulo: 'Experimentar 1 mês grátis', aoTocar: aoAssinar),

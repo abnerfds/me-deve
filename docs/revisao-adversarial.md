@@ -399,34 +399,34 @@ Rodada sobre `2daa9a4`, com F, G, H e I zerados.
   `initialize()`, e ninguém chamava.
 - [x] J02 [ALTA] `12f` — a faixa de anúncio é adaptativa, não 320×50 fixo.
 - [x] J03 [ALTA] `7a` — nenhum caminho de produção construía `DevedorReconhecido`.
-- [ ] J04 [MÉDIA] `11b`/`8c` — no envio o botão troca o rótulo para "Entrando…".
-- [ ] J05 [MÉDIA] `12e` — a aba ativa usa o glifo preenchido; as outras, o contornado.
-- [ ] J06 [MÉDIA] `12d` — o anel de foco vale para todo componente, não só o botão.
-- [ ] J07 [MÉDIA] `12d`/`1i` — "Maior que os R$ 450 em aberto" na forma curta.
-- [ ] J08 [MÉDIA] `9a` — "Senha atual" não tem o olho de mostrar/ocultar.
-- [ ] J09 [MÉDIA] `9c` — o campo da exclusão também não tem o olho.
-- [ ] J10 [MÉDIA] `9c` — o link da exclusão pela web mora em `1l`, não como quinto bloco aqui.
-- [ ] J11 [MÉDIA] `4d` — o valor da resposta de consulta sai em negrito **verde**.
-- [ ] J12 [MÉDIA] `2a` — o microfone do benefício tem a cápsula **e** o arco.
-- [ ] J13 [MÉDIA] `1u` — quatro alvos de toque abaixo de 48dp.
-- [ ] J14 [BAIXA] `11b` — o botão em envio vem a 85% de opacidade.
-- [ ] J15 [BAIXA] `9b` — o "Cancelar" contornado é 17/700.
-- [ ] J16 [BAIXA] `11b` — a mensagem de erro é recuada 4 à direita.
-- [ ] J17 [BAIXA] `11d` — o rótulo fica 8 acima do campo.
-- [ ] J18 [BAIXA] `11e` — o círculo da seta é puxado para fora da margem.
-- [ ] J19 [BAIXA] a seta dentro do círculo de 48 é 20, não 24.
-- [ ] J20 [BAIXA] `11f` — o spinner de "Mandar no WhatsApp" vem antes do rótulo, 20/traço 3.
-- [ ] J21 [BAIXA] `1h`/`7b` — o herói de 34 tem `letter-spacing:-1`.
-- [ ] J22 [BAIXA] `7a` — a inicial do avatar de 32 é 14.
-- [ ] J23 [BAIXA] `7a` — o container usa gap 12 (contra 16 de `1g`).
-- [ ] J24 [BAIXA] `7a` — a observação aberta é 16px com padding 15/14.
-- [ ] J25 [BAIXA] `4e` — o sheet do menu tem gap 4 entre os blocos.
-- [ ] J26 [BAIXA] `8b` — o rodapé dos termos fica a 12 do botão.
-- [ ] J27 [BAIXA] `9a`/`9c` — o cabeçalho tem `margin-left:-4px`.
-- [ ] J28 [BAIXA] `2a` — o bloco de benefícios abre 18 abaixo do título.
-- [ ] J29 [BAIXA] `2a` — a descrição do card em destaque é `#15662D` a 85%.
-- [ ] J30 [BAIXA] `1l` — a lista de benefícios do card do Pro é `#15662D` a 90%.
-- [ ] J31 [BAIXA] `4c` — os chips da confirmação destrutiva têm padding lateral 20.
+- [x] J04 [MÉDIA] `11b`/`8c` — no envio o botão troca o rótulo para "Entrando…".
+- [x] J05 [MÉDIA] `12e` — a aba ativa usa o glifo preenchido; as outras, o contornado.
+- [x] J06 [MÉDIA] `12d` — o anel de foco vale para todo componente, não só o botão.
+- [x] J07 [MÉDIA] `12d`/`1i` — "Maior que os R$ 450 em aberto" na forma curta.
+- [x] J08 [MÉDIA] `9a` — "Senha atual" não tem o olho de mostrar/ocultar.
+- [x] J09 [MÉDIA] `9c` — o campo da exclusão também não tem o olho.
+- [x] J10 [MÉDIA] `9c` — o link da exclusão pela web mora em `1l`, não como quinto bloco aqui.
+- [x] J11 [MÉDIA] `4d` — o valor da resposta de consulta sai em negrito **verde**.
+- [x] J12 [MÉDIA] `2a` — o microfone do benefício tem a cápsula **e** o arco.
+- [x] J13 [MÉDIA] `1u` — quatro alvos de toque abaixo de 48dp.
+- [x] J14 [BAIXA] `11b` — o botão em envio vem a 85% de opacidade.
+- [x] J15 [BAIXA] `9b` — o "Cancelar" contornado é 17/700.
+- [x] J16 [BAIXA] `11b` — a mensagem de erro é recuada 4 à direita.
+- [x] J17 [BAIXA] `11d` — o rótulo fica 8 acima do campo.
+- [x] J18 [BAIXA] `11e` — o círculo da seta é puxado para fora da margem.
+- [x] J19 [BAIXA] a seta dentro do círculo de 48 é 20, não 24.
+- [x] J20 [BAIXA] `11f` — o spinner de "Mandar no WhatsApp" vem antes do rótulo, 20/traço 3.
+- [x] J21 [BAIXA] `1h`/`7b` — o herói de 34 tem `letter-spacing:-1`.
+- [x] J22 [BAIXA] `7a` — a inicial do avatar de 32 é 14.
+- [x] J23 [BAIXA] `7a` — o container usa gap 12 (contra 16 de `1g`).
+- [x] J24 [BAIXA] `7a` — a observação aberta é 16px com padding 15/14.
+- [x] J25 [BAIXA] `4e` — o sheet do menu tem gap 4 entre os blocos.
+- [x] J26 [BAIXA] `8b` — o rodapé dos termos fica a 12 do botão.
+- [x] J27 [BAIXA] `9a`/`9c` — o cabeçalho tem `margin-left:-4px`.
+- [x] J28 [BAIXA] `2a` — o bloco de benefícios abre 18 abaixo do título.
+- [x] J29 [BAIXA] `2a` — a descrição do card em destaque é `#15662D` a 85%.
+- [x] J30 [BAIXA] `1l` — a lista de benefícios do card do Pro é `#15662D` a 90%.
+- [x] J31 [BAIXA] `4c` — os chips da confirmação destrutiva têm padding lateral 20.
 
 ## K. Bugs (7)
 
@@ -450,32 +450,50 @@ Rodada sobre `2daa9a4`, com F, G, H e I zerados.
 
 ## M. Conformidade de testes — terceira rodada (29)
 
-- [ ] M01 [MÉDIA] `ProvedorRoteirizado` descarta em silêncio o roteiro que sobra.
-- [ ] M02 [MÉDIA] o teto de rodadas é comparado com a própria constante.
-- [ ] M03 [MÉDIA] `openapi() == openapi()` compara o esquema memorizado consigo mesmo.
-- [ ] M04 [MÉDIA] RN-123 citada sem teste que prove que apagar não é desfazível.
-- [ ] M05 [MÉDIA] RN-101 — nada prova que o Argon2 roda contra o hash falso.
-- [ ] M06 [MÉDIA] faltam três dos quatro caminhos tortos das tools do Téo.
-- [ ] M07 [MÉDIA] `monkeypatch` sobre código nosso em `test_concorrencia`.
-- [ ] M08 [MÉDIA] o teste de RN-060 no app lê o relógio real dos dois lados.
-- [ ] M09 [MÉDIA] "o ▲ repinta quando a cor muda" não olha `shouldRepaint`.
-- [ ] M10 [MÉDIA] "repouso, foco e erro mudam a borda" não confere borda nenhuma.
-- [ ] M11 [MÉDIA] "a barra é sempre verde; a trilha avisa o atraso" não olha cor.
-- [ ] M12 [MÉDIA] RN-163 no detalhe (`1h`) não tem teste do esqueleto.
-- [ ] M13 [MÉDIA] quatro testes passam `campoComErro` e não conferem onde a mensagem sai.
-- [ ] M14 [MÉDIA] a cota de comandos grátis está escrita em duro no app.
-- [ ] M15 [MÉDIA] o duplo responde 401/RN-105 onde a API responde 422/RN-092.
-- [ ] M16 [MÉDIA] duplo roteiriza 402 numa rota que nunca o produz.
-- [ ] M17 [MÉDIA] `11f` só confere que os bytes existem, não o que eles são.
-- [ ] M18 [MÉDIA] `detalhe_test.divida()` monta corpo impossível (saldo formatado × centavos).
-- [ ] M19 [MÉDIA] `resumo_test` fixa um total atrasado que não fecha com a lista.
-- [ ] M20 [MÉDIA] a taxa de acerto do Téo não tem linha de base nem alerta na queda.
-- [ ] M21 [BAIXA] `tz.setLocalLocation` restaurado sem `addTearDown`.
-- [ ] M22 [BAIXA] "percentual fora da faixa" não confere o corte.
-- [ ] M23 [BAIXA] `verificar_contrato.sh` não enxerga arquivo novo não rastreado.
-- [ ] M24 [BAIXA] a completude das rotas lê o OpenAPI, não o roteador.
-- [ ] M25 [BAIXA] RN-164 citada num teste de rotação de token.
-- [ ] M26 [BAIXA] RN-132 citada num teste do menu de editar dívida.
-- [ ] M27 [BAIXA] "usa o mês corrente por padrão" manda o mês explícito.
-- [ ] M28 [BAIXA] dois testes de concorrência chamam funções privadas.
-- [ ] M29 [BAIXA] a propriedade do rateio não pode falhar pelo motivo que anuncia.
+
+- [x] M01 [MÉDIA] `ProvedorRoteirizado` descarta em silêncio o roteiro que sobra.
+- [x] M02 [MÉDIA] o teto de rodadas é comparado com a própria constante.
+- [x] M03 [MÉDIA] `openapi() == openapi()` compara o esquema memorizado consigo mesmo.
+- [x] M04 [MÉDIA] RN-123 citada sem teste que prove que apagar não é desfazível.
+- [x] M05 [MÉDIA] RN-101 — nada prova que o Argon2 roda contra o hash falso.
+- [x] M06 [MÉDIA] faltam três dos quatro caminhos tortos das tools do Téo.
+- [x] M07 [MÉDIA] `monkeypatch` sobre código nosso em `test_concorrencia`.
+- [x] M08 [MÉDIA] o teste de RN-060 no app lê o relógio real dos dois lados.
+- [x] M09 [MÉDIA] "o ▲ repinta quando a cor muda" não olha `shouldRepaint`.
+- [x] M10 [MÉDIA] "repouso, foco e erro mudam a borda" não confere borda nenhuma.
+- [x] M11 [MÉDIA] "a barra é sempre verde; a trilha avisa o atraso" não olha cor.
+- [x] M12 [MÉDIA] RN-163 no detalhe (`1h`) não tem teste do esqueleto.
+- [x] M13 [MÉDIA] quatro testes passam `campoComErro` e não conferem onde a mensagem sai.
+- [x] M14 [MÉDIA] a cota de comandos grátis está escrita em duro no app.
+- [x] M15 [MÉDIA] o duplo responde 401/RN-105 onde a API responde 422/RN-092.
+- [x] M16 [MÉDIA] duplo roteiriza 402 numa rota que nunca o produz.
+- [x] M17 [MÉDIA] `11f` só confere que os bytes existem, não o que eles são.
+- [x] M18 [MÉDIA] `detalhe_test.divida()` monta corpo impossível (saldo formatado × centavos).
+- [x] M19 [MÉDIA] `resumo_test` fixa um total atrasado que não fecha com a lista.
+- [x] M20 [MÉDIA] a taxa de acerto do Téo não tem linha de base nem alerta na queda.
+- [x] M21 [BAIXA] `tz.setLocalLocation` restaurado sem `addTearDown`.
+- [x] M22 [BAIXA] "percentual fora da faixa" não confere o corte.
+- [x] M23 [BAIXA] `verificar_contrato.sh` não enxerga arquivo novo não rastreado.
+- [x] M24 [BAIXA] a completude das rotas lê o OpenAPI, não o roteador.
+- [x] M25 [BAIXA] RN-164 citada num teste de rotação de token.
+- [x] M26 [BAIXA] RN-132 citada num teste do menu de editar dívida.
+- [x] M27 [BAIXA] "usa o mês corrente por padrão" manda o mês explícito.
+- [x] M28 [BAIXA] dois testes de concorrência chamam funções privadas.
+- [x] M29 [BAIXA] a propriedade do rateio não pode falhar pelo motivo que anuncia.
+
+### Fora dos quatro blocos — a auditoria da camada de API que chegou depois
+
+Um quinto passe sobre a suíte da API entregou o relatório já com J e M em andamento. O que ele
+trouxe de novo foi corrigido junto:
+
+- [x] N01 [ALTA] a cobertura caíra abaixo de 100% (linha **e** ramo) nos componentes novos: o
+  `onFocusChange` do anel de foco, o `shouldRepaint` do arco do microfone e dois construtores
+  `const` que nenhum teste chamava em tempo de execução.
+- [x] N02 [MÉDIA] `detalhe(saldo: 0)` montava dívida "atrasada" com saldo zero — RN-050 diz
+  quitada, e a transição da tela de detalhe nunca era exercitada com um corpo real.
+- [x] N03 [MÉDIA] `hojeEmSaoPaulo() == diaEmSaoPaulo(DateTime.now())` comparava o relógio com ele
+  mesmo; virou asserção sobre a data pura.
+- [x] N04 [MÉDIA] o helper de RN-162 não conferia a **ausência** do "Falar com o suporte" na
+  primeira falha, que é a metade que a regra realmente promete.
+- [x] N05 [BAIXA] `outroNaLista` herdava `quantidade_atrasadas: 1` em quem está em dia, e um
+  teste montava "quitada" com R$ 450 de saldo em aberto.

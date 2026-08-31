@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/formulario.dart';
+import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/design/cores.dart';
@@ -171,19 +173,33 @@ void main() {
       expect(find.byType(MarcaDeAlta), findsOneWidget);
       expect(tester.getSize(find.byType(CustomPaint).first).width, 9);
 
-      // Trocar a cor tem de repintar; trocar por igual, não.
+      CustomPainter pintorAtual() => tester
+          .widget<CustomPaint>(
+            find.descendant(of: find.byType(MarcaDeAlta), matching: find.byType(CustomPaint)).first,
+          )
+          .painter!;
+
+      final verde = pintorAtual();
+
+      // Trocar a cor tem de repintar; trocar por igual, não. Quem responde isso é
+      // `shouldRepaint`, e é ele que precisa ser perguntado: repintar sempre gastaria quadro à
+      // toa em cada card da lista, e nunca repintar deixaria o ▲ verde numa dívida atrasada.
       await tester.pumpWidget(
         const Directionality(
           textDirection: TextDirection.ltr,
           child: Center(child: MarcaDeAlta(cor: Cores.erro)),
         ),
       );
+      final vermelho = pintorAtual();
+      expect(vermelho.shouldRepaint(verde), isTrue);
+
       await tester.pumpWidget(
         const Directionality(
           textDirection: TextDirection.ltr,
           child: Center(child: MarcaDeAlta(cor: Cores.erro)),
         ),
       );
+      expect(pintorAtual().shouldRepaint(vermelho), isFalse);
       expect(tester.takeException(), isNull);
     });
 
@@ -449,11 +465,24 @@ void main() {
       final controlador = TextEditingController();
       addTearDown(controlador.dispose);
 
+      // A borda é o estado: `1u` dá 1.5 cinza em repouso, 2 verde no foco e 2 vermelha no erro.
+      // Sem olhar a cor e a espessura, o teste passaria com os três estados pintados igual.
+      Border bordaDoCampo() {
+        final caixa = tester.widget<Container>(
+          find.descendant(of: find.byType(CampoMeDeve), matching: find.byType(Container)).first,
+        );
+        return ((caixa.decoration! as BoxDecoration).border! as Border);
+      }
+
       await tester.pumpWidget(montar(CampoMeDeve(rotulo: 'Quanto?', controlador: controlador)));
       expect(find.text('Quanto?'), findsOneWidget);
+      expect(bordaDoCampo().top.color, Cores.borda);
+      expect(bordaDoCampo().top.width, Medidas.bordaCampoRepouso);
 
       await tester.tap(find.byType(TextField));
       await tester.pump();
+      expect(bordaDoCampo().top.color, Cores.acao);
+      expect(bordaDoCampo().top.width, Medidas.bordaCampoFoco);
 
       await tester.pumpWidget(
         montar(
@@ -465,6 +494,9 @@ void main() {
         ),
       );
       expect(find.text('Digite um valor maior que zero'), findsOneWidget);
+      // Com foco **e** erro, quem manda é o erro.
+      expect(bordaDoCampo().top.color, Cores.erro);
+      expect(bordaDoCampo().top.width, Medidas.bordaCampoFoco);
     });
 
     testWidgets('sufixo aparece e o olho alterna a visibilidade', (tester) async {
@@ -696,13 +728,34 @@ void main() {
       );
       expect(find.bySemanticsLabel('Pago 25 por cento'), findsOneWidget);
       expect(find.bySemanticsLabel('Pago 100 por cento'), findsOneWidget);
+
+      // A parte cheia é verde nos três; o que muda é a trilha atrás — vermelho-claro no atraso,
+      // divisor nos outros. Conferir só o rótulo deixaria passar uma barra vermelha inteira.
+      List<Color?> coresDa(int indice) {
+        final barra = find.byType(BarraDeProgresso).at(indice);
+        return tester
+            .widgetList<Container>(find.descendant(of: barra, matching: find.byType(Container)))
+            .map((c) => c.color)
+            .toList();
+      }
+
+      expect(coresDa(0), [Cores.containerVermelho, Cores.acao]);
+      expect(coresDa(1), [Cores.divisor, Cores.acao]);
+      expect(coresDa(2), [Cores.divisor, Cores.acao]);
     });
 
-    testWidgets('percentual fora da faixa não estoura', (tester) async {
+    testWidgets('percentual fora da faixa é cortado nas pontas', (tester) async {
+      // 140% viria de um saldo negativo por arredondamento no servidor; a barra tem de parar em
+      // cheia, não transbordar do card. Não estourar é pouco: o corte é o que se verifica.
       await tester.pumpWidget(
         montar(const BarraDeProgresso(percentual: 140, status: StatusVisual.quitada)),
       );
-      expect(find.byType(FractionallySizedBox), findsOneWidget);
+      expect(tester.widget<FractionallySizedBox>(find.byType(FractionallySizedBox)).widthFactor, 1);
+
+      await tester.pumpWidget(
+        montar(const BarraDeProgresso(percentual: -20, status: StatusVisual.emDia)),
+      );
+      expect(tester.widget<FractionallySizedBox>(find.byType(FractionallySizedBox)).widthFactor, 0);
     });
 
     testWidgets('skeleton de 11a anima e some do leitor de tela', (tester) async {
@@ -717,6 +770,17 @@ void main() {
   });
 
   group('11b — a mensagem de erro e a saída dentro dela', () {
+    testWidgets('a mensagem é recuada 4 à direita, alinhada com o texto do campo', (tester) async {
+      await tester.pumpWidget(montar(const ErroDeCampo('Digite um e-mail válido')));
+
+      final recuo = tester.widget<Padding>(
+        find
+            .ancestor(of: find.text('Digite um e-mail válido'), matching: find.byType(Padding))
+            .first,
+      );
+      expect(recuo.padding, const EdgeInsets.only(left: Medidas.espaco4));
+    });
+
     testWidgets('sem `·`, a mensagem é texto simples', (tester) async {
       await tester.pumpWidget(montar(const ErroDeCampo('Digite um e-mail válido')));
       expect(find.text('Digite um e-mail válido'), findsOneWidget);
@@ -731,6 +795,62 @@ void main() {
       expect(saida.style?.decoration, TextDecoration.underline);
       // Sem destino não há toque: sublinhar o que não leva a lugar nenhum seria promessa falsa.
       expect(find.byType(InkWell), findsNothing);
+    });
+  });
+
+  group('12d — o anel de foco vale para todo componente', () {
+    testWidgets('o card de devedor ganha o anel quando o teclado chega nele', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          CardDeDevedor(
+            nome: 'Carlos Silva',
+            inicial: 'C',
+            linhaDeContexto: 'Conserto do carro · 02/06',
+            valorFormatado: r'R$ 450,00',
+            textoDeStatus: '12 dias de atraso',
+            pagoFormatado: r'Pago: R$ 150,00 (25%)',
+            percentual: 25,
+            status: StatusVisual.atrasada,
+            aoTocar: () {},
+          ),
+        ),
+      );
+
+      AnelDeFoco anel() => tester.widget<AnelDeFoco>(find.byType(AnelDeFoco));
+      expect(anel().focado, isFalse);
+
+      // Tab é como quem navega por teclado ou controle chega ao card. Sem o anel, essa pessoa
+      // não tem como saber onde está.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(anel().focado, isTrue);
+    });
+  });
+
+  group('barra de abas — 12e', () {
+    testWidgets('a aba ativa usa o glifo preenchido; as outras, o contornado', (tester) async {
+      await tester.pumpWidget(montar(BarraDeAbas(ativa: Aba.resumo, aoTrocar: (_) {})));
+
+      // `12e` — o mesmo set em toda parte, e o preenchimento é o que diz onde a pessoa está.
+      // Dois contornados e um cheio: trocar o par deixaria a aba ativa igual às outras.
+      expect(find.byIcon(Icones.inicio.desenho), findsOneWidget);
+      expect(find.byIcon(Icones.resumoAtivo.desenho), findsOneWidget);
+      expect(find.byIcon(Icones.ajustes.desenho), findsOneWidget);
+      expect(find.byIcon(Icones.resumo.desenho), findsNothing);
+
+      await tester.pumpWidget(montar(BarraDeAbas(ativa: Aba.inicio, aoTrocar: (_) {})));
+      expect(find.byIcon(Icones.inicioAtivo.desenho), findsOneWidget);
+      expect(find.byIcon(Icones.resumo.desenho), findsOneWidget);
+    });
+
+    testWidgets('tocar numa aba avisa qual', (tester) async {
+      Aba? escolhida;
+      await tester.pumpWidget(
+        montar(BarraDeAbas(ativa: Aba.inicio, aoTrocar: (aba) => escolhida = aba)),
+      );
+
+      await tester.tap(find.text('Ajustes'));
+      expect(escolhida, Aba.ajustes);
     });
   });
 

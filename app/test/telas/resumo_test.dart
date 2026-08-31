@@ -227,12 +227,15 @@ void main() {
         melhorMes: false,
         devedoresAtivos: 3,
         devedoresAtrasados: 2,
-        totalEmprestadoCentavos: 100000,
-        totalEmprestadoFormatado: r'R$ 1.000',
+        // As contas fecham: R$ 1.450 + R$ 55 = R$ 1.505 de atraso, metade dos R$ 3.010 em
+        // aberto. Um total que não bate com a lista deixa a tela ser conferida contra uma
+        // aritmética que o servidor nunca produziria.
+        totalEmprestadoCentavos: 301000,
+        totalEmprestadoFormatado: r'R$ 3.010',
         totalRecebidoCentavos: 0,
         totalRecebidoFormatado: r'R$ 0',
-        totalAbertoCentavos: 100000,
-        totalAbertoFormatado: r'R$ 1.000',
+        totalAbertoCentavos: 301000,
+        totalAbertoFormatado: r'R$ 3.010',
         percentualRecebido: 0,
         grafico: [mes('jan', 0, r'R$ 0')],
         atrasados: [
@@ -240,8 +243,8 @@ void main() {
             id: '1',
             nome: 'Carlos',
             inicial: 'C',
-            saldoCentavos: 45000,
-            saldoFormatado: r'R$ 450',
+            saldoCentavos: 145000,
+            saldoFormatado: r'R$ 1.450',
             diasDeAtraso: 12,
           ),
           api.DevedorAtrasado(
@@ -254,7 +257,7 @@ void main() {
           ),
         ],
         totalAtrasadoCentavos: 150500,
-        percentualAtrasadoDoAberto: 51,
+        percentualAtrasadoDoAberto: 50,
       );
 
       await tester.pumpWidget(tela(resumo: varios));
@@ -263,7 +266,7 @@ void main() {
       expect(find.text('2 atrasados'), findsOneWidget);
       expect(find.text('Recebi em janeiro'), findsOneWidget);
       // Com mais de um atrasado, o total vem do somatório em centavos — com separador.
-      expect(find.text(r'R$ 1.505 · 51% do aberto'), findsOneWidget);
+      expect(find.text(r'R$ 1.505 · 50% do aberto'), findsOneWidget);
       // Um dia de atraso fica no singular.
       expect(find.text(r'R$ 55 · 1 dia de atraso'), findsOneWidget);
     });

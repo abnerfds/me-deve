@@ -25,11 +25,15 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
-  /// 34/800 — "Falta receber" no detalhe (`1h`).
+  /// 34/800 — "Falta receber" no detalhe (`1h`, `7b`), com o -1 de espaçamento do desenho.
+  ///
+  /// Número grande com espaçamento normal fica frouxo; o -1 é o que faz o valor ler como um
+  /// bloco só.
   static final heroiMenor = _base.copyWith(
     fontSize: 34,
     fontWeight: FontWeight.w800,
     height: 1.1,
+    letterSpacing: -1,
     fontFeatures: _tabular,
   );
 
@@ -454,7 +458,6 @@ abstract final class Tipos {
   );
 
   /// 16/700 — o botão contornado de `12b`.
-  static final botaoContornado = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
 
   /// 15/600 — benefício já incluso na assinatura (`12b`).
   static final beneficioAtivo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);

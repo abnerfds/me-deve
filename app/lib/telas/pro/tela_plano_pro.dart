@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../design/componentes/botoes.dart';
@@ -48,7 +50,9 @@ class TelaPlanoPro extends StatelessWidget {
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
-                  children: [_cabecalho(), const SizedBox(height: 14), _beneficios()],
+                  // `2a` — 18 entre o título e o primeiro card de benefício (gap 12 do container mais os
+                  // 6 do bloco).
+                  children: [_cabecalho(), const SizedBox(height: 18), _beneficios()],
                 ),
               ),
               const SizedBox(height: Medidas.espaco12),
@@ -110,7 +114,7 @@ class TelaPlanoPro extends StatelessWidget {
         const CardDeBeneficio(
           marca: MarcaDeBeneficio(
             fundo: Cores.acao,
-            miolo: _MarcaDoTeo(lado: 38, raio: 19, fundo: Cores.acao),
+            miolo: _MarcaDoTeo(lado: 38, raio: 19, fundo: Cores.acao, comArco: true),
           ),
           titulo: 'Téo, o assistente de voz',
           descricao:
@@ -142,15 +146,33 @@ class TelaPlanoPro extends StatelessWidget {
 }
 
 /// O microfone do Téo desenhado a forma, sem asset: cápsula branca sobre o verde.
+///
+/// No selo do cabeçalho é só a cápsula; no card de benefício ela ganha o arco do suporte por
+/// baixo (`2a`) — é o que faz a forma virar um microfone em vez de um comprimido.
 class _MarcaDoTeo extends StatelessWidget {
-  const _MarcaDoTeo({required this.lado, required this.raio, required this.fundo});
+  const _MarcaDoTeo({
+    required this.lado,
+    required this.raio,
+    required this.fundo,
+    this.comArco = false,
+  });
 
   final double lado;
   final double raio;
   final Color fundo;
+  final bool comArco;
 
   @override
   Widget build(BuildContext context) {
+    final capsula = Container(
+      width: 9,
+      height: 14,
+      decoration: BoxDecoration(
+        color: Cores.branco,
+        borderRadius: BorderRadius.all(Radius.circular(comArco ? 4 : 5)),
+      ),
+    );
+
     return Container(
       width: lado,
       height: lado,
@@ -159,16 +181,43 @@ class _MarcaDoTeo extends StatelessWidget {
         borderRadius: BorderRadius.all(Radius.circular(raio)),
       ),
       alignment: Alignment.center,
-      child: Container(
-        width: 9,
-        height: 14,
-        decoration: const BoxDecoration(
-          color: Cores.branco,
-          borderRadius: BorderRadius.all(Radius.circular(5)),
-        ),
-      ),
+      child: comArco
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                capsula,
+                // O arco encosta na cápsula: no desenho ele sobe 4 sobre ela.
+                Transform.translate(
+                  offset: const Offset(0, -3),
+                  child: const SizedBox(
+                    width: 14,
+                    height: 6,
+                    child: CustomPaint(painter: _ArcoDoMicrofone()),
+                  ),
+                ),
+              ],
+            )
+          : capsula,
     );
   }
+}
+
+/// O suporte em U do microfone: meia elipse de traço 2, aberta para cima (`2a`).
+class _ArcoDoMicrofone extends CustomPainter {
+  const _ArcoDoMicrofone();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final traco = Paint()
+      ..color = Cores.branco
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final caixa = Rect.fromLTWH(1, size.height - 11, size.width - 2, 10);
+    canvas.drawArc(caixa, 0, math.pi, false, traco);
+  }
+
+  @override
+  bool shouldRepaint(_ArcoDoMicrofone anterior) => false;
 }
 
 /// A pastilha colorida dos outros dois benefícios — losango quando girada (`2a`).

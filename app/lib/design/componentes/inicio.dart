@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
+import 'botoes.dart';
 import 'cartoes.dart';
 import '../icones.dart';
 
@@ -491,15 +492,18 @@ class _ItemDeAba extends StatelessWidget {
         selected: ativa,
         label: rotulo,
         excludeSemantics: true,
-        child: InkWell(
-          onTap: aoTocar,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icone, size: 22, color: ativa ? Cores.acao : Cores.dica),
-              const SizedBox(height: Medidas.espaco4),
-              Text(rotulo, style: ativa ? Tipos.abaAtiva : Tipos.abaInativa),
-            ],
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: aoTocar,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icone, size: 22, color: ativa ? Cores.acao : Cores.dica),
+                const SizedBox(height: Medidas.espaco4),
+                Text(rotulo, style: ativa ? Tipos.abaAtiva : Tipos.abaInativa),
+              ],
+            ),
           ),
         ),
       ),

@@ -117,7 +117,9 @@ do card. Mutação rodando no noturno, com o número de mutantes vivos versionad
 - [x] Jornadas `integration_test` em emulador contra a API real (job `jornadas` do CI)
 - [x] Smoke test em produção após o deploy (`scripts/smoke.sh`, com volta atrás no deploy)
 - [x] Mutation testing noturno (`mutmut`) no domínio
-- [x] Avaliação do Téo contra o modelo real, noturna (`tests/avaliacao`)
+- [x] Avaliação do Téo contra o modelo real, noturna (`tests/avaliacao`), com linha de base
+      versionada e alerta na queda (`scripts/acerto_do_teo.py`)
+- [x] Varredura de alvo de toque de 48dp nas telas (`app/test/design/alvos_de_toque_test.dart`)
 
 ## Téo
 
@@ -125,6 +127,11 @@ do card. Mutação rodando no noturno, com o número de mutantes vivos versionad
 - [x] Padrão de duas fases para criar e apagar (RN-171, RN-172)
 - [x] Contador de comandos grátis por dia (RN-144)
 - [x] Testes: execução das tools · contrato dos schemas · mecânica do loop
+
+## Revisões adversariais
+
+- [x] Quatro rodadas de quatro revisores (fidelidade, testes, bugs, completude), com o backlog
+      item a item em `docs/revisao-adversarial.md` — 263 achados, todos fechados
 
 ## Pendências de infra (dependem do usuário)
 

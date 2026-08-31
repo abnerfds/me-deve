@@ -39,7 +39,9 @@ def ratear(devedor: Devedor, valor_centavos: int) -> tuple[ParcelaDoRateio, ...]
     if valor_centavos > disponivel:
         raise ErroDeRegra(
             "RN-084",
-            f"Maior que os {dinheiro.formatar_reais(disponivel)} em aberto — confere o valor?",
+            # `12d` escreve o valor na forma curta: "Maior que os R$ 450 em aberto".
+            f"Maior que os {dinheiro.formatar_reais_compacto(disponivel)} em aberto — "
+            "confere o valor?",
             "valor",
         )
 
@@ -63,7 +65,8 @@ def ratear_em_divida(divida: Divida, valor_centavos: int) -> tuple[ParcelaDoRate
     if valor_centavos > divida.saldo:
         raise ErroDeRegra(
             "RN-030",
-            f"Maior que os {dinheiro.formatar_reais(divida.saldo)} em aberto — confere o valor?",
+            f"Maior que os {dinheiro.formatar_reais_compacto(divida.saldo)} em aberto — "
+            "confere o valor?",
             "valor",
         )
     return (ParcelaDoRateio(divida.identificador, valor_centavos),)

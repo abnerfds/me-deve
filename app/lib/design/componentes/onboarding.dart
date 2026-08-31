@@ -222,19 +222,24 @@ class MolduraDeConta extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  BotaoVoltar(aoTocar: aoVoltar, circular: true),
-                  const SizedBox(width: Medidas.espaco12),
-                  Expanded(
-                    child: Text(
-                      titulo,
-                      style: Tipos.tituloTela,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+              // `9a`/`9c` — o cabeçalho sai 4 para a esquerda da margem: o círculo da seta
+              // alinha pela borda dele, e não pelo padding da tela.
+              Transform.translate(
+                offset: const Offset(-Medidas.espaco4, 0),
+                child: Row(
+                  children: [
+                    BotaoVoltar(aoTocar: aoVoltar, circular: true),
+                    const SizedBox(width: Medidas.espaco12),
+                    Expanded(
+                      child: Text(
+                        titulo,
+                        style: Tipos.tituloTela,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               for (final bloco in blocos) ...[const SizedBox(height: Medidas.espaco16), bloco],
             ],
@@ -315,9 +320,15 @@ class MolduraDeOnboarding extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (aoVoltar != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Medidas.espaco16),
-                  child: BotaoVoltar(aoTocar: aoVoltar!, circular: true),
+                // `11e` puxa o círculo para fora da margem (-14 em cima, -8 à esquerda) e o
+                // aproxima do título (-6 embaixo): o alvo continua com 48, mas o desenho fica
+                // com a seta encostada no canto, e não flutuando dentro da margem de 24/36.
+                Transform.translate(
+                  offset: const Offset(-8, -14),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: BotaoVoltar(aoTocar: aoVoltar!, circular: true),
+                  ),
                 ),
               if (passo != null) ...[
                 PassosDoOnboarding(passo: passo!),
@@ -362,7 +373,9 @@ class BotaoVoltar extends StatelessWidget {
           decoration: circular
               ? const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle)
               : null,
-          child: Icon(Icones.voltar.desenho, size: 24, color: Cores.texto),
+          // Dentro do círculo de 48 a seta é 20: 24 encostava nas bordas e o círculo perdia o ar
+          // que o desenho lhe dá (`11e`, `9a`, `9c`).
+          child: Icon(Icones.voltar.desenho, size: circular ? 20 : 24, color: Cores.texto),
         ),
       ),
     );

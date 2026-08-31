@@ -405,12 +405,7 @@ void main() {
   testWidgets('9c — excluir conta', (tester) async {
     await retratar(
       tester,
-      TelaExcluirConta(
-        aoExcluir: (_) {},
-        aoCancelar: () {},
-        aoVoltar: () {},
-        aoAbrirExclusaoNaWeb: () {},
-      ),
+      TelaExcluirConta(aoExcluir: (_) {}, aoCancelar: () {}, aoVoltar: () {}),
       '9c-excluir-conta',
     );
   });

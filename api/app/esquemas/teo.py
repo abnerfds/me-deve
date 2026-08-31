@@ -95,6 +95,9 @@ class RespostaDoTeo(BaseModel):
 
     #: Quantos comandos grátis ainda restam hoje (RN-144). Nulo em quem é Pro: não há limite.
     comandos_gratis_restantes: int | None = None
+
+    #: A cota do dia, que vem daqui para o app poder escrever "1 de 3" sem repetir o número.
+    comandos_gratis_por_dia: int
     pro: bool
 
 
@@ -103,4 +106,5 @@ class HistoricoDoTeo(BaseModel):
 
     mensagens: list[MensagemDaConversa]
     comandos_gratis_restantes: int | None = None
+    comandos_gratis_por_dia: int
     pro: bool

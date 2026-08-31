@@ -30,6 +30,7 @@ class TelaDaConversa extends StatefulWidget {
     required this.aoCompartilharMes,
     this.pro = false,
     this.comandosGratisRestantes,
+    this.comandosGratisPorDia = 3,
     this.aoAssinar,
     this.enviando = false,
     this.microfoneDisponivel = true,
@@ -65,6 +66,9 @@ class TelaDaConversa extends StatefulWidget {
 
   /// `12c` — o contador substitui o "incluído no Pro" em quem ainda não assina.
   final int? comandosGratisRestantes;
+
+  /// A cota do dia, dita pelo servidor (RN-144).
+  final int comandosGratisPorDia;
   final VoidCallback? aoAssinar;
 
   final bool enviando;
@@ -114,8 +118,8 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
   String get _situacao {
     final restantes = widget.comandosGratisRestantes;
     if (widget.pro || restantes == null) return 'incluído no Pro';
-    final usados = 3 - restantes;
-    return '$usados de 3 comandos grátis hoje';
+    final usados = widget.comandosGratisPorDia - restantes;
+    return '$usados de ${widget.comandosGratisPorDia} comandos grátis hoje';
   }
 
   @override
@@ -358,12 +362,14 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
           ChipDaConversa(
             rotulo: 'Cancelar',
             cor: Cores.texto,
+            folgaLateral: 20,
             aoTocar: () => widget.aoCancelarProposta(id),
           ),
           ChipDaConversa(
             rotulo: bloco.rotuloDaAcao ?? 'Apagar',
             cor: Cores.destrutiva,
             preenchido: true,
+            folgaLateral: 20,
             aoTocar: _umToqueSo(id),
           ),
         ],

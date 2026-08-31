@@ -181,7 +181,6 @@ class TelaExcluirConta extends StatefulWidget {
     required this.aoExcluir,
     required this.aoCancelar,
     required this.aoVoltar,
-    required this.aoAbrirExclusaoNaWeb,
     this.erroDoServidor,
     this.enviando = false,
     super.key,
@@ -190,10 +189,6 @@ class TelaExcluirConta extends StatefulWidget {
   final ValueChanged<String> aoExcluir;
   final VoidCallback aoCancelar;
   final VoidCallback aoVoltar;
-
-  /// O Play exige que a exclusão também exista fora do app, e que a página esteja linkada aqui
-  /// (`12f`: medeve.app/excluir-conta).
-  final VoidCallback aoAbrirExclusaoNaWeb;
 
   final String? erroDoServidor;
   final bool enviando;
@@ -245,13 +240,8 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
             aoTocar: widget.aoCancelar,
           ),
         ),
-        Center(
-          child: BotaoDeTexto(
-            rotulo: 'Excluir pelo site',
-            cor: Cores.textoSecundario,
-            aoTocar: widget.aoAbrirExclusaoNaWeb,
-          ),
-        ),
+        // O link da exclusão pela web mora em Ajustes (`1l`), que é onde `12f` o pede e onde o
+        // Play o procura. Aqui embaixo ele oferecia uma saída paralela na tela que já é a saída.
       ],
     );
   }

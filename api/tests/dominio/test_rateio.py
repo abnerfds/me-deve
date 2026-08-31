@@ -57,7 +57,7 @@ def test_pagamento_maior_que_o_aberto_e_recusado() -> None:
     with pytest.raises(ErroDeRegra) as erro:
         rateio.ratear(cenario.CARLOS, 50000)
     assert erro.value.regra == "RN-084"
-    assert erro.value.mensagem == "Maior que os R$ 450,00 em aberto — confere o valor?"
+    assert erro.value.mensagem == "Maior que os R$ 450 em aberto — confere o valor?"
     assert erro.value.campo == "valor"
 
 
@@ -124,7 +124,7 @@ def test_divida_escolhida_recusa_valor_acima_do_saldo_dela() -> None:
     with pytest.raises(ErroDeRegra) as erro:
         rateio.ratear_em_divida(lanche, 3100)
     assert erro.value.regra == "RN-030"
-    assert erro.value.mensagem == "Maior que os R$ 30,00 em aberto — confere o valor?"
+    assert erro.value.mensagem == "Maior que os R$ 30 em aberto — confere o valor?"
 
 
 def test_divida_escolhida_recusa_valor_invalido() -> None:
@@ -141,17 +141,23 @@ def test_divida_escolhida_recusa_valor_invalido() -> None:
 
 @given(
     saldos=st.lists(st.integers(min_value=1, max_value=10**7), min_size=1, max_size=6),
-    fracao=st.integers(min_value=1, max_value=100),
+    dados=st.data(),
 )
-def test_a_soma_rateada_e_exatamente_o_valor_pago(saldos: list[int], fracao: int) -> None:
-    """RN-083 — nenhum centavo some nem aparece, em nenhuma combinação."""
+def test_a_soma_rateada_e_exatamente_o_valor_pago(saldos: list[int], dados: st.DataObject) -> None:
+    """RN-083 — nenhum centavo some nem aparece, em nenhuma combinação.
+
+    O valor é sorteado no intervalo inteiro `[1, total]`, e não como uma fração arredondada do
+    total: `total * fracao // 100` nunca chega perto de 1 num total grande, e nunca cai no
+    centavo exato entre duas dívidas — justamente onde um centavo se perderia. As bordas
+    (1 centavo, o total exato) entram porque o Hypothesis as procura sozinho num intervalo.
+    """
     dividas = tuple(
         Divida(UUID(int=200 + i), valor, date(2026, 1, 1) + timedelta(days=i))
         for i, valor in enumerate(saldos)
     )
     devedor = Devedor(UUID(int=500), "Propriedade", _INSTANTE, dividas=dividas)
     total = sum(saldos)
-    valor = max(1, total * fracao // 100)
+    valor = dados.draw(st.integers(min_value=1, max_value=total), label="valor pago")
 
     parcelas = rateio.ratear(devedor, valor)
 
@@ -159,6 +165,12 @@ def test_a_soma_rateada_e_exatamente_o_valor_pago(saldos: list[int], fracao: int
     assert all(p.valor_centavos > 0 for p in parcelas)
     por_divida = {d.identificador: d.saldo for d in dividas}
     assert all(p.valor_centavos <= por_divida[p.divida_id] for p in parcelas)
+
+    # E um centavo a mais que o aberto é recusado — RN-084. Sem esta metade, a propriedade só
+    # falava do caminho que sempre dá certo.
+    with pytest.raises(ErroDeRegra) as erro:
+        rateio.ratear(devedor, total + 1)
+    assert erro.value.regra == "RN-084"
 
 
 @given(saldo=st.integers(min_value=2, max_value=10**7))

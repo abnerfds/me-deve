@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dependencias import obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
-from app.teo.loop import LIMITE_DE_RODADAS, TEXTO_DE_FALHA
+from app.teo.loop import TEXTO_DE_FALHA
 from tests.api.conftest import Conta
 from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar, falhar
 
@@ -212,6 +212,61 @@ async def test_valor_que_nao_e_centavo_inteiro_volta_como_erro(
     assert turnos[-1].resultado == {"erro": "Não entendi o valor"}
 
 
+@pytest.mark.parametrize(
+    "data",
+    ["15 de agosto", "2026-13-01", "15/08/2026", "2026-02-30"],
+    ids=["por-extenso", "mes-inexistente", "formato-brasileiro", "dia-que-nao-existe"],
+)
+async def test_data_que_o_modelo_inventou_volta_como_erro(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, data: str
+) -> None:
+    """RN-030 — a data vem do modelo em texto; o que não for ISO volta como erro, não como 500."""
+    provedor.responder_com(
+        chamar("criar_divida", nome="Bianca Ramos", valor_centavos=5000, vence_em=data),
+        falar("Para quando é?"),
+    )
+    corpo = (await _falar(cliente, marina, "Emprestei 50 para a Bianca")).json()
+
+    assert _tipos(corpo) == ["texto"]
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-1].resultado == {"erro": "Não entendi a data de vencimento"}
+
+
+async def test_lembrete_que_nao_existe_volta_como_erro(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-134 — `1l` tem dois toggles; um terceiro é invenção do modelo."""
+    provedor.responder_com(
+        chamar("mudar_lembrete", qual="aniversario", ligado=True),
+        falar("Esse eu não tenho."),
+    )
+    corpo = (await _falar(cliente, marina, "Me avisa no aniversário dele")).json()
+
+    assert _tipos(corpo) == ["texto"]
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-1].resultado == {"erro": "Só existem dois lembretes: o diário e o de atraso."}
+
+
+async def test_apagar_com_duas_dividas_devolve_a_escolha_para_a_pessoa(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-123 — apagar não tem volta, então quem escolhe qual dívida some é a pessoa, em `11d`."""
+    await _criar_divida(cliente, marina)
+    await _criar_divida(cliente, marina, valor=3000, descricao="Lanche", vence_em=None)
+
+    provedor.responder_com(
+        chamar("apagar_divida", nome="Carlos Silva"),
+        falar("Qual delas?"),
+    )
+    corpo = (await _falar(cliente, marina, "Apaga a dívida do Carlos")).json()
+
+    assert _tipos(corpo) == ["texto"]
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-1].resultado == {
+        "erro": "Carlos Silva tem mais de uma dívida — abra o detalhe para escolher qual apagar"
+    }
+
+
 @pytest.mark.parametrize("valor", [10000, "10000", 10000.0, "10000.0"])
 async def test_centavos_chegam_em_qualquer_forma_inteira(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, valor: object
@@ -332,7 +387,8 @@ async def test_exportar_mes_sem_pro_abre_o_convite(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:
     """RN-145 — a exportação por voz é Pro como a de `11f`; o app abre `4f`."""
-    provedor.responder_com(chamar("exportar_mes", mes=8), falar("Prontinho."))
+    # Uma resposta só: o 402 corta o loop na ferramenta, sem devolver a palavra ao modelo.
+    provedor.responder_com(chamar("exportar_mes", mes=8))
     resposta = await _falar(cliente, marina, "Me manda o PDF de agosto")
 
     assert resposta.status_code == 402
@@ -810,12 +866,16 @@ async def test_modelo_que_nunca_conclui_para_no_limite(
 ) -> None:
     """Um loop sem teto é uma conta de API sem teto."""
     await _criar_divida(cliente, marina)
-    provedor.responder_com(*[chamar("consultar_devedor", nome="Carlos Silva")] * 10)
+    # Quatro, o número escrito aqui e não importado do código: comparar o teto com a própria
+    # constante deixaria o teste concordar com qualquer valor que alguém pusesse lá. O roteiro
+    # tem exatamente quatro respostas, então uma volta a mais reprova por roteiro curto e uma a
+    # menos reprova por resposta sobrando.
+    provedor.responder_com(*[chamar("consultar_devedor", nome="Carlos Silva")] * 4)
 
     corpo = (await _falar(cliente, marina, "oi")).json()
 
     assert corpo["blocos"][0]["texto"] == TEXTO_DE_FALHA
-    assert len(provedor.chamadas) == LIMITE_DE_RODADAS
+    assert len(provedor.chamadas) == 4
 
 
 async def test_ferramenta_inventada_volta_como_erro(

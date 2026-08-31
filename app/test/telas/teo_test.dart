@@ -61,6 +61,7 @@ Widget conversa(
   List<MensagemDaConversa> mensagens = const [],
   bool pro = true,
   int? restantes,
+  int porDia = 3,
   bool enviando = false,
   bool microfoneDisponivel = true,
   bool semInternet = false,
@@ -73,6 +74,7 @@ Widget conversa(
       mensagens: mensagens,
       pro: pro,
       comandosGratisRestantes: restantes,
+      comandosGratisPorDia: porDia,
       enviando: enviando,
       microfoneDisponivel: microfoneDisponivel,
       semInternet: semInternet,
@@ -169,6 +171,25 @@ void main() {
         find.text('O Carlos ainda deve R\$ 450,00 — e está 12 dias atrasado.'),
       );
       expect(pessoa.dx, greaterThan(teo.dx));
+    });
+
+    testWidgets('4d — o valor dentro da resposta sai em negrito verde', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        conversa(Registro(), mensagens: [doTeo(r'Você recebeu R$ 320 em agosto.')]),
+      );
+
+      final texto = tester.widget<Text>(
+        find.descendant(of: find.byType(BalaoDoTeo), matching: find.byType(Text)),
+      );
+      final pedacos = (texto.textSpan! as TextSpan).children!.cast<TextSpan>();
+      final valor = pedacos.firstWhere((p) => p.text == r'R$ 320');
+      final resto = pedacos.firstWhere((p) => p.text != r'R$ 320');
+
+      expect(valor.style?.fontWeight, FontWeight.w700);
+      expect(valor.style?.color, Cores.acao);
+      // E o resto da frase continua preto: verde em tudo seria só barulho.
+      expect(resto.style?.color, isNot(Cores.acao));
     });
 
     testWidgets('o card do devedor traz saldo e as duas saídas', (tester) async {
@@ -530,6 +551,12 @@ void main() {
       );
       expect(find.text('Apagar dívida'), findsOneWidget);
       expect(find.text('Cancelar'), findsOneWidget);
+
+      // `4c` — os dois chips da decisão têm 20 de folga lateral, contra os 18 da conversa: aqui
+      // eles são a escolha inteira, e o corpo maior é o que os separa de um chip de atalho.
+      for (final chip in tester.widgetList<ChipDaConversa>(find.byType(ChipDaConversa))) {
+        expect(chip.folgaLateral, 20);
+      }
     });
 
     testWidgets('cancelar não apaga', (tester) async {
@@ -591,6 +618,17 @@ void main() {
 
       await tester.tap(find.text('Assinar Pro'));
       expect(registro.assinou, isTrue);
+    });
+
+    testWidgets('RN-144 — a cota do dia é a que o servidor mandou, não um 3 escrito aqui', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // Quem decide quantos comandos cabem no dia é a API. Com o número escrito no app, o dia em
+      // que a configuração mudasse deixaria a tela contando errado sem ninguém perceber.
+      await tester.pumpWidget(conversa(Registro(), pro: false, restantes: 2, porDia: 5));
+
+      expect(find.text('3 de 5 comandos grátis hoje'), findsOneWidget);
     });
 
     testWidgets('sem contador conhecido, mostra a linha do Pro', (tester) async {

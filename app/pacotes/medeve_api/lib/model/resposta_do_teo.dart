@@ -14,12 +14,15 @@ class RespostaDoTeo {
   /// Returns a new [RespostaDoTeo] instance.
   RespostaDoTeo({
     this.blocos = const [],
+    required this.comandosGratisPorDia,
     this.comandosGratisRestantes,
     required this.mensagemId,
     required this.pro,
   });
 
   List<BlocoDaConversa> blocos;
+
+  int comandosGratisPorDia;
 
   int? comandosGratisRestantes;
 
@@ -30,6 +33,7 @@ class RespostaDoTeo {
   @override
   bool operator ==(Object other) => identical(this, other) || other is RespostaDoTeo &&
     _deepEquality.equals(other.blocos, blocos) &&
+    other.comandosGratisPorDia == comandosGratisPorDia &&
     other.comandosGratisRestantes == comandosGratisRestantes &&
     other.mensagemId == mensagemId &&
     other.pro == pro;
@@ -38,16 +42,18 @@ class RespostaDoTeo {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (blocos.hashCode) +
+    (comandosGratisPorDia.hashCode) +
     (comandosGratisRestantes == null ? 0 : comandosGratisRestantes!.hashCode) +
     (mensagemId.hashCode) +
     (pro.hashCode);
 
   @override
-  String toString() => 'RespostaDoTeo[blocos=$blocos, comandosGratisRestantes=$comandosGratisRestantes, mensagemId=$mensagemId, pro=$pro]';
+  String toString() => 'RespostaDoTeo[blocos=$blocos, comandosGratisPorDia=$comandosGratisPorDia, comandosGratisRestantes=$comandosGratisRestantes, mensagemId=$mensagemId, pro=$pro]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'blocos'] = this.blocos;
+      json[r'comandos_gratis_por_dia'] = this.comandosGratisPorDia;
     if (this.comandosGratisRestantes != null) {
       json[r'comandos_gratis_restantes'] = this.comandosGratisRestantes;
     } else {
@@ -71,6 +77,8 @@ class RespostaDoTeo {
       assert(() {
         assert(json.containsKey(r'blocos'), 'Required key "RespostaDoTeo[blocos]" is missing from JSON.');
         assert(json[r'blocos'] != null, 'Required key "RespostaDoTeo[blocos]" has a null value in JSON.');
+        assert(json.containsKey(r'comandos_gratis_por_dia'), 'Required key "RespostaDoTeo[comandos_gratis_por_dia]" is missing from JSON.');
+        assert(json[r'comandos_gratis_por_dia'] != null, 'Required key "RespostaDoTeo[comandos_gratis_por_dia]" has a null value in JSON.');
         assert(json.containsKey(r'mensagem_id'), 'Required key "RespostaDoTeo[mensagem_id]" is missing from JSON.');
         assert(json[r'mensagem_id'] != null, 'Required key "RespostaDoTeo[mensagem_id]" has a null value in JSON.');
         assert(json.containsKey(r'pro'), 'Required key "RespostaDoTeo[pro]" is missing from JSON.');
@@ -80,6 +88,7 @@ class RespostaDoTeo {
 
       return RespostaDoTeo(
         blocos: BlocoDaConversa.listFromJson(json[r'blocos']),
+        comandosGratisPorDia: mapValueOfType<int>(json, r'comandos_gratis_por_dia')!,
         comandosGratisRestantes: mapValueOfType<int>(json, r'comandos_gratis_restantes'),
         mensagemId: mapValueOfType<String>(json, r'mensagem_id')!,
         pro: mapValueOfType<bool>(json, r'pro')!,
@@ -131,6 +140,7 @@ class RespostaDoTeo {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'blocos',
+    'comandos_gratis_por_dia',
     'mensagem_id',
     'pro',
   };

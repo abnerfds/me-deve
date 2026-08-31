@@ -71,8 +71,15 @@ bool _fusosCarregados = false;
 /// `DateTime.now()` devolve o dia do relógio do aparelho: quem está em Fernando de Noronha
 /// depois da meia-noite, ou fora do país, mandaria uma data no futuro e levaria 422 num campo
 /// que nunca preencheu.
-DateTime hojeEmSaoPaulo() {
-  final agora = tz.TZDateTime.now(fusoDoLembrete());
+DateTime hojeEmSaoPaulo() => diaEmSaoPaulo(DateTime.now());
+
+/// O dia civil de São Paulo de um instante qualquer.
+///
+/// Separado de [hojeEmSaoPaulo] para poder ser verificado com um instante escolhido: um teste
+/// que compare "agora" com "agora" concorda com o relógio da máquina onde roda, e passaria
+/// verde numa máquina que já esteja em São Paulo mesmo se a conversão sumisse.
+DateTime diaEmSaoPaulo(DateTime instante) {
+  final agora = tz.TZDateTime.from(instante, fusoDoLembrete());
   return DateTime(agora.year, agora.month, agora.day);
 }
 

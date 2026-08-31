@@ -295,6 +295,11 @@ void _lembretes() {
     test('RN-147 — o fuso do lembrete é São Paulo, não o do relógio do aparelho', () {
       // `tz.local` fica em UTC até alguém chamar `setLocalLocation`, e isso só acontecia dentro
       // de `preparar()`. Quem já tinha o interruptor ligado receberia o aviso às 6h.
+      //
+      // A restauração vai no `addTearDown` porque uma falha no meio do teste pularia a linha do
+      // fim e deixaria `tz.local` em UTC para todos os testes seguintes deste arquivo — um
+      // vermelho contaminando os vizinhos e escondendo a própria causa.
+      addTearDown(() => tz.setLocalLocation(tz.getLocation('America/Sao_Paulo')));
       tz.setLocalLocation(tz.UTC);
       expect(fusoDoLembrete().name, 'America/Sao_Paulo');
 
@@ -307,22 +312,24 @@ void _lembretes() {
       );
       expect(agendado!.quando.hour, 9);
       expect(agendado.quando.location.name, 'America/Sao_Paulo');
-      tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
     });
 
     test('RN-060 — "hoje" é o dia de São Paulo, não o do relógio do aparelho', () {
-      // `tz.local` em UTC reproduz o aparelho fora do fuso do produto.
-      tz.setLocalLocation(tz.UTC);
-      final emSaoPaulo = tz.TZDateTime.now(fusoDoLembrete());
-      final hoje = hojeEmSaoPaulo();
+      // Duas da manhã em Londres é ainda o dia 26 em São Paulo. Com o instante escrito aqui, o
+      // teste diz qual dia é o certo em vez de perguntar de novo ao mesmo relógio que respondeu.
+      final instante = DateTime.utc(2026, 8, 27, 2, 30);
 
-      expect(hoje.year, emSaoPaulo.year);
-      expect(hoje.month, emSaoPaulo.month);
-      expect(hoje.day, emSaoPaulo.day);
+      expect(diaEmSaoPaulo(instante), DateTime(2026, 8, 26));
+      // Do outro lado da meia-noite de lá: 3h30 UTC já é o dia 27 em São Paulo.
+      expect(diaEmSaoPaulo(DateTime.utc(2026, 8, 27, 3, 30)), DateTime(2026, 8, 27));
       // Data pura: a hora não entra, senão "hoje" viraria "agora".
-      expect(hoje.hour, 0);
-      expect(hoje.minute, 0);
-      tz.setLocalLocation(tz.getLocation('America/Sao_Paulo'));
+      expect(diaEmSaoPaulo(instante).hour, 0);
+      expect(diaEmSaoPaulo(instante).minute, 0);
+      // `hojeEmSaoPaulo` é `diaEmSaoPaulo(DateTime.now())`: comparar os dois aqui compararia
+      // duas leituras do mesmo relógio, e passaria com qualquer conversão. O que ele tem de
+      // devolver é uma data pura — isso, sim, dá para afirmar.
+      final hoje = hojeEmSaoPaulo();
+      expect(hoje, DateTime(hoje.year, hoje.month, hoje.day));
     });
 
     test('RN-146 — os dois interruptores de `1l` valem juntos', () {

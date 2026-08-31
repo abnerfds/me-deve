@@ -172,6 +172,25 @@ se sabe que o servidor recusaria" e "calcular de novo o que o servidor calcula":
 resposta imediata, o segundo é uma verdade paralela. O servidor continua sendo a autoridade, e
 cada uma dessas regras tem teste dos dois lados — o 422 da API e a recusa local da tela.
 
+**O alvo de 48dp vale para o nó de acessibilidade, não só para o desenho.** A auditoria do
+desenho (`t11`) diz que "o que é menor visualmente ganha hit area de 48dp na implementação".
+`androidTapTargetGuideline` mede o nó de semântica, então três alvos que pareciam grandes eram
+pequenos por dentro: o campo transparente do valor em `1i`/`7c` (39), o campo denso da barra do
+Téo (26) e o "Esqueci minha senha" de `8c` (38). Onde havia folga no container, o campo cresceu
+até 48; no valor do sheet, um `OverflowBox` dá os 48 de toque sem empurrar o layout — a área a
+mais cai sobre o padding que já era do próprio campo. `app/test/design/alvos_de_toque_test.dart`
+varre as catorze telas e reprova o primeiro alvo menor que 48.
+
+**A cota de comandos grátis do Téo vem do servidor.** `RN-144` fixa três por dia, mas o número
+mora em `Configuracoes.comandos_gratis_do_teo_por_dia`. O app escrevia "3" em três lugares e
+mentiria no dia em que a configuração mudasse; o contrato ganhou `comandos_gratis_por_dia`, e a
+tela conta com o que recebeu.
+
+**O acerto do Téo tem linha de base versionada.** `api/acerto-do-teo-base.txt` guarda a taxa da
+avaliação contra o modelo real, e `scripts/acerto_do_teo.py` acusa a queda com 10 pontos de
+folga — o modelo não é determinístico, e um ponto a menos é ruído, não regressão. Continua sendo
+sinal noturno: não bloqueia merge nenhum.
+
 ---
 
 ## O que depende de credencial ou conta que só o usuário cria

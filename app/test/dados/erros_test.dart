@@ -15,7 +15,7 @@ void main() {
         ApiException(
           422,
           jsonEncode({
-            'mensagem': 'Maior que os R\$ 450,00 em aberto — confere o valor?',
+            'mensagem': 'Maior que os R\$ 450 em aberto — confere o valor?',
             'campo': 'valor',
             'regra': 'RN-084',
           }),
@@ -25,7 +25,7 @@ void main() {
       expect(erro, isA<ErroDaApiLocal>());
       final api = erro as ErroDaApiLocal;
       expect(api.status, 422);
-      expect(api.mensagem, 'Maior que os R\$ 450,00 em aberto — confere o valor?');
+      expect(api.mensagem, 'Maior que os R\$ 450 em aberto — confere o valor?');
       expect(api.campo, 'valor');
       expect(api.regra, 'RN-084');
       expect(api.toString(), contains('Maior que'));

@@ -646,6 +646,10 @@
       "HistoricoDoTeo": {
         "description": "O que `3b` mostra ao abrir.",
         "properties": {
+          "comandos_gratis_por_dia": {
+            "title": "Comandos Gratis Por Dia",
+            "type": "integer"
+          },
           "comandos_gratis_restantes": {
             "anyOf": [
               {
@@ -671,6 +675,7 @@
         },
         "required": [
           "mensagens",
+          "comandos_gratis_por_dia",
           "pro"
         ],
         "title": "HistoricoDoTeo",
@@ -1313,6 +1318,10 @@
             "title": "Blocos",
             "type": "array"
           },
+          "comandos_gratis_por_dia": {
+            "title": "Comandos Gratis Por Dia",
+            "type": "integer"
+          },
           "comandos_gratis_restantes": {
             "anyOf": [
               {
@@ -1336,6 +1345,7 @@
         "required": [
           "mensagem_id",
           "blocos",
+          "comandos_gratis_por_dia",
           "pro"
         ],
         "title": "RespostaDoTeo",

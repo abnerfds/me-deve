@@ -92,7 +92,11 @@ class CardDeBeneficio extends StatelessWidget {
                   Text(
                     descricao,
                     style: destaque
-                        ? Tipos.descricaoDeBeneficio.copyWith(color: Cores.acaoEscura)
+                        // `2a` — 85% do verde escuro: a descrição recua um passo do título sem
+                        // virar cinza, que quebraria o bloco verde.
+                        ? Tipos.descricaoDeBeneficio.copyWith(
+                            color: Cores.acaoEscura.withValues(alpha: 0.85),
+                          )
                         : Tipos.descricaoDeBeneficio,
                   ),
                 ],

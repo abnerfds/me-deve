@@ -312,8 +312,6 @@ class _FluxoDeExclusaoState extends ConsumerState<_FluxoDeExclusao> {
   @override
   Widget build(BuildContext context) {
     return TelaExcluirConta(
-      aoAbrirExclusaoNaWeb: () =>
-          unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.exclusaoNaWeb)),
       enviando: _enviando,
       erroDoServidor: _falha?.mensagem,
       aoExcluir: (senha) => unawaited(_excluir(senha)),

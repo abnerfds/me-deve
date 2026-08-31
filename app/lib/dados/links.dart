@@ -87,7 +87,7 @@ class SaidasDoAndroid implements Saidas {
 class SaidasAnotadas implements Saidas {
   final List<String> mensagens = [];
   final List<String> enderecos = [];
-  final List<({String nome, int bytes, String tipo, String? texto})> arquivos = [];
+  final List<({String nome, List<int> conteudo, String tipo, String? texto})> arquivos = [];
 
   @override
   Future<bool> abrirWhatsApp(String mensagem) async {
@@ -108,7 +108,7 @@ class SaidasAnotadas implements Saidas {
     required String tipo,
     String? texto,
   }) async {
-    arquivos.add((nome: nome, bytes: conteudo.length, tipo: tipo, texto: texto));
+    arquivos.add((nome: nome, conteudo: conteudo, tipo: tipo, texto: texto));
     return true;
   }
 }

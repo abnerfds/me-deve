@@ -43,6 +43,10 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   EstadoDoInicio _estado = EstadoDoInicio.carregando;
   final List<MensagemDaConversa> _mensagens = [];
   int? _restantes;
+
+  /// A cota do dia vem do servidor (RN-144): escrever "3" aqui faria a tela mentir no dia em que
+  /// a configuração mudasse, e o número aparece em três lugares diferentes.
+  int _porDia = 3;
   bool _pro = false;
   bool _enviando = false;
   bool _semInternet = false;
@@ -74,6 +78,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
           ..clear()
           ..addAll(historico?.mensagens ?? const []);
         _restantes = historico?.comandosGratisRestantes;
+        _porDia = historico?.comandosGratisPorDia ?? _porDia;
         _pro = historico?.pro ?? false;
         _falhasSeguidas = 0;
         _estado = EstadoDoInicio.comDados;
@@ -109,6 +114,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
         ),
       );
       _restantes = resposta.comandosGratisRestantes;
+      _porDia = resposta.comandosGratisPorDia;
       _pro = resposta.pro;
     });
   }
@@ -162,7 +168,8 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     await abrirSheet<void>(
       context,
       (contexto) => ConviteDoTeo(
-        usados: 3 - (_restantes ?? 0),
+        usados: _porDia - (_restantes ?? 0),
+        total: _porDia,
         aoAssinar: () {
           Navigator.of(contexto).pop();
           widget.aoAbrirPro();
@@ -278,6 +285,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       mensagens: _mensagens,
       pro: _pro,
       comandosGratisRestantes: _restantes,
+      comandosGratisPorDia: _porDia,
       enviando: _enviando,
       microfoneDisponivel: _microfoneDisponivel,
       semInternet: _semInternet,

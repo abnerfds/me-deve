@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/onboarding.dart';
 import '../../design/cores.dart';
+import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
 /// `1c` — Onboarding 2 de 4: nome.
@@ -213,6 +214,9 @@ class _TelaSenhaState extends State<TelaSenha> {
         carregando: widget.enviando,
         aoTocar: _enviar,
       ),
+      // `8b` — o aviso dos termos fica colado no botão, a 12: é uma nota de rodapé dele, não um
+      // bloco à parte.
+      espacoDoRodape: Medidas.espaco12,
       rodape: Center(
         child: Text.rich(
           textAlign: TextAlign.center,

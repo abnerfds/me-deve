@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import '../icones.dart';
 import '../medidas.dart';
@@ -38,12 +39,17 @@ class Avatar extends StatelessWidget {
     required this.inicial,
     required this.status,
     this.lado = Medidas.ladoAvatar,
+    this.tamanhoDaInicial,
     super.key,
   });
 
   final String inicial;
   final StatusVisual status;
   final double lado;
+
+  /// A inicial acompanha o lado, exceto onde o desenho manda outro corpo: no avatar de 32 de
+  /// `7a` ela é 14, e não os 12,5 que a proporção do card daria.
+  final double? tamanhoDaInicial;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +72,7 @@ class Avatar extends StatelessWidget {
               inicial,
               style: Tipos.inicialDoAvatar.copyWith(
                 color: atrasado ? Cores.erro : Cores.acao,
-                fontSize: lado * (18 / Medidas.ladoAvatar),
+                fontSize: tamanhoDaInicial ?? lado * (18 / Medidas.ladoAvatar),
               ),
             ),
     );
@@ -166,85 +172,88 @@ class CardDeDevedor extends StatelessWidget {
       button: true,
       label: '$nome, $valorFormatado, $textoDeStatus',
       excludeSemantics: true,
-      child: Material(
-        color: Cores.superficie,
-        // `5b` — o atraso ganha borda; os outros dois estados não têm nenhuma.
-        shape: RoundedRectangleBorder(
-          borderRadius: Medidas.raioCardBorda,
-          side: status == StatusVisual.atrasada
-              ? const BorderSide(color: Cores.bordaDoAtrasado, width: 1.5)
-              : BorderSide.none,
-        ),
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioCardBorda,
-          child: Padding(
-            padding: const EdgeInsets.all(Medidas.espaco16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Avatar(inicial: inicial, status: status),
-                    const SizedBox(width: Medidas.espaco12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioCard,
+        child: Material(
+          color: Cores.superficie,
+          // `5b` — o atraso ganha borda; os outros dois estados não têm nenhuma.
+          shape: RoundedRectangleBorder(
+            borderRadius: Medidas.raioCardBorda,
+            side: status == StatusVisual.atrasada
+                ? const BorderSide(color: Cores.bordaDoAtrasado, width: 1.5)
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioCardBorda,
+            child: Padding(
+              padding: const EdgeInsets.all(Medidas.espaco16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Avatar(inicial: inicial, status: status),
+                      const SizedBox(width: Medidas.espaco12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // `12f` — nome e descrição truncam em uma linha, com reticências.
+                            Text(
+                              nome,
+                              style: Tipos.nomeDoCard,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              linhaDeContexto,
+                              style: Tipos.contextoDoCard,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: Medidas.espaco12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          // `12f` — nome e descrição truncam em uma linha, com reticências.
                           Text(
-                            nome,
-                            style: Tipos.nomeDoCard,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            valorFormatado,
+                            style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard).copyWith(
+                              color: corDoValor,
+                            ),
                           ),
                           Text(
-                            linhaDeContexto,
-                            style: Tipos.contextoDoCard,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            textoDeStatus,
+                            style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: Medidas.espaco12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          valorFormatado,
-                          style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard).copyWith(
-                            color: corDoValor,
-                          ),
-                        ),
-                        Text(
-                          textoDeStatus,
-                          style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Medidas.espaco12),
-                BarraDeProgresso(percentual: percentual, status: status),
-                const SizedBox(height: Medidas.espaco12),
-                Text.rich(
-                  TextSpan(
-                    style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
-                    children: [
-                      const TextSpan(text: 'Pago: '),
-                      TextSpan(
-                        text: pagoFormatado,
-                        style: Tipos.minimo.copyWith(
-                          color: Cores.texto,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      TextSpan(text: ' ($percentual%)'),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: Medidas.espaco12),
+                  BarraDeProgresso(percentual: percentual, status: status),
+                  const SizedBox(height: Medidas.espaco12),
+                  Text.rich(
+                    TextSpan(
+                      style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                      children: [
+                        const TextSpan(text: 'Pago: '),
+                        TextSpan(
+                          text: pagoFormatado,
+                          style: Tipos.minimo.copyWith(
+                            color: Cores.texto,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        TextSpan(text: ' ($percentual%)'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

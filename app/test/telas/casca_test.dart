@@ -14,6 +14,7 @@ import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/tema.dart';
@@ -306,6 +307,30 @@ void main() {
       expect(api.chamadas, contains('GET /devedores/dev-1'));
     });
 
+    testWidgets('RN-163 — o detalhe carrega em esqueleto, nunca em spinner de tela cheia', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+      api.segurar('GET /devedores/dev-1');
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // `11a` vale para toda tela que lê da nuvem: o esqueleto diz o que está vindo, o spinner
+      // de tela cheia esconde tudo e não diz nada.
+      expect(find.byType(EsqueletoDeCard), findsWidgets);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+
+      api.soltar('GET /devedores/dev-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(find.byType(EsqueletoDeCard), findsNothing);
+    });
+
     testWidgets('o FAB abre "Nova dívida" e volta para o detalhe do que foi criado', (
       tester,
     ) async {
@@ -335,9 +360,11 @@ void main() {
     testWidgets('7a — o aviso diz em que pé está a dívida de quem foi reconhecido', (tester) async {
       usarFrameDoDesign(tester);
       final emDia = Map<String, dynamic>.from(lista);
+      // `5a` só traz quem ainda deve (RN-070): um "quitada" com R$ 450 de saldo seria um corpo
+      // que a API nunca devolve.
       emDia['devedores'] = [
         {...carlosNaLista, 'status': 'em_dia', 'dias_de_atraso': 0, 'descricao': null},
-        {...outroNaLista('dev-2', 'Rafael Costa'), 'status': 'quitada', 'descricao': 'Show'},
+        {...outroNaLista('dev-2', 'Rafael Costa'), 'descricao': 'Show'},
       ];
       final api = ApiDeTeste()
         ..responder('GET /devedores', 200, emDia)
@@ -1013,6 +1040,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder(
@@ -1044,6 +1072,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder(
@@ -1096,6 +1125,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': null,
+          'comandos_gratis_por_dia': 3,
           'pro': true,
         });
 
@@ -1130,6 +1160,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': null,
+          'comandos_gratis_por_dia': 3,
           'pro': true,
         })
         ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 200, {
@@ -1176,6 +1207,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': null,
+          'comandos_gratis_por_dia': 3,
           'pro': true,
         })
         ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 503, {'mensagem': 'fora do ar'});
@@ -1214,6 +1246,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('GET /devedores/dev-1', 200, detalhe());
@@ -1251,6 +1284,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         });
 
@@ -1268,6 +1302,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 1,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('POST /teo/mensagens', 402, {
@@ -1292,6 +1327,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('POST /teo/mensagens', 402, {
@@ -1320,6 +1356,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 0,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         });
 
@@ -1338,6 +1375,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         });
 
@@ -1360,6 +1398,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder(
@@ -1729,7 +1768,9 @@ void main() {
 
     testWidgets('pessoa sem dívida nenhuma: o menu não tem o que escolher', (tester) async {
       usarFrameDoDesign(tester);
-      // RN-132 — quem ficou sem dívidas continua existindo, e o menu não pode estourar.
+      // RN-111 — editar mexe na dívida, não na pessoa: sem dívida nenhuma não há o que
+      // escolher, e o menu tem de voltar sem estourar. (RN-132 é a contagem do Resumo, e não
+      // tem nada a ver com este menu.)
       final semDividas = detalhe()..['dividas'] = <Object>[];
       final api = apiComInicio()..responder('GET /devedores/dev-1', 200, semDividas);
 
@@ -1759,6 +1800,11 @@ void main() {
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
       await chegarNaTela(tester);
+
+      // A primeira falha é só `1m`: sem esta metade, o teste passaria com o botão aparecendo
+      // desde sempre, e RN-162 ("a partir da segunda falha seguida") não estaria verificada.
+      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      expect(find.text('Falar com o suporte'), findsNothing);
 
       await tester.tap(find.text('Tentar de novo'));
       await tester.pumpAndSettle();
@@ -2011,6 +2057,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': null,
+          'comandos_gratis_por_dia': 3,
           'pro': true,
         });
       final montado = montar(api);
@@ -2142,6 +2189,7 @@ void main() {
     Map<String, dynamic> conversaVazia() => {
       'mensagens': <Object>[],
       'comandos_gratis_restantes': 3,
+      'comandos_gratis_por_dia': 3,
       'pro': false,
     };
 
@@ -2197,6 +2245,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responderVazio('POST /journal/j-9/desfazer', 204);
@@ -2229,6 +2278,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('POST /journal/j-9/desfazer', 410, {
@@ -2265,6 +2315,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('POST /teo/propostas/p-1/confirmar', 404, {
@@ -2296,6 +2347,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('GET /devedores/dev-1', 200, detalhe());
@@ -2329,6 +2381,7 @@ void main() {
             },
           ],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('GET /resumo', 200, resumo);
@@ -2668,7 +2721,9 @@ void main() {
       expect(find.text('Alterar senha'), findsOneWidget);
     });
 
-    testWidgets('9c — o Play exige a exclusão pelo site, e ela está linkada', (tester) async {
+    testWidgets('9c — o Play exige a exclusão pelo site, e ela está linkada em Ajustes', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
       final montado = montar(api);
@@ -2677,12 +2732,21 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Excluir conta'));
-      await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Excluir pelo site'));
+      // O link mora no rodapé de `1l` (`12f`), não dentro de `9c`: a tela de exclusão tem os
+      // dois botões do desenho e mais nada.
+      await tester.scrollUntilVisible(find.text('Excluir conta pelo site'), 200);
+      // Mais um empurrão: o rodapé para embaixo da barra de abas, que come o toque.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Excluir conta pelo site'));
       await tester.pumpAndSettle();
       expect(montado.saidas.enderecos.single, 'https://medeve.app/excluir-conta');
+
+      await tester.tap(find.text('Excluir conta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Excluir minha conta'), findsOneWidget);
+      expect(find.text('Excluir pelo site'), findsNothing);
     });
 
     testWidgets('9c — senha errada na exclusão não apaga nada', (tester) async {
@@ -2690,10 +2754,13 @@ void main() {
       var saiu = false;
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
-        ..responder('POST /auth/conta/excluir', 401, {
+        // O que a API devolve de verdade neste caso: 422 com RN-092, a regra da exclusão de
+        // conta. 401 com RN-105 é outra história — e um duplo que responde o que o servidor
+        // nunca responde deixa a tela ser testada contra um servidor imaginário.
+        ..responder('POST /auth/conta/excluir', 422, {
           'mensagem': 'Senha incorreta',
           'campo': 'senha',
-          'regra': 'RN-105',
+          'regra': 'RN-092',
         });
 
       await tester.pumpWidget(montar(api, aoSair: () => saiu = true).arvore);
@@ -2789,6 +2856,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 0,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         })
         ..responder('GET /configuracoes', 200, perfil());
@@ -2821,6 +2889,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         });
 
@@ -2907,6 +2976,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': 3,
+          'comandos_gratis_por_dia': 3,
           'pro': false,
         });
 
@@ -2929,6 +2999,7 @@ void main() {
         ..responder('GET /teo/mensagens', 200, {
           'mensagens': <Object>[],
           'comandos_gratis_restantes': null,
+          'comandos_gratis_por_dia': 3,
           'pro': true,
         });
 
@@ -3099,7 +3170,9 @@ void main() {
       final enviado = montado.saidas.arquivos.single;
       expect(enviado.nome, 'Carlos-Silva-historico.pdf');
       expect(enviado.tipo, 'application/pdf');
-      expect(enviado.bytes, greaterThan(0));
+      // Os bytes entregues são exatamente os que a API mandou: só conferir que existem deixaria
+      // passar um arquivo truncado, ou o PDF de outra pessoa.
+      expect(utf8.decode(enviado.conteudo), 'conteúdo do arquivo');
       expect(enviado.texto, contains('Oi Carlos!'));
     });
 
@@ -3118,7 +3191,10 @@ void main() {
       await tester.tap(find.text('Salvar no celular'));
       await tester.pumpAndSettle();
 
-      expect(montado.saidas.arquivos.single.texto, isNull);
+      final salvo = montado.saidas.arquivos.single;
+      expect(salvo.texto, isNull);
+      expect(salvo.nome, 'Carlos-Silva-historico.pdf');
+      expect(utf8.decode(salvo.conteudo), 'conteúdo do arquivo');
     });
 
     testWidgets('o selo troca o formato e gera de novo', (tester) async {
@@ -3299,28 +3375,6 @@ void main() {
 
       expect(find.text('Registrar pagamento'), findsOneWidget);
       expect(api.chamadas.where((c) => c.contains('quitar')), isEmpty);
-    });
-  });
-
-  group('RN-145 fora da exportação', () {
-    testWidgets('quitar recusado por plano abre o convite, não um aviso', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = apiComInicio()
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('POST /devedores/dev-1/quitar', 402, {
-          'mensagem': 'Isso faz parte do Me Deve Pro.',
-          'campo': null,
-          'regra': 'RN-145',
-        });
-
-      await tester.pumpWidget(montar(api).arvore);
-      await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Marcar como quitado'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
     });
   });
 }
