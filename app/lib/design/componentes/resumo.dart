@@ -96,7 +96,7 @@ class RoscaDoResumo extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('$percentual%', style: Tipos.percentualDaRosca),
-                Text('recebido', style: Tipos.minimo),
+                Text('recebido', style: Tipos.minimo.copyWith(color: Cores.textoSecundario)),
               ],
             ),
           ),
@@ -115,7 +115,8 @@ class _PintorDaRosca extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     const traco = 14.0;
     final centro = Offset(size.width / 2, size.height / 2);
-    final raio = (size.width - traco) / 2;
+    // `1k` — a rosca é r=45 dentro dos 110, não um anel que encosta na borda.
+    final raio = size.width * 45 / 110;
 
     final trilha = Paint()
       ..style = PaintingStyle.stroke

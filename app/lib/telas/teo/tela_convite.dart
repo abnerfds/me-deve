@@ -59,7 +59,11 @@ class ConviteDoTeo extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Medidas.espaco16),
-        BotaoMeDeve.primario(rotulo: 'Assinar Pro · 1 mês grátis', aoTocar: aoAssinar),
+        BotaoMeDeve.primario(
+          rotulo: 'Assinar Pro · 1 mês grátis',
+          rotuloMenor: true,
+          aoTocar: aoAssinar,
+        ),
         const SizedBox(height: Medidas.espaco8),
         Center(
           child: BotaoDeTexto(

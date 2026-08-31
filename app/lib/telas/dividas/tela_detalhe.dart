@@ -249,6 +249,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
             // vira "Marcar tudo como quitado" (`7b`).
             rotulo: _umaDivida ? 'Marcar como quitado' : 'Marcar tudo como quitado',
             cor: Cores.textoSecundario,
+            peso: FontWeight.w600,
             aoTocar: widget.aoQuitar,
           ),
       ],

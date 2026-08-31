@@ -40,7 +40,11 @@ class TelaDeErro extends StatelessWidget {
           corDoCirculo: Cores.containerVermelho,
           corDaForma: Cores.erro,
           acoes: [
-            BotaoMeDeve.primario(rotulo: 'Tentar de novo', aoTocar: aoTentarDeNovo),
+            BotaoMeDeve.primario(
+              rotulo: 'Tentar de novo',
+              rotuloMenor: true,
+              aoTocar: aoTentarDeNovo,
+            ),
             if (falhasSeguidas >= 2)
               BotaoDeTexto(
                 rotulo: 'Falar com o suporte',

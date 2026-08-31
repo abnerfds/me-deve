@@ -93,7 +93,11 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                   onTap: widget.aoEsquecerSenha,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+                    // `9a` — 13/700, um degrau abaixo dos botões de texto de 14.
+                    child: Text(
+                      'Esqueci minha senha',
+                      style: Tipos.rotulo.copyWith(color: Cores.acao),
+                    ),
                   ),
                 ),
               ),
@@ -150,7 +154,7 @@ class SheetDeSair extends StatelessWidget {
     return SheetMeDeve(
       children: [
         Text('Sair da conta?', style: Tipos.tituloTela),
-        const SizedBox(height: Medidas.espaco12),
+        const SizedBox(height: Medidas.espaco8),
         Text(
           'Suas dívidas continuam salvas na nuvem. É só entrar de novo quando quiser.',
           style: Tipos.corpoLongo,

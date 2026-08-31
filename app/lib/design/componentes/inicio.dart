@@ -87,23 +87,22 @@ class TopoDoInicio extends StatelessWidget {
           Text('Oi, $nome', style: Tipos.saudacao),
           SizedBox(height: vazio ? 14 : 10),
           Text('Ainda tenho a receber', style: Tipos.rotuloDoTotal),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: reais,
-                  // Sem nada a receber, o número perde o peso visual em vez de sumir.
-                  style: Tipos.heroi.copyWith(color: vazio ? Cores.dica : Cores.texto),
-                ),
-                TextSpan(
-                  text: centavos,
-                  style: Tipos.centavosDoHeroi.copyWith(
-                    color: vazio ? Cores.dica : Cores.textoSecundario,
+          // `1f` — sem nada a receber o zero sai inteiro, num tamanho só e em cinza; com valor,
+          // os centavos ficam menores para o número grande ser lido de relance (`5a`).
+          if (vazio)
+            Text(totalFormatado, style: Tipos.heroi.copyWith(color: Cores.dica))
+          else
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: reais, style: Tipos.heroi),
+                  TextSpan(
+                    text: centavos,
+                    style: Tipos.centavosDoHeroi.copyWith(color: Cores.textoSecundario),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
           if (!vazio) ...[
             const SizedBox(height: Medidas.espaco12),
             BarraDeProgresso(

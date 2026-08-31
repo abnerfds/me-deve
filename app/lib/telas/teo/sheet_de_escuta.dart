@@ -81,7 +81,8 @@ class SheetDeEscuta extends StatelessWidget {
             _BotaoRedondo(
               rotulo: Icones.teclado.nome,
               aoTocar: aoDigitar,
-              child: Text('Aa', style: Tipos.rotulo.copyWith(color: Cores.textoSecundario)),
+              // `3c` — o "Aa" é 15/800.
+              child: Text('Aa', style: Tipos.rotuloDoAa.copyWith(color: Cores.textoSecundario)),
             ),
           ],
         ),
@@ -99,7 +100,7 @@ class SheetDeEscuta extends StatelessWidget {
                 const TextSpan(text: ' cancela · "Aa" muda pra teclado'),
               ],
             ),
-            style: Tipos.status,
+            style: Tipos.status.copyWith(color: Cores.dica),
             textAlign: TextAlign.center,
           ),
         ),

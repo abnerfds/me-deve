@@ -24,8 +24,9 @@ class LosangoDoTeo extends StatelessWidget {
       child: Transform.rotate(
         angle: 0.7853981633974483, // 45°
         child: Container(
-          width: lado * 0.4,
-          height: lado * 0.4,
+          // 14 dentro do círculo de 40, como no cabeçalho de `3b`.
+          width: lado * 0.35,
+          height: lado * 0.35,
           decoration: BoxDecoration(
             color: Cores.acao,
             borderRadius: BorderRadius.circular(lado * 0.1),
@@ -140,7 +141,7 @@ class _PilhaDeAssinar extends StatelessWidget {
           onTap: aoTocar,
           borderRadius: Medidas.raioPillBorda,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
             child: Text(
               'Assinar Pro',
               style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
@@ -160,22 +161,26 @@ class BalaoDaPessoa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 300),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
-          decoration: const BoxDecoration(
-            color: Cores.acao,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
-              bottomLeft: Radius.circular(20),
-              bottomRight: Radius.circular(6),
+    // `3b` — a fala da pessoa ocupa no máximo 78% da largura da conversa; a fração é o que
+    // mantém a proporção em qualquer tela, e não 300 pixels que só valem num aparelho.
+    return LayoutBuilder(
+      builder: (context, limites) => Align(
+        alignment: Alignment.centerRight,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: limites.maxWidth * 0.78),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Cores.acao,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(20),
+                topRight: Radius.circular(20),
+                bottomLeft: Radius.circular(20),
+                bottomRight: Radius.circular(6),
+              ),
             ),
+            child: Text(texto, style: Tipos.balaoDaPessoa),
           ),
-          child: Text(texto, style: Tipos.balaoDaPessoa),
         ),
       ),
     );
@@ -228,19 +233,22 @@ class RespostaDoTeoNaConversa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 340),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < filhos.length; i++) ...[
-              if (i > 0) const SizedBox(height: Medidas.espaco8),
-              filhos[i],
+    // A resposta do Téo é um pouco mais larga que a fala da pessoa: 88% (`3b`, `4c`).
+    return LayoutBuilder(
+      builder: (context, limites) => Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: limites.maxWidth * 0.88),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < filhos.length; i++) ...[
+                if (i > 0) const SizedBox(height: Medidas.espaco8),
+                filhos[i],
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -370,7 +378,8 @@ class DevedorNaConversa extends StatelessWidget {
               height: 36,
               decoration: BoxDecoration(color: fundoDoAvatar, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: Text(inicial, style: Tipos.nomeNaConversa.copyWith(color: cor)),
+              // A inicial é um degrau maior que o nome ao lado (`3b`).
+              child: Text(inicial, style: Tipos.inicialNaConversa.copyWith(color: cor)),
             ),
             const SizedBox(width: Medidas.espaco8),
             Expanded(
@@ -439,7 +448,7 @@ class FeitoNaConversa extends StatelessWidget {
         child: Row(
           children: [
             // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
-            Icon(Icones.confirmado.desenho, size: 16, color: Cores.acaoEscura),
+            Icon(Icones.confirmado.desenho, size: 18, color: Cores.acao),
             const SizedBox(width: Medidas.espaco8),
             Expanded(
               child: Column(
@@ -652,7 +661,7 @@ class CampoDaConversa extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
       child: Container(
         height: Medidas.alturaCampo,
-        padding: const EdgeInsets.only(left: Medidas.espaco16, right: 3),
+        padding: const EdgeInsets.only(left: Medidas.espaco16, right: Medidas.espaco8),
         decoration: BoxDecoration(
           color: Cores.fundo,
           borderRadius: Medidas.raioPillBorda,
@@ -674,7 +683,7 @@ class CampoDaConversa extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: Medidas.espaco8),
+            const SizedBox(width: Medidas.espaco12),
             _BotaoDeVoz(
               microfoneDisponivel: microfoneDisponivel,
               enviando: enviando,
@@ -836,7 +845,7 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
               child: Row(
                 children: [
                   // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
-                  Icon(Icones.confirmado.desenho, size: 16, color: Cores.acaoEscura),
+                  Icon(Icones.confirmado.desenho, size: 18, color: Cores.acao),
                   const SizedBox(width: Medidas.espaco8),
                   Expanded(
                     child: Padding(

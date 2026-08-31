@@ -83,6 +83,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.carregando = false,
     this.icone,
     this.altura,
+    this.rotuloMenor = false,
     super.key,
   }) : _variante = _Variante.primario;
 
@@ -93,6 +94,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.icone,
     super.key,
   }) : altura = null,
+       rotuloMenor = false,
        _variante = _Variante.secundario;
 
   const BotaoMeDeve.destrutivo({
@@ -102,6 +104,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.icone,
     super.key,
   }) : altura = null,
+       rotuloMenor = false,
        _variante = _Variante.destrutivo;
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
@@ -113,6 +116,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.icone,
     super.key,
   }) : altura = null,
+       rotuloMenor = false,
        _variante = _Variante.contornado;
 
   final String rotulo;
@@ -128,6 +132,9 @@ class BotaoMeDeve extends StatefulWidget {
   /// A ação principal do detalhe (`1h`, `7b`) tem 58 em vez de 56 — é o botão que a pessoa
   /// procura com o polegar sem olhar.
   final double? altura;
+
+  /// 16/700 em vez de 17/700: os botões de `1m` e `4f`, onde o rótulo é uma frase.
+  final bool rotuloMenor;
 
   final _Variante _variante;
 
@@ -170,7 +177,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
       _Variante.secundario => Tipos.botaoSecundario,
       _Variante.contornado => Tipos.botaoContornado,
       _ => Tipos.botao,
-    }.copyWith(color: corDoTexto);
+    }.copyWith(color: corDoTexto, fontSize: widget.rotuloMenor ? 16 : null);
 
     return Focus(
       onFocusChange: (tem) => setState(() => _focado = tem),
@@ -206,6 +213,18 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                       Icon(widget.icone, size: 20, color: corDoTexto),
                       const SizedBox(width: Medidas.espaco8),
                     ],
+                    // `11b` — o spinner vem antes do rótulo, com a mesma folga do ícone.
+                    if (widget.carregando) ...[
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: AlwaysStoppedAnimation(corDoTexto),
+                        ),
+                      ),
+                      const SizedBox(width: Medidas.espaco8),
+                    ],
                     // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
                     // estourar a linha numa tela estreita.
                     Flexible(
@@ -217,17 +236,6 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                         textAlign: TextAlign.center,
                       ),
                     ),
-                    if (widget.carregando) ...[
-                      const SizedBox(width: Medidas.espaco12),
-                      SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          valueColor: AlwaysStoppedAnimation(corDoTexto),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -241,11 +249,20 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
 
 /// Botão de texto — alvo de 48dp, 14/700, verde (`1u`).
 class BotaoDeTexto extends StatelessWidget {
-  const BotaoDeTexto({required this.rotulo, required this.aoTocar, this.cor, super.key});
+  const BotaoDeTexto({
+    required this.rotulo,
+    required this.aoTocar,
+    this.cor,
+    this.peso = FontWeight.w700,
+    super.key,
+  });
 
   final String rotulo;
   final VoidCallback? aoTocar;
   final Color? cor;
+
+  /// "Marcar como quitado" (`1h`, `7b`) é o único em 600 — os outros botões de texto são 700.
+  final FontWeight peso;
 
   @override
   Widget build(BuildContext context) {
@@ -258,7 +275,10 @@ class BotaoDeTexto extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12),
           shape: const RoundedRectangleBorder(borderRadius: Medidas.raioPillBorda),
         ),
-        child: Text(rotulo, style: Tipos.acaoTexto.copyWith(color: cor ?? Cores.acao)),
+        child: Text(
+          rotulo,
+          style: Tipos.acaoTexto.copyWith(color: cor ?? Cores.acao, fontWeight: peso),
+        ),
       ),
     );
   }

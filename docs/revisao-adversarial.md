@@ -186,35 +186,35 @@ Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
 
 **Baixa**
 
-- [ ] C17-23 `11b` — o spinner do botão vem antes do rótulo, 20dp, gap 8; vem depois, 18, gap 12.
+- [x] C17-23 `11b` — o spinner do botão vem antes do rótulo, 20dp, gap 8; vem depois, 18, gap 12.
   `botoes.dart:210`
-- [ ] C17-24 `1h`/`7b` — "Marcar como quitado" é 14/600; usa 14/700. `tela_detalhe.dart:245`
+- [x] C17-24 `1h`/`7b` — "Marcar como quitado" é 14/600; usa 14/700. `tela_detalhe.dart:245`
 - [x] C17-25 `12b` — o círculo de voltar é branco. `tela_assinatura_ativa.dart:48`
-- [ ] C17-26 `1f` — o zero é `R$ 0,00` inteiro em 38/800 `#6B7570`; parte os centavos.
+- [x] C17-26 `1f` — o zero é `R$ 0,00` inteiro em 38/800 `#6B7570`; parte os centavos.
   `inicio.dart:96`
-- [ ] C17-27 `1m` — "Tentar de novo" é 16/700 com padding 0/40. `erro.dart:45`
-- [ ] C17-28 `4f` — "Assinar Pro · 1 mês grátis" é 16/700. `tela_convite.dart:62`
-- [ ] C17-29 `1k` — a rosca é raio 45 com traço 14 dentro de 110; enche os 110. `resumo.dart:118`
-- [ ] C17-30 `1k` — "recebido" dentro da rosca é `#5F6368`; usa `#6B7570`. `resumo.dart:99`
-- [ ] C17-31 `2a` — "1º MÊS GRÁTIS" é 12/700; usa 12/800. `pro.dart:142`
-- [ ] C17-32 `1l` — o rodapé de links é 12/600; usa 12/700. `tela_ajustes.dart:191`
-- [ ] C17-33 `9a` — "Esqueci minha senha" é 13/700; usa 14/700. `telas_de_conta.dart:96`
-- [ ] C17-34 `9b` — o corpo fica a 8 do título; usa 12. `telas_de_conta.dart:153`
+- [x] C17-27 `1m` — "Tentar de novo" é 16/700 com padding 0/40. `erro.dart:45`
+- [x] C17-28 `4f` — "Assinar Pro · 1 mês grátis" é 16/700. `tela_convite.dart:62`
+- [x] C17-29 `1k` — a rosca é raio 45 com traço 14 dentro de 110; enche os 110. `resumo.dart:118`
+- [x] C17-30 `1k` — "recebido" dentro da rosca é `#5F6368`; usa `#6B7570`. `resumo.dart:99`
+- [x] C17-31 `2a` — "1º MÊS GRÁTIS" é 12/700; usa 12/800. `pro.dart:142`
+- [x] C17-32 `1l` — o rodapé de links é 12/600; usa 12/700. `tela_ajustes.dart:191`
+- [x] C17-33 `9a` — "Esqueci minha senha" é 13/700; usa 14/700. `telas_de_conta.dart:96`
+- [x] C17-34 `9b` — o corpo fica a 8 do título; usa 12. `telas_de_conta.dart:153`
 - [x] C17-35 `11d` — rótulos de campo são 13/700 (13/600 em `1g`). `formulario.dart:25`
-- [ ] C17-36 `11d` — "Quando emprestei" e "Observação" são 17/600 com padding 14/16.
+- [x] C17-36 `11d` — "Quando emprestei" e "Observação" são 17/600 com padding 14/16.
   `tela_editar_divida.dart:135`
-- [ ] C17-37 `3b` — o miolo do losango do cabeçalho é 14 num círculo de 40; usa 16. `teo.dart:26`
-- [ ] C17-38 `12c` — a pílula "Assinar Pro" tem padding 10/16; usa 14. `teo.dart:133`
-- [ ] C17-39 `3b` — a barra de escrever tem gap 12 e padding 0/8/0/16; usa gap 8 e 3 à direita.
+- [x] C17-37 `3b` — o miolo do losango do cabeçalho é 14 num círculo de 40; usa 16. `teo.dart:26`
+- [x] C17-38 `12c` — a pílula "Assinar Pro" tem padding 10/16; usa 14. `teo.dart:133`
+- [x] C17-39 `3b` — a barra de escrever tem gap 12 e padding 0/8/0/16; usa gap 8 e 3 à direita.
   `teo.dart:598`
-- [ ] C17-40 `3b` — a inicial do avatar na conversa é 15/700; usa 14/700. `teo.dart:337`
-- [ ] C17-41 `4b`/`4c`/`4d` — o ✓ do card verde é `#197A34` a 18dp; é `#15662D` a 16.
+- [x] C17-40 `3b` — a inicial do avatar na conversa é 15/700; usa 14/700. `teo.dart:337`
+- [x] C17-41 `4b`/`4c`/`4d` — o ✓ do card verde é `#197A34` a 18dp; é `#15662D` a 16.
   `teo.dart:406`
-- [ ] C17-42 `3b`/`4c` — os balões são 78% e 88–90% da largura; são 300 e 340 fixos.
+- [x] C17-42 `3b`/`4c` — os balões são 78% e 88–90% da largura; são 300 e 340 fixos.
   `teo.dart:156`
-- [ ] C17-43 `3c` — o "Aa" é 15/800 `#5F6368`; usa 13/700. `sheet_de_escuta.dart:68`
-- [ ] C17-44 `3c` — o rodapé é 13/400 `#6B7570`; usa `#5F6368`. `sheet_de_escuta.dart:86`
-- [ ] C17-45 `11f` — o sheet tem gap 16 entre todos os blocos; usa 8 entre os dois botões.
+- [x] C17-43 `3c` — o "Aa" é 15/800 `#5F6368`; usa 13/700. `sheet_de_escuta.dart:68`
+- [x] C17-44 `3c` — o rodapé é 13/400 `#6B7570`; usa `#5F6368`. `sheet_de_escuta.dart:86`
+- [x] C17-45 `11f` — o sheet tem gap 16 entre todos os blocos; usa 8 entre os dois botões.
   `sheet_compartilhar.dart:57`
 - [x] C17-46 `12f` — o valor do card encolhe acima de R$ 99.999; o corte por comprimento pega
   "R$ 99.999,00" (12 caracteres) e já encolhe o limite. `cartoes.dart:151`

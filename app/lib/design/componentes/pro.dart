@@ -139,7 +139,8 @@ class FaixaDePreco extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(oferta, style: Tipos.selo.copyWith(color: Cores.acao)),
+                  // Aqui é texto, não o selo em pílula de `1l`: 12/700.
+                  Text(oferta, style: Tipos.minimoForte.copyWith(color: Cores.acao)),
                   Text(condicao, style: Tipos.status),
                 ],
               ),

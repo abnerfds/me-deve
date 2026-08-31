@@ -54,7 +54,8 @@ class SheetDeCompartilhar extends StatelessWidget {
           carregando: gerando,
           aoTocar: aoMandarNoWhatsApp,
         ),
-        const SizedBox(height: Medidas.espaco8),
+        // `11f` — o sheet respira 16 entre todos os blocos, inclusive entre os dois botões.
+        const SizedBox(height: Medidas.espaco16),
         BotaoMeDeve.secundario(
           rotulo: 'Salvar no celular',
           aoTocar: gerando ? null : aoSalvarNoCelular,

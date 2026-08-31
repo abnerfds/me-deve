@@ -151,7 +151,13 @@ class TelaAjustes extends StatelessWidget {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _LinkDoRodape(rotulo: 'Termos de Uso', aoTocar: aoAbrirTermos),
-            Text(' · ', style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario)),
+            Text(
+              ' · ',
+              style: Tipos.minimo.copyWith(
+                color: Cores.textoSecundario,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             _LinkDoRodape(rotulo: 'Política de Privacidade', aoTocar: aoAbrirPrivacidade),
           ],
         ),
@@ -188,8 +194,10 @@ class _LinkDoRodape extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
           child: Text(
             rotulo,
-            style: Tipos.minimoForte.copyWith(
+            // `1l` — o rodapé é 12/600, um degrau abaixo dos rótulos fortes.
+            style: Tipos.minimo.copyWith(
               color: Cores.textoSecundario,
+              fontWeight: FontWeight.w600,
               decoration: TextDecoration.underline,
             ),
           ),

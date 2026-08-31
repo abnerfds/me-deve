@@ -415,6 +415,9 @@ abstract final class Tipos {
   /// 13/700 — rótulo de campo.
   static final rotulo = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
+  /// 15/800 — o "Aa" do botão que troca a voz pelo teclado (`3c`).
+  static final rotuloDoAa = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+
   /// 13/400 — status abaixo do valor no card.
   static final status = _base.copyWith(fontSize: 13, color: Cores.textoSecundario);
 
@@ -488,6 +491,9 @@ abstract final class Tipos {
 
   /// 14/700 — o nome no card do devedor dentro da conversa (`3b`).
   static final nomeNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 15/700 — a inicial no avatar desse card.
+  static final inicialNaConversa = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
   /// 14/800 — o valor no card do devedor dentro da conversa (`3b`).
   static final valorNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
