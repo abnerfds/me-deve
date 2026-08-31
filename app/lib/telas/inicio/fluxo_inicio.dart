@@ -146,6 +146,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
           totalAbertoFormatado: proxima.totalAbertoFormatado,
           totalRecebidoCentavos: proxima.totalRecebidoCentavos,
           totalRecebidoFormatado: proxima.totalRecebidoFormatado,
+          percentualRecebido: proxima.percentualRecebido,
         );
       });
     } catch (_) {

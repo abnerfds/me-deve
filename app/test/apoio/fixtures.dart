@@ -58,6 +58,8 @@ Map<String, dynamic> get lista => {
   'total_aberto_formatado': r'R$ 450,00',
   'total_recebido_centavos': 15000,
   'total_recebido_formatado': r'R$ 150,00',
+  // 150 de 600 (RN-042).
+  'percentual_recebido': 25,
   'quantidade_quitados': 1,
 };
 

@@ -154,7 +154,9 @@ async def test_pdf_do_mes_longo_pagina(
 
     resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
     conteudo = _arquivo(resposta)[1]
-    assert conteudo.count(b"/Type /Page\n") >= 2 or conteudo.count(b"/Page") >= 2
+    # Contado pelo pypdf, não por substring: `/Page` aparece várias vezes num PDF de uma página
+    # só, e a asserção por texto não podia falhar.
+    assert len(PdfReader(io.BytesIO(conteudo)).pages) >= 2
 
 
 async def test_exportar_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
@@ -284,7 +286,9 @@ async def test_pdf_de_historico_longo_pagina(
     resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
 
     conteudo = _arquivo(resposta)[1]
-    assert conteudo.count(b"/Type /Page\n") >= 2 or conteudo.count(b"/Page") >= 2
+    # Contado pelo pypdf, não por substring: `/Page` aparece várias vezes num PDF de uma página
+    # só, e a asserção por texto não podia falhar.
+    assert len(PdfReader(io.BytesIO(conteudo)).pages) >= 2
 
 
 async def test_nome_com_emoji_nao_derruba_a_exportacao(

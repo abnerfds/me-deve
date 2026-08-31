@@ -635,8 +635,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.corpos.last['lembrete_atraso'], false);
-      // Falhou: o estado volta ao que era, para a tela não mentir.
-      expect(find.text('Lembretes de cobrança'), findsOneWidget);
+
+      // Falhou: o interruptor volta a ligado, para a tela não mentir sobre o que está salvo.
+      final linha = tester.widget<LinhaComToggle>(
+        find.ancestor(
+          of: find.text('Lembretes de cobrança'),
+          matching: find.byType(LinhaComToggle),
+        ),
+      );
+      expect(linha.ligado, isTrue);
     });
 
     testWidgets('9b — sair limpa a sessão', (tester) async {
@@ -818,7 +825,12 @@ void main() {
   });
 
   group('Téo', () {
-    Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
+    Future<void> abrirTeo(
+      WidgetTester tester,
+      ApiDeTeste api, {
+      Escuta? escuta,
+      bool comConvite = true,
+    }) async {
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
       // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
@@ -828,10 +840,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Sem Pro, o convite de `4f` abre antes da conversa; entrar nela é o primeiro toque.
-      if (find.text('Usar comando grátis').evaluate().isNotEmpty) {
+      // Sem Pro e com a conversa vazia, o convite de `4f` abre antes; entrar nela é o primeiro
+      // toque. Quem já tem histórico não vê convite nenhum (RN-144). O helper assere os dois
+      // casos: com um `if` aqui, todo teste passaria com ou sem o convite na tela.
+      if (comConvite) {
+        expect(find.text('Usar comando grátis'), findsOneWidget);
         await tester.tap(find.text('Usar comando grátis'));
         await tester.pumpAndSettle();
+      } else {
+        expect(find.text('Usar comando grátis'), findsNothing);
       }
     }
 
@@ -1082,7 +1099,7 @@ void main() {
           'pro': false,
         });
 
-      await abrirTeo(tester, api);
+      await abrirTeo(tester, api, comConvite: false);
       await tester.tap(find.text('Corrigir'));
       await tester.pumpAndSettle();
 
@@ -1907,7 +1924,12 @@ void main() {
   });
 
   group('mais Téo', () {
-    Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
+    Future<void> abrirTeo(
+      WidgetTester tester,
+      ApiDeTeste api, {
+      Escuta? escuta,
+      bool comConvite = true,
+    }) async {
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
       // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
@@ -1917,10 +1939,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Sem Pro, o convite de `4f` abre antes da conversa; entrar nela é o primeiro toque.
-      if (find.text('Usar comando grátis').evaluate().isNotEmpty) {
+      // Sem Pro e com a conversa vazia, o convite de `4f` abre antes; entrar nela é o primeiro
+      // toque. Quem já tem histórico não vê convite nenhum (RN-144). O helper assere os dois
+      // casos: com um `if` aqui, todo teste passaria com ou sem o convite na tela.
+      if (comConvite) {
+        expect(find.text('Usar comando grátis'), findsOneWidget);
         await tester.tap(find.text('Usar comando grátis'));
         await tester.pumpAndSettle();
+      } else {
+        expect(find.text('Usar comando grátis'), findsNothing);
       }
     }
 
@@ -1936,7 +1963,7 @@ void main() {
         ..responder('GET /teo/mensagens', 500, {'detail': 'Internal Server Error'})
         ..responder('GET /teo/mensagens', 200, conversaVazia());
 
-      await abrirTeo(tester, api);
+      await abrirTeo(tester, api, comConvite: false);
       expect(find.text('Ops, algo deu errado'), findsOneWidget);
 
       await tester.tap(find.text('Tentar de novo'));
@@ -1986,7 +2013,7 @@ void main() {
         })
         ..responderVazio('POST /journal/j-9/desfazer', 204);
 
-      await abrirTeo(tester, api);
+      await abrirTeo(tester, api, comConvite: false);
       await tester.tap(find.text('Desfazer'));
       await tester.pumpAndSettle();
 
@@ -2022,7 +2049,7 @@ void main() {
           'regra': 'RN-121',
         });
 
-      await abrirTeo(tester, api);
+      await abrirTeo(tester, api, comConvite: false);
       await tester.tap(find.text('Desfazer'));
       await tester.pumpAndSettle();
 
@@ -2058,7 +2085,7 @@ void main() {
           'regra': 'RN-091',
         });
 
-      await abrirTeo(tester, api);
+      await abrirTeo(tester, api, comConvite: false);
       await tester.tap(find.text('Criar dívida'));
       await tester.pumpAndSettle();
 

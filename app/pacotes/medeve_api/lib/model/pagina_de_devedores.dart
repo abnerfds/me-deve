@@ -14,6 +14,7 @@ class PaginaDeDevedores {
   /// Returns a new [PaginaDeDevedores] instance.
   PaginaDeDevedores({
     this.devedores = const [],
+    required this.percentualRecebido,
     required this.proximoCursor,
     required this.quantidadeQuitados,
     required this.totalAbertoCentavos,
@@ -23,6 +24,8 @@ class PaginaDeDevedores {
   });
 
   List<DevedorNaLista> devedores;
+
+  int percentualRecebido;
 
   String? proximoCursor;
 
@@ -39,6 +42,7 @@ class PaginaDeDevedores {
   @override
   bool operator ==(Object other) => identical(this, other) || other is PaginaDeDevedores &&
     _deepEquality.equals(other.devedores, devedores) &&
+    other.percentualRecebido == percentualRecebido &&
     other.proximoCursor == proximoCursor &&
     other.quantidadeQuitados == quantidadeQuitados &&
     other.totalAbertoCentavos == totalAbertoCentavos &&
@@ -50,6 +54,7 @@ class PaginaDeDevedores {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (devedores.hashCode) +
+    (percentualRecebido.hashCode) +
     (proximoCursor == null ? 0 : proximoCursor!.hashCode) +
     (quantidadeQuitados.hashCode) +
     (totalAbertoCentavos.hashCode) +
@@ -58,11 +63,12 @@ class PaginaDeDevedores {
     (totalRecebidoFormatado.hashCode);
 
   @override
-  String toString() => 'PaginaDeDevedores[devedores=$devedores, proximoCursor=$proximoCursor, quantidadeQuitados=$quantidadeQuitados, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalRecebidoCentavos=$totalRecebidoCentavos, totalRecebidoFormatado=$totalRecebidoFormatado]';
+  String toString() => 'PaginaDeDevedores[devedores=$devedores, percentualRecebido=$percentualRecebido, proximoCursor=$proximoCursor, quantidadeQuitados=$quantidadeQuitados, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalRecebidoCentavos=$totalRecebidoCentavos, totalRecebidoFormatado=$totalRecebidoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'devedores'] = this.devedores;
+      json[r'percentual_recebido'] = this.percentualRecebido;
     if (this.proximoCursor != null) {
       json[r'proximo_cursor'] = this.proximoCursor;
     } else {
@@ -89,6 +95,8 @@ class PaginaDeDevedores {
       assert(() {
         assert(json.containsKey(r'devedores'), 'Required key "PaginaDeDevedores[devedores]" is missing from JSON.');
         assert(json[r'devedores'] != null, 'Required key "PaginaDeDevedores[devedores]" has a null value in JSON.');
+        assert(json.containsKey(r'percentual_recebido'), 'Required key "PaginaDeDevedores[percentual_recebido]" is missing from JSON.');
+        assert(json[r'percentual_recebido'] != null, 'Required key "PaginaDeDevedores[percentual_recebido]" has a null value in JSON.');
         assert(json.containsKey(r'proximo_cursor'), 'Required key "PaginaDeDevedores[proximo_cursor]" is missing from JSON.');
         assert(json.containsKey(r'quantidade_quitados'), 'Required key "PaginaDeDevedores[quantidade_quitados]" is missing from JSON.');
         assert(json[r'quantidade_quitados'] != null, 'Required key "PaginaDeDevedores[quantidade_quitados]" has a null value in JSON.');
@@ -105,6 +113,7 @@ class PaginaDeDevedores {
 
       return PaginaDeDevedores(
         devedores: DevedorNaLista.listFromJson(json[r'devedores']),
+        percentualRecebido: mapValueOfType<int>(json, r'percentual_recebido')!,
         proximoCursor: mapValueOfType<String>(json, r'proximo_cursor'),
         quantidadeQuitados: mapValueOfType<int>(json, r'quantidade_quitados')!,
         totalAbertoCentavos: mapValueOfType<int>(json, r'total_aberto_centavos')!,
@@ -159,6 +168,7 @@ class PaginaDeDevedores {
   /// The list of required keys that must be present in a JSON.
   static const requiredKeys = <String>{
     'devedores',
+    'percentual_recebido',
     'proximo_cursor',
     'quantidade_quitados',
     'total_aberto_centavos',

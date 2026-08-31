@@ -40,9 +40,19 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
     });
   }
 
+  /// Onde o onboarding abre quando o app sai da parte de dentro.
+  ///
+  /// Nulo só na primeira abertura, sem sessão guardada: aí a pessoa começa em `1b`. Quem já
+  /// esteve dentro tem conta, então volta para "Entrar" (`8c`) — seja porque saiu por `9b`,
+  /// seja porque a sessão caiu de vez (RN-102).
+  PassoDaConta? _voltarPara;
+
   void _sair() {
     ref.read(perfilProvider.notifier).state = null;
-    setState(() => _dentro = false);
+    setState(() {
+      _dentro = false;
+      _voltarPara = PassoDaConta.entrar;
+    });
   }
 
   @override
@@ -67,7 +77,10 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
           ? const _Abertura()
           : _dentro
           ? CascaDoApp(aoSairDaConta: _sair)
-          : FluxoDaConta(aoEntrarNoApp: () => setState(() => _dentro = true)),
+          : FluxoDaConta(
+              passoInicial: _voltarPara,
+              aoEntrarNoApp: () => setState(() => _dentro = true),
+            ),
     );
   }
 }

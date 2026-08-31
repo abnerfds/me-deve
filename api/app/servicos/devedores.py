@@ -39,6 +39,7 @@ async def listar(
 
     total_aberto = sum(d.total_aberto for d in todos)
     total_recebido = sum(d.total_pago for d in todos)
+    emprestado = total_aberto + total_recebido
     return esquemas.PaginaDeDevedores(
         devedores=[apresentacao.devedor_na_lista(d, hoje) for d in pagina],
         proximo_cursor=proximo,
@@ -46,6 +47,7 @@ async def listar(
         total_aberto_formatado=dinheiro.formatar_reais(total_aberto),
         total_recebido_centavos=total_recebido,
         total_recebido_formatado=dinheiro.formatar_reais(total_recebido),
+        percentual_recebido=dinheiro.percentual(total_recebido, emprestado) if emprestado else 0,
         quantidade_quitados=len(ordenacao.ordenar_quitados(todos)),
     )
 

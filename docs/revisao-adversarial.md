@@ -317,23 +317,23 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
   `emprestado_em`: aparelho à frente de São Paulo leva 422 num campo que ninguém preencheu.
 - [ ] G07 [MÉDIA] o sheet de pagamento fecha antes da resposta: a recusa do servidor vira toast e
   o valor digitado se perde, em vez do erro embaixo do campo (`11b`/`12d`).
-- [ ] G08 [BAIXA] perder a sessão cai no onboarding `1b` em vez de `8c` (RN-102).
+- [x] G08 [BAIXA] perder a sessão cai no onboarding `1b` em vez de `8c` (RN-102).
 - [ ] G09 [BAIXA] todo 402 na conversa zera o contador de comandos grátis, inclusive o 402 de
   RN-145 (exportação), que não gasta comando nenhum.
 
 ## H. Conformidade de testes (37)
 
-- [ ] H01 [ALTA] as quatro jornadas tocam em "Criar minha conta"; o botão de `8b` é "Criar conta".
+- [x] H01 [ALTA] as quatro jornadas tocam em "Criar minha conta"; o botão de `8b` é "Criar conta".
   Nenhuma delas pode ter rodado verde.
-- [ ] H02 [ALTA] os dois testes de paginação de PDF aceitam `count(b"/Page") >= 2`, que qualquer
+- [x] H02 [ALTA] os dois testes de paginação de PDF aceitam `count(b"/Page") >= 2`, que qualquer
   PDF de uma página satisfaz.
-- [ ] H03 [ALTA] a jornada 2 afirma `textContaining('0,00')` depois de quitar — casa com
+- [x] H03 [ALTA] a jornada 2 afirma `textContaining('0,00')` depois de quitar — casa com
   "R$ 400,00" e passa sem quitação nenhuma.
-- [ ] H04 [ALTA] o percentual recebido é recalculado no app; o teste consagra a duplicação.
-- [ ] H05 [ALTA] `abrirTeo` toca no convite "se estiver na tela": ramo que se adapta em vez de
+- [x] H04 [ALTA] o percentual recebido é recalculado no app; o teste consagra a duplicação.
+- [x] H05 [ALTA] `abrirTeo` toca no convite "se estiver na tela": ramo que se adapta em vez de
   asserção.
-- [ ] H06 [ALTA] o rollback do toggle só assere o rótulo da seção, que já estava na tela.
-- [ ] H07 [ALTA] a jornada 2 deveria entrar por `8c` e verificar a barra; cria conta nova.
+- [x] H06 [ALTA] o rollback do toggle só assere o rótulo da seção, que já estava na tela.
+- [x] H07 [ALTA] a jornada 2 deveria entrar por `8c` e verificar a barra; cria conta nova.
 - [ ] H08 [MÉDIA] `test_exclusoes.py` tem uma condição insatisfazível: metade do teste nunca roda.
 - [ ] H09 [MÉDIA] `test_autenticacao.py:84` compara o campo `regra` consigo mesmo.
 - [ ] H10 [MÉDIA] `sessao_test.dart:161` lê um cofre novo e vazio para provar preservação.
@@ -365,7 +365,7 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 - [ ] H32 [BAIXA] o job de jornadas roda em todo pull request.
 - [ ] H33 [BAIXA] citação de RN sem relação com o que o teste faz.
 - [ ] H34 [BAIXA] RN-170 e RN-090 citadas sem teste que as verifique.
-- [ ] H35 [BAIXA] `expect(tokenInicial, isNotNull)` e `DateTime.now()` nas jornadas.
+- [x] H35 [BAIXA] `expect(tokenInicial, isNotNull)` e `DateTime.now()` nas jornadas.
 - [ ] H36 [BAIXA] chamadas sem asserção em `adaptadores_test.dart`.
 - [ ] H37 [BAIXA] `icones_test.dart` não pega a troca de set que diz guardar.
 

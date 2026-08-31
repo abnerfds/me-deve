@@ -103,6 +103,8 @@ PaginaDeDevedores get retrato => PaginaDeDevedores(
   totalRecebidoCentavos: 76000,
   totalRecebidoFormatado: r'R$ 760,00',
   quantidadeQuitados: 1,
+  // 760 de 2.000 — os 38% do retrato canônico do design, calculados pela API (RN-042).
+  percentualRecebido: 38,
 );
 
 Widget inicio({
@@ -439,6 +441,7 @@ void main() {
         totalRecebidoCentavos: 20000,
         totalRecebidoFormatado: r'R$ 200,00',
         quantidadeQuitados: 1,
+        percentualRecebido: 0,
       );
 
       await tester.pumpWidget(inicio(pagina: quitado));
@@ -469,6 +472,7 @@ void main() {
         totalRecebidoCentavos: 0,
         totalRecebidoFormatado: r'R$ 0,00',
         quantidadeQuitados: 0,
+        percentualRecebido: 0,
       );
 
       await tester.pumpWidget(inicio(pagina: semDescricao));
@@ -500,6 +504,7 @@ void main() {
         totalRecebidoCentavos: 0,
         totalRecebidoFormatado: r'R$ 0,00',
         quantidadeQuitados: 0,
+        percentualRecebido: 0,
       );
 
       await tester.pumpWidget(inicio(pagina: umDia));

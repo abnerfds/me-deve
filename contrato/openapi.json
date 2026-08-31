@@ -848,6 +848,10 @@
             "title": "Devedores",
             "type": "array"
           },
+          "percentual_recebido": {
+            "title": "Percentual Recebido",
+            "type": "integer"
+          },
           "proximo_cursor": {
             "anyOf": [
               {
@@ -887,6 +891,7 @@
           "total_aberto_formatado",
           "total_recebido_centavos",
           "total_recebido_formatado",
+          "percentual_recebido",
           "quantidade_quitados"
         ],
         "title": "PaginaDeDevedores",

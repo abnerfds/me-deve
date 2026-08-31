@@ -77,6 +77,11 @@ class PaginaDeDevedores(BaseModel):
     total_aberto_formatado: str
     total_recebido_centavos: int
     total_recebido_formatado: str
+
+    #: Quanto do emprestado já voltou, em percentual inteiro (RN-042). Vem calculado daqui: o
+    #: arredondamento é regra de negócio e não pode ter uma segunda versão dentro do app.
+    percentual_recebido: int
+
     quantidade_quitados: int
 
 

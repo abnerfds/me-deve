@@ -66,7 +66,27 @@ Future<void> criarConta(WidgetTester tester, String email) async {
   await tester.pumpAndSettle();
 
   await tester.enterText(find.byType(TextField), senha);
-  await tester.tap(find.text('Criar minha conta'));
+  await tester.tap(find.text('Criar conta'));
+  await tester.pumpAndSettle(const Duration(seconds: 5));
+}
+
+/// Sai da conta por `1l` — o sheet de `9b` confirma.
+Future<void> sair(WidgetTester tester) async {
+  await tester.tap(find.text('Ajustes'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Sair da conta'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Sair'));
+  await tester.pumpAndSettle(const Duration(seconds: 5));
+}
+
+/// Entra por `8c`. Sair leva direto para lá: quem já esteve dentro tem conta (RN-102).
+Future<void> entrar(WidgetTester tester, String email) async {
+  expect(find.text('Bom te ver de novo'), findsOneWidget);
+
+  await tester.enterText(find.byType(TextField).first, email);
+  await tester.enterText(find.byType(TextField).at(1), senha);
+  await tester.tap(find.text('Entrar').last);
   await tester.pumpAndSettle(const Duration(seconds: 5));
 }
 
@@ -105,7 +125,7 @@ void main() {
     expect(find.textContaining('600,00'), findsWidgets);
   });
 
-  testWidgets('recebimento: pagamento atualiza o saldo e a quitação encerra', (tester) async {
+  testWidgets('recebimento: entrar por 8c, pagar, cobrar e quitar', (tester) async {
     final email = emailNovo();
     final montado = montarApp();
     await tester.pumpWidget(montado.arvore);
@@ -113,6 +133,19 @@ void main() {
 
     await criarConta(tester, email);
     await criarDivida(tester, nome: 'Ana Beatriz', centavos: '40000');
+    await tester.tap(find.bySemanticsLabel('Voltar'));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+
+    // Sair e voltar por `8c`: é o login de verdade, com a sessão nova vindo do servidor.
+    await sair(tester);
+    await entrar(tester, email);
+
+    expect(find.text('Ana Beatriz'), findsOneWidget);
+    // O topo de `5a` mostra o que ainda falta receber, e nada foi pago ainda.
+    expect(find.text(r'R$ 400'), findsWidgets);
+
+    await tester.tap(find.text('Ana Beatriz'));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
 
     // `1i` — registrar pagamento; o saldo cai na hora.
     await tester.tap(find.text('Registrar pagamento'));
@@ -122,17 +155,26 @@ void main() {
     await tester.tap(find.text('Confirmar pagamento'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
-    expect(find.textContaining('300,00'), findsWidgets);
+    expect(find.text(r'R$ 300,00'), findsWidgets);
+    expect(find.textContaining('Pago: '), findsWidgets);
 
     // A cobrança monta a URL do WhatsApp, sem sair do app.
     await tester.tap(find.text('Cobrar pelo WhatsApp'));
     await tester.pumpAndSettle();
     expect(montado.saidas.mensagens.single, contains('Ana'));
+    expect(montado.saidas.mensagens.single, contains('300'));
 
-    // Quitar encerra com o que já foi pago (RN-055).
+    // Quitar encerra com o que já foi pago (RN-055): o saldo vai a zero e o botão de quitar
+    // some, porque não há mais o que encerrar.
     await tester.tap(find.text('Marcar como quitado'));
     await tester.pumpAndSettle(const Duration(seconds: 5));
-    expect(find.textContaining('0,00'), findsWidgets);
+    expect(find.text(r'R$ 0,00'), findsWidgets);
+    expect(find.text('Marcar como quitado'), findsNothing);
+
+    // E a pessoa sai da lista principal: quem acertou tudo vive em `11c`.
+    await tester.tap(find.bySemanticsLabel('Voltar'));
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+    expect(find.text('Ninguém te deve por aqui'), findsOneWidget);
   });
 
   testWidgets('duas dívidas: conta agregada e pagamento na dívida escolhida', (tester) async {
@@ -182,7 +224,7 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 5));
 
     final tokenInicial = await montado.cofre.ler('token_de_acesso');
-    expect(tokenInicial, isNotNull);
+    expect(tokenInicial, isNotEmpty);
 
     // O token de acesso vale 15 minutos; a API de teste sobe com um minuto para a jornada
     // caber no tempo do CI (MINUTOS_DO_TOKEN_DE_ACESSO=1).

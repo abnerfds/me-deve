@@ -82,6 +82,7 @@ Map<String, dynamic> get _listaComCarlos => {
   'total_aberto_formatado': r'R$ 450,00',
   'total_recebido_centavos': 15000,
   'total_recebido_formatado': r'R$ 150,00',
+  'percentual_recebido': 25,
   'quantidade_quitados': 1,
 };
 
@@ -425,6 +426,7 @@ void main() {
           'total_aberto_formatado': r'R$ 0,00',
           'total_recebido_centavos': 0,
           'total_recebido_formatado': r'R$ 0,00',
+          'percentual_recebido': 0,
           'quantidade_quitados': 0,
         });
 
@@ -456,7 +458,7 @@ void main() {
       expect(find.text('Falar com o suporte'), findsOneWidget);
     });
 
-    testWidgets('RN-102 — perder a sessão devolve o usuário ao onboarding', (tester) async {
+    testWidgets('RN-102 — perder a sessão devolve o usuário para "Entrar"', (tester) async {
       final cofre = CofreEmMemoria();
       await cofre.gravar('token_de_acesso', 'a');
       await cofre.gravar('token_de_renovacao', 'r');
@@ -487,7 +489,9 @@ void main() {
       recipiente.read(sessaoPerdidaProvider.notifier).state++;
       await tester.pumpAndSettle();
 
-      expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
+      // Quem perdeu a sessão tem conta: volta para `8c`, não para o primeiro uso de `1b`.
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(find.text('Lembre quem te deve, sem constrangimento'), findsNothing);
     });
 
     testWidgets('a moldura do app liga o Início: FAB, Téo, abas e cards', (tester) async {

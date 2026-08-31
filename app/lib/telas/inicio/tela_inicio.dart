@@ -154,14 +154,14 @@ class TelaInicio extends StatelessWidget {
     if (estado != EstadoDoInicio.comDados || dados == null) {
       return TopoDoInicio(nome: nome, totalFormatado: 'R\$ 0,00');
     }
-    final total = dados.totalAbertoCentavos + dados.totalRecebidoCentavos;
-    final percentual = total == 0 ? 0 : (dados.totalRecebidoCentavos * 100 / total).round();
     return TopoDoInicio(
       nome: nome,
       totalFormatado: dados.totalAbertoFormatado,
       recebidoFormatado: _compacto(dados.totalRecebidoFormatado),
       emAbertoFormatado: _compacto(dados.totalAbertoFormatado),
-      percentualRecebido: percentual,
+      // O percentual vem calculado da API: o arredondamento é RN-042, e uma segunda conta aqui
+      // seria uma segunda versão da regra.
+      percentualRecebido: dados.percentualRecebido,
     );
   }
 
