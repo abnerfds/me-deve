@@ -39,11 +39,25 @@ async def test_envia_o_link_com_autenticacao_e_destinatario() -> None:
 
 @respx.mock
 async def test_erro_do_resend_nao_passa_despercebido() -> None:
-    """Resposta de erro do fornecedor precisa estourar, não sumir em silêncio."""
+    """Resposta de erro do fornecedor precisa estourar, não sumir em silêncio.
+
+    O tipo é próprio: quem chama precisa saber que foi o envio que falhou, e não confundir com
+    qualquer outro erro — em `11e` a resposta continua sendo 202 (RN-103).
+    """
     respx.post(email.URL_DO_RESEND).mock(return_value=httpx.Response(422, json={"erro": "x"}))
     correio = email.CorreioDoResend(_cfg())
 
-    with pytest.raises(httpx.HTTPStatusError):
+    with pytest.raises(email.FalhaAoEnviar):
+        await correio.enviar_link_de_redefinicao("marina@gmail.com", "https://medeve.app/x?t=a")
+
+
+@respx.mock
+async def test_rede_fora_tambem_vira_falha_de_envio() -> None:
+    """Timeout e recusa de conexão são a mesma coisa para quem chama: o e-mail não saiu."""
+    respx.post(email.URL_DO_RESEND).mock(side_effect=httpx.ConnectError("sem rede"))
+    correio = email.CorreioDoResend(_cfg())
+
+    with pytest.raises(email.FalhaAoEnviar):
         await correio.enviar_link_de_redefinicao("marina@gmail.com", "https://medeve.app/x?t=a")
 
 

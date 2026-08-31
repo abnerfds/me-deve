@@ -270,3 +270,119 @@ Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
   de `11f` troca para CSV e o menu quita a dívida. Sobra `POST /auth/redefinir`, que depende da
   página web de redefinição.
 - [x] **E5. `SheetDeCompartilhar` mora em `telas/quitados/`** e só é usado pelo detalhe.
+
+---
+
+# Segunda rodada — os quatro revisores no fim
+
+Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
+
+## F. Fidelidade visual (19)
+
+- [x] F01 [ALTA] `4c`/`9c` — `ConfirmacaoDestrutiva` já é um `SheetMeDeve` e os dois chamadores a
+  embrulhavam em outro: duas alças, padding dobrado.
+- [ ] F02 [MÉDIA] `1g`/`7a` — o foco inicial está invertido: em `1g` o campo "Quanto?" nasce em
+  foco; em `7a`, quem nasce em foco é a pessoa. `tela_nova_divida.dart:210`
+- [ ] F03 [MÉDIA] `8a`/`8b` — as duas telas não têm seta de voltar no desenho. `passos.dart:136`
+- [ ] F04 [MÉDIA] `11b` — o erro de campo traz a saída sublinhada dentro da mensagem ("Esse
+  e-mail já tem conta · _Entrar_"). Hoje é texto liso, sem toque.
+- [ ] F05 [MÉDIA] `3b` — a conversa fica ancorada embaixo; hoje a resposta nova nasce fora da
+  tela depois da dobra. `tela_conversa.dart:155`
+- [ ] F06 [BAIXA] `9b` — gap 16 entre o subtítulo e "Sair", não 24.
+- [ ] F07 [BAIXA] `11b`/`12d` — a mensagem de erro fica 8 abaixo do campo, não 6.
+- [ ] F08 [BAIXA] `1l` — gap 12 entre os links e a linha da versão, não 4.
+- [ ] F09 [BAIXA] `2a` — 16 entre a seta e o bloco da marca, não 4.
+- [ ] F10 [BAIXA] `1t` quitado — gap 12 uniforme, inclusive antes de "Agradecer no WhatsApp".
+- [ ] F11 [BAIXA] `1m` — "Tentar de novo" com padding lateral 40.
+- [ ] F12 [BAIXA] `1c`/`8c` — o rodapé fica a 24 em `1c` e 16 em `8c`, não 12 nos dois.
+- [ ] F13 [BAIXA] `4f` — gap 16 entre o botão e "Usar comando grátis".
+- [ ] F14 [BAIXA] `7c`/`1t` — a caixa do valor tem padding 16 (só `1i` usa 18).
+- [ ] F15 [BAIXA] `12c` — o texto das barras sem microfone é `#5F6368`.
+- [ ] F16 [BAIXA] `1k` — a inicial do avatar de 40 é 16/700, não 18/700.
+- [ ] F17 [BAIXA] `1l` — falta o link da exclusão pela web no rodapé de Ajustes.
+- [ ] F18 [BAIXA] `12b` — na carência o selo continua "ATIVA"; só entra a faixa âmbar.
+- [ ] F19 [BAIXA] `1h`/`7b` — gap 12 antes do "⋯", não 8.
+
+## G. Bugs (9)
+
+- [x] G01 [ALTA] `editar_divida` sem trava do devedor: edição e pagamento simultâneos passavam os
+  dois e a dívida ficava com `pagamentos > valor` — 422 em toda leitura, sem conserto pelo app.
+- [x] G02 [MÉDIA] falha do Resend virava 500 em `/auth/esqueci-senha`, e isso é um oráculo de
+  contas: 202 para quem não tem conta, 500 para quem tem (RN-103).
+- [ ] G03 [MÉDIA] proposta do Téo confirmada duas vezes em paralelo cria a dívida duas vezes;
+  o card também continua tocável durante a chamada.
+- [ ] G04 [MÉDIA] trocar a senha derruba a própria sessão e o app expulsa a pessoa em até 15 min.
+- [ ] G05 [MÉDIA] não há caminho para limpar uma observação já gravada (`11d`).
+- [ ] G06 [MÉDIA] `_hoje` do app é `DateTime.now()` no fuso do aparelho e vira `pago_em` /
+  `emprestado_em`: aparelho à frente de São Paulo leva 422 num campo que ninguém preencheu.
+- [ ] G07 [MÉDIA] o sheet de pagamento fecha antes da resposta: a recusa do servidor vira toast e
+  o valor digitado se perde, em vez do erro embaixo do campo (`11b`/`12d`).
+- [ ] G08 [BAIXA] perder a sessão cai no onboarding `1b` em vez de `8c` (RN-102).
+- [ ] G09 [BAIXA] todo 402 na conversa zera o contador de comandos grátis, inclusive o 402 de
+  RN-145 (exportação), que não gasta comando nenhum.
+
+## H. Conformidade de testes (37)
+
+- [ ] H01 [ALTA] as quatro jornadas tocam em "Criar minha conta"; o botão de `8b` é "Criar conta".
+  Nenhuma delas pode ter rodado verde.
+- [ ] H02 [ALTA] os dois testes de paginação de PDF aceitam `count(b"/Page") >= 2`, que qualquer
+  PDF de uma página satisfaz.
+- [ ] H03 [ALTA] a jornada 2 afirma `textContaining('0,00')` depois de quitar — casa com
+  "R$ 400,00" e passa sem quitação nenhuma.
+- [ ] H04 [ALTA] o percentual recebido é recalculado no app; o teste consagra a duplicação.
+- [ ] H05 [ALTA] `abrirTeo` toca no convite "se estiver na tela": ramo que se adapta em vez de
+  asserção.
+- [ ] H06 [ALTA] o rollback do toggle só assere o rótulo da seção, que já estava na tela.
+- [ ] H07 [ALTA] a jornada 2 deveria entrar por `8c` e verificar a barra; cria conta nova.
+- [ ] H08 [MÉDIA] `test_exclusoes.py` tem uma condição insatisfazível: metade do teste nunca roda.
+- [ ] H09 [MÉDIA] `test_autenticacao.py:84` compara o campo `regra` consigo mesmo.
+- [ ] H10 [MÉDIA] `sessao_test.dart:161` lê um cofre novo e vazio para provar preservação.
+- [ ] H11 [MÉDIA] `mutmut run --paths-to-mutate` não existe no mutmut 3.x: o sinal noturno de
+  mutação nunca gerou um mutante.
+- [ ] H12 [MÉDIA] a avaliação do Téo não registra taxa de acerto nem alerta na queda.
+- [ ] H13 [MÉDIA] `divida()` fixa valores formatados que ignoram os parâmetros.
+- [ ] H14 [MÉDIA] `detalhe(saldo:)` congela `total_pago_formatado` e `percentual_pago`.
+- [ ] H15 [MÉDIA] `confereContrato` compara só as chaves de primeiro nível.
+- [ ] H16 [MÉDIA] Hypothesis sem perfil: `deadline` e seed variável deixam o vermelho
+  irreprodutível.
+- [ ] H17 [MÉDIA] as exclusões do app não têm o equivalente ao congelamento do `omit`.
+- [ ] H18 [MÉDIA] `LojaDoPlay.comprar` tem lógica de verdade sob `coverage:ignore`.
+- [ ] H19 [MÉDIA] a jornada de sessão dorme 70 segundos e não verifica a variável do compose.
+- [ ] H20 [MÉDIA] "selecionado e em repouso têm a mesma altura" não compara altura nenhuma.
+- [ ] H21 [MÉDIA] "12b — assinante vê a assinatura e o atalho do Play" não abre `12b`.
+- [ ] H22 [MÉDIA] RN-092 é verificada por dois 401; linhas órfãs passariam.
+- [ ] H23 [MÉDIA] `quitado_centavos > 0` onde o valor exato é o que importa.
+- [ ] H24 [MÉDIA] RN-084/RN-030/RN-110 revalidadas dentro do widget, com teste que consagra a
+  duplicação.
+- [ ] H25 [MÉDIA] os três "desistir do seletor não muda nada" asseram o estado anterior.
+- [ ] H26 [MÉDIA] os testes de RN-163 não asseram a ausência do spinner de tela cheia.
+- [ ] H27 [MÉDIA] `campo`/`campoComErro` nunca é verificado: ninguém confere que o erro sai
+  embaixo do campo certo (`11b`).
+- [ ] H28 [MÉDIA] `ApiRoteirizada` não reprova roteiro que sobra, e o RN-152 não passa pelo login.
+- [ ] H29 [MÉDIA] "login com corpo vazio não trava a tela" assere o que já estava na tela.
+- [ ] H30 [MÉDIA] "do mais recente ao mais antigo" e "0%/100%" não verificam o que prometem.
+- [ ] H31 [BAIXA] faltam goldens de `1g`, `1c`/`8a`/`8b`, `7b`/`7c`, `11c`, `9b`, `4b`/`4c`, `12d`.
+- [ ] H32 [BAIXA] o job de jornadas roda em todo pull request.
+- [ ] H33 [BAIXA] citação de RN sem relação com o que o teste faz.
+- [ ] H34 [BAIXA] RN-170 e RN-090 citadas sem teste que as verifique.
+- [ ] H35 [BAIXA] `expect(tokenInicial, isNotNull)` e `DateTime.now()` nas jornadas.
+- [ ] H36 [BAIXA] chamadas sem asserção em `adaptadores_test.dart`.
+- [ ] H37 [BAIXA] `icones_test.dart` não pega a troca de set que diz guardar.
+
+## I. Completude (14)
+
+- [ ] I01 [ALTA] `POST /auth/redefinir` é inalcançável: falta a página web e o deep link.
+- [ ] I02 [MÉDIA] sem `RESEND_API_KEY`, o correio silencioso engole o envio sem log.
+- [ ] I03 [MÉDIA] o README diz que bastam Docker, uv e Flutter; o bloco de verificação exige
+  Node, JDK e Android SDK.
+- [ ] I04 [MÉDIA] `docs/plano.md` traz contagens antigas de teste e omite o gate de ramo.
+- [ ] I05 [MÉDIA] `go_router` declarado no `pubspec.yaml` e nunca importado.
+- [ ] I06 [MÉDIA] `docs/decisoes.md` diz "uma exclusão a mais no Dart"; são sete blocos.
+- [ ] I07 [BAIXA] `docs/decisoes.md` ainda fala em WeasyPrint; o PDF é ReportLab e já existe.
+- [ ] I08 [BAIXA] `api/app/__main__.py` está no `omit` e não existe.
+- [ ] I09 [BAIXA] `docs/plano.md` diz 9 rotas com id de recurso; são 11.
+- [ ] I10 [BAIXA] `scripts/*.py` ficam fora do lint e do type-check.
+- [ ] I11 [BAIXA] `app/README.md` é o boilerplate do Flutter.
+- [ ] I12 [BAIXA] o rollback do deploy volta para `HEAD~1` e não roda smoke depois.
+- [ ] I13 [BAIXA] `1j` não tem contrapartida no app (decisão registrada, sem teste que a fixe).
+- [ ] I14 — baseline: a auditoria rodou antes das correções de F01 e G01.

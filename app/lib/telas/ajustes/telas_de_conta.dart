@@ -259,20 +259,16 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
   Future<void> _confirmar(BuildContext context) async {
     await abrirSheet<void>(
       context,
-      (contexto) => SheetMeDeve(
-        children: [
-          ConfirmacaoDestrutiva(
-            titulo: 'Tem certeza?',
-            mensagem: 'Sua conta e tudo que está nela some agora. Não dá pra desfazer.',
-            rotuloDaAcao: 'Excluir minha conta',
-            enviando: widget.enviando,
-            aoConfirmar: () {
-              Navigator.of(contexto).pop();
-              widget.aoExcluir(_senha.text);
-            },
-            aoCancelar: () => Navigator.of(contexto).pop(),
-          ),
-        ],
+      (contexto) => ConfirmacaoDestrutiva(
+        titulo: 'Tem certeza?',
+        mensagem: 'Sua conta e tudo que está nela some agora. Não dá pra desfazer.',
+        rotuloDaAcao: 'Excluir minha conta',
+        enviando: widget.enviando,
+        aoConfirmar: () {
+          Navigator.of(contexto).pop();
+          widget.aoExcluir(_senha.text);
+        },
+        aoCancelar: () => Navigator.of(contexto).pop(),
       ),
     );
   }

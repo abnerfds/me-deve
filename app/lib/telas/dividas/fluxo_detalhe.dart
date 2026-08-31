@@ -357,18 +357,14 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   Future<bool> _confirmarExclusao(DetalheDoDevedor devedor, DividaLida divida) async {
     final confirmou = await abrirSheet<bool>(
       context,
-      (contexto) => SheetMeDeve(
-        children: [
-          ConfirmacaoDestrutiva(
-            titulo: 'Tem certeza?',
-            mensagem:
-                'Isso apaga a dívida de ${divida.valorFormatado} de ${devedor.nome} '
-                'e o histórico dela. Não dá pra desfazer.',
-            rotuloDaAcao: 'Apagar dívida',
-            aoConfirmar: () => Navigator.of(contexto).pop(true),
-            aoCancelar: () => Navigator.of(contexto).pop(false),
-          ),
-        ],
+      (contexto) => ConfirmacaoDestrutiva(
+        titulo: 'Tem certeza?',
+        mensagem:
+            'Isso apaga a dívida de ${divida.valorFormatado} de ${devedor.nome} '
+            'e o histórico dela. Não dá pra desfazer.',
+        rotuloDaAcao: 'Apagar dívida',
+        aoConfirmar: () => Navigator.of(contexto).pop(true),
+        aoCancelar: () => Navigator.of(contexto).pop(false),
       ),
     );
     if (confirmou != true || !mounted) return false;

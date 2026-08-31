@@ -7,6 +7,7 @@ Duas regras guiam este módulo:
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import datetime, timedelta
 
@@ -20,8 +21,10 @@ from app.dominio.erros import ErroDeRegra
 from app.dominio.relogio import Relogio
 from app.esquemas import autenticacao as esquemas
 from app.infra import seguranca, tabelas
-from app.infra.email import Correio
+from app.infra.email import Correio, FalhaAoEnviar
 from app.servicos import journal
+
+_log = logging.getLogger(__name__)
 
 _CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha senha", "senha")
 
@@ -187,7 +190,13 @@ async def esquecer_senha(
         )
     )
     await sessao.flush()
-    await correio.enviar_link_de_redefinicao(email, f"{cfg.url_do_app}/nova-senha?t={token}")
+    try:
+        await correio.enviar_link_de_redefinicao(email, f"{cfg.url_do_app}/nova-senha?t={token}")
+    except FalhaAoEnviar:
+        # RN-103 — a resposta é 202 exista ou não a conta. Se a falha do fornecedor virasse 500,
+        # o endpoint diria quem tem conta: 202 para quem não tem, 500 para quem tem. O log fica
+        # sem o e-mail e sem o token; o que interessa para operar é que o Resend recusou.
+        _log.warning("o link de redefinição não saiu: o fornecedor de e-mail recusou o envio")
 
 
 async def redefinir_senha(

@@ -111,6 +111,75 @@ async def test_dois_pagamentos_simultaneos_nao_ultrapassam_a_divida(
         await _limpar(primeira, usuario_id)
 
 
+async def test_editar_o_valor_enquanto_um_pagamento_entra_nao_quebra_a_divida(
+    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+) -> None:
+    """RN-041 — baixar o valor decide a partir do que já foi pago.
+
+    Sem a trava do devedor, a edição e o pagamento leem o mesmo saldo, cada um grava o seu, e a
+    soma dos pagamentos passa do valor da dívida. O invariante é conferido na **leitura**: o
+    devedor ficaria com 422 em toda tela, sem caminho de conserto pelo app.
+    """
+    primeira, segunda = duas_sessoes
+    usuario_id = await _usuario(primeira, relogio)
+    try:
+        criada = await servico.criar_divida(
+            primeira,
+            usuario_id,
+            esquemas.PedidoDeDivida(
+                nome="Carlos Silva", valor_centavos=10000, emprestado_em=date(2026, 6, 2)
+            ),
+            relogio,
+        )
+        await primeira.commit()
+        devedor_id = uuid.UUID(criada.detalhe.id)
+        divida_id = uuid.UUID(criada.detalhe.dividas[0].id)
+
+        async def pagar(sessao: AsyncSession) -> str:
+            try:
+                await servico.registrar_pagamento(
+                    sessao,
+                    usuario_id,
+                    devedor_id,
+                    esquemas.PedidoDePagamento(valor_centavos=8000, pago_em=date(2026, 8, 27)),
+                    relogio,
+                    configuracoes,
+                )
+                await sessao.commit()
+                return "pagou"
+            except ErroDeRegra as erro:
+                await sessao.rollback()
+                return erro.regra
+
+        async def encolher(sessao: AsyncSession) -> str:
+            try:
+                await servico.editar_divida(
+                    sessao,
+                    usuario_id,
+                    divida_id,
+                    esquemas.PedidoDeEdicaoDeDivida(valor_centavos=5000),
+                    relogio,
+                    configuracoes,
+                )
+                await sessao.commit()
+                return "editou"
+            except ErroDeRegra as erro:
+                await sessao.rollback()
+                return erro.regra
+
+        resultados = await asyncio.gather(pagar(primeira), encolher(segunda))
+
+        # A trava serializa: quem chega depois vê o que a outra fez. Ou o pagamento de R$ 80
+        # entra e o valor não pode mais cair para R$ 50 (RN-110), ou o valor cai primeiro e os
+        # R$ 80 não cabem mais na dívida (RN-084). As duas passarem é que seria o desastre.
+        assert sorted(resultados) in (["RN-110", "pagou"], ["RN-084", "editou"]), resultados
+
+        devedor = await repositorio.carregar_devedor(primeira, usuario_id, devedor_id)
+        assert devedor.total_pago <= devedor.total_emprestado
+    finally:
+        await _limpar(primeira, usuario_id)
+
+
 async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
     duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
 ) -> None:

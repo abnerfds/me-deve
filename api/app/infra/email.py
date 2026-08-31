@@ -17,6 +17,15 @@ from app.configuracoes import Configuracoes
 URL_DO_RESEND = "https://api.resend.com/emails"
 
 
+class FalhaAoEnviar(Exception):
+    """O fornecedor recusou ou não respondeu.
+
+    Tem tipo próprio porque quem chama precisa distinguir "o e-mail não saiu" de qualquer outro
+    erro: em `11e` a resposta é 202 de todo jeito (RN-103), e deixar a falha subir transformaria
+    o endpoint num oráculo — 500 só acontece quando a conta existe.
+    """
+
+
 class Correio(Protocol):
     """Fronteira de envio. O serviço depende disto, não do Resend."""
 
@@ -41,9 +50,12 @@ class CorreioDoResend:
             ),
         }
         cabecalhos = {"Authorization": f"Bearer {self._configuracoes.resend_api_key}"}
-        async with httpx.AsyncClient(timeout=10.0) as cliente:
-            resposta = await cliente.post(URL_DO_RESEND, json=corpo, headers=cabecalhos)
-            resposta.raise_for_status()
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as cliente:
+                resposta = await cliente.post(URL_DO_RESEND, json=corpo, headers=cabecalhos)
+                resposta.raise_for_status()
+        except httpx.HTTPError as erro:
+            raise FalhaAoEnviar(str(erro)) from erro
 
 
 class CorreioSilencioso:

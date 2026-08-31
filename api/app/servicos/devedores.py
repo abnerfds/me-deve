@@ -135,6 +135,11 @@ async def editar_divida(
     """
     hoje = relogio.hoje()
     linha = await repositorio.buscar_linha_da_divida(sessao, usuario_id, divida_id)
+    # A mesma trava do pagamento e da quitação: baixar o valor decide a partir do que já foi
+    # pago, e sem o lock uma edição e um pagamento simultâneos passariam os dois. A soma dos
+    # pagamentos ultrapassaria a dívida, e RN-041 — conferido na leitura — deixaria o devedor
+    # ilegível para sempre, sem conserto pelo app.
+    await repositorio.buscar_linha_do_devedor(sessao, usuario_id, linha.devedor_id, travar=True)
     atual = await repositorio.carregar_divida(sessao, usuario_id, divida_id)
     vencimento_anterior = linha.vence_em
 
