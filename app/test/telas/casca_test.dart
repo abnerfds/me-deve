@@ -2332,8 +2332,10 @@ void main() {
       expect(find.text('Dívida quitada!'), findsOneWidget);
       // `1t` — "quitou os R$ 450 que faltavam": o saldo encerrado, que vem do servidor. O total
       // emprestado é R$ 600 e estava aparecendo no lugar.
+      // Quitou tudo: o total recebido é o valor inteiro da dívida, não o que já havia entrado
+      // antes. O fixture fixava "R$ 150,00" e o teste consagrava a conta errada.
       expect(
-        find.textContaining(r'Carlos quitou os R$ 450 que faltavam — R$ 150 recebidos'),
+        find.textContaining(r'Carlos quitou os R$ 450 que faltavam — R$ 600 recebidos'),
         findsOneWidget,
       );
       await tester.tap(find.text('Agradecer no WhatsApp'));

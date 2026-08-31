@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/agenda.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
@@ -54,7 +55,7 @@ void main() {
       ),
       transactionDate: '1756000000000',
       status: status,
-    );
+    )..pendingCompletePurchase = status == PurchaseStatus.purchased;
 
     test('compra aprovada do produto certo é a que vira token', () {
       final leitura = lerCompra(evento('pro_mensal', PurchaseStatus.purchased), 'pro_mensal');
@@ -79,6 +80,48 @@ void main() {
         expect(leitura.encerra, isTrue, reason: '$status');
         expect(leitura.aprovada, isFalse, reason: '$status');
       }
+    });
+
+    test('RN-140 — o primeiro evento que encerra decide, e a inscrição morre no fim', () async {
+      final concluidas = <String>[];
+      final controle = StreamController<List<PurchaseDetails>>();
+
+      final compra = acompanharCompra(
+        oferta: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        eventos: controle.stream,
+        concluir: (c) async => concluidas.add(c.productID),
+        abrirAFolha: () async {
+          // O Play manda o pendente antes do resultado, e repete o aprovado na restauração.
+          controle.add([evento('pro_mensal', PurchaseStatus.pending)]);
+          controle.add([evento('pro_mensal', PurchaseStatus.purchased)]);
+          controle.add([evento('pro_mensal', PurchaseStatus.purchased)]);
+        },
+      );
+
+      final feita = await compra;
+      expect(feita?.token, 'token-do-play');
+      // O pendente não conclui; os dois aprovados sim — o Play precisa saber que entregamos.
+      expect(concluidas, ['pro_mensal', 'pro_mensal']);
+      expect(controle.hasListener, isFalse, reason: 'a inscrição ficou viva depois da compra');
+      await controle.close();
+    });
+
+    test('a folha que nem abre não deixa inscrição viva', () async {
+      final controle = StreamController<List<PurchaseDetails>>();
+
+      await expectLater(
+        acompanharCompra(
+          oferta: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+          eventos: controle.stream,
+          concluir: (_) async {},
+          abrirAFolha: () async => throw StateError('o Play recusou abrir a folha'),
+        ),
+        throwsA(isA<StateError>()),
+      );
+
+      // Sem o `finally`, a inscrição vivia para sempre e o `await` nunca voltava.
+      expect(controle.hasListener, isFalse);
+      await controle.close();
     });
 
     test('evento de outro produto é ignorado', () {

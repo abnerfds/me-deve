@@ -76,39 +76,59 @@ class LojaDoPlay implements Loja {
     final resposta = await _plugin.queryProductDetails({oferta.id});
     if (resposta.productDetails.isEmpty) return null;
 
-    final conclusao = Completer<CompraFeita?>();
-    final assinatura = _plugin.purchaseStream.listen((compras) async {
-      for (final compra in compras) {
-        final leitura = lerCompra(compra, oferta.id);
-        if (!leitura.encerra) continue;
-
-        if (compra.pendingCompletePurchase) await _plugin.completePurchase(compra);
-        if (conclusao.isCompleted) continue;
-
-        conclusao.complete(
-          leitura.aprovada
-              ? CompraFeita(
-                  produto: compra.productID,
-                  token: compra.verificationData.serverVerificationData,
-                )
-              : null,
-        );
-      }
-    });
-
-    // `finally` porque `buyNonConsumable` lança quando o Play recusa abrir a folha: sem ele a
-    // inscrição fica viva para sempre e o `await` abaixo nunca volta.
-    try {
-      await _plugin.buyNonConsumable(
+    return acompanharCompra(
+      oferta: oferta,
+      eventos: _plugin.purchaseStream,
+      concluir: _plugin.completePurchase,
+      abrirAFolha: () => _plugin.buyNonConsumable(
         purchaseParam: PurchaseParam(productDetails: resposta.productDetails.first),
-      );
-      return await conclusao.future;
-    } finally {
-      await assinatura.cancel();
-    }
+      ),
+    );
   }
 }
 // coverage:ignore-end
+
+/// A parte de `comprar` que é decisão nossa, fora do adaptador — e por isso testável.
+///
+/// O que ela resolve: qual evento do fluxo encerra a compra (RN-140), quando avisar o Play que
+/// a entrega foi feita, e por que a inscrição no stream precisa morrer mesmo quando abrir a
+/// folha falha — sem o `finally`, `buyNonConsumable` lançando deixava a inscrição viva para
+/// sempre e o `await` nunca voltava.
+Future<CompraFeita?> acompanharCompra({
+  required OfertaDoPro oferta,
+  required Stream<List<PurchaseDetails>> eventos,
+  required Future<void> Function(PurchaseDetails compra) concluir,
+  required Future<void> Function() abrirAFolha,
+}) async {
+  final conclusao = Completer<CompraFeita?>();
+  final assinatura = eventos.listen((compras) async {
+    for (final compra in compras) {
+      final leitura = lerCompra(compra, oferta.id);
+      if (!leitura.encerra) continue;
+
+      if (compra.pendingCompletePurchase) await concluir(compra);
+      // O Play repete o evento em reinstalação e restauração: o primeiro decide, os outros só
+      // precisam ser confirmados.
+      if (conclusao.isCompleted) continue;
+
+      conclusao.complete(
+        leitura.aprovada
+            ? CompraFeita(
+                produto: compra.productID,
+                token: compra.verificationData.serverVerificationData,
+              )
+            : null,
+      );
+    }
+  });
+
+  try {
+    await abrirAFolha();
+    return await conclusao.future;
+  } finally {
+    await assinatura.cancel();
+  }
+}
 
 /// Loja que não vende — o padrão dos testes e de aparelho sem Play.
 class LojaIndisponivel implements Loja {

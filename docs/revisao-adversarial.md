@@ -340,13 +340,13 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 - [x] H11 [MÉDIA] `mutmut run --paths-to-mutate` não existe no mutmut 3.x: o sinal noturno de
   mutação nunca gerou um mutante.
 - [x] H12 [MÉDIA] a avaliação do Téo não registra taxa de acerto nem alerta na queda.
-- [ ] H13 [MÉDIA] `divida()` fixa valores formatados que ignoram os parâmetros.
-- [ ] H14 [MÉDIA] `detalhe(saldo:)` congela `total_pago_formatado` e `percentual_pago`.
-- [ ] H15 [MÉDIA] `confereContrato` compara só as chaves de primeiro nível.
-- [ ] H16 [MÉDIA] Hypothesis sem perfil: `deadline` e seed variável deixam o vermelho
+- [x] H13 [MÉDIA] `divida()` fixa valores formatados que ignoram os parâmetros.
+- [x] H14 [MÉDIA] `detalhe(saldo:)` congela `total_pago_formatado` e `percentual_pago`.
+- [x] H15 [MÉDIA] `confereContrato` compara só as chaves de primeiro nível.
+- [x] H16 [MÉDIA] Hypothesis sem perfil: `deadline` e seed variável deixam o vermelho
   irreprodutível.
 - [x] H17 [MÉDIA] as exclusões do app não têm o equivalente ao congelamento do `omit`.
-- [ ] H18 [MÉDIA] `LojaDoPlay.comprar` tem lógica de verdade sob `coverage:ignore`.
+- [x] H18 [MÉDIA] `LojaDoPlay.comprar` tem lógica de verdade sob `coverage:ignore`.
 - [ ] H19 [MÉDIA] a jornada de sessão dorme 70 segundos e não verifica a variável do compose.
 - [ ] H20 [MÉDIA] "selecionado e em repouso têm a mesma altura" não compara altura nenhuma.
 - [ ] H21 [MÉDIA] "12b — assinante vê a assinatura e o atalho do Play" não abre `12b`.

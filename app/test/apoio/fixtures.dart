@@ -5,6 +5,8 @@
 /// enganar qualquer tela.
 library;
 
+import 'package:medeve/dados/dinheiro.dart';
+
 Map<String, dynamic> perfil({bool pro = false, bool carencia = false}) => {
   'id': '00000000-0000-0000-0000-000000000001',
   'nome': 'Marina Souza',
@@ -63,6 +65,11 @@ Map<String, dynamic> get lista => {
   'quantidade_quitados': 1,
 };
 
+/// Uma dívida como a API devolve.
+///
+/// Os campos formatados e o percentual são **calculados** a partir de `valor` e `saldo`, e não
+/// escritos à mão: fixados, `divida(valor: 3000, saldo: 3000)` montava um corpo que a API real
+/// nunca devolveria — e o teste passava consagrando o impossível.
 Map<String, dynamic> divida({
   String id = 'div-1',
   int valor = 60000,
@@ -73,12 +80,12 @@ Map<String, dynamic> divida({
 }) => {
   'id': id,
   'valor_centavos': valor,
-  'valor_formatado': r'R$ 600,00',
+  'valor_formatado': formatarDinheiro(valor),
   'saldo_centavos': saldo,
-  'saldo_formatado': r'R$ 450,00',
+  'saldo_formatado': formatarDinheiro(saldo),
   'total_pago_centavos': valor - saldo,
-  'total_pago_formatado': r'R$ 150,00',
-  'percentual_pago': 25,
+  'total_pago_formatado': formatarDinheiro(valor - saldo),
+  'percentual_pago': valor == 0 ? 0 : ((valor - saldo) * 100 / valor).round(),
   'descricao': descricao,
   'emprestado_em': '2026-06-02',
   'vence_em': '2026-08-15',
@@ -96,12 +103,12 @@ Map<String, dynamic> detalhe({int saldo = 45000, List<Map<String, dynamic>> divi
       'status': saldo == 0 ? 'quitada' : 'atrasada',
       'dias_de_atraso': saldo == 0 ? 0 : 12,
       'total_aberto_centavos': saldo,
-      'total_aberto_formatado': saldo == 0 ? r'R$ 0,00' : r'R$ 450,00',
+      'total_aberto_formatado': formatarDinheiro(saldo),
       'total_pago_centavos': 60000 - saldo,
-      'total_pago_formatado': r'R$ 150,00',
+      'total_pago_formatado': formatarDinheiro(60000 - saldo),
       'total_emprestado_centavos': 60000,
-      'total_emprestado_formatado': r'R$ 600,00',
-      'percentual_pago': 25,
+      'total_emprestado_formatado': formatarDinheiro(60000),
+      'percentual_pago': ((60000 - saldo) * 100 / 60000).round(),
       'dividas': dividas.isEmpty ? [divida(saldo: saldo)] : dividas,
       'mensagem_de_cobranca': 'Oi Carlos! Passando pra lembrar dos R\$ 450.',
     };

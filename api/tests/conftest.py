@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator, Iterator
 
+import hypothesis
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -28,6 +29,24 @@ from sqlalchemy.pool import NullPool
 from testcontainers.community.postgres import PostgresContainer
 
 from app.configuracoes import SCHEMA
+
+# ---------------------------------------------------------------------------
+# Hypothesis — determinismo
+# ---------------------------------------------------------------------------
+#
+# Sem perfil, o `deadline` padrão (200ms) reprova um exemplo que só demorou porque o CI estava
+# carregado, e o `pytest-randomly` reseeda os exemplos a cada execução — vermelho que não se
+# reproduz. Aqui as invariantes rodam sem prazo e com a mesma semente: quebrou uma vez, quebra
+# de novo, e a suíte não falha por timing.
+hypothesis.settings.register_profile(
+    "medeve",
+    hypothesis.settings(
+        deadline=None,
+        derandomize=True,
+        suppress_health_check=[hypothesis.HealthCheck.too_slow],
+    ),
+)
+hypothesis.settings.load_profile("medeve")
 
 #: A mesma imagem do Postgres da VM do usuário — testar numa major e rodar em outra devolve
 #: exatamente a classe de bug que esta suíte existe para pegar.
