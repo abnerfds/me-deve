@@ -42,6 +42,10 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/medeve
+            # A versão que está no ar **agora**, antes de qualquer coisa: é para ela que o
+            # rollback volta. `HEAD~1` era o pai do commit publicado, que pode nunca ter
+            # passado por smoke nenhum.
+            git rev-parse HEAD > .versao-anterior
             git fetch --all && git reset --hard ${{ github.sha }}
             # Em produção sobe só a API: o Postgres é o da VM, compartilhado com outra
             # aplicação, e o schema `medeve` já existe.
@@ -49,6 +53,7 @@ jobs:
       - name: Smoke — o que subiu responde e fala com o banco
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
       - name: Voltar atrás quando o smoke falha
+        id: rollback
         if: failure()
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -56,6 +61,11 @@ jobs:
           username: ${{ secrets.VM_USUARIO }}
           key: ${{ secrets.VM_CHAVE_SSH }}
           script: |
+            set -euo pipefail
             cd /opt/medeve
-            git reset --hard HEAD~1
+            git reset --hard "$(cat .versao-anterior)"
             docker compose -f api/docker-compose.yml up -d --build api
+      - name: E o que voltou também precisa responder
+        # Rollback sem verificação é fé: se a versão anterior não subir, ninguém fica sabendo.
+        if: failure() && steps.rollback.outcome == 'success'
+        run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"

@@ -1887,9 +1887,10 @@ void main() {
       expect(find.text('Experimentar 1 mês grátis'), findsNothing);
     });
 
-    testWidgets('RN-151 — o intersticial aparece no 3º pagamento, depois de confirmar', (
-      tester,
-    ) async {
+    // `1j` é a tela da rede, não uma tela nossa: o que é do app é **quando** o intersticial é
+    // pedido (RN-151) e para quem ele nunca é pedido (RN-152). Não há widget de `1j` para
+    // desenhar, e é por isso que ele não tem golden nem teste de layout.
+    testWidgets('RN-151 — `1j` é pedido no 3º pagamento, depois de confirmar', (tester) async {
       usarFrameDoDesign(tester);
       final anuncios = AnunciosDeTeste();
       final api = apiComInicio();

@@ -11,12 +11,14 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e branch | 385 | ruff limpo | mypy strict limpo |
-| App | **100%** linha | 432 | analyze limpo | — |
+| API | **100%** linha e ramo | 479 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 558 | analyze limpo | — |
 
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
-passando. Suíte da API verde em seeds diferentes de `pytest-randomly`. Goldens gerados no
-container com o Flutter fixado.
+passando — e o smoke escreve: cria conta descartável, anota dívida, registra pagamento, lê o
+resumo e apaga tudo. Suíte da API verde em seeds diferentes de `pytest-randomly`. Goldens
+gerados no container com o Flutter fixado, incluindo os estados de carregando, erro e os três
+do card. Mutação rodando no noturno, com o número de mutantes vivos versionado.
 
 ---
 
@@ -55,7 +57,7 @@ container com o Flutter fixado.
 - [x] Desfazer: pagamento, quitação, vencimento e lembrete (RN-120 a RN-123)
 - [x] Resumo e configurações
 - [x] Exportação CSV do histórico, atrás do Pro (RN-145)
-- [x] Varredura de isolamento sobre as 9 rotas com id de recurso, com teste de completude
+- [x] Varredura de isolamento sobre as 11 rotas com id de recurso, com teste de completude
 - [x] Formato único de erro, verificado no contrato
 - [x] Validação do token de compra do Google Play (RN-140 a RN-143)
 - [x] Lembretes locais de cobrança (RN-146 a RN-148); com FCM eles passam a sair do servidor

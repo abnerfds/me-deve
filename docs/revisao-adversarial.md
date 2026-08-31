@@ -371,18 +371,18 @@ Rodados sobre `fa9b1b1`, com a suíte verde e o backlog A–E zerado.
 
 ## I. Completude (14)
 
-- [ ] I01 [ALTA] `POST /auth/redefinir` é inalcançável: falta a página web e o deep link.
-- [ ] I02 [MÉDIA] sem `RESEND_API_KEY`, o correio silencioso engole o envio sem log.
-- [ ] I03 [MÉDIA] o README diz que bastam Docker, uv e Flutter; o bloco de verificação exige
+- [x] I01 [ALTA] `POST /auth/redefinir` é inalcançável: falta a página web e o deep link.
+- [x] I02 [MÉDIA] sem `RESEND_API_KEY`, o correio silencioso engole o envio sem log.
+- [x] I03 [MÉDIA] o README diz que bastam Docker, uv e Flutter; o bloco de verificação exige
   Node, JDK e Android SDK.
-- [ ] I04 [MÉDIA] `docs/plano.md` traz contagens antigas de teste e omite o gate de ramo.
+- [x] I04 [MÉDIA] `docs/plano.md` traz contagens antigas de teste e omite o gate de ramo.
 - [x] I05 [MÉDIA] `go_router` declarado no `pubspec.yaml` e nunca importado.
-- [ ] I06 [MÉDIA] `docs/decisoes.md` diz "uma exclusão a mais no Dart"; são sete blocos.
-- [ ] I07 [BAIXA] `docs/decisoes.md` ainda fala em WeasyPrint; o PDF é ReportLab e já existe.
+- [x] I06 [MÉDIA] `docs/decisoes.md` diz "uma exclusão a mais no Dart"; são sete blocos.
+- [x] I07 [BAIXA] `docs/decisoes.md` ainda fala em WeasyPrint; o PDF é ReportLab e já existe.
 - [x] I08 [BAIXA] `api/app/__main__.py` está no `omit` e não existe.
-- [ ] I09 [BAIXA] `docs/plano.md` diz 9 rotas com id de recurso; são 11.
+- [x] I09 [BAIXA] `docs/plano.md` diz 9 rotas com id de recurso; são 11.
 - [x] I10 [BAIXA] `scripts/*.py` ficam fora do lint e do type-check.
 - [x] I11 [BAIXA] `app/README.md` é o boilerplate do Flutter.
-- [ ] I12 [BAIXA] o rollback do deploy volta para `HEAD~1` e não roda smoke depois.
-- [ ] I13 [BAIXA] `1j` não tem contrapartida no app (decisão registrada, sem teste que a fixe).
+- [x] I12 [BAIXA] o rollback do deploy volta para `HEAD~1` e não roda smoke depois.
+- [x] I13 [BAIXA] `1j` não tem contrapartida no app (decisão registrada, sem teste que a fixe).
 - [ ] I14 — baseline: a auditoria rodou antes das correções de F01 e G01.

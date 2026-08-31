@@ -59,9 +59,11 @@ sintoma era cruel: um 202 bem-sucedido de "esqueci minha senha" virava erro na t
 **`operationId` é o nome da função.** Sem isso o client Dart teria métodos como
 `renovarAuthRenovarPost`. Com isso, `conta.renovar(...)`.
 
-**Exportação em CSV antes do PDF.** `2a` e `1l` prometem "CSV e PDF ilimitados"; `11f` desenha o
-PDF. O CSV entrega o recurso Pro sem depender do WeasyPrint, que ainda não está instalado. O PDF
-entra junto com a fase do Téo.
+**Exportação em CSV e PDF, com ReportLab.** `2a` e `1l` prometem "CSV e PDF ilimitados"; `11f`
+desenha o PDF, e `4d` o pede por voz. O PDF é montado com ReportLab, e não com WeasyPrint: sem
+navegador headless nem dependência de sistema, ele cabe na mesma imagem enxuta que roda a API na
+VM. São três saídas: o histórico de uma pessoa em CSV, o mesmo em PDF e os pagamentos de um mês
+em PDF.
 
 ---
 
@@ -102,10 +104,18 @@ pelo relógio fixo do cenário canônico nasceria expirado.
 engine é criado uma vez por sessão e uma conexão asyncpg não atravessa loops.
 
 **Exclusões de cobertura declaradas.** No backend: `migrations/versions/*` e `migrations/env.py`
-(gerado e executado dentro do Alembic), `__main__.py`. No app: o client gerado, `main.dart` e os
-dois arquivos só de constantes, cujos valores são verificados em `test/design/tokens_test.dart`.
-Uma exclusão a mais no Dart: `CofreSeguro`, adaptador de três linhas sobre o plugin de
-armazenamento seguro — cobrir exigiria simular o canal nativo, o que testaria o simulador.
+— gerado e executado dentro do Alembic. No app: o client gerado, `main.dart` e os dois arquivos
+só de constantes, cujos valores são verificados em `test/design/tokens_test.dart` e cuja ausência
+de código executável o próprio gate confere.
+
+Fora isso, o app tem **sete** blocos `coverage:ignore` — todos adaptadores sobre plugin de
+plataforma, cada um com o parágrafo que explica por quê: `dados/agenda.dart`,
+`dados/anuncios_do_dispositivo.dart`, `dados/escuta.dart`, `dados/lembretes.dart`,
+`dados/links.dart`, `dados/loja.dart` e o `CofreSeguro` de `estado/provedores.dart`. Cobrir
+qualquer um exigiria simular o canal nativo, o que testaria o simulador. O que é **decisão** do
+app saiu de dentro deles e tem teste: o agendamento e o fuso do lembrete, o filtro da compra, a
+URL do WhatsApp. `api/tests/qualidade/test_exclusoes.py` reprova bloco sem justificativa e as
+duas listas do gate do app são congeladas como o `omit` do backend.
 
 **O contador do intersticial zera para quem é Pro.** RN-151 diz "a cada 3 pagamentos" e RN-152
 diz que assinante não vê anúncio, mas nenhuma das duas diz o que acontece com o contador enquanto

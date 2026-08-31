@@ -21,7 +21,7 @@ from app.dominio.erros import (
     ServicoIndisponivel,
 )
 from app.esquemas.erros import ErroDaApi
-from app.rotas import autenticacao, devedores, teo
+from app.rotas import autenticacao, devedores, pagina, teo
 
 #: Regras cuja violação é conflito de estado, não entrada inválida.
 _CONFLITOS = {"RN-001"}
@@ -159,6 +159,8 @@ def criar_app() -> FastAPI:
     app.include_router(autenticacao.rotas)
     app.include_router(devedores.rotas)
     app.include_router(teo.rotas)
+    # A página de `11e`, servida pela própria API: é o destino do link do e-mail.
+    app.include_router(pagina.rotas)
 
     def openapi() -> dict[str, Any]:
         if not app.openapi_schema:

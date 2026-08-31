@@ -8,6 +8,7 @@ Rede nunca é tocada em teste; a verificação com credencial real acontece no s
 
 from __future__ import annotations
 
+import logging
 from typing import Protocol
 
 import httpx
@@ -15,6 +16,8 @@ import httpx
 from app.configuracoes import Configuracoes
 
 URL_DO_RESEND = "https://api.resend.com/emails"
+
+_log = logging.getLogger(__name__)
 
 
 class FalhaAoEnviar(Exception):
@@ -69,6 +72,15 @@ class CorreioSilencioso:
 
 
 def obter_correio(configuracoes: Configuracoes) -> Correio:
+    """Escolhe o correio pela configuração — e avisa quando cai no silencioso.
+
+    Sem chave, "esqueci minha senha" continua respondendo 202 e ninguém recebe e-mail nenhum
+    (RN-103). Em desenvolvimento é o que se quer; em produção é uma falha silenciosa, e o aviso
+    no log é o único jeito de ela aparecer antes de um usuário reclamar.
+    """
     if not configuracoes.resend_api_key:
+        _log.warning(
+            "sem RESEND_API_KEY: o link de 'esqueci minha senha' não vai sair de lugar nenhum"
+        )
         return CorreioSilencioso()
     return CorreioDoResend(configuracoes)
