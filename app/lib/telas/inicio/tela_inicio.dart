@@ -112,15 +112,17 @@ class TelaInicio extends StatelessWidget {
               children: [
                 _topo(),
                 Expanded(child: _miolo()),
-                BarraDoTeo(
-                  dica: estado == EstadoDoInicio.vazio
-                      ? 'Fala: "O João me deve 50 do almoço"'
-                      : 'Pergunte pro Téo: "Carlos pagou 100"',
-                  aoTocar: aoAbrirTeo,
-                  aoFalar: aoFalarComTeo,
-                  microfone: microfone,
-                  aoPedirMicrofone: aoPedirMicrofone,
-                ),
+                // `11a` não tem a barra do Téo: sem lista não há nada sobre o que perguntar.
+                if (estado != EstadoDoInicio.carregando)
+                  BarraDoTeo(
+                    dica: estado == EstadoDoInicio.vazio
+                        ? 'Fala: "O João me deve 50 do almoço"'
+                        : 'Pergunte pro Téo: "Carlos pagou 100"',
+                    aoTocar: aoAbrirTeo,
+                    aoFalar: aoFalarComTeo,
+                    microfone: microfone,
+                    aoPedirMicrofone: aoPedirMicrofone,
+                  ),
                 // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
                 // monetizar e o primeiro uso precisa ser limpo (RN-150).
                 if (comAnuncio) BannerDeAnuncio(criativo: anuncio),
@@ -147,6 +149,7 @@ class TelaInicio extends StatelessWidget {
       Medidas.alturaBarraDeAbas;
 
   Widget _topo() {
+    if (estado == EstadoDoInicio.carregando) return const TopoDoInicioCarregando();
     final dados = pagina;
     if (estado != EstadoDoInicio.comDados || dados == null) {
       return TopoDoInicio(nome: nome, totalFormatado: 'R\$ 0,00');
@@ -270,11 +273,21 @@ class _Carregando extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
+    return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      itemCount: 4,
-      separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
-      itemBuilder: (_, __) => const EsqueletoDeCard(),
+      children: [
+        // A barra no lugar de "Quem me deve".
+        PulsoDoEsqueleto(
+          construtor: (context, forte, fraca) =>
+              FaixaDoEsqueleto(cor: forte, largura: 110, altura: 13, raio: 7),
+        ),
+        const SizedBox(height: Medidas.espaco12),
+        const EsqueletoDeCard(),
+        const SizedBox(height: Medidas.espaco12),
+        const EsqueletoDeCard(),
+        const SizedBox(height: Medidas.espaco12),
+        const EsqueletoDeCard(),
+      ],
     );
   }
 }

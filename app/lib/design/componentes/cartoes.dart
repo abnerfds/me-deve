@@ -236,15 +236,20 @@ class CardDeDevedor extends StatelessWidget {
   }
 }
 
-/// Esqueleto do carregamento (`11a`). Toda tela com dado da nuvem tem este estado.
-class EsqueletoDeCard extends StatefulWidget {
-  const EsqueletoDeCard({super.key});
+/// O pulso do esqueleto (`11a`): as duas cores do desenho, indo e voltando.
+///
+/// As faixas do desenho não têm todas o mesmo tom — o título é mais escuro que a linha de
+/// apoio —, então quem desenha recebe as duas cores já animadas.
+class PulsoDoEsqueleto extends StatefulWidget {
+  const PulsoDoEsqueleto({required this.construtor, super.key});
+
+  final Widget Function(BuildContext context, Color forte, Color fraca) construtor;
 
   @override
-  State<EsqueletoDeCard> createState() => _EsqueletoDeCardState();
+  State<PulsoDoEsqueleto> createState() => _PulsoDoEsqueletoState();
 }
 
-class _EsqueletoDeCardState extends State<EsqueletoDeCard> with SingleTickerProviderStateMixin {
+class _PulsoDoEsqueletoState extends State<PulsoDoEsqueleto> with SingleTickerProviderStateMixin {
   late final AnimationController _controle = AnimationController(
     vsync: this,
     duration: Tempos.shimmer,
@@ -261,62 +266,90 @@ class _EsqueletoDeCardState extends State<EsqueletoDeCard> with SingleTickerProv
     return ExcludeSemantics(
       child: AnimatedBuilder(
         animation: _controle,
-        builder: (context, _) {
-          final cor = Color.lerp(Cores.divisor, Cores.superficieApoio, _controle.value)!;
-          return Container(
-            padding: const EdgeInsets.all(Medidas.espaco16),
-            decoration: const BoxDecoration(
-              color: Cores.superficie,
-              borderRadius: Medidas.raioCardBorda,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: Medidas.ladoAvatar,
-                      height: Medidas.ladoAvatar,
-                      decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: Medidas.espaco12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Faixa(cor: cor, largura: 140, altura: 14),
-                          const SizedBox(height: Medidas.espaco8),
-                          _Faixa(cor: cor, largura: 190, altura: 12),
-                        ],
-                      ),
-                    ),
-                    _Faixa(cor: cor, largura: 72, altura: 18),
-                  ],
-                ),
-                const SizedBox(height: Medidas.espaco16),
-                _Faixa(cor: cor, largura: double.infinity, altura: 8),
-              ],
-            ),
-          );
-        },
+        builder: (context, _) => widget.construtor(
+          context,
+          Color.lerp(Cores.divisor, Cores.superficieApoio, _controle.value)!,
+          Color.lerp(Cores.superficieApoio, Cores.superficie, _controle.value)!,
+        ),
       ),
     );
   }
 }
 
-class _Faixa extends StatelessWidget {
-  const _Faixa({required this.cor, required this.largura, required this.altura});
+/// Uma barra cinza do esqueleto (`11a`).
+class FaixaDoEsqueleto extends StatelessWidget {
+  const FaixaDoEsqueleto({
+    required this.cor,
+    required this.altura,
+    this.largura = double.infinity,
+    this.raio,
+    super.key,
+  });
 
   final Color cor;
-  final double largura;
   final double altura;
+  final double largura;
+
+  /// O desenho arredonda quase tudo em meia altura; o bloco do valor é a exceção.
+  final double? raio;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: largura,
       height: altura,
-      decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(altura / 2)),
+      decoration: BoxDecoration(
+        color: cor,
+        borderRadius: BorderRadius.circular(raio ?? altura / 2),
+      ),
+    );
+  }
+}
+
+/// Esqueleto do card da lista (`11a`). Toda tela com dado da nuvem tem este estado.
+class EsqueletoDeCard extends StatelessWidget {
+  const EsqueletoDeCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PulsoDoEsqueleto(
+      construtor: (context, forte, fraca) => Container(
+        padding: const EdgeInsets.all(Medidas.espaco16),
+        decoration: const BoxDecoration(
+          color: Cores.superficie,
+          borderRadius: Medidas.raioCardBorda,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: Medidas.ladoAvatar,
+              height: Medidas.ladoAvatar,
+              decoration: BoxDecoration(color: forte, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: Medidas.espaco12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.60,
+                    child: FaixaDoEsqueleto(cor: forte, altura: 14),
+                  ),
+                  const SizedBox(height: Medidas.espaco8),
+                  FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: 0.42,
+                    child: FaixaDoEsqueleto(cor: fraca, altura: 10),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Medidas.espaco12),
+            FaixaDoEsqueleto(cor: forte, largura: 72, altura: 16),
+          ],
+        ),
+      ),
     );
   }
 }

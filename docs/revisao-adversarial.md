@@ -128,7 +128,7 @@ Alta:
 - [x] **C14. `4b`/`4d`: o card verde ignora `rotuloDaAcao`** — "Ver na lista" e "Compartilhar"
   nunca aparecem. O rótulo e o alvo agora vêm do bloco; "Ver na lista" fecha `4b`.
   "Compartilhar" nasce com a ferramenta de exportação, em C16.
-- [ ] **C15. `11a`: cabeçalho não é esqueleto** (mostra "Oi, Marina" e "R$ 0,00"), barra do Téo
+- [x] **C15. `11a`: cabeçalho não é esqueleto** (mostra "Oi, Marina" e "R$ 0,00"), barra do Téo
   aparece, 4 cards em vez de 3, faixas invertidas e barra a mais.
 
 - [ ] **C16. `4a`: paridade manual × agente incompleta.** Faltam no Téo: exportar o histórico

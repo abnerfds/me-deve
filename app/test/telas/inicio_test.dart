@@ -326,10 +326,25 @@ void main() {
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.carregando));
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.byType(EsqueletoDeCard), findsWidgets);
+      // O desenho tem três cards, não quatro.
+      expect(find.byType(EsqueletoDeCard), findsNWidgets(3));
       expect(find.bySemanticsLabel('Nova dívida'), findsNothing);
       // A barra de abas continua: o esqueleto substitui o conteúdo, não a moldura.
       expect(find.text('Início'), findsOneWidget);
+    });
+
+    testWidgets('o cabeçalho também é esqueleto, e a barra do Téo não vem', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(estado: EstadoDoInicio.carregando));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(TopoDoInicioCarregando), findsOneWidget);
+      // Nada de saudação nem de total inventado enquanto a lista não chegou.
+      expect(find.textContaining('Oi,'), findsNothing);
+      expect(find.text(r'R$ 0,00'), findsNothing);
+      expect(find.text('Ainda tenho a receber'), findsNothing);
+      // Sem lista não há sobre o que perguntar ao Téo.
+      expect(find.byType(BarraDoTeo), findsNothing);
     });
   });
 

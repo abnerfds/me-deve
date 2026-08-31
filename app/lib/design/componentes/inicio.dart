@@ -10,6 +10,41 @@ import '../icones.dart';
 ///
 /// Os centavos vêm menores que os reais — 20/700 contra 38/800 —, o que deixa o número grande
 /// legível de relance sem perder a precisão.
+/// `11a` — o cabeçalho enquanto a lista não chegou.
+///
+/// Não é o topo com dados de cinza: no desenho é um bloco de barras, sem saudação e sem o
+/// "R$ 0,00" que só existiria para desaparecer.
+class TopoDoInicioCarregando extends StatelessWidget {
+  const TopoDoInicioCarregando({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PulsoDoEsqueleto(
+      construtor: (context, forte, fraca) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        decoration: const BoxDecoration(
+          color: Cores.superficie,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(Medidas.raioCabecalho)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FaixaDoEsqueleto(cor: forte, largura: 90, altura: 14),
+            // Os 12 do desenho mais os 4 de folga que a linha de apoio ganha.
+            const SizedBox(height: 16),
+            FaixaDoEsqueleto(cor: fraca, largura: 140, altura: 11, raio: 6),
+            const SizedBox(height: Medidas.espaco12),
+            FaixaDoEsqueleto(cor: forte, largura: 190, altura: 34, raio: 12),
+            const SizedBox(height: Medidas.espaco12),
+            FaixaDoEsqueleto(cor: fraca, altura: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class TopoDoInicio extends StatelessWidget {
   const TopoDoInicio({
     required this.nome,
