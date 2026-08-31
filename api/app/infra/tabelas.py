@@ -56,8 +56,14 @@ class Usuario(Base):
 
     criado_em: Mapped[datetime] = _criado_em()
 
+    #: A cascata da exclusão de conta (RN-092) passa por aqui — não a leitura.
+    #:
+    #: `lazy="raise"` de propósito: `obter_usuario` roda em **toda** rota autenticada, e com
+    #: carregamento ansioso o SQLAlchemy trazia o grafo inteiro de devedores, dívidas e
+    #: pagamentos só para resolver o portador do token. Quem lê a lista passa pelo repositório,
+    #: que carrega o que precisa de uma vez.
     devedores: Mapped[list[Devedor]] = relationship(
-        back_populates="usuario", cascade="all, delete-orphan", lazy="selectin"
+        back_populates="usuario", cascade="all, delete-orphan", lazy="raise"
     )
 
     __table_args__ = (

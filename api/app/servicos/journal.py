@@ -16,7 +16,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
-from app.dominio.erros import ForaDoPrazo, NaoEncontrado
+from app.dominio.erros import ErroDeRegra, ForaDoPrazo, NaoEncontrado
 from app.infra import tabelas
 
 
@@ -101,11 +101,29 @@ async def _reverter_pagamentos(
 
 
 async def _reverter_vencimento(sessao: AsyncSession, payload: dict[str, Any]) -> None:
+    """Devolve a data de pagamento que estava lá antes — se ela ainda fizer sentido.
+
+    Entre a mudança e o "Desfazer", a data de empréstimo pode ter mudado também: voltar um
+    vencimento anterior a ela violaria RN-023 e o `CHECK` do banco, e o 500 derrubaria a
+    transação inteira, deixando a ação pendurada e o toast oferecendo um desfazer que só dá
+    erro. Nesse caso o certo é recusar com a mensagem da regra.
+    """
     anterior = payload["vence_em_anterior"]
+    volta = None if anterior is None else date.fromisoformat(str(anterior))
+    divida_id = uuid.UUID(payload["divida_id"])
+
+    emprestado_em = await sessao.scalar(
+        select(tabelas.Divida.emprestado_em).where(tabelas.Divida.id == divida_id)
+    )
+    if volta is not None and emprestado_em is not None and volta < emprestado_em:
+        raise ErroDeRegra(
+            "RN-023",
+            "A data de pagamento não pode ser antes do empréstimo",
+            "vence_em",
+        )
+
     await sessao.execute(
-        update(tabelas.Divida)
-        .where(tabelas.Divida.id == uuid.UUID(payload["divida_id"]))
-        .values(vence_em=None if anterior is None else date.fromisoformat(str(anterior)))
+        update(tabelas.Divida).where(tabelas.Divida.id == divida_id).values(vence_em=volta)
     )
 
 

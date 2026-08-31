@@ -862,7 +862,8 @@ void main() {
         ..responder('GET /configuracoes', 200, perfil())
         ..responder('POST /assinatura/validar', 200, perfil(pro: true));
 
-      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      final montado = montar(api, loja: loja);
+      await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
@@ -882,6 +883,50 @@ void main() {
       expect(api.corpos.last['token_de_compra'], 'token-do-play');
       // Virou Pro: a tela troca para `12b`.
       expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      // Validado, o token guardado sai do cofre — não há o que retentar.
+      expect(await montado.cofre.ler('compra_a_validar'), isNull);
+    });
+
+    testWidgets('RN-140 — a compra que o servidor não confirmou é tentada de novo', (tester) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        compra: const CompraFeita(produto: 'pro_mensal', token: 'token-do-play'),
+      );
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        // A primeira validação falha — o Google já cobrou.
+        ..responder('POST /assinatura/validar', 503, {'mensagem': 'fora do ar'})
+        ..responder('POST /assinatura/validar', 200, perfil(pro: true));
+      final montado = montar(api, loja: loja);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Experimentar 1 mês grátis'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+
+      // Falhou: a tela diz o que houve, e o token fica guardado.
+      expect(find.text('fora do ar'), findsOneWidget);
+      expect(await montado.cofre.ler('compra_a_validar'), contains('token-do-play'));
+
+      // Reabrir `2a` tenta de novo, sem cobrar nada de novo.
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+
+      expect(loja.compras, 1);
+      expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      expect(await montado.cofre.ler('compra_a_validar'), isNull);
     });
 
     testWidgets('sem loja no aparelho, a tela diz o porquê', (tester) async {

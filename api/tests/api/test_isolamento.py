@@ -87,6 +87,23 @@ async def _montar_recursos(
     }
 
 
+async def test_resolver_o_token_nao_carrega_o_historico_inteiro(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """Toda rota autenticada resolve o portador do token — e só isso.
+
+    Com carregamento ansioso na relação de devedores, o SQLAlchemy trazia devedores, dívidas e
+    pagamentos junto, em requisições que não olham para dívida nenhuma. A conta inteira era
+    materializada para responder um `PATCH /configuracoes`.
+    """
+    await _montar_recursos(cliente, marina, provedor)
+
+    resposta = await cliente.patch(
+        "/configuracoes", json={"lembrete_diario": True}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+
+
 async def test_a_posse_e_provada_pela_cadeia_inteira(
     cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
 ) -> None:

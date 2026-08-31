@@ -92,6 +92,17 @@ def exigir_datas_da_divida(emprestado_em: date, vence_em: date | None, hoje: dat
         )
 
 
+def exigir_emprestimo_antes_dos_pagamentos(divida: Divida, emprestado_em: date) -> None:
+    """RN-031 pelo outro lado: editar (`11d`) não pode deixar pagamento antes do empréstimo."""
+    primeiro = min((p.pago_em for p in divida.pagamentos if p.vale), default=None)
+    if primeiro is not None and emprestado_em > primeiro:
+        raise ErroDeRegra(
+            "RN-031",
+            f"Já há pagamento em {primeiro.strftime('%d/%m/%Y')} nesta dívida",
+            "emprestado_em",
+        )
+
+
 def exigir_data_de_pagamento(pago_em: date, divida: Divida, hoje: date) -> None:
     """RN-031 — nem no futuro, nem antes do empréstimo."""
     if pago_em > hoje:

@@ -157,6 +157,10 @@ async def editar_divida(
         linha.descricao = validacoes.exigir_descricao(pedido.descricao)
 
     validacoes.exigir_datas_da_divida(linha.emprestado_em, linha.vence_em, hoje)
+    # RN-031 — mudar a data do empréstimo para depois de um pagamento já registrado deixaria o
+    # histórico de `1h` com um pagamento anterior ao empréstimo, e a partir daí a própria data
+    # real do pagamento passaria a ser recusada.
+    validacoes.exigir_emprestimo_antes_dos_pagamentos(atual, linha.emprestado_em)
     await sessao.flush()
 
     desfazer = None

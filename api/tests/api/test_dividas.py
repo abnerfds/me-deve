@@ -150,6 +150,57 @@ async def test_observacao_vazia_apaga_a_que_estava_la(cliente: AsyncClient, mari
     assert intocada.json()["devedor"]["dividas"][0]["descricao"] is None
 
 
+async def test_empurrar_o_emprestimo_para_depois_do_pagamento_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-031 pelo outro lado: `11d` não pode deixar um pagamento antes do empréstimo.
+
+    Aceito, o histórico de `1h` sairia fora de ordem e a própria data real do pagamento passaria
+    a ser recusada em qualquer registro novo.
+    """
+    criada = (await _criar(cliente, marina)).json()
+    await cliente.post(
+        f"/devedores/{criada['id']}/pagamentos",
+        json={"valor_centavos": 10000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.patch(
+        f"/dividas/{criada['dividas'][0]['id']}",
+        json={"emprestado_em": "2026-08-01"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["campo"] == "emprestado_em"
+    assert resposta.json()["mensagem"] == "Já há pagamento em 10/07/2026 nesta dívida"
+
+
+async def test_desfazer_vencimento_que_nao_cabe_mais_recusa_em_vez_de_estourar(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-023 — entre a mudança e o "Desfazer", a data de empréstimo pode ter mudado.
+
+    Voltar o vencimento antigo violaria o invariante do banco; o 500 derrubaria a transação e
+    deixaria a ação pendurada, com o toast oferecendo um desfazer que só dá erro.
+    """
+    criada = (await _criar(cliente, marina)).json()
+    divida_id = criada["dividas"][0]["id"]
+
+    editada = await cliente.patch(
+        f"/dividas/{divida_id}", json={"vence_em": "2026-09-20"}, headers=marina.cabecalho
+    )
+    journal_id = editada.json()["desfazer"]["journal_id"]
+
+    # Agora o empréstimo passa a ser depois do vencimento que o desfazer quer devolver.
+    await cliente.patch(
+        f"/dividas/{divida_id}", json={"emprestado_em": "2026-08-20"}, headers=marina.cabecalho
+    )
+
+    resposta = await cliente.post(f"/journal/{journal_id}/desfazer", headers=marina.cabecalho)
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-023"
+
+
 async def test_editar_para_menos_do_que_ja_foi_pago_e_recusado(
     cliente: AsyncClient, marina: Conta
 ) -> None:

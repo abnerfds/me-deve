@@ -100,6 +100,14 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
     );
   }
 
+  /// O erro do servidor que não pertence a nenhum dos três campos desta tela.
+  String? get _erroSemCampo {
+    final erro = widget.erroDoServidor;
+    if (erro == null) return null;
+    const daTela = {'valor', 'valor_centavos', 'emprestado_em', 'descricao'};
+    return daTela.contains(widget.campoComErro) ? null : erro;
+  }
+
   Future<void> _escolherData() async {
     final escolhida = await widget.aoEscolherData(
       _emprestadoEm,
@@ -152,6 +160,12 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       maximoDeCaracteres: 120,
                       erro: widget.campoComErro == 'descricao' ? widget.erroDoServidor : null,
                     ),
+                    // O que não couber em nenhum campo — `vence_em`, falta de internet, uma
+                    // regra nova — aparece aqui. Antes sumia, e a tela só parava de girar.
+                    if (_erroSemCampo != null) ...[
+                      const SizedBox(height: Medidas.espaco16),
+                      ErroDeCampo(_erroSemCampo!),
+                    ],
                   ],
                 ),
               ),

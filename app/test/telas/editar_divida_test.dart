@@ -223,6 +223,29 @@ void main() {
       conferirCampoDoErro(tester, 'Quando emprestei', 'A data não pode estar no futuro');
     });
 
+    testWidgets('11b — o erro que não é de campo nenhum ainda aparece', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        tela(
+          erroDoServidor: 'A data de pagamento não pode ser antes do empréstimo',
+          campoComErro: 'vence_em',
+        ),
+      );
+
+      // `11d` não desenha o vencimento, mas o servidor pode recusar por causa dele. Sem isto o
+      // botão parava de girar e nada mudava na tela.
+      expect(find.text('A data de pagamento não pode ser antes do empréstimo'), findsOneWidget);
+    });
+
+    testWidgets('11b — e a falta de internet também', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        tela(erroDoServidor: 'Você está sem internet. Suas anotações continuam salvas.'),
+      );
+
+      expect(find.text('Você está sem internet. Suas anotações continuam salvas.'), findsOneWidget);
+    });
+
     testWidgets('11b — e o de observação, embaixo da observação', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
