@@ -237,6 +237,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         BotaoMeDeve.primario(
           rotulo: 'Registrar pagamento',
           carregando: carregando,
+          altura: 58,
           aoTocar: tudoQuitado ? null : widget.aoRegistrarPagamento,
         ),
         const SizedBox(height: Medidas.espaco8),

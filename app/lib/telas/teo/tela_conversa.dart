@@ -118,6 +118,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
           children: [
             CabecalhoDoTeo(
               situacao: _situacao,
+              situacaoNeutra: !widget.pro && widget.comandosGratisRestantes != null,
               aoVoltar: widget.aoVoltar,
               aoAssinar: widget.pro ? null : widget.aoAssinar,
             ),
@@ -259,6 +260,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
           ChipDaConversa(
             rotulo: 'Cobrar no WhatsApp',
             cor: Cores.whatsapp,
+            corDaBorda: Cores.whatsapp,
             aoTocar: () => widget.aoCobrarNoWhatsApp(devedor),
           ),
           ChipDaConversa(rotulo: 'Ver detalhe', aoTocar: () => widget.aoVerDetalhe(devedor)),
@@ -326,9 +328,10 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
       ConfirmacaoNaConversa(titulo: bloco.titulo ?? '', aviso: bloco.aviso ?? ''),
       AcoesDaConversa(
         chips: [
+          // `4c` — o "Cancelar" ao lado do destrutivo é o único com o texto em preto.
           ChipDaConversa(
             rotulo: 'Cancelar',
-            cor: Cores.borda,
+            cor: Cores.texto,
             aoTocar: () => widget.aoCancelarProposta(id),
           ),
           ChipDaConversa(

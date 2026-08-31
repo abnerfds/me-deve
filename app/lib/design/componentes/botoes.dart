@@ -82,6 +82,7 @@ class BotaoMeDeve extends StatefulWidget {
     required this.aoTocar,
     this.carregando = false,
     this.icone,
+    this.altura,
     super.key,
   }) : _variante = _Variante.primario;
 
@@ -91,7 +92,8 @@ class BotaoMeDeve extends StatefulWidget {
     this.carregando = false,
     this.icone,
     super.key,
-  }) : _variante = _Variante.secundario;
+  }) : altura = null,
+       _variante = _Variante.secundario;
 
   const BotaoMeDeve.destrutivo({
     required this.rotulo,
@@ -99,7 +101,8 @@ class BotaoMeDeve extends StatefulWidget {
     this.carregando = false,
     this.icone,
     super.key,
-  }) : _variante = _Variante.destrutivo;
+  }) : altura = null,
+       _variante = _Variante.destrutivo;
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
   /// (`12b`), uma saída importante que não compete com nenhuma ação verde na tela.
@@ -109,7 +112,8 @@ class BotaoMeDeve extends StatefulWidget {
     this.carregando = false,
     this.icone,
     super.key,
-  }) : _variante = _Variante.contornado;
+  }) : altura = null,
+       _variante = _Variante.contornado;
 
   final String rotulo;
 
@@ -120,6 +124,11 @@ class BotaoMeDeve extends StatefulWidget {
   final bool carregando;
 
   final IconData? icone;
+
+  /// A ação principal do detalhe (`1h`, `7b`) tem 58 em vez de 56 — é o botão que a pessoa
+  /// procura com o polegar sem olhar.
+  final double? altura;
+
   final _Variante _variante;
 
   @override
@@ -140,7 +149,8 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
     final secundario = widget._variante == _Variante.secundario;
     final contornado = widget._variante == _Variante.contornado;
     final comBorda = secundario || contornado;
-    final altura = secundario ? Medidas.alturaBotaoSecundario : Medidas.alturaBotaoPrimario;
+    final altura =
+        widget.altura ?? (secundario ? Medidas.alturaBotaoSecundario : Medidas.alturaBotaoPrimario);
 
     // `12d` — desabilitado é cinza chapado com texto legível, não o botão colorido a meio tom.
     final fundo = _desabilitado && !comBorda

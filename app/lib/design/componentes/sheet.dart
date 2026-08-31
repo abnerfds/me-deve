@@ -5,7 +5,7 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 
-/// Bottom sheet da régua de `1u`: raio 28 no topo, alça de 40×5, ações na base.
+/// Bottom sheet da régua de `1u`: raio 28 no topo, alça de 40×4, ações na base.
 ///
 /// Tudo ao alcance do polegar — é o motivo de o app usar sheet em vez de diálogo centralizado.
 class SheetMeDeve extends StatelessWidget {
@@ -53,7 +53,7 @@ class SheetMeDeve extends StatelessWidget {
   }
 }
 
-/// A alça de 40×5 no topo do sheet (`1u`).
+/// A alça de 40×4 no topo do sheet (`1u`, `11f`).
 class AlcaDoSheet extends StatelessWidget {
   const AlcaDoSheet({super.key});
 
@@ -63,10 +63,10 @@ class AlcaDoSheet extends StatelessWidget {
       child: Center(
         child: Container(
           width: 40,
-          height: 5,
+          height: 4,
           decoration: BoxDecoration(
             color: Cores.pontoInativo,
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
       ),

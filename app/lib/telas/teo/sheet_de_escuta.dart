@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../dados/dinheiro.dart';
 import '../../design/componentes/sheet.dart';
 import '../../design/componentes/teo.dart';
 import '../../design/cores.dart';
@@ -41,13 +42,28 @@ class SheetDeEscuta extends StatelessWidget {
             liveRegion: true,
             label: transcricao.isEmpty ? 'Ouvindo' : transcricao,
             excludeSemantics: true,
-            child: Text(
-              transcricao.isEmpty ? 'Pode falar…' : '"$transcricao"',
-              style: transcricao.isEmpty
-                  ? Tipos.transcricao.copyWith(color: Cores.dica)
-                  : Tipos.transcricao,
-              textAlign: TextAlign.center,
-            ),
+            child: transcricao.isEmpty
+                ? Text(
+                    'Pode falar…',
+                    style: Tipos.transcricao.copyWith(color: Cores.dica),
+                    textAlign: TextAlign.center,
+                  )
+                : Text.rich(
+                    // `3c` — o valor falado sai em verde no meio da frase.
+                    TextSpan(
+                      style: Tipos.transcricao,
+                      children: [
+                        const TextSpan(text: '"'),
+                        for (final pedaco in pedacosDeDinheiro(transcricao))
+                          TextSpan(
+                            text: pedaco.texto,
+                            style: pedaco.valor ? const TextStyle(color: Cores.acao) : null,
+                          ),
+                        const TextSpan(text: '"'),
+                      ],
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
           ),
         ),
         const SizedBox(height: Medidas.espaco16),

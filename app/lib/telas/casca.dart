@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
 import '../design/componentes/inicio.dart';
+import '../design/medidas.dart';
 import '../estado/chamada.dart';
 import '../estado/provedores.dart';
 import 'ajustes/fluxo_ajustes.dart';
@@ -95,9 +96,10 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   Future<void> _abrirPro() => _abrir(const FluxoDoPro());
 
-  Future<void> _abrirTeo() {
+  Future<void> _abrirTeo({bool ouvindo = false}) {
     return _abrir(
       FluxoDoTeo(
+        jaOuvindo: ouvindo,
         aoAbrirPro: () => unawaited(_abrirPro()),
         aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
         aoVerResumo: () {
@@ -131,6 +133,15 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   @override
   Widget build(BuildContext context) {
+    // `12f` — a troca de aba é um fade de 150ms. A `ValueKey` é o que faz o `AnimatedSwitcher`
+    // reconhecer a troca: sem ela, dois fluxos diferentes passariam por "o mesmo widget".
+    return AnimatedSwitcher(
+      duration: Tempos.trocaDeAba,
+      child: KeyedSubtree(key: ValueKey(_aba), child: _abaAtual()),
+    );
+  }
+
+  Widget _abaAtual() {
     return switch (_aba) {
       Aba.inicio => FluxoDoInicio(
         key: _chaveDoInicio,
@@ -142,6 +153,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
           ),
         ),
         aoAbrirTeo: () => unawaited(_abrirTeo()),
+        aoFalarComTeo: () => unawaited(_abrirTeo(ouvindo: true)),
         aoTrocarAba: (aba) => setState(() => _aba = aba),
       ),
       Aba.resumo => FluxoDoResumo(

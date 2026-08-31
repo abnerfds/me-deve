@@ -367,6 +367,14 @@ class EscutaDeTeste implements Escuta {
   Future<void> cancelar() async => cancelamentos++;
 }
 
+/// Abre a conversa do Téo pelo texto da barra do Início.
+///
+/// O microfone da barra é outro caminho: ele abre `3c` já ouvindo (`5a`).
+Future<void> tocarNaBarraDoTeo(WidgetTester tester) async {
+  await tester.tap(find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first);
+  await tester.pumpAndSettle();
+}
+
 ({Widget arvore, SaidasAnotadas saidas, CofreEmMemoria cofre}) montar(
   ApiDeTeste api, {
   Loja? loja,
@@ -1060,6 +1068,26 @@ void main() {
       expect(find.text('Criar dívida'), findsNothing);
     });
 
+    testWidgets('5a — o microfone da barra abre a conversa já ouvindo', (tester) async {
+      usarFrameDoDesign(tester);
+      final escuta = EscutaDeTeste(texto: 'Carlos pagou cem');
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, {
+          'mensagens': <Object>[],
+          'comandos_gratis_restantes': null,
+          'pro': true,
+        });
+
+      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+
+      // O mic leva a `3c`, não à conversa parada em `3b`.
+      expect(find.text('TÉO ESTÁ OUVINDO…'), findsOneWidget);
+      expect(find.text('"Carlos pagou cem"'), findsOneWidget);
+    });
+
     testWidgets('4d — "Compartilhar" manda o PDF do mês pela folha do sistema', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
@@ -1093,8 +1121,7 @@ void main() {
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       expect(find.text('PDF de agosto pronto'), findsOneWidget);
       await tester.tap(find.text('Compartilhar'));
@@ -1135,8 +1162,7 @@ void main() {
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       await tester.tap(find.text('Compartilhar'));
       await tester.pumpAndSettle();
@@ -1173,8 +1199,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       expect(find.text('Dívida criada'), findsOneWidget);
       expect(find.text('Carlos já aparece na sua lista'), findsOneWidget);
@@ -1251,8 +1276,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       expect(find.text('Seus comandos grátis de hoje acabaram'), findsOneWidget);
       expect(find.text('Assinar Pro · 1 mês grátis'), findsOneWidget);
@@ -1723,10 +1747,7 @@ void main() {
 
     testWidgets('Téo', (tester) async {
       final api = comFalhaEm('GET /teo/mensagens');
-      await conferirSuporte(tester, api, (tester) async {
-        await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-        await tester.pumpAndSettle();
-      });
+      await conferirSuporte(tester, api, tocarNaBarraDoTeo);
     });
 
     testWidgets('detalhe da pessoa', (tester) async {
@@ -1945,8 +1966,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Sem convite em Ajustes, o caminho do assinante para `12b` é o cabeçalho do Téo.
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
       expect(find.text('incluído no Pro'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
@@ -2219,8 +2239,7 @@ void main() {
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       await tester.tap(find.text('Cobrar no WhatsApp'));
       await tester.pumpAndSettle();
@@ -2252,8 +2271,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       await tester.tap(find.text('Ver resumo completo'));
       await tester.pumpAndSettle();
@@ -2711,8 +2729,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       // RN-144 — sem comando sobrando o botão fica inerte: nada é enviado e o convite continua
       // na tela. O caminho é assinar.
@@ -2829,8 +2846,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       expect(find.text('0 de 3 comandos grátis usados'), findsOneWidget);
       await tester.tap(find.text('Usar comando grátis'));
@@ -2852,8 +2868,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      await tester.pumpAndSettle();
+      await tocarNaBarraDoTeo(tester);
 
       expect(find.text('Usar comando grátis'), findsNothing);
       expect(find.text('incluído no Pro'), findsOneWidget);

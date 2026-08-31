@@ -26,3 +26,117 @@ String compactarDinheiro(String formatado) =>
 
 /// A mesma forma curta a partir dos centavos.
 String dinheiroCompacto(int centavos) => compactarDinheiro(formatarDinheiro(centavos));
+
+/// As palavras que a fala usa para dizer um número, em `3c`: "cem reais", "cinquenta e dois".
+const _numerosPorExtenso = {
+  'um',
+  'uma',
+  'dois',
+  'duas',
+  'três',
+  'tres',
+  'quatro',
+  'cinco',
+  'seis',
+  'sete',
+  'oito',
+  'nove',
+  'dez',
+  'onze',
+  'doze',
+  'treze',
+  'quatorze',
+  'catorze',
+  'quinze',
+  'dezesseis',
+  'dezessete',
+  'dezoito',
+  'dezenove',
+  'vinte',
+  'trinta',
+  'quarenta',
+  'cinquenta',
+  'cinqüenta',
+  'sessenta',
+  'setenta',
+  'oitenta',
+  'noventa',
+  'cem',
+  'cento',
+  'duzentos',
+  'trezentos',
+  'quatrocentos',
+  'quinhentos',
+  'seiscentos',
+  'setecentos',
+  'oitocentos',
+  'novecentos',
+  'mil',
+  'milhão',
+  'milhões',
+  'meio',
+  'meia',
+};
+
+/// As palavras que fecham um valor falado.
+const _moedaFalada = {'real', 'reais', 'conto', 'contos', 'pila', 'pau', 'paus'};
+
+/// Um pedaço de texto e se ele é um valor em dinheiro.
+typedef PedacoDeTexto = ({String texto, bool valor});
+
+/// Quebra a frase separando o que é dinheiro do resto.
+///
+/// Pega tanto o que já vem escrito ("R$ 450,00", no balão do Téo) quanto o que a pessoa falou
+/// ("cem reais", na transcrição de `3c`) — as duas formas aparecem destacadas no desenho.
+///
+/// Palavra de número solta não conta: "um dia" não é dinheiro. Só vira valor o que termina em
+/// real, reais ou um dos apelidos.
+List<PedacoDeTexto> pedacosDeDinheiro(String texto) {
+  final escrito = RegExp(r'R\$\s?\d{1,3}(?:\.\d{3})*(?:,\d{2})?');
+  final palavras = RegExp(r'[0-9A-Za-zÀ-ÿ$.,]+|\s+');
+
+  final pedacos = <PedacoDeTexto>[];
+  var fim = 0;
+
+  void comum(int ate) {
+    if (ate > fim) pedacos.add((texto: texto.substring(fim, ate), valor: false));
+  }
+
+  final fichas = palavras.allMatches(texto).toList();
+  for (var i = 0; i < fichas.length; i++) {
+    final ficha = fichas[i];
+    final palavra = ficha[0]!;
+    if (palavra.trim().isEmpty) continue;
+
+    final achado = escrito.matchAsPrefix(texto, ficha.start);
+    if (achado != null) {
+      comum(achado.start);
+      pedacos.add((texto: achado[0]!, valor: true));
+      fim = achado.end;
+      continue;
+    }
+
+    if (!_moedaFalada.contains(palavra.toLowerCase())) continue;
+
+    // Anda para trás enquanto as palavras ainda forem número — "cinquenta e dois reais".
+    var comeco = i;
+    for (var j = i - 1; j >= 0; j--) {
+      final anterior = fichas[j][0]!;
+      if (anterior.trim().isEmpty) continue;
+      final minuscula = anterior.toLowerCase();
+      final ehNumero =
+          _numerosPorExtenso.contains(minuscula) || RegExp(r'^\d+$').hasMatch(minuscula);
+      final ehLigacao = minuscula == 'e' && comeco != i;
+      if (!ehNumero && !ehLigacao) break;
+      comeco = j;
+    }
+    if (comeco == i) continue;
+
+    comum(fichas[comeco].start);
+    pedacos.add((texto: texto.substring(fichas[comeco].start, ficha.end), valor: true));
+    fim = ficha.end;
+  }
+
+  comum(texto.length);
+  return pedacos;
+}

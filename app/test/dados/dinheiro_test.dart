@@ -34,4 +34,37 @@ void main() {
       expect(compactarDinheiro(r'R$ 500,50'), r'R$ 500,50');
     });
   });
+
+  group('o que é dinheiro dentro de uma frase', () {
+    String marcado(String texto) =>
+        pedacosDeDinheiro(texto).map((p) => p.valor ? '[${p.texto}]' : p.texto).join();
+
+    test('o valor escrito do balão do Téo sai destacado', () {
+      expect(
+        marcado(r'O Carlos ainda deve R$ 450,00 — e já pagou R$ 150 dos R$ 600.'),
+        r'O Carlos ainda deve [R$ 450,00] — e já pagou [R$ 150] dos [R$ 600].',
+      );
+    });
+
+    test('o valor falado de `3c` também', () {
+      expect(
+        marcado('Anota que o Carlos me pagou cem reais hoje'),
+        'Anota que o Carlos me pagou [cem reais] hoje',
+      );
+      expect(marcado('me deve cinquenta e dois reais'), 'me deve [cinquenta e dois reais]');
+      expect(marcado('pagou 80 reais ontem'), 'pagou [80 reais] ontem');
+    });
+
+    test('palavra de número solta não é dinheiro', () {
+      expect(marcado('um dia desses'), 'um dia desses');
+      // "reais" sem número antes não vira valor — o destaque não inventa quantia.
+      expect(marcado('quantos reais faltam?'), 'quantos reais faltam?');
+    });
+
+    test('frase sem dinheiro nenhum volta inteira, num pedaço só', () {
+      final pedacos = pedacosDeDinheiro('Tudo certo por aqui');
+      expect(pedacos, hasLength(1));
+      expect(pedacos.single.valor, isFalse);
+    });
+  });
 }

@@ -20,6 +20,7 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
     required this.aoNovaDivida,
     required this.aoAbrirQuitados,
     required this.aoAbrirTeo,
+    required this.aoFalarComTeo,
     required this.aoTrocarAba,
     super.key,
   });
@@ -28,6 +29,9 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
   final VoidCallback aoNovaDivida;
   final VoidCallback aoAbrirQuitados;
   final VoidCallback aoAbrirTeo;
+
+  /// O microfone da barra abre a conversa já ouvindo (`3c`); tocar no texto abre `3b`.
+  final VoidCallback aoFalarComTeo;
   final ValueChanged<Aba> aoTrocarAba;
 
   @override
@@ -193,7 +197,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       aoNovaDivida: widget.aoNovaDivida,
       aoAbrirQuitados: widget.aoAbrirQuitados,
       aoAbrirTeo: widget.aoAbrirTeo,
-      aoFalarComTeo: widget.aoAbrirTeo,
+      aoFalarComTeo: widget.aoFalarComTeo,
       aoTrocarAba: widget.aoTrocarAba,
       aoTentarDeNovo: () => unawaited(carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),

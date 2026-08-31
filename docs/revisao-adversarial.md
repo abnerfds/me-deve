@@ -166,22 +166,22 @@ Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
 - [x] C17-11 `7b` — "2 dívidas · 1 atrasada" é 12/600 `#5F6368`; sai colorido pelo status.
   `detalhe.dart:46`
 - [x] C17-12 `1l` — linha de lembrete é 16/600 + 13/400; usa 16/700 + 14/400. `campos.dart:263`
-- [ ] C17-13 `12c` — o contador de comandos é 12/600 `#5F6368`; usa 12/700 `#197A34`.
+- [x] C17-13 `12c` — o contador de comandos é 12/600 `#5F6368`; usa 12/700 `#197A34`.
   `teo.dart:95`
-- [ ] C17-14 `3b` — chips da conversa têm padding 11/18 (altura ~40); o container visível está
+- [x] C17-14 `3b` — chips da conversa têm padding 11/18 (altura ~40); o container visível está
   com `minHeight: 48`. `teo.dart:261`
-- [ ] C17-15 `12f` — a troca de aba é fade de 150ms; hoje é um `switch` seco. `casca.dart:134`
-- [ ] C17-16 `1h`/`7b` — "Registrar pagamento" tem 58dp; usa 56. `tela_detalhe.dart:236`
+- [x] C17-15 `12f` — a troca de aba é fade de 150ms; hoje é um `switch` seco. `casca.dart:134`
+- [x] C17-16 `1h`/`7b` — "Registrar pagamento" tem 58dp; usa 56. `tela_detalhe.dart:236`
 - [x] C17-17 `5b`/`11c` — a trilha da barra no quitado é `#E8EAED`; usa `#E6F4EA`.
   `cartoes.dart:27`
-- [ ] C17-18 `3c` — a transcrição pinta o valor em verde; sai sem destaque.
+- [x] C17-18 `3c` — a transcrição pinta o valor em verde; sai sem destaque.
   `sheet_de_escuta.dart:44`
-- [ ] C17-19 `3b`/`4c` — chip contornado tem borda `#82898A` e texto `#5F6368`, e "Cancelar" tem
+- [x] C17-19 `3b`/`4c` — chip contornado tem borda `#82898A` e texto `#5F6368`, e "Cancelar" tem
   texto `#202124`; hoje borda e texto usam a mesma cor. `tela_conversa.dart:251`
-- [ ] C17-20 `4c` — "Não dá pra desfazer." vai em negrito dentro do aviso. `teo.dart:564`
-- [ ] C17-21 `5a` — o mic da barra abre `3c`, não `3b`: `aoFalarComTeo` recebe o callback de
+- [x] C17-20 `4c` — "Não dá pra desfazer." vai em negrito dentro do aviso. `teo.dart:564`
+- [x] C17-21 `5a` — o mic da barra abre `3c`, não `3b`: `aoFalarComTeo` recebe o callback de
   `aoAbrirTeo`. `fluxo_inicio.dart:196`
-- [ ] C17-22 `1u`/`9b`/`11f` — a alça do sheet é 40×4 raio 2 (36×4 em `9b`); é 40×5 raio 3.
+- [x] C17-22 `1u`/`9b`/`11f` — a alça do sheet é 40×4 raio 2 (36×4 em `9b`); é 40×5 raio 3.
   `sheet.dart:56`
 
 **Baixa**

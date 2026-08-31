@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../dados/dinheiro.dart';
 import '../cores.dart';
 import '../icones.dart';
 import '../medidas.dart';
@@ -40,9 +41,18 @@ class LosangoDoTeo extends StatelessWidget {
 /// A linha de baixo diz "incluído no Pro" para assinante e o contador de comandos grátis para
 /// quem ainda não é (`12c`) — nesse caso, com o atalho para o plano.
 class CabecalhoDoTeo extends StatelessWidget {
-  const CabecalhoDoTeo({required this.situacao, required this.aoVoltar, this.aoAssinar, super.key});
+  const CabecalhoDoTeo({
+    required this.situacao,
+    required this.aoVoltar,
+    this.aoAssinar,
+    this.situacaoNeutra = false,
+    super.key,
+  });
 
   final String situacao;
+
+  /// O contador de `12c` é cinza; o "incluído no Pro" de `3b` é verde.
+  final bool situacaoNeutra;
   final VoidCallback aoVoltar;
 
   /// Nulo em quem é Pro: não há nada a vender.
@@ -92,7 +102,7 @@ class CabecalhoDoTeo extends StatelessWidget {
                   Text('Téo', style: Tipos.nomeDoTeo),
                   Text(
                     situacao,
-                    style: Tipos.situacaoDoTeo,
+                    style: situacaoNeutra ? Tipos.rotuloDoSaldo : Tipos.situacaoDoTeo,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -172,9 +182,6 @@ class BalaoDaPessoa extends StatelessWidget {
   }
 }
 
-/// Todo valor em reais dentro da fala do Téo — "R$ 450,00", "R$ 320".
-final _valorNaFala = RegExp(r'R\$\s?\d[\d.]*(?:,\d{2})?');
-
 /// O balão do Téo: cinza claro, à esquerda (`3b`).
 ///
 /// Os valores saem em negrito, como no desenho: quem lê a resposta procura o número antes da
@@ -183,26 +190,6 @@ class BalaoDoTeo extends StatelessWidget {
   const BalaoDoTeo({required this.texto, super.key});
 
   final String texto;
-
-  /// Quebra a fala em pedaços comuns e pedaços em negrito, preservando a ordem.
-  List<TextSpan> _pedacos() {
-    final pedacos = <TextSpan>[];
-    var fim = 0;
-    for (final achado in _valorNaFala.allMatches(texto)) {
-      if (achado.start > fim) {
-        pedacos.add(TextSpan(text: texto.substring(fim, achado.start)));
-      }
-      pedacos.add(
-        TextSpan(
-          text: achado[0],
-          style: Tipos.balao.copyWith(fontWeight: FontWeight.w700),
-        ),
-      );
-      fim = achado.end;
-    }
-    if (fim < texto.length) pedacos.add(TextSpan(text: texto.substring(fim)));
-    return pedacos;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +204,18 @@ class BalaoDoTeo extends StatelessWidget {
           bottomRight: Radius.circular(20),
         ),
       ),
-      child: Text.rich(TextSpan(style: Tipos.balao, children: _pedacos())),
+      child: Text.rich(
+        TextSpan(
+          style: Tipos.balao,
+          children: [
+            for (final pedaco in pedacosDeDinheiro(texto))
+              TextSpan(
+                text: pedaco.texto,
+                style: pedaco.valor ? Tipos.balao.copyWith(fontWeight: FontWeight.w700) : null,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -255,6 +253,7 @@ class ChipDaConversa extends StatelessWidget {
     required this.rotulo,
     required this.aoTocar,
     this.cor = Cores.textoSecundario,
+    this.corDaBorda = Cores.borda,
     this.preenchido = false,
     super.key,
   });
@@ -262,8 +261,12 @@ class ChipDaConversa extends StatelessWidget {
   final String rotulo;
   final VoidCallback aoTocar;
 
-  /// A cor da borda e do texto — ou do fundo, quando preenchido.
+  /// A cor do texto — ou do fundo, quando preenchido.
   final Color cor;
+
+  /// A borda do chip contornado. No desenho ela é o cinza `#82898A` em quase todos: só o
+  /// "Cobrar no WhatsApp" tem a borda na cor do texto.
+  final Color corDaBorda;
 
   /// O chip da ação principal (`Criar dívida`, `Apagar dívida`) é chapado.
   final bool preenchido;
@@ -276,27 +279,34 @@ class ChipDaConversa extends StatelessWidget {
       label: rotulo,
       excludeSemantics: true,
       child: Material(
-        color: preenchido ? cor : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: Medidas.raioPillBorda,
         child: InkWell(
           onTap: aoTocar,
           borderRadius: Medidas.raioPillBorda,
-          // Sem `alignment`: um Container alinhado se estica até a largura disponível, e os
-          // chips deixariam de caber lado a lado como no desenho.
-          child: Container(
-            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            decoration: BoxDecoration(
-              borderRadius: Medidas.raioPillBorda,
-              border: preenchido ? null : Border.all(color: cor, width: Medidas.bordaCampoRepouso),
-            ),
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                rotulo,
-                style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+          // A pílula tem 40 de altura, como no desenho; os 4 de folga em cima e embaixo são o
+          // que leva a área de toque aos 48 exigidos, sem engordar o chip.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            // Sem `alignment`: um Container alinhado se estica até a largura disponível, e os
+            // chips deixariam de caber lado a lado como no desenho.
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+              decoration: BoxDecoration(
+                color: preenchido ? cor : null,
+                borderRadius: Medidas.raioPillBorda,
+                border: preenchido
+                    ? null
+                    : Border.all(color: corDaBorda, width: Medidas.bordaCampoRepouso),
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  rotulo,
+                  style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ),
@@ -570,6 +580,15 @@ class ConfirmacaoNaConversa extends StatelessWidget {
   final String titulo;
   final String aviso;
 
+  /// O corte entre o que explica e o que avisa: o último ponto final do meio da frase.
+  int get _corte {
+    final ponto = aviso.trimRight().lastIndexOf('. ');
+    return ponto == -1 ? 0 : ponto + 2;
+  }
+
+  String get _antes => aviso.substring(0, _corte);
+  String get _ultimaFrase => aviso.substring(_corte);
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -587,7 +606,19 @@ class ConfirmacaoNaConversa extends StatelessWidget {
           children: [
             Text(titulo, style: Tipos.tituloDaConfirmacao),
             const SizedBox(height: Medidas.espaco4),
-            Text(aviso, style: Tipos.avisoDaConfirmacao),
+            Text.rich(
+              TextSpan(
+                style: Tipos.avisoDaConfirmacao,
+                children: [
+                  TextSpan(text: _antes),
+                  // `4c` — a última frase do aviso é a que nomeia a perda, e vai em negrito.
+                  TextSpan(
+                    text: _ultimaFrase,
+                    style: Tipos.avisoDaConfirmacao.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),
