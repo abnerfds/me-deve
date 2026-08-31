@@ -53,6 +53,7 @@ def violacoes_destrutivas(corpo: str) -> list[str]:
                 achados.append(f"{operacao}({argumentos[:80]})")
     return achados
 
+
 TABELAS_ESPERADAS = {
     "usuarios",
     "devedores",
@@ -197,6 +198,3 @@ def test_configuracao_do_alembic_esta_presa_ao_schema() -> None:
     assert "version_table_schema=SCHEMA" in env
     assert "include_object=incluir_objeto" in env
     assert "include_schemas=True" in env
-
-
-

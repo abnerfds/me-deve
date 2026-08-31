@@ -64,9 +64,7 @@ async def test_pdf_do_mes_conta_so_o_que_entrou_no_mes(
             headers=marina.cabecalho,
         )
 
-    resposta = await cliente.get(
-        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
-    )
+    resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
     assert resposta.status_code == 200, resposta.text
     nome, conteudo, resumo = _arquivo(resposta)
 
@@ -100,9 +98,7 @@ async def test_pdf_do_mes_so_enxerga_quem_pediu(
 
 async def test_pdf_do_mes_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
     """RN-145 — vale para a exportação por voz igual à de `11f`."""
-    resposta = await cliente.get(
-        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
-    )
+    resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
     assert resposta.status_code == 402
     assert resposta.json()["mensagem"] == "Isso faz parte do Me Deve Pro."
 
@@ -118,9 +114,7 @@ async def test_mes_fora_do_calendario_e_recusado(
     assert resposta.status_code == 422
     assert resposta.json()["mensagem"] == "Mês precisa estar entre 1 e 12."
 
-    antigo = await cliente.get(
-        "/exportacoes/mensal.pdf?ano=1999&mes=8", headers=marina.cabecalho
-    )
+    antigo = await cliente.get("/exportacoes/mensal.pdf?ano=1999&mes=8", headers=marina.cabecalho)
     assert antigo.status_code == 422
     assert antigo.json()["mensagem"] == "Ano fora do que dá para exportar."
 
@@ -137,9 +131,7 @@ async def test_pdf_do_mes_usa_o_mes_corrente_por_padrao(
         headers=marina.cabecalho,
     )
 
-    resposta = await cliente.get(
-        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
-    )
+    resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
     _, _, resumo = _arquivo(resposta)
     assert resumo == "1 pagamento · R$ 150 recebidos"
 
@@ -160,9 +152,7 @@ async def test_pdf_do_mes_longo_pagina(
             headers=marina.cabecalho,
         )
 
-    resposta = await cliente.get(
-        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
-    )
+    resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
     conteudo = _arquivo(resposta)[1]
     assert conteudo.count(b"/Type /Page\n") >= 2 or conteudo.count(b"/Page") >= 2
 

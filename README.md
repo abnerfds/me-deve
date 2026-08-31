@@ -19,7 +19,7 @@ git clone <este repositório> payme && cd payme
 cd api && uv sync --all-groups && uv run python -m pytest tests --cov --cov-branch
 
 # App — instala e roda a suíte
-cd ../app && flutter pub get && flutter test --coverage
+cd ../app && flutter pub get && flutter test --coverage --branch-coverage
 ```
 
 Não é preciso instalar Postgres: os testes sobem o container pelo Testcontainers, na mesma imagem
@@ -75,8 +75,9 @@ uv run python -m pytest tests -p randomly --randomly-seed=2
 # App
 cd ../app
 flutter analyze
-flutter test --coverage
-python3 ../scripts/cobertura_app.py                    # exige 100%
+dart format --output=none --set-exit-if-changed lib test integration_test
+flutter test --coverage --branch-coverage
+python3 ../scripts/cobertura_app.py                    # exige 100% de linha e de ramo
 flutter build apk --debug
 
 # Contrato app ↔ API

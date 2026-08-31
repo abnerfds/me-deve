@@ -115,7 +115,7 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
 
 
 def primeiro_nome(nome: str) -> str:
-    """"Bianca" de "Bianca Ramos" — como o Téo e a cobrança chamam a pessoa."""
+    """ "Bianca" de "Bianca Ramos" — como o Téo e a cobrança chamam a pessoa."""
     return nome.strip().split(" ")[0]
 
 

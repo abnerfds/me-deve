@@ -66,7 +66,7 @@ jobs:
         working-directory: app
       - run: flutter analyze
         working-directory: app
-      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: dart format --output=none --set-exit-if-changed lib test integration_test
         working-directory: app
       - name: Testes com cobertura
         run: flutter test --coverage --branch-coverage
