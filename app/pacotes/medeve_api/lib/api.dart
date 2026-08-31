@@ -48,6 +48,7 @@ part 'model/erro_da_api.dart';
 part 'model/historico_do_teo.dart';
 part 'model/mensagem_da_conversa.dart';
 part 'model/mes_do_grafico.dart';
+part 'model/mes_exportado.dart';
 part 'model/pagamento_lido.dart';
 part 'model/pagamento_registrado.dart';
 part 'model/pagina_de_devedores.dart';

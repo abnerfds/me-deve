@@ -195,6 +195,7 @@ void main() {
         aoCobrarNoWhatsApp: (_) {},
         aoVerDetalhe: (_) {},
         aoVerResumo: () {},
+        aoCompartilharMes: (_) {},
       ),
       '3b-teo',
     );

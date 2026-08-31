@@ -22,6 +22,17 @@ class CampoDaProposta(BaseModel):
     nota: str | None = None
 
 
+class MesExportado(BaseModel):
+    """`4d` — qual mês o card verde manda compartilhar.
+
+    O PDF não viaja dentro do bloco: a conversa fica guardada, e um base64 de arquivo em cada
+    mensagem inchava o histórico. O toque busca o arquivo na hora.
+    """
+
+    ano: int
+    mes: int
+
+
 class BlocoDaConversa(BaseModel):
     """Um pedaço da resposta do Téo. O app desenha conforme `tipo`."""
 
@@ -53,6 +64,9 @@ class BlocoDaConversa(BaseModel):
     #: de proposta escreve no botão. Nulo no `feito` que só dá para desfazer — aí o app escreve
     #: "Desfazer" (RN-173).
     rotulo_da_acao: str | None = None
+
+    #: `feito` — o mês que "Compartilhar" vai buscar em `/exportacoes/mensal.pdf` (`4d`).
+    exportacao: MesExportado | None = None
 
     #: `confirmacao` — "Isso apaga a dívida de R$ 380 da Ana e o histórico dela."
     aviso: str | None = None

@@ -157,6 +157,18 @@ async def resumo(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> esque
     return await servico_resumo.calcular(sessao, usuario.id, relogio.hoje())
 
 
+@rotas.get("/exportacoes/mensal.pdf")
+async def exportar_mes_em_pdf(
+    ano: int, mes: int, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.ArquivoExportado:
+    """`4d` — "Me manda o PDF de agosto". Recurso Pro (RN-145).
+
+    Vem antes das rotas por devedor: `mensal` não é um UUID, e com a ordem invertida o
+    roteador tentava casar `{devedor_id}.pdf` primeiro e respondia 422.
+    """
+    return await exportacao.exportar_mes(sessao, usuario, ano, mes, relogio.agora())
+
+
 @rotas.get("/exportacoes/{devedor_id}.csv")
 async def exportar_historico(
     devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora

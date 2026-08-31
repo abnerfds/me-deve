@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -203,6 +204,29 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     }
   }
 
+  /// `4d` — o PDF do mês sai pela folha do sistema, como o de `11f`.
+  Future<void> _compartilharMes(MesExportado mes) async {
+    try {
+      final arquivo = await chamarApi(
+        ref,
+        () => ref.read(devedoresApiProvider).exportarMesEmPdf(mes.ano, mes.mes),
+      );
+      if (!mounted) return;
+      // O client gera `ArquivoExportado?` porque o OpenAPI admite corpo vazio; esta rota
+      // sempre responde 200 com o arquivo, e um nulo aqui é falha de contrato, não um caso.
+      await ref
+          .read(saidasProvider)
+          .compartilharArquivo(
+            nome: arquivo!.nome,
+            conteudo: base64Decode(arquivo.conteudoBase64),
+            tipo: arquivo.tipo,
+          );
+    } catch (bruto) {
+      if (!mounted) return;
+      _guardarFalaDoTeo(FalhaNaTela.de(bruto).mensagem);
+    }
+  }
+
   /// `3c` — ouvir. Sem microfone, o caminho é o convite de permissão de `12c`.
   Future<void> _falar() async {
     final escuta = ref.read(escutaProvider);
@@ -265,6 +289,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
             ),
       ),
       aoVerDetalhe: widget.aoAbrirDevedor,
+      aoCompartilharMes: (mes) => unawaited(_compartilharMes(mes)),
       aoVerResumo: widget.aoVerResumo,
       aoAssinar: widget.aoAbrirPro,
     );

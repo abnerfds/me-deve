@@ -27,6 +27,7 @@ class TelaDaConversa extends StatefulWidget {
     required this.aoCobrarNoWhatsApp,
     required this.aoVerDetalhe,
     required this.aoVerResumo,
+    required this.aoCompartilharMes,
     this.pro = false,
     this.comandosGratisRestantes,
     this.aoAssinar,
@@ -56,6 +57,9 @@ class TelaDaConversa extends StatefulWidget {
   final ValueChanged<DevedorNaLista> aoCobrarNoWhatsApp;
   final ValueChanged<DevedorNaLista> aoVerDetalhe;
   final VoidCallback aoVerResumo;
+
+  /// `4d` — o "Compartilhar" do card verde busca o PDF do mês e abre a folha do sistema.
+  final ValueChanged<MesExportado> aoCompartilharMes;
 
   final bool pro;
 
@@ -188,8 +192,8 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
 
   /// O card verde e a ação da direita, que muda com o caso.
   ///
-  /// Quem traz devedor veio de uma criação e leva à pessoa na lista (`4b`); o resto é o que dá
-  /// para desfazer (RN-173).
+  /// Quem traz devedor veio de uma criação e leva à pessoa na lista (`4b`); quem traz mês veio
+  /// de uma exportação e compartilha o PDF (`4d`); o resto é o que dá para desfazer (RN-173).
   Widget _feito(BlocoDaConversa bloco) {
     final devedor = bloco.devedor;
     if (devedor != null) {
@@ -198,6 +202,15 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
         detalhe: bloco.detalhe ?? '',
         rotuloDaAcao: bloco.rotuloDaAcao,
         aoTocarNaAcao: () => widget.aoVerDetalhe(devedor),
+      );
+    }
+    final exportacao = bloco.exportacao;
+    if (exportacao != null) {
+      return FeitoNaConversa(
+        titulo: bloco.titulo ?? '',
+        detalhe: bloco.detalhe ?? '',
+        rotuloDaAcao: bloco.rotuloDaAcao,
+        aoTocarNaAcao: () => widget.aoCompartilharMes(exportacao),
       );
     }
     final journalId = bloco.journalId;

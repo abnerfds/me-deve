@@ -292,6 +292,125 @@ async def test_mudar_vencimento_atualiza_e_volta_com_desfazer(
     assert feito["journal_id"]
 
 
+async def test_exportar_mes_devolve_o_card_de_compartilhar(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, sessao: AsyncSession
+) -> None:
+    """`4d` — "Me manda o PDF de agosto"."""
+    await _virar_pro(sessao, marina, datetime(2026, 9, 27, 12, 0, tzinfo=FUSO))
+    devedor = await _criar_divida(cliente, marina)
+    await cliente.post(
+        f"/devedores/{devedor['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-08-10"},
+        headers=marina.cabecalho,
+    )
+
+    provedor.responder_com(chamar("exportar_mes", mes=8), falar("Prontinho."))
+    corpo = (await _falar(cliente, marina, "Me manda o PDF de agosto")).json()
+
+    feito = corpo["blocos"][1]
+    assert feito["titulo"] == "PDF de agosto pronto"
+    assert feito["detalhe"] == "1 pagamento · R$ 150 recebidos"
+    assert feito["rotulo_da_acao"] == "Compartilhar"
+    # O arquivo não viaja no bloco: o toque vai buscá-lo com estes parâmetros.
+    assert feito["exportacao"] == {"ano": 2026, "mes": 8}
+
+
+async def test_exportar_mes_sem_mes_usa_o_corrente(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, sessao: AsyncSession
+) -> None:
+    await _virar_pro(sessao, marina, datetime(2026, 9, 27, 12, 0, tzinfo=FUSO))
+
+    provedor.responder_com(chamar("exportar_mes"), falar("Prontinho."))
+    corpo = (await _falar(cliente, marina, "Me manda o PDF do mês")).json()
+
+    feito = corpo["blocos"][1]
+    assert feito["titulo"] == "PDF de agosto pronto"
+    assert feito["exportacao"] == {"ano": 2026, "mes": 8}
+
+
+async def test_exportar_mes_sem_pro_abre_o_convite(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-145 — a exportação por voz é Pro como a de `11f`; o app abre `4f`."""
+    provedor.responder_com(chamar("exportar_mes", mes=8), falar("Prontinho."))
+    resposta = await _falar(cliente, marina, "Me manda o PDF de agosto")
+
+    assert resposta.status_code == 402
+    assert resposta.json()["mensagem"] == "Isso faz parte do Me Deve Pro."
+
+
+async def test_mudar_lembrete_desliga_e_volta_com_desfazer(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """`4d` — os toggles de `1l` viram comando de uma frase, e continuam reversíveis (RN-120)."""
+    # O diário nasce desligado (RN-133): quem liga por voz é quem pode desligar por voz.
+    provedor.responder_com(chamar("mudar_lembrete", qual="diario", ligado=True), falar("Liguei."))
+    await _falar(cliente, marina, "Liga o resumo diário")
+
+    provedor.responder_com(
+        chamar("mudar_lembrete", qual="diario", ligado=False), falar("Desliguei.")
+    )
+    corpo = (await _falar(cliente, marina, "Desativa o lembrete diário")).json()
+
+    feito = corpo["blocos"][1]
+    assert feito["titulo"] == "Lembrete diário desligado"
+    assert feito["detalhe"] == "O de atraso continua ativo"
+    assert feito["journal_id"]
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["lembrete_diario"] is False
+    assert perfil["lembrete_atraso"] is True
+
+    desfazer = await cliente.post(
+        f"/journal/{feito['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert desfazer.status_code == 204, desfazer.text
+    voltou = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert voltou["lembrete_diario"] is True
+
+
+async def test_mudar_lembrete_de_atraso_fala_do_outro(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    provedor.responder_com(
+        chamar("mudar_lembrete", qual="atraso", ligado=False), falar("Desliguei o de atraso.")
+    )
+    corpo = (await _falar(cliente, marina, "Desativa o aviso de atraso também")).json()
+
+    feito = corpo["blocos"][1]
+    assert feito["titulo"] == "Lembrete de atraso desligado"
+    # O diário nasce desligado, e o card diz o estado do outro em vez de supor.
+    assert feito["detalhe"] == "O diário está desligado"
+
+
+async def test_lembrete_que_ja_estava_assim_nao_oferece_desfazer(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """Sem mudança não há o que reverter — e o card não promete um "Desfazer" que falharia."""
+    provedor.responder_com(
+        chamar("mudar_lembrete", qual="atraso", ligado=True), falar("Já estava ligado.")
+    )
+    corpo = (await _falar(cliente, marina, "Liga o aviso de atraso")).json()
+
+    feito = corpo["blocos"][1]
+    assert feito["titulo"] == "Lembrete de atraso ligado"
+    assert feito["journal_id"] is None
+
+
+async def test_lembrete_inventado_nao_muda_nada(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """Só existem os dois toggles de `1l`; o modelo não inventa um terceiro."""
+    provedor.responder_com(
+        chamar("mudar_lembrete", qual="aniversario", ligado=False), falar("Não dá.")
+    )
+    corpo = (await _falar(cliente, marina, "Desliga o lembrete de aniversário")).json()
+
+    assert _tipos(corpo) == ["texto"]
+    _, turnos, _ = provedor.chamadas[-1]
+    assert "Só existem dois lembretes" in turnos[-1].resultado["erro"]
+
+
 async def test_vencimento_ambiguo_nao_adivinha(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:

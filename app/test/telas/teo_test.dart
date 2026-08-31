@@ -48,6 +48,7 @@ class Registro {
   String? enviado;
   DevedorNaLista? cobrado;
   DevedorNaLista? aberto;
+  MesExportado? compartilhado;
   bool resumo = false;
   bool falou = false;
   bool voltou = false;
@@ -86,6 +87,7 @@ Widget conversa(
       aoCobrarNoWhatsApp: (d) => registro.cobrado = d,
       aoVerDetalhe: (d) => registro.aberto = d,
       aoVerResumo: () => registro.resumo = true,
+      aoCompartilharMes: (mes) => registro.compartilhado = mes,
       aoAssinar: () => registro.assinou = true,
     ),
   );

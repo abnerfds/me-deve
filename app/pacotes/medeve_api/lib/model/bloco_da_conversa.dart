@@ -17,6 +17,7 @@ class BlocoDaConversa {
     this.campos = const [],
     this.detalhe,
     this.devedor,
+    this.exportacao,
     this.journalId,
     this.propostaId,
     this.resumo,
@@ -33,6 +34,8 @@ class BlocoDaConversa {
   String? detalhe;
 
   DevedorNaLista? devedor;
+
+  MesExportado? exportacao;
 
   String? journalId;
 
@@ -54,6 +57,7 @@ class BlocoDaConversa {
     _deepEquality.equals(other.campos, campos) &&
     other.detalhe == detalhe &&
     other.devedor == devedor &&
+    other.exportacao == exportacao &&
     other.journalId == journalId &&
     other.propostaId == propostaId &&
     other.resumo == resumo &&
@@ -69,6 +73,7 @@ class BlocoDaConversa {
     (campos.hashCode) +
     (detalhe == null ? 0 : detalhe!.hashCode) +
     (devedor == null ? 0 : devedor!.hashCode) +
+    (exportacao == null ? 0 : exportacao!.hashCode) +
     (journalId == null ? 0 : journalId!.hashCode) +
     (propostaId == null ? 0 : propostaId!.hashCode) +
     (resumo == null ? 0 : resumo!.hashCode) +
@@ -78,7 +83,7 @@ class BlocoDaConversa {
     (titulo == null ? 0 : titulo!.hashCode);
 
   @override
-  String toString() => 'BlocoDaConversa[aviso=$aviso, campos=$campos, detalhe=$detalhe, devedor=$devedor, journalId=$journalId, propostaId=$propostaId, resumo=$resumo, rotuloDaAcao=$rotuloDaAcao, texto=$texto, tipo=$tipo, titulo=$titulo]';
+  String toString() => 'BlocoDaConversa[aviso=$aviso, campos=$campos, detalhe=$detalhe, devedor=$devedor, exportacao=$exportacao, journalId=$journalId, propostaId=$propostaId, resumo=$resumo, rotuloDaAcao=$rotuloDaAcao, texto=$texto, tipo=$tipo, titulo=$titulo]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -97,6 +102,11 @@ class BlocoDaConversa {
       json[r'devedor'] = this.devedor;
     } else {
       json[r'devedor'] = null;
+    }
+    if (this.exportacao != null) {
+      json[r'exportacao'] = this.exportacao;
+    } else {
+      json[r'exportacao'] = null;
     }
     if (this.journalId != null) {
       json[r'journal_id'] = this.journalId;
@@ -153,6 +163,7 @@ class BlocoDaConversa {
         campos: CampoDaProposta.listFromJson(json[r'campos']),
         detalhe: mapValueOfType<String>(json, r'detalhe'),
         devedor: DevedorNaLista.fromJson(json[r'devedor']),
+        exportacao: MesExportado.fromJson(json[r'exportacao']),
         journalId: mapValueOfType<String>(json, r'journal_id'),
         propostaId: mapValueOfType<String>(json, r'proposta_id'),
         resumo: Resumo.fromJson(json[r'resumo']),

@@ -147,6 +147,13 @@ passaram a ser desenhados (`design/componentes/marcas.dart`) ou ícones do set, 
 tamanho e cor. Junto, o campo `inicial` da API deixou de carregar o `✓`: glifo é decisão de
 tela, e mandá-lo pronto obrigava o app a escrever um caractere que ele não tem.
 
+**O PDF do mês não viaja dentro da conversa.** `4d` responde "Me manda o PDF de agosto" com um
+card verde que tem "Compartilhar". A conversa fica guardada no banco, e um base64 de arquivo em
+cada mensagem inflaria o histórico sem limite. O bloco leva só `{ano, mes}`; o toque busca o
+arquivo em `GET /exportacoes/mensal.pdf`. A rota é declarada **antes** das irmãs por devedor:
+`mensal` não é UUID, e na ordem inversa o roteador casava `{devedor_id}.pdf` primeiro e
+respondia 422.
+
 ---
 
 ## O que depende de credencial ou conta que só o usuário cria

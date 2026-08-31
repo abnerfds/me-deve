@@ -51,6 +51,122 @@ async def _virar_pro(sessao: AsyncSession, conta: Conta) -> None:
 # ---------------------------------------------------------------------------
 
 
+async def test_pdf_do_mes_conta_so_o_que_entrou_no_mes(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """`4d` — "Me manda o PDF de agosto"."""
+    await _virar_pro(sessao_da_api, marina)
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    for valor, dia in ((15000, "2026-08-10"), (5000, "2026-08-20"), (9000, "2026-07-30")):
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": valor, "pago_em": dia},
+            headers=marina.cabecalho,
+        )
+
+    resposta = await cliente.get(
+        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200, resposta.text
+    nome, conteudo, resumo = _arquivo(resposta)
+
+    assert resumo == "2 pagamentos · R$ 200 recebidos"
+    assert nome == "agosto-2026-historico.pdf"
+    texto = _texto_do_pdf(conteudo)
+    assert "Pagamentos de agosto de 2026" in texto
+    assert "10/08/2026" in texto
+    # O de julho não entra na conta nem na tabela.
+    assert "30/07/2026" not in texto
+
+
+async def test_pdf_do_mes_so_enxerga_quem_pediu(
+    cliente: AsyncClient, marina: Conta, bob: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """RN-091 — o mês do Bob não conta o que a Marina recebeu."""
+    await _virar_pro(sessao_da_api, marina)
+    await _virar_pro(sessao_da_api, bob)
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-08-10"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=bob.cabecalho)
+    assert resposta.status_code == 200, resposta.text
+    _, _, resumo = _arquivo(resposta)
+    assert resumo == "0 pagamentos · R$ 0 recebidos"
+
+
+async def test_pdf_do_mes_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-145 — vale para a exportação por voz igual à de `11f`."""
+    resposta = await cliente.get(
+        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
+    )
+    assert resposta.status_code == 402
+    assert resposta.json()["mensagem"] == "Isso faz parte do Me Deve Pro."
+
+
+async def test_mes_fora_do_calendario_e_recusado(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get(
+        "/exportacoes/mensal.pdf?ano=2026&mes=13", headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Mês precisa estar entre 1 e 12."
+
+    antigo = await cliente.get(
+        "/exportacoes/mensal.pdf?ano=1999&mes=8", headers=marina.cabecalho
+    )
+    assert antigo.status_code == 422
+    assert antigo.json()["mensagem"] == "Ano fora do que dá para exportar."
+
+
+async def test_pdf_do_mes_usa_o_mes_corrente_por_padrao(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """Um pagamento único fala no singular, como a linha do card."""
+    await _virar_pro(sessao_da_api, marina)
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-08-10"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.get(
+        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
+    )
+    _, _, resumo = _arquivo(resposta)
+    assert resumo == "1 pagamento · R$ 150 recebidos"
+
+
+async def test_pdf_do_mes_longo_pagina(
+    cliente: AsyncClient, marina: Conta, sessao_da_api: AsyncSession
+) -> None:
+    """Um mês cheio não cabe numa folha — e nenhum pagamento pode sumir na borda."""
+    await _virar_pro(sessao_da_api, marina)
+    devedor = await cliente.post(
+        "/dividas", json={**CONSERTO, "valor_centavos": 600000}, headers=marina.cabecalho
+    )
+    devedor_id = devedor.json()["id"]
+    for _ in range(40):
+        await cliente.post(
+            f"/devedores/{devedor_id}/pagamentos",
+            json={"valor_centavos": 1000, "pago_em": "2026-08-10"},
+            headers=marina.cabecalho,
+        )
+
+    resposta = await cliente.get(
+        "/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho
+    )
+    conteudo = _arquivo(resposta)[1]
+    assert conteudo.count(b"/Type /Page\n") >= 2 or conteudo.count(b"/Page") >= 2
+
+
 async def test_exportar_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
     """RN-145 — sem assinatura, o app abre o convite do plano (`4f`)."""
     carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()

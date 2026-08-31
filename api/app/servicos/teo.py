@@ -203,7 +203,7 @@ async def responder(
 
     contexto = ferramentas.Contexto(
         sessao=sessao,
-        usuario_id=usuario.id,
+        usuario=usuario,
         relogio=relogio,
         configuracoes=configuracoes,
     )

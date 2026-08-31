@@ -1060,6 +1060,94 @@ void main() {
       expect(find.text('Criar dívida'), findsNothing);
     });
 
+    testWidgets('4d — "Compartilhar" manda o PDF do mês pela folha do sistema', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, {
+          'mensagens': [
+            {
+              'id': 'm-0',
+              'papel': 'teo',
+              'texto': 'Prontinho.',
+              'blocos': [
+                {
+                  'tipo': 'feito',
+                  'titulo': 'PDF de agosto pronto',
+                  'detalhe': r'12 pagamentos · R$ 320 recebidos',
+                  'rotulo_da_acao': 'Compartilhar',
+                  'exportacao': {'ano': 2026, 'mes': 8},
+                },
+              ],
+            },
+          ],
+          'comandos_gratis_restantes': null,
+          'pro': true,
+        })
+        ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 200, {
+          'nome': 'agosto-2026-historico.pdf',
+          'tipo': 'application/pdf',
+          'conteudo_base64': base64Encode(utf8.encode('o PDF de agosto')),
+          'resumo': r'12 pagamentos · R$ 320 recebidos',
+        });
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('PDF de agosto pronto'), findsOneWidget);
+      await tester.tap(find.text('Compartilhar'));
+      await tester.pumpAndSettle();
+
+      final enviado = montado.saidas.arquivos.single;
+      expect(enviado.nome, 'agosto-2026-historico.pdf');
+      expect(enviado.tipo, 'application/pdf');
+      // O PDF do mês é o arquivo em si, sem mensagem de cobrança de ninguém.
+      expect(enviado.texto, isNull);
+    });
+
+    testWidgets('4d — falha ao buscar o PDF vira uma fala do Téo', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, {
+          'mensagens': [
+            {
+              'id': 'm-0',
+              'papel': 'teo',
+              'texto': 'Prontinho.',
+              'blocos': [
+                {
+                  'tipo': 'feito',
+                  'titulo': 'PDF de agosto pronto',
+                  'detalhe': r'12 pagamentos · R$ 320 recebidos',
+                  'rotulo_da_acao': 'Compartilhar',
+                  'exportacao': {'ano': 2026, 'mes': 8},
+                },
+              ],
+            },
+          ],
+          'comandos_gratis_restantes': null,
+          'pro': true,
+        })
+        ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 503, {
+          'mensagem': 'fora do ar',
+        });
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Compartilhar'));
+      await tester.pumpAndSettle();
+
+      expect(montado.saidas.arquivos, isEmpty);
+      // O Téo conta o que houve na própria conversa, em vez de a tela virar um erro.
+      expect(find.text('fora do ar'), findsOneWidget);
+    });
+
     testWidgets('4b — "Ver na lista" abre quem acabou de entrar', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()

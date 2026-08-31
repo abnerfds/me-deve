@@ -13,7 +13,6 @@ garante RN-091 sem uma segunda implementação da autorização.
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date
@@ -25,10 +24,11 @@ from app.configuracoes import Configuracoes
 from app.dominio import dinheiro
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.relogio import Relogio
+from app.esquemas import autenticacao as esquemas_autenticacao
 from app.esquemas import devedores as esquemas
-from app.esquemas.teo import BlocoDaConversa, CampoDaProposta
+from app.esquemas.teo import BlocoDaConversa, CampoDaProposta, MesExportado
 from app.infra import repositorio, tabelas
-from app.servicos import apresentacao
+from app.servicos import apresentacao, autenticacao, exportacao
 from app.servicos import devedores as servico
 from app.servicos import resumo as servico_resumo
 
@@ -38,7 +38,7 @@ class Contexto:
     """O que uma ferramenta pode tocar. Nada aqui é escolhido pelo modelo."""
 
     sessao: AsyncSession
-    usuario_id: uuid.UUID
+    usuario: tabelas.Usuario
     relogio: Relogio
     configuracoes: Configuracoes
 
@@ -113,7 +113,7 @@ def _data(valor: Any, campo: str, padrao: date | None = None) -> date | None:
 
 async def _pessoa(contexto: Contexto, argumentos: dict[str, Any]) -> tabelas.Devedor:
     nome = _texto(argumentos.get("nome"))
-    linha = await repositorio.buscar_devedor_por_nome(contexto.sessao, contexto.usuario_id, nome)
+    linha = await repositorio.buscar_devedor_por_nome(contexto.sessao, contexto.usuario.id, nome)
     if linha is None:
         raise NaoEncontrado
     return linha
@@ -127,7 +127,7 @@ async def _pessoa(contexto: Contexto, argumentos: dict[str, Any]) -> tabelas.Dev
 async def _consultar_devedor(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
     linha = await _pessoa(contexto, argumentos)
     hoje = contexto.relogio.hoje()
-    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario_id, linha.id)
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario.id, linha.id)
     card = apresentacao.devedor_na_lista(devedor, hoje)
 
     return Resultado(
@@ -146,7 +146,7 @@ async def _consultar_devedor(contexto: Contexto, argumentos: dict[str, Any]) -> 
 
 async def _listar_devedores(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
     hoje = contexto.relogio.hoje()
-    pagina = await servico.listar(contexto.sessao, contexto.usuario_id, None, hoje)
+    pagina = await servico.listar(contexto.sessao, contexto.usuario.id, None, hoje)
     return Resultado(
         dados={
             "total_aberto": pagina.total_aberto_formatado,
@@ -166,7 +166,7 @@ async def _listar_devedores(contexto: Contexto, argumentos: dict[str, Any]) -> R
 
 async def _resumo_do_mes(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
     resumo = await servico_resumo.calcular(
-        contexto.sessao, contexto.usuario_id, contexto.relogio.hoje()
+        contexto.sessao, contexto.usuario.id, contexto.relogio.hoje()
     )
     return Resultado(
         dados={
@@ -179,6 +179,34 @@ async def _resumo_do_mes(contexto: Contexto, argumentos: dict[str, Any]) -> Resu
             "total_recebido": resumo.total_recebido_formatado,
         },
         blocos=(BlocoDaConversa(tipo="resumo", resumo=resumo),),
+    )
+
+
+async def _exportar_mes(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    """`4d` — "Me manda o PDF de agosto".
+
+    O card sai pronto com a contagem do mês; o arquivo em si o app busca quando a pessoa toca
+    em "Compartilhar". Recurso Pro (RN-145): sem assinatura, a conversa devolve 402 e o app
+    abre o convite de `4f`.
+    """
+    hoje = contexto.relogio.hoje()
+    mes = _inteiro(argumentos.get("mes"), "mês") if argumentos.get("mes") else hoje.month
+    ano = _inteiro(argumentos.get("ano"), "ano") if argumentos.get("ano") else hoje.year
+
+    arquivo = await exportacao.exportar_mes(
+        contexto.sessao, contexto.usuario, ano, mes, contexto.relogio.agora()
+    )
+    return Resultado(
+        dados={"mes": exportacao.MESES_POR_EXTENSO[mes - 1], "ano": ano, "resumo": arquivo.resumo},
+        blocos=(
+            BlocoDaConversa(
+                tipo="feito",
+                titulo=f"PDF de {exportacao.MESES_POR_EXTENSO[mes - 1]} pronto",
+                detalhe=arquivo.resumo,
+                rotulo_da_acao="Compartilhar",
+                exportacao=MesExportado(ano=ano, mes=mes),
+            ),
+        ),
     )
 
 
@@ -195,7 +223,7 @@ async def _registrar_pagamento(contexto: Contexto, argumentos: dict[str, Any]) -
 
     registrado = await servico.registrar_pagamento(
         contexto.sessao,
-        contexto.usuario_id,
+        contexto.usuario.id,
         linha.id,
         esquemas.PedidoDePagamento(valor_centavos=valor, pago_em=pago_em),
         contexto.relogio,
@@ -228,7 +256,7 @@ async def _quitar_devedor(contexto: Contexto, argumentos: dict[str, Any]) -> Res
     linha = await _pessoa(contexto, argumentos)
     registrado = await servico.quitar(
         contexto.sessao,
-        contexto.usuario_id,
+        contexto.usuario.id,
         linha.id,
         None,
         contexto.relogio,
@@ -251,7 +279,7 @@ async def _quitar_devedor(contexto: Contexto, argumentos: dict[str, Any]) -> Res
 async def _mudar_vencimento(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
     linha = await _pessoa(contexto, argumentos)
     hoje = contexto.relogio.hoje()
-    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario_id, linha.id)
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario.id, linha.id)
     abertas = devedor.dividas_abertas()
     if len(abertas) != 1:
         # Com duas dívidas abertas, mudar "o vencimento do João" é ambíguo — quem escolhe é a
@@ -265,7 +293,7 @@ async def _mudar_vencimento(contexto: Contexto, argumentos: dict[str, Any]) -> R
     vence_em = _data(argumentos.get("vence_em"), "vencimento")
     editada = await servico.editar_divida(
         contexto.sessao,
-        contexto.usuario_id,
+        contexto.usuario.id,
         abertas[0].identificador,
         esquemas.PedidoDeEdicaoDeDivida(vence_em=vence_em),
         contexto.relogio,
@@ -280,6 +308,42 @@ async def _mudar_vencimento(contexto: Contexto, argumentos: dict[str, Any]) -> R
                 titulo="Vencimento atualizado",
                 detalhe=f"{editada.devedor.nome} · agora até {quando}",
                 journal_id=editada.desfazer.journal_id if editada.desfazer else None,
+            ),
+        ),
+    )
+
+
+async def _mudar_lembrete(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    """`4d` — "Desativa o lembrete diário". Os toggles de `1l` viram comando de uma frase."""
+    qual = _texto(argumentos.get("qual"))
+    if qual not in ("diario", "atraso"):
+        raise ErroDeRegra("RN-134", "Só existem dois lembretes: o diário e o de atraso.")
+    ligado = bool(argumentos.get("ligado"))
+
+    pedido = esquemas_autenticacao.PedidoDeConfiguracoes(
+        lembrete_diario=ligado if qual == "diario" else None,
+        lembrete_atraso=ligado if qual == "atraso" else None,
+    )
+    atualizado = await autenticacao.atualizar_configuracoes(
+        contexto.sessao, contexto.usuario, pedido, contexto.relogio
+    )
+
+    perfil = atualizado.perfil
+    outro_ligado = perfil.lembrete_atraso if qual == "diario" else perfil.lembrete_diario
+    nome = "Lembrete diário" if qual == "diario" else "Lembrete de atraso"
+    outro = "O de atraso" if qual == "diario" else "O diário"
+    return Resultado(
+        dados={
+            "lembrete_diario": perfil.lembrete_diario,
+            "lembrete_atraso": perfil.lembrete_atraso,
+        },
+        blocos=(
+            BlocoDaConversa(
+                tipo="feito",
+                titulo=f"{nome} {'ligado' if ligado else 'desligado'}",
+                detalhe=f"{outro} {'continua ativo' if outro_ligado else 'está desligado'}",
+                # Nulo quando o toggle já estava assim: não há o que desfazer.
+                journal_id=atualizado.journal_id,
             ),
         ),
     )
@@ -308,7 +372,7 @@ async def _criar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resul
         descricao=descricao,
     )
     ja_existe = await repositorio.buscar_devedor_por_nome(
-        contexto.sessao, contexto.usuario_id, nome
+        contexto.sessao, contexto.usuario.id, nome
     )
 
     campos = [
@@ -345,7 +409,7 @@ async def _criar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resul
 
 async def _apagar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
     linha = await _pessoa(contexto, argumentos)
-    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario_id, linha.id)
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario.id, linha.id)
     abertas = devedor.dividas_abertas()
     if len(abertas) != 1:
         raise ErroDeRegra(
@@ -432,6 +496,34 @@ CATALOGO: tuple[Ferramenta, ...] = (
             "required": ["nome"],
         },
         executar=_mudar_vencimento,
+    ),
+    Ferramenta(
+        nome="exportar_mes",
+        descricao=(
+            "Gera o PDF com os pagamentos de um mês, pronto para compartilhar. "
+            "Sem mês nem ano, usa o mês corrente."
+        ),
+        parametros={
+            "type": "object",
+            "properties": {
+                "mes": {"type": "integer", "description": "1 a 12"},
+                "ano": {"type": "integer"},
+            },
+        },
+        executar=_exportar_mes,
+    ),
+    Ferramenta(
+        nome="mudar_lembrete",
+        descricao="Liga ou desliga um dos dois lembretes: o resumo diário ou o aviso de atraso.",
+        parametros={
+            "type": "object",
+            "properties": {
+                "qual": {"type": "string", "description": '"diario" ou "atraso"'},
+                "ligado": {"type": "boolean"},
+            },
+            "required": ["qual", "ligado"],
+        },
+        executar=_mudar_lembrete,
     ),
     Ferramenta(
         nome="criar_divida",

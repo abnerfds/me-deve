@@ -52,7 +52,7 @@ async def _gravar_proposta(
     """A proposta é a única coisa que o modelo escreve no banco (RN-171)."""
     proposta = tabelas.PropostaDoTeo(
         id=uuid.uuid4(),
-        usuario_id=contexto.usuario_id,
+        usuario_id=contexto.usuario.id,
         tipo=tipo,
         payload=payload,
         criada_em=contexto.relogio.agora(),

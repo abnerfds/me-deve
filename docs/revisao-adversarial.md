@@ -131,9 +131,10 @@ Alta:
 - [x] **C15. `11a`: cabeçalho não é esqueleto** (mostra "Oi, Marina" e "R$ 0,00"), barra do Téo
   aparece, 4 cards em vez de 3, faixas invertidas e barra a mais.
 
-- [ ] **C16. `4a`: paridade manual × agente incompleta.** Faltam no Téo: exportar o histórico
-  (`4d`, o card "PDF de agosto pronto" com "Compartilhar"), mexer em lembretes e conta (`4d`,
-  "Lembrete diário desligado" com "Desfazer") e levar ao plano (`2a`).
+- [x] **C16. `4a`: paridade manual × agente incompleta.** Entraram no Téo `exportar_mes` (o card
+  "PDF de agosto pronto" com "Compartilhar", `4d`) e `mudar_lembrete` ("Lembrete diário
+  desligado" com "Desfazer", `4d`). Levar ao plano (`2a`) já existia: sem Pro a conversa
+  responde 402 e o app abre `4f`.
 
 Média e baixa: 60 itens de token, espaçamento e peso listados pelo revisor de fidelidade —
 cores de rótulo, tamanhos de título (20/800 em `11c`/`11d`), barra de progresso com três alturas

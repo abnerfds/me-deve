@@ -94,6 +94,16 @@
               }
             ]
           },
+          "exportacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MesExportado"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "journal_id": {
             "anyOf": [
               {
@@ -729,6 +739,25 @@
           "recebido_formatado"
         ],
         "title": "MesDoGrafico",
+        "type": "object"
+      },
+      "MesExportado": {
+        "description": "`4d` — qual mês o card verde manda compartilhar.\n\nO PDF não viaja dentro do bloco: a conversa fica guardada, e um base64 de arquivo em cada\nmensagem inchava o histórico. O toque busca o arquivo na hora.",
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "mes": {
+            "title": "Mes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ano",
+          "mes"
+        ],
+        "title": "MesExportado",
         "type": "object"
       },
       "PagamentoLido": {
@@ -2551,6 +2580,74 @@
           }
         },
         "summary": "Quitar Divida",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/exportacoes/mensal.pdf": {
+      "get": {
+        "description": "`4d` — \"Me manda o PDF de agosto\". Recurso Pro (RN-145).\n\nVem antes das rotas por devedor: `mensal` não é um UUID, e com a ordem invertida o\nroteador tentava casar `{devedor_id}.pdf` primeiro e respondia 422.",
+        "operationId": "exportar_mes_em_pdf",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ano",
+            "required": true,
+            "schema": {
+              "title": "Ano",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mes",
+            "required": true,
+            "schema": {
+              "title": "Mes",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArquivoExportado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exportar Mes Em Pdf",
         "tags": [
           "devedores"
         ]

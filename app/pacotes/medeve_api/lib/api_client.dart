@@ -213,6 +213,8 @@ class ApiClient {
           return MensagemDaConversa.fromJson(value);
         case 'MesDoGrafico':
           return MesDoGrafico.fromJson(value);
+        case 'MesExportado':
+          return MesExportado.fromJson(value);
         case 'PagamentoLido':
           return PagamentoLido.fromJson(value);
         case 'PagamentoRegistrado':

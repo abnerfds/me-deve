@@ -13,6 +13,7 @@ import csv
 import io
 import re
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime
 
 from reportlab.lib.pagesizes import A4
@@ -20,7 +21,7 @@ from reportlab.pdfgen import canvas
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import dinheiro
-from app.dominio.erros import PrecisaSerPro
+from app.dominio.erros import ErroDeRegra, PrecisaSerPro
 from app.dominio.modelos import Devedor
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
@@ -178,6 +179,113 @@ def resumo_do_historico(devedor: Devedor) -> str:
     return (
         f"{dividas} {'dívida' if dividas == 1 else 'dívidas'} · "
         f"{pagamentos} {'pagamento' if pagamentos == 1 else 'pagamentos'}"
+    )
+
+
+#: Como o mês aparece no card de `4d`: "PDF de agosto pronto".
+MESES_POR_EXTENSO = (
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+)
+
+
+def _pagamentos_do_mes(
+    devedores: Sequence[Devedor], ano: int, mes: int
+) -> list[tuple[date, str, str, int]]:
+    """(dia, pessoa, o quê, valor) de tudo que entrou no mês, do mais antigo ao mais novo."""
+    linhas = [
+        (pagamento.pago_em, devedor.nome, divida.descricao or "Dívida", pagamento.valor_centavos)
+        for devedor in devedores
+        for divida in devedor.dividas
+        for pagamento in divida.pagamentos
+        if pagamento.vale and pagamento.pago_em.year == ano and pagamento.pago_em.month == mes
+    ]
+    return sorted(linhas, key=lambda linha: (linha[0], linha[1]))
+
+
+def resumo_do_mes(linhas: list[tuple[date, str, str, int]]) -> str:
+    """A linha do card de `4d`: "12 pagamentos · R$ 320 recebidos"."""
+    quantos = len(linhas)
+    total = sum(linha[3] for linha in linhas)
+    return (
+        f"{quantos} {'pagamento' if quantos == 1 else 'pagamentos'} · "
+        f"{dinheiro.formatar_reais_compacto(total)} recebidos"
+    )
+
+
+def _mes_valido(ano: int, mes: int) -> None:
+    if not 1 <= mes <= 12:
+        raise ErroDeRegra("RN-146", "Mês precisa estar entre 1 e 12.")
+    if not 2000 <= ano <= 2200:
+        raise ErroDeRegra("RN-146", "Ano fora do que dá para exportar.")
+
+
+async def exportar_mes(
+    sessao: AsyncSession, usuario: tabelas.Usuario, ano: int, mes: int, agora: datetime
+) -> esquemas.ArquivoExportado:
+    """`4d` — o PDF dos pagamentos de um mês, pronto para mandar no WhatsApp. Pro (RN-145)."""
+    _mes_valido(ano, mes)
+    exigir_pro(usuario, agora)
+
+    devedores = await repositorio.carregar_devedores(sessao, usuario.id)
+    linhas = _pagamentos_do_mes(devedores, ano, mes)
+    titulo = f"Pagamentos de {MESES_POR_EXTENSO[mes - 1]} de {ano}"
+    resumo = resumo_do_mes(linhas)
+
+    buffer = io.BytesIO()
+    tela = canvas.Canvas(buffer, pagesize=A4)
+    largura, altura = A4
+
+    tela.setTitle(f"{titulo} — Me Deve")
+    tela.setFont("Helvetica-Bold", 18)
+    tela.drawString(MARGEM, altura - MARGEM, titulo)
+
+    tela.setFont("Helvetica", 10)
+    tela.drawString(
+        MARGEM,
+        altura - MARGEM - 18,
+        f"{resumo} · gerado em {agora.date().strftime('%d/%m/%Y')}",
+    )
+
+    y = altura - MARGEM - 52
+    tela.setFont("Helvetica-Bold", 10)
+    for texto, x in (("Data", 0), ("Pessoa", 90), ("O quê", 250), ("Valor", 430)):
+        tela.drawString(MARGEM + x, y, texto)
+    y -= 6
+    tela.line(MARGEM, y, largura - MARGEM, y)
+
+    tela.setFont("Helvetica", 10)
+    for dia, pessoa, descricao, valor in linhas:
+        y -= 18
+        if y < MARGEM + 40:
+            tela.showPage()
+            tela.setFont("Helvetica", 10)
+            y = altura - MARGEM
+        tela.drawString(MARGEM, y, dia.strftime("%d/%m/%Y"))
+        tela.drawString(MARGEM + 90, y, pessoa[:28])
+        tela.drawString(MARGEM + 250, y, descricao[:28])
+        tela.drawString(MARGEM + 430, y, dinheiro.formatar_reais(valor))
+
+    tela.setFont("Helvetica-Oblique", 9)
+    tela.drawString(MARGEM, MARGEM, "Gerado pelo Me Deve · medeve.app")
+    tela.showPage()
+    tela.save()
+
+    return esquemas.ArquivoExportado(
+        nome=nome_do_arquivo(f"{MESES_POR_EXTENSO[mes - 1]}-{ano}", "pdf"),
+        tipo="application/pdf",
+        conteudo_base64=base64.b64encode(buffer.getvalue()).decode("ascii"),
+        resumo=resumo,
     )
 
 

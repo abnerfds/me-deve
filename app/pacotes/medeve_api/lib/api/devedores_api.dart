@@ -523,6 +523,78 @@ class DevedoresApi {
     return null;
   }
 
+  /// Exportar Mes Em Pdf
+  ///
+  /// `4d` — \"Me manda o PDF de agosto\". Recurso Pro (RN-145).  Vem antes das rotas por devedor: `mensal` não é um UUID, e com a ordem invertida o roteador tentava casar `{devedor_id}.pdf` primeiro e respondia 422.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [int] ano (required):
+  ///
+  /// * [int] mes (required):
+  ///
+  /// * [String] authorization:
+  Future<Response> exportarMesEmPdfWithHttpInfo(int ano, int mes, { String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/exportacoes/mensal.pdf';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+      queryParams.addAll(_queryParams('', 'ano', ano));
+      queryParams.addAll(_queryParams('', 'mes', mes));
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Exportar Mes Em Pdf
+  ///
+  /// `4d` — \"Me manda o PDF de agosto\". Recurso Pro (RN-145).  Vem antes das rotas por devedor: `mensal` não é um UUID, e com a ordem invertida o roteador tentava casar `{devedor_id}.pdf` primeiro e respondia 422.
+  ///
+  /// Parameters:
+  ///
+  /// * [int] ano (required):
+  ///
+  /// * [int] mes (required):
+  ///
+  /// * [String] authorization:
+  Future<ArquivoExportado?> exportarMesEmPdf(int ano, int mes, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await exportarMesEmPdfWithHttpInfo(ano, mes, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ArquivoExportado',) as ArquivoExportado;
+    
+    }
+    return null;
+  }
+
   /// Listar
   ///
   /// `5a` — Início. `1f` é esta rota devolvendo lista vazia.
