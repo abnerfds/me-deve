@@ -260,11 +260,12 @@ Lista fechada, 46 itens, todos confirmados no código. Alta primeiro.
 
 ## E. Código morto
 
-- [ ] **E1. `ParDeTokens`** (`api/app/infra/seguranca.py`) nunca construído.
+- [x] **E1. `ParDeTokens`** (`api/app/infra/seguranca.py`) nunca construído.
 - [x] **E2. `AlvoDeToque` e `BotaoDeVisibilidade`** só apareciam em teste. O segundo virou o
   olho dos campos de senha, que tinham uma cópia inline, e passou a ser construído sobre o
   primeiro. Também saiu o `acao` do `CabecalhoDeTela`, que nenhuma tela passava.
-- [ ] **E3. `Tempos.sheet` e `Tempos.desfazer`** declarados e nunca usados.
+- [x] **E3. `Tempos.sheet` e `Tempos.desfazer`** declarados e nunca usados. `Tempos.sheet`
+  passou a ser usado por `abrirSheet`; `Tempos.desfazer` saiu — a janela é do servidor.
 - [x] **E4. Endpoints sem cliente** — resolvidos: apagar a última dívida apaga a pessoa, o selo
   de `11f` troca para CSV e o menu quita a dívida. Sobra `POST /auth/redefinir`, que depende da
   página web de redefinição.

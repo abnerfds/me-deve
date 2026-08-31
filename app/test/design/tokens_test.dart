@@ -189,7 +189,6 @@ void main() {
       expect(Tempos.toast, const Duration(milliseconds: 180));
       expect(Tempos.shimmer, const Duration(milliseconds: 1200));
       expect(Tempos.trocaDeAba, const Duration(milliseconds: 150));
-      expect(Tempos.desfazer, const Duration(minutes: 5));
     });
   });
 }

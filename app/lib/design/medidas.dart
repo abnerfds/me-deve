@@ -81,7 +81,4 @@ abstract final class Tempos {
   static const toast = Duration(milliseconds: 180);
   static const shimmer = Duration(milliseconds: 1200);
   static const trocaDeAba = Duration(milliseconds: 150);
-
-  /// Janela do "Desfazer" (RN-120).
-  static const desfazer = Duration(minutes: 5);
 }

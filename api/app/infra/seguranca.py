@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -56,13 +55,6 @@ def precisa_reprocessar(hash_guardado: str) -> bool:
 # ---------------------------------------------------------------------------
 # Tokens
 # ---------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class ParDeTokens:
-    acesso: str
-    renovacao: str
-    expira_em: datetime
 
 
 def gerar_token_de_acesso(
