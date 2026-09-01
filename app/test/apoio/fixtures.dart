@@ -130,7 +130,8 @@ Map<String, dynamic> pagamentoRegistrado({bool quitou = false}) => {
   // pagamento parcial, a diferença entre o antes e o depois.
   'quitado_centavos': quitou ? 45000 : 10000,
   'quitado_formatado': quitou ? r'R$ 450,00' : r'R$ 100,00',
-  'desfazer': {'journal_id': 'j-1', 'expira_em': '2026-08-27'},
+  // RN-121 — cinco minutos depois do pagamento, com fuso: o "Desfazer" some no minuto certo.
+  'desfazer': {'journal_id': 'j-1', 'expira_em': '2026-08-27T10:35:00Z'},
 };
 
 Map<String, dynamic> get resumo => {

@@ -8,6 +8,8 @@ import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/semantica.dart';
+
 import 'inicio_test.dart' show devedor;
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -195,6 +197,7 @@ void main() {
       String formato = 'PDF',
       VoidCallback? aoMandar,
       VoidCallback? aoSalvar,
+      ValueChanged<String>? aoTrocar,
     }) {
       return MaterialApp(
         theme: construirTema(),
@@ -204,6 +207,7 @@ void main() {
             resumo: '2 dívidas · 3 pagamentos · gerado agora',
             formato: formato,
             gerando: gerando,
+            aoTrocarFormato: aoTrocar,
             aoMandarNoWhatsApp: aoMandar ?? () {},
             aoSalvarNoCelular: aoSalvar ?? () {},
           ),
@@ -258,6 +262,20 @@ void main() {
       await tester.tap(find.text('Salvar no celular'));
       expect(mandou, isFalse);
       expect(salvou, isFalse);
+    });
+
+    testWidgets('o selo troca de formato pelo duplo-toque do leitor de tela', (tester) async {
+      usarFrameDoDesign(tester);
+      String? escolhido;
+      final semantica = tester.ensureSemantics();
+      await tester.pumpWidget(sheet(aoTrocar: (f) => escolhido = f));
+
+      // Pelo **nó**, não pelo widget: `tester.tap` passaria mesmo com o `Semantics` sem ação, que
+      // é o defeito que deixa o TalkBack anunciando um botão que não faz nada.
+      await tocarPelaSemantica(tester, 'Formato PDF. Trocar para CSV');
+
+      expect(escolhido, 'CSV');
+      semantica.dispose();
     });
 
     testWidgets('CSV é o outro formato que o Pro libera', (tester) async {

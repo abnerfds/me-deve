@@ -39,6 +39,9 @@ services:
       JWT_SEGREDO: ${JWT_SEGREDO:-}
       # As jornadas em emulador precisam ver o token expirar dentro do tempo do teste.
       MINUTOS_DO_TOKEN_DE_ACESSO: ${MINUTOS_DO_TOKEN_DE_ACESSO:-15}
+      # A documentação interativa fica ligada para desenvolver. Em produção o `.env` da VM não
+      # define `MEDEVE_DOCS`, e aí ela some — o padrão da aplicação é fechado, de propósito.
+      MEDEVE_DOCS: ${MEDEVE_DOCS:-1}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:-}

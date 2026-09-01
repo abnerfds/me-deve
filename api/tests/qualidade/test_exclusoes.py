@@ -5,14 +5,16 @@ guarda o **contrato das exclusões**, que é o que impede o gate de 100% de vira
 
 * toda `# pragma: no cover` do backend diz por quê, na mesma linha;
 * todo bloco `// coverage:ignore` do app tem, logo acima, um parágrafo `// Fora da cobertura:`;
-* a única forma de ramo dispensada pelo gate do app é a guarda de ciclo de vida do Flutter —
-  se alguém tentar esconder outra decisão atrás dela, a forma não bate e o teste reprova;
+* as **duas** formas dispensadas pelo gate do app — a guarda de ciclo de vida do Flutter e a
+  linha que declara um construtor `const` — estão congeladas aqui, forma e alcance: se alguém
+  afrouxar qualquer uma para esconder uma decisão de verdade, o teste reprova;
 * o `omit` do backend não cresce sem passar por aqui.
 """
 
 from __future__ import annotations
 
 import importlib.util
+from typing import Any
 import re
 import tomllib
 from pathlib import Path
@@ -27,6 +29,17 @@ API = RAIZ / "api" / "app"
 OMIT_ESPERADO = {
     "app/migrations/versions/*",
     "app/migrations/env.py",
+}
+
+#: O `exclude_also` do backend, congelado pelo mesmo motivo do `omit` — e com mais razão: ele
+#: derruba **formas de linha**, sem `# pragma` que o outro teste possa ler. As quatro entradas
+#: são estruturais (bloco de tipagem, sobrecarga, protocolo e método que existe para ser
+#: sobrescrito): nenhuma delas esconde comportamento que rode em produção.
+EXCLUDE_ALSO_ESPERADO = {
+    "if TYPE_CHECKING:",
+    "@(typing\\.)?overload",
+    "class .*\\(Protocol\\):",
+    "raise NotImplementedError",
 }
 
 #: A dispensa de ramo do gate do app, repetida aqui de propósito: se `cobertura_app.py` afrouxar
@@ -95,7 +108,10 @@ def test_todo_bloco_ignorado_do_app_fecha() -> None:
 
 
 def test_a_dispensa_de_ramo_so_alcanca_a_guarda_de_ciclo_de_vida() -> None:
-    """Nada além de `if (!mounted) return;` sai da conta de ramos do app.
+    """A guarda de `mounted` é a única **decisão** dispensada do gate do app.
+
+    A outra dispensa — a linha que declara um construtor `const` — não é decisão nenhuma e tem
+    o próprio par de testes logo abaixo.
 
     A regra mora em `scripts/cobertura_app.py`. Se ela for afrouxada para deixar passar uma
     decisão de verdade — um `if` de negócio, um `??`, um `catch` —, a forma deixa de bater com a
@@ -109,6 +125,16 @@ def test_a_dispensa_de_ramo_so_alcanca_a_guarda_de_ciclo_de_vida() -> None:
     assert do_gate.group(1) == GUARDA_DE_CICLO_DE_VIDA.pattern, (
         "a forma dispensada pelo gate mudou; revise o motivo escrito antes de aceitar"
     )
+
+
+def _gate_do_app() -> Any:
+    """Importa `scripts/cobertura_app.py` para conferir o comportamento, não só o texto."""
+    caminho = RAIZ / "scripts" / "cobertura_app.py"
+    especificacao = importlib.util.spec_from_file_location("cobertura_app", caminho)
+    assert especificacao is not None and especificacao.loader is not None
+    modulo = importlib.util.module_from_spec(especificacao)
+    especificacao.loader.exec_module(modulo)
+    return modulo
 
 
 def test_a_dispensa_de_construtor_const_tem_a_mesma_forma_no_gate() -> None:
@@ -138,8 +164,63 @@ def test_a_dispensa_de_construtor_const_tem_a_mesma_forma_no_gate() -> None:
     ids=lambda v: v if isinstance(v, str) else "",
 )
 def test_a_forma_do_construtor_const_nao_alcanca_chamada(linha: str, eh_declaracao: bool) -> None:
-    """A dispensa vale para a declaração; a chamada continua sendo linha executada."""
+    """A dispensa vale para a declaração; a chamada continua sendo linha executada.
+
+    O gate compara a linha **já aparada** (`strip()`), então os casos vêm aparados: alimentar a
+    regex com o prefixo (`child: const SizedBox(...)`) a faria parecer mais apertada do que é.
+    """
     assert bool(DECLARACAO_DE_CONSTRUTOR_CONST.match(linha)) is eh_declaracao
+
+
+def test_a_dispensa_de_construtor_const_exige_o_nome_da_classe() -> None:
+    """A regex sozinha casa `const SizedBox(height: 8),` — o que aperta é a busca da classe.
+
+    `_construtor_const` sobe até o `class` mais próximo e só dispensa quando o nome bate. Sem
+    isso, toda chamada de construtor `const` numa lista de widgets sairia da conta — e são
+    dezenas, todas linhas que executam de verdade.
+    """
+    gate = _gate_do_app()
+
+    fonte = [
+        "class CardDeDevedor extends StatelessWidget {",
+        "  const CardDeDevedor({required this.nome});",  # 2 — declaração
+        "  Widget build(BuildContext context) => Column(children: const [",
+        "    SizedBox(height: 8),",
+        "  ]);",
+        "}",
+        "class Outra {",
+        "  const SizedBox(height: 8),",  # 8 — chamada com o nome de outra classe
+        "}",
+    ]
+    gate._cache["fake.dart"] = fonte
+
+    assert gate._construtor_const("fake.dart", 2) is True
+    assert gate._construtor_const("fake.dart", 8) is False
+    assert gate._construtor_const("fake.dart", 4) is False
+
+
+def test_o_gate_do_app_dispensa_so_as_duas_formas_conhecidas() -> None:
+    """Quantas linhas e ramos saem da conta hoje, e por qual das duas regras.
+
+    O número muda com o código; o que este teste guarda é que **toda** dispensa cai numa das
+    duas formas congeladas acima — nenhuma terceira regra entra sem passar por aqui.
+    """
+    gate = _gate_do_app()
+    lcov = RAIZ / "app" / "coverage" / "lcov.info"
+    if not lcov.exists():
+        pytest.skip("sem lcov: rode `flutter test --coverage --branch-coverage` antes")
+
+    arquivo = ""
+    for linha in lcov.read_text(encoding="utf-8").splitlines():
+        if linha.startswith("SF:"):
+            arquivo = linha[3:].strip()
+        elif linha.startswith(("DA:", "BRDA:")):
+            numero = int(linha.split(":", 1)[1].split(",")[0])
+            if gate._dispensado(arquivo, numero) or gate._construtor_const(arquivo, numero):
+                fonte = gate._linhas_de(arquivo)[numero - 1].strip()
+                assert GUARDA_DE_CICLO_DE_VIDA.match(fonte) or DECLARACAO_DE_CONSTRUTOR_CONST.match(
+                    fonte
+                ), f"{arquivo}:{numero} saiu da conta e não é nenhuma das duas formas: {fonte!r}"
 
 
 @pytest.mark.parametrize(
@@ -185,6 +266,12 @@ def test_todo_sheet_do_app_abre_pelo_helper() -> None:
 def test_omit_do_backend_nao_cresceu() -> None:
     config = tomllib.loads((RAIZ / "api" / "pyproject.toml").read_text(encoding="utf-8"))
     omit = set(config["tool"]["coverage"]["run"]["omit"])
+    excluidas = set(config["tool"]["coverage"]["report"]["exclude_also"])
+    assert excluidas == EXCLUDE_ALSO_ESPERADO, (
+        "o `exclude_also` do backend mudou; ele derruba formas de linha inteiras, sem `pragma` "
+        "que apareça em revisão — explique a entrada nova no PR antes de acrescentá-la aqui"
+    )
+
     assert omit == OMIT_ESPERADO, (
         "o `omit` da cobertura mudou: cada entrada tira um arquivo inteiro da conta"
     )

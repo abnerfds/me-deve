@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
@@ -210,25 +211,32 @@ class FaixaDeCarencia extends StatelessWidget {
       button: true,
       label: 'Não conseguimos cobrar — atualize o pagamento no Play',
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoAtualizarPagamento,
       child: Material(
         color: Cores.containerAviso,
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
-        child: InkWell(
-          onTap: aoAtualizarPagamento,
-          borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
-            child: Row(
-              children: [
-                Icon(Icones.cobrancaFalhou.desenho, size: 20, color: Cores.avisoEscura),
-                const SizedBox(width: Medidas.espaco12),
-                Expanded(
-                  child: Text(
-                    'Não conseguimos cobrar — atualize o pagamento no Play',
-                    style: Tipos.avisoAmbar,
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: aoAtualizarPagamento,
+            borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
+              child: Row(
+                children: [
+                  Icon(Icones.cobrancaFalhou.desenho, size: 20, color: Cores.avisoEscura),
+                  const SizedBox(width: Medidas.espaco12),
+                  Expanded(
+                    child: Text(
+                      'Não conseguimos cobrar — atualize o pagamento no Play',
+                      style: Tipos.avisoAmbar,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

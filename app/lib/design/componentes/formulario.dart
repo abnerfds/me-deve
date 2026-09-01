@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../dados/dinheiro.dart';
+import 'botoes.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
@@ -94,7 +95,11 @@ class ErroDeCampo extends StatelessWidget {
         button: true,
         label: mensagem,
         excludeSemantics: true,
-        child: InkWell(onTap: aoTocarNaSaida, child: texto),
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(onTap: aoTocarNaSaida, child: texto),
+        ),
       ),
     );
   }
@@ -438,22 +443,29 @@ class CampoDeData extends StatelessWidget {
           button: true,
           label: '$rotulo: $texto',
           excludeSemantics: true,
-          child: InkWell(
-            onTap: aoTocar,
-            borderRadius: Medidas.raioCampoBorda,
-            child: MolduraDeCampo(
-              focado: false,
-              erro: erro,
-              padding: paraEditar
-                  ? _padraoDeEdicao
-                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-              child: Text(
-                texto,
-                style: (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).copyWith(
-                  color: vazio ? Cores.dica : Cores.texto,
+          // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+          // anuncia o botão e o duplo-toque não chama nada.
+          onTap: aoTocar,
+          // `12d` — o anel de foco vale para todo componente que recebe foco.
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.raioCampo,
+            child: InkWell(
+              onTap: aoTocar,
+              borderRadius: Medidas.raioCampoBorda,
+              child: MolduraDeCampo(
+                focado: false,
+                erro: erro,
+                padding: paraEditar
+                    ? _padraoDeEdicao
+                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+                child: Text(
+                  texto,
+                  style: (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).copyWith(
+                    color: vazio ? Cores.dica : Cores.texto,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
@@ -476,22 +488,29 @@ class BotaoDeContatos extends StatelessWidget {
       button: true,
       label: 'Escolher dos contatos',
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: Material(
         color: Cores.containerVerde,
         borderRadius: Medidas.raioCampoBorda,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioCampoBorda,
-          child: SizedBox(
-            width: 68,
-            height: Medidas.alturaCampo,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
-                const SizedBox(height: 3),
-                Text('Contatos', style: Tipos.minimoForte.copyWith(color: Cores.acao)),
-              ],
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.raioCampo,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioCampoBorda,
+            child: SizedBox(
+              width: 68,
+              height: Medidas.alturaCampo,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
+                  const SizedBox(height: 3),
+                  Text('Contatos', style: Tipos.minimoForte.copyWith(color: Cores.acao)),
+                ],
+              ),
             ),
           ),
         ),
@@ -580,18 +599,25 @@ class CabecalhoDeTela extends StatelessWidget {
           button: true,
           label: Icones.voltar.nome,
           excludeSemantics: true,
-          child: InkResponse(
-            onTap: aoVoltar,
-            radius: Medidas.alvoMinimo / 2,
-            child: Container(
-              width: Medidas.alvoMinimo,
-              height: Medidas.alvoMinimo,
-              decoration: BoxDecoration(
-                color: circuloBranco ? Cores.superficie : Cores.superficieApoio,
-                shape: BoxShape.circle,
+          // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+          // anuncia o botão e o duplo-toque não chama nada.
+          onTap: aoVoltar,
+          // `12d` — o anel de foco vale para todo componente que recebe foco.
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.espaco8,
+            child: InkResponse(
+              onTap: aoVoltar,
+              radius: Medidas.alvoMinimo / 2,
+              child: Container(
+                width: Medidas.alvoMinimo,
+                height: Medidas.alvoMinimo,
+                decoration: BoxDecoration(
+                  color: circuloBranco ? Cores.superficie : Cores.superficieApoio,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
               ),
-              alignment: Alignment.center,
-              child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
             ),
           ),
         ),

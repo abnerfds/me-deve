@@ -6,6 +6,7 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 
 import '../apoio/erro_de_campo.dart';
+import '../apoio/semantica.dart';
 
 final hoje = DateTime(2026, 8, 27);
 
@@ -109,13 +110,29 @@ void main() {
 
     testWidgets('abrir a observação troca o link pelo campo', (tester) async {
       usarFrameDoDesign(tester);
+      final semantica = tester.ensureSemantics();
       await tester.pumpWidget(tela());
 
-      await tester.tap(find.bySemanticsLabel('Adicionar observação'));
+      // O toque comum, com o dedo.
+      await tester.tap(find.text('+ Adicionar observação'));
       await tester.pump();
 
       expect(find.text('Observação'), findsOneWidget);
       expect(find.text('+ Adicionar observação'), findsNothing);
+      semantica.dispose();
+    });
+
+    testWidgets('a observação também abre pelo duplo-toque do leitor de tela', (tester) async {
+      usarFrameDoDesign(tester);
+      final semantica = tester.ensureSemantics();
+      await tester.pumpWidget(tela());
+
+      // Pelo **nó** de acessibilidade: `tester.tap` acerta o widget e passaria mesmo se o
+      // `Semantics` não declarasse a ação — que é o defeito de `excludeSemantics` sobre `InkWell`.
+      await tocarPelaSemantica(tester, 'Adicionar observação');
+
+      expect(find.text('Observação'), findsOneWidget);
+      semantica.dispose();
     });
 
     testWidgets('o botão Contatos avisa quem chamou', (tester) async {

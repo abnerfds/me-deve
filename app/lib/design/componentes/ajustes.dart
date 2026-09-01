@@ -60,6 +60,9 @@ class LinhaComSeta extends StatelessWidget {
       button: true,
       label: titulo,
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.espaco8,
         child: InkWell(
@@ -161,39 +164,46 @@ class CardDeAssinaturaAtiva extends StatelessWidget {
       button: true,
       label: 'Me Deve Pro, assinatura ativa. Gerenciar assinatura',
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoAbrir,
       child: Material(
         color: Cores.containerVerde,
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
-        child: InkWell(
-          onTap: aoAbrir,
-          borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Me Deve Pro',
-                        style: Tipos.tituloDoPro,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: aoAbrir,
+            borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Me Deve Pro',
+                          style: Tipos.tituloDoPro,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: Medidas.espaco8),
-                    const SeloDoPro(rotulo: 'ATIVA', fundo: Cores.acao, cor: Cores.branco),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  emCarencia
-                      ? 'Não conseguimos cobrar — atualize o pagamento no Play'
-                      : 'Gerenciar assinatura',
-                  style: Tipos.descricaoDoPro,
-                ),
-              ],
+                      const SizedBox(width: Medidas.espaco8),
+                      const SeloDoPro(rotulo: 'ATIVA', fundo: Cores.acao, cor: Cores.branco),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    emCarencia
+                        ? 'Não conseguimos cobrar — atualize o pagamento no Play'
+                        : 'Gerenciar assinatura',
+                    style: Tipos.descricaoDoPro,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -280,19 +290,23 @@ class _BotaoDoPro extends StatelessWidget {
     return Material(
       color: Cores.acao,
       borderRadius: Medidas.raioPillBorda,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: Medidas.raioPillBorda,
-        child: Container(
-          height: 50,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
-          alignment: Alignment.center,
-          child: Text(
-            rotulo,
-            style: Tipos.botaoDoPro,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            height: 50,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+            alignment: Alignment.center,
+            child: Text(
+              rotulo,
+              style: Tipos.botaoDoPro,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       ),

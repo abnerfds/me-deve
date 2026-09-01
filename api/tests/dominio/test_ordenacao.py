@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import date, datetime
 from uuid import UUID
 
@@ -184,3 +185,22 @@ def test_cursor_corrompido_recomeca_a_lista_em_vez_de_estourar() -> None:
     assert pagina == lista
     assert cursor is None
     assert ordenacao.decodificar_cursor("!!!") is None
+
+
+def test_cursor_com_fuso_tambem_recomeca_a_lista() -> None:
+    """RN-072 — o `TypeError` mais longe daqui é 500 na tela de Início.
+
+    A chave de ordenação guarda o instante **sem** fuso. Um cursor forjado com offset passava na
+    decodificação e só estourava dentro do `sorted`, comparando naive com aware — longe da
+    entrada, e como erro de servidor.
+    """
+    forjado = base64.urlsafe_b64encode(
+        b"1|0|2030-01-01|2026-08-01|2026-08-01T00:00:00+00:00|" + b"0" * 32
+    ).decode("ascii")
+
+    assert ordenacao.decodificar_cursor(forjado) is None
+
+    lista = ordenacao.ordenar_para_lista(_muitos(5), cenario.HOJE)
+    pagina, cursor = ordenacao.paginar(lista, forjado, cenario.HOJE)
+    assert pagina == lista
+    assert cursor is None

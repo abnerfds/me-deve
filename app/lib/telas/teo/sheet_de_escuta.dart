@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../dados/dinheiro.dart';
+import '../../design/componentes/botoes.dart';
 import '../../design/componentes/sheet.dart';
 import '../../design/componentes/teo.dart';
 import '../../design/cores.dart';
@@ -127,15 +128,22 @@ class _BotaoRedondo extends StatelessWidget {
       button: true,
       label: rotulo,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: aoTocar,
-        radius: 26,
-        child: Container(
-          width: 52,
-          height: 52,
-          decoration: const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: child,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkResponse(
+          onTap: aoTocar,
+          radius: 26,
+          child: Container(
+            width: 52,
+            height: 52,
+            decoration: const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: child,
+          ),
         ),
       ),
     );
@@ -155,6 +163,9 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
       button: true,
       label: 'Enviar o que eu falei',
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: Container(
         // O anel de 12 é sombra, não padding: no desenho ele fica **fora** do layout, e a
         // fileira de botões mede 240. Como container, empurrava tudo para 264.
@@ -163,15 +174,19 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
           shape: BoxShape.circle,
           boxShadow: [BoxShadow(color: Cores.containerVerde, spreadRadius: 12)],
         ),
-        child: InkResponse(
-          onTap: aoTocar,
-          radius: 44,
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Icon(Icones.microfone.desenho, size: 40, color: Cores.branco),
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkResponse(
+            onTap: aoTocar,
+            radius: 44,
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: Icon(Icones.microfone.desenho, size: 40, color: Cores.branco),
+            ),
           ),
         ),
       ),
@@ -217,11 +232,22 @@ class SheetDePermissaoDeMicrofone extends StatelessWidget {
         _AcaoDaPermissao(rotulo: negadaDeVez ? 'Abrir ajustes' : 'Permitir', aoTocar: aoPermitir),
         const SizedBox(height: Medidas.espaco8),
         Center(
-          child: InkWell(
-            onTap: aoDigitar,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: Medidas.espaco8),
-              child: Text('Prefiro digitar', style: Tipos.acaoTexto),
+          // `12d` — o anel de foco vale para todo componente que recebe foco.
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.espaco8,
+            child: InkWell(
+              onTap: aoDigitar,
+              // `1u` — 48 de alvo; o texto continua do mesmo tamanho.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: Medidas.espaco8),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text('Prefiro digitar', style: Tipos.acaoTexto),
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -243,17 +269,24 @@ class _AcaoDaPermissao extends StatelessWidget {
       button: true,
       label: rotulo,
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: Material(
         color: Cores.acao,
         borderRadius: Medidas.raioPillBorda,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioPillBorda,
-          child: Container(
-            height: Medidas.alturaBotaoPrimario,
-            width: double.infinity,
-            alignment: Alignment.center,
-            child: Text(rotulo, style: Tipos.botao.copyWith(color: Cores.branco)),
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.raioPill,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioPillBorda,
+            child: Container(
+              height: Medidas.alturaBotaoPrimario,
+              width: double.infinity,
+              alignment: Alignment.center,
+              child: Text(rotulo, style: Tipos.botao.copyWith(color: Cores.branco)),
+            ),
           ),
         ),
       ),

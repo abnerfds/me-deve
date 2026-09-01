@@ -121,6 +121,9 @@ class _LinhaDeMenu extends StatelessWidget {
       container: true,
       button: true,
       label: '${item.titulo}. ${item.descricao}',
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o item e o duplo-toque não chama nada.
+      onTap: item.aoTocar,
       excludeSemantics: true,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(

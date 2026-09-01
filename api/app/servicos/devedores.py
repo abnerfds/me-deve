@@ -194,7 +194,7 @@ async def editar_divida(
         )
         desfazer = esquemas.AcaoDesfazivel(
             journal_id=str(acao.id),
-            expira_em=journal.expira_em(acao, configuracoes).date(),
+            expira_em=journal.expira_em(acao, configuracoes),
         )
 
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, linha.devedor_id)
@@ -285,7 +285,7 @@ async def registrar_pagamento(
         quitado_formatado=dinheiro.formatar_reais(encerrado),
         desfazer=esquemas.AcaoDesfazivel(
             journal_id=str(acao.id),
-            expira_em=journal.expira_em(acao, configuracoes).date(),
+            expira_em=journal.expira_em(acao, configuracoes),
         ),
     )
 
@@ -346,6 +346,6 @@ async def quitar(
         quitado_formatado=dinheiro.formatar_reais(encerrado),
         desfazer=esquemas.AcaoDesfazivel(
             journal_id=str(acao.id),
-            expira_em=journal.expira_em(acao, configuracoes).date(),
+            expira_em=journal.expira_em(acao, configuracoes),
         ),
     )

@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio.erros import ErroDeRegra, ServicoIndisponivel
@@ -78,21 +79,35 @@ async def validar(
         )
 
     if existente is None:
-        existente = tabelas.Assinatura(
-            id=uuid.uuid4(),
-            usuario_id=usuario.id,
-            token_de_compra=pedido.token_de_compra,
-            produto=compra.produto or pedido.produto,
-            inicia_em=agora,
-            expira_em=compra.expira_em,
-            em_carencia=compra.em_carencia,
-            criado_em=agora,
+        # Ler e inserir em passos separados numa coluna `UNIQUE` é corrida: o app revalida a
+        # compra a cada abertura da tela do plano, e duas validações simultâneas do mesmo token
+        # faziam a segunda estourar `IntegrityError` — 500 em quem acabou de pagar. O mesmo
+        # `on_conflict` que o contador do Téo usa; depois a linha é relida e atualizada.
+        await sessao.execute(
+            insert(tabelas.Assinatura)
+            .values(
+                id=uuid.uuid4(),
+                usuario_id=usuario.id,
+                token_de_compra=pedido.token_de_compra,
+                produto=compra.produto or pedido.produto,
+                inicia_em=agora,
+                expira_em=compra.expira_em,
+                em_carencia=compra.em_carencia,
+                criado_em=agora,
+            )
+            .on_conflict_do_nothing(index_elements=[tabelas.Assinatura.token_de_compra])
         )
-        sessao.add(existente)
-    else:
-        existente.produto = compra.produto or pedido.produto
-        existente.expira_em = compra.expira_em
-        existente.em_carencia = compra.em_carencia
+        await sessao.flush()
+        existente = await sessao.scalar(
+            select(tabelas.Assinatura).where(
+                tabelas.Assinatura.token_de_compra == pedido.token_de_compra
+            )
+        )
+        assert existente is not None
+
+    existente.produto = compra.produto or pedido.produto
+    existente.expira_em = compra.expira_em
+    existente.em_carencia = compra.em_carencia
 
     # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não. Nunca anda para
     # trás: com dois produtos vivos, validar o mais curto depois do mais longo tiraria dias já

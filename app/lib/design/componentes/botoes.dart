@@ -86,13 +86,20 @@ class AlvoDeToque extends StatelessWidget {
     return Semantics(
       button: true,
       label: rotuloSemantico,
-      child: InkResponse(
-        onTap: aoTocar,
-        radius: lado / 2,
-        child: SizedBox(
-          width: lado,
-          height: lado,
-          child: Center(child: child),
+      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+      // duplo-toque não chama nada.
+      onTap: aoTocar,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkResponse(
+          onTap: aoTocar,
+          radius: lado / 2,
+          child: SizedBox(
+            width: lado,
+            height: lado,
+            child: Center(child: child),
+          ),
         ),
       ),
     );
@@ -235,62 +242,71 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
         raio: Medidas.raioPill,
         child: Semantics(
           enabled: !_bloqueado,
+          // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+          // duplo-toque não chama nada.
+          onTap: _bloqueado ? null : widget.aoTocar,
           child: Material(
             // `11b` — enviando, o botão perde um pouco de cor: continua sendo o mesmo botão,
             // mas ninguém espera que ele responda a um segundo toque.
             color: widget.carregando ? fundo.withValues(alpha: 0.85) : fundo,
             borderRadius: Medidas.raioPillBorda,
-            child: InkWell(
-              onTap: _bloqueado ? null : widget.aoTocar,
-              borderRadius: Medidas.raioPillBorda,
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: widget.paddingLateral),
-                height: altura,
-                decoration: BoxDecoration(
-                  borderRadius: Medidas.raioPillBorda,
-                  border: comBorda
-                      ? Border.all(
-                          color: _desabilitado ? Cores.divisor : Cores.borda,
-                          width: Medidas.bordaCampoRepouso,
-                        )
-                      : null,
-                ),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.icone != null) ...[
-                      Icon(widget.icone, size: 20, color: corDoTexto),
-                      const SizedBox(width: Medidas.espaco8),
-                    ],
-                    // `11b` — o spinner vem antes do rótulo, com a mesma folga do ícone.
-                    if (widget.carregando) ...[
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          valueColor: AlwaysStoppedAnimation(corDoTexto),
-                          // `11b` — a trilha existe: o anel é branco a 35% e só o topo é sólido.
-                          // Sem ela o spinner some no verde e vira um risco girando.
-                          backgroundColor: corDoTexto.withValues(alpha: 0.35),
+            // `12d` — o anel de foco vale para todo componente que recebe foco.
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.raioPill,
+              child: InkWell(
+                onTap: _bloqueado ? null : widget.aoTocar,
+                borderRadius: Medidas.raioPillBorda,
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: widget.paddingLateral),
+                  height: altura,
+                  decoration: BoxDecoration(
+                    borderRadius: Medidas.raioPillBorda,
+                    border: comBorda
+                        ? Border.all(
+                            color: _desabilitado ? Cores.divisor : Cores.borda,
+                            width: Medidas.bordaCampoRepouso,
+                          )
+                        : null,
+                  ),
+                  alignment: Alignment.center,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (widget.icone != null) ...[
+                        Icon(widget.icone, size: 20, color: corDoTexto),
+                        const SizedBox(width: Medidas.espaco8),
+                      ],
+                      // `11b` — o spinner vem antes do rótulo, com a mesma folga do ícone.
+                      if (widget.carregando) ...[
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 3,
+                            valueColor: AlwaysStoppedAnimation(corDoTexto),
+                            // `11b` — a trilha existe: o anel é branco a 35% e só o topo é sólido.
+                            // Sem ela o spinner some no verde e vira um risco girando.
+                            backgroundColor: corDoTexto.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        const SizedBox(width: Medidas.espaco8),
+                      ],
+                      // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
+                      // estourar a linha numa tela estreita.
+                      Flexible(
+                        child: Text(
+                          widget.carregando
+                              ? (widget.rotuloNoEnvio ?? widget.rotulo)
+                              : widget.rotulo,
+                          style: estilo,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
                       ),
-                      const SizedBox(width: Medidas.espaco8),
                     ],
-                    // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
-                    // estourar a linha numa tela estreita.
-                    Flexible(
-                      child: Text(
-                        widget.carregando ? (widget.rotuloNoEnvio ?? widget.rotulo) : widget.rotulo,
-                        style: estilo,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -353,38 +369,45 @@ class BotaoWhatsApp extends StatelessWidget {
     return Material(
       color: Cores.superficie,
       borderRadius: Medidas.raioPillBorda,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: Medidas.raioPillBorda,
-        child: Container(
-          height: Medidas.alturaBotaoWhatsApp,
-          // Largura cheia, como "Registrar pagamento" logo acima: em `1h` os dois são blocos da
-          // mesma coluna. Encolhido até o texto, ele virava uma pílula solta no meio.
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
-          decoration: BoxDecoration(
-            borderRadius: Medidas.raioPillBorda,
-            border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 20,
-                height: 20,
-                decoration: const BoxDecoration(color: Cores.whatsappIcone, shape: BoxShape.circle),
-              ),
-              const SizedBox(width: Medidas.espaco8),
-              Flexible(
-                child: Text(
-                  'Cobrar pelo WhatsApp',
-                  style: Tipos.botaoWhatsApp,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            height: Medidas.alturaBotaoWhatsApp,
+            // Largura cheia, como "Registrar pagamento" logo acima: em `1h` os dois são blocos da
+            // mesma coluna. Encolhido até o texto, ele virava uma pílula solta no meio.
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+            decoration: BoxDecoration(
+              borderRadius: Medidas.raioPillBorda,
+              border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 20,
+                  height: 20,
+                  decoration: const BoxDecoration(
+                    color: Cores.whatsappIcone,
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: Medidas.espaco8),
+                Flexible(
+                  child: Text(
+                    'Cobrar pelo WhatsApp',
+                    style: Tipos.botaoWhatsApp,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

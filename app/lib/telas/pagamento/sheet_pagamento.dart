@@ -340,23 +340,27 @@ class BotaoDeAgradecimento extends StatelessWidget {
     return Material(
       color: Cores.superficie,
       borderRadius: Medidas.raioPillBorda,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: Medidas.raioPillBorda,
-        child: Container(
-          height: Medidas.alturaBotaoWhatsApp,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
-          decoration: BoxDecoration(
-            borderRadius: Medidas.raioPillBorda,
-            border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            'Agradecer no WhatsApp',
-            style: Tipos.botaoWhatsApp,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            height: Medidas.alturaBotaoWhatsApp,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+            decoration: BoxDecoration(
+              borderRadius: Medidas.raioPillBorda,
+              border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              'Agradecer no WhatsApp',
+              style: Tipos.botaoWhatsApp,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
       ),

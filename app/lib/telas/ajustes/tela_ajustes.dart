@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../design/componentes/botoes.dart';
 import '../../design/componentes/ajustes.dart';
 import '../../design/componentes/campos.dart';
 import '../../design/componentes/cartoes.dart';
@@ -226,24 +227,31 @@ class _LinkDoRodape extends StatelessWidget {
       link: true,
       label: rotulo,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: aoTocar,
-        // `1u` — 48 de alvo mesmo num texto de 12: é o rodapé que o Play exige tocável. A
-        // largura continua sendo a do texto (`widthFactor: 1`), senão cada link cobriria os
-        // vizinhos dentro do `Wrap`.
-        child: SizedBox(
-          height: Medidas.alvoMinimo,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Align(
-              widthFactor: 1,
-              child: Text(
-                rotulo,
-                // `1l` — o rodapé é 12/600, um degrau abaixo dos rótulos fortes.
-                style: Tipos.minimo.copyWith(
-                  color: Cores.textoSecundario,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.underline,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkWell(
+          onTap: aoTocar,
+          // `1u` — 48 de alvo mesmo num texto de 12: é o rodapé que o Play exige tocável. A
+          // largura continua sendo a do texto (`widthFactor: 1`), senão cada link cobriria os
+          // vizinhos dentro do `Wrap`.
+          child: SizedBox(
+            height: Medidas.alvoMinimo,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Align(
+                widthFactor: 1,
+                child: Text(
+                  rotulo,
+                  // `1l` — o rodapé é 12/600, um degrau abaixo dos rótulos fortes.
+                  style: Tipos.minimo.copyWith(
+                    color: Cores.textoSecundario,
+                    fontWeight: FontWeight.w600,
+                    decoration: TextDecoration.underline,
+                  ),
                 ),
               ),
             ),

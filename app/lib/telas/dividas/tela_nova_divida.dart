@@ -342,16 +342,23 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
         button: true,
         label: 'Adicionar observação',
         excludeSemantics: true,
-        child: InkWell(
-          onTap: () => setState(() => _observacaoAberta = true),
-          // `1u` — 48 de alvo; o link continua com o mesmo corpo.
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
-              child: Center(
-                widthFactor: 1,
-                child: Text('+ Adicionar observação', style: Tipos.linkDeFormulario),
+        // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+        // anuncia o botão e o duplo-toque não chama nada.
+        onTap: () => setState(() => _observacaoAberta = true),
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: () => setState(() => _observacaoAberta = true),
+            // `1u` — 48 de alvo; o link continua com o mesmo corpo.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text('+ Adicionar observação', style: Tipos.linkDeFormulario),
+                ),
               ),
             ),
           ),

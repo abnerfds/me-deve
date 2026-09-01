@@ -2,10 +2,10 @@
   "components": {
     "schemas": {
       "AcaoDesfazivel": {
-        "description": "Toda ação reversível volta com isto, para o app desenhar o \"Desfazer\" (RN-120).",
+        "description": "Toda ação reversível volta com isto, para o app desenhar o \"Desfazer\" (RN-120).\n\nO instante é completo, com fuso: a janela é de **cinco minutos** (RN-121), e uma data seria\nprecisão de menos para dizer quando o botão morre — \"hoje\" não ajuda ninguém a decidir se\nainda dá tempo.",
         "properties": {
           "expira_em": {
-            "format": "date",
+            "format": "date-time",
             "title": "Expira Em",
             "type": "string"
           },

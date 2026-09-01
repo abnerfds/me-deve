@@ -8,7 +8,7 @@ diferente entre a lista e o detalhe).
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel, Field
 
@@ -137,10 +137,15 @@ class PedidoDePagamento(BaseModel):
 
 
 class AcaoDesfazivel(BaseModel):
-    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120)."""
+    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120).
+
+    O instante é completo, com fuso: a janela é de **cinco minutos** (RN-121), e uma data seria
+    precisão de menos para dizer quando o botão morre — "hoje" não ajuda ninguém a decidir se
+    ainda dá tempo.
+    """
 
     journal_id: str
-    expira_em: date
+    expira_em: datetime
 
 
 class DividaEditada(BaseModel):

@@ -80,23 +80,33 @@ class _TelaNomeState extends State<TelaNome> {
           // O rótulo já diz tudo; sem isto o leitor de tela
           // repetiria o texto em dois nós.
           excludeSemantics: true,
-          child: InkWell(
-            onTap: widget.aoEntrar,
-            // `1u` — 48 de alvo no rodapé de `1c`.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                child: Text.rich(
-                  TextSpan(
-                    style: Tipos.apoio,
-                    children: [
-                      const TextSpan(text: 'Já tenho conta · '),
-                      TextSpan(
-                        text: 'Entrar',
-                        style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
-                      ),
-                    ],
+          // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+          // anuncia o botão e o duplo-toque não chama nada.
+          onTap: widget.aoEntrar,
+          // `12d` — o anel de foco vale para todo componente que recebe foco.
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.espaco8,
+            child: InkWell(
+              onTap: widget.aoEntrar,
+              // `1u` — 48 de alvo no rodapé de `1c`.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                  child: Text.rich(
+                    TextSpan(
+                      style: Tipos.apoio,
+                      children: [
+                        const TextSpan(text: 'Já tenho conta · '),
+                        TextSpan(
+                          text: 'Entrar',
+                          style: Tipos.apoio.copyWith(
+                            color: Cores.acao,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

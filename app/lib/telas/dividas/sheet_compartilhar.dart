@@ -117,40 +117,44 @@ class _BotaoDeEnvio extends StatelessWidget {
     return Material(
       color: Cores.whatsapp,
       borderRadius: Medidas.raioPillBorda,
-      child: InkWell(
-        onTap: carregando ? null : aoTocar,
-        borderRadius: Medidas.raioPillBorda,
-        child: Container(
-          height: Medidas.alturaBotaoPrimario,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // `11b` — o spinner vem **antes** do rótulo, 20 com traço 3, como em todo botão
-              // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
-              if (carregando) ...[
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 3,
-                    valueColor: AlwaysStoppedAnimation(Cores.branco),
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: carregando ? null : aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            height: Medidas.alturaBotaoPrimario,
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // `11b` — o spinner vem **antes** do rótulo, 20 com traço 3, como em todo botão
+                // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
+                if (carregando) ...[
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      valueColor: AlwaysStoppedAnimation(Cores.branco),
+                    ),
+                  ),
+                  const SizedBox(width: Medidas.espaco8),
+                ],
+                Flexible(
+                  child: Text(
+                    rotulo,
+                    style: Tipos.botao.copyWith(color: Cores.branco),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: Medidas.espaco8),
               ],
-              Flexible(
-                child: Text(
-                  rotulo,
-                  style: Tipos.botao.copyWith(color: Cores.branco),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -189,8 +193,24 @@ class _SeloDoFormato extends StatelessWidget {
       container: true,
       button: true,
       label: 'Formato $formato. Trocar para $outro',
+      // A ação vive no nó anunciado; sem ela o duplo-toque do TalkBack não troca formato.
+      onTap: () => trocar(outro),
       excludeSemantics: true,
-      child: InkResponse(onTap: () => trocar(outro), radius: Medidas.alvoMinimo / 2, child: selo),
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        // O selo é 40×48 no desenho (`11f`); o alvo, 48 nos dois lados. `SizedBox` em volta
+        // cresce só a área — o retângulo vermelho continua com a largura desenhada.
+        child: InkResponse(
+          onTap: () => trocar(outro),
+          radius: Medidas.alvoMinimo / 2,
+          child: SizedBox(
+            width: Medidas.alvoMinimo,
+            height: Medidas.alvoMinimo,
+            child: Center(child: selo),
+          ),
+        ),
+      ),
     );
   }
 }

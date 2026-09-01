@@ -37,7 +37,7 @@ class AcaoDesfazivel {
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
-      json[r'expira_em'] = _dateFormatter.format(this.expiraEm);
+      json[r'expira_em'] = this.expiraEm.toUtc().toIso8601String();
       json[r'journal_id'] = this.journalId;
     return json;
   }

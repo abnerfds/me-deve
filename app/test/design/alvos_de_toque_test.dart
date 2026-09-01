@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/menus.dart';
+import 'package:medeve/design/icones.dart';
+import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
+import 'package:medeve/telas/dividas/tela_editar_divida.dart';
+import 'package:medeve/telas/teo/sheet_de_escuta.dart';
+import 'package:medeve/telas/teo/tela_convite.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
@@ -44,11 +52,57 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
 
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
+  // Todo nó anunciado como botão precisa **fazer** alguma coisa. `Semantics(excludeSemantics:
+  // true)` sobre um `InkWell` apaga a ação de toque do nó: o TalkBack lê "botão", o duplo-toque
+  // não chama nada, e o alvo vira decoração para quem depende dele.
+  final semAcao = <String>[];
+  void varrer(SemanticsNode no) {
+    final dados = no.getSemanticsData();
+    final ehBotao = dados.flagsCollection.isButton;
+    final temToque =
+        dados.hasAction(SemanticsAction.tap) || dados.hasAction(SemanticsAction.longPress);
+    if (ehBotao && !temToque) semAcao.add('"${dados.label}"');
+    no.visitChildren((filho) {
+      varrer(filho);
+      return true;
+    });
+  }
+
+  // O dono da semântica fica no `PipelineOwner` da view do teste, e a raiz da árvore é o nó
+  // que o próprio `tester` expõe.
+  // `pipelineOwner` está marcado como obsoleto, mas é o único caminho que este Flutter oferece
+  // para a raiz da semântica no teste — `rootPipelineOwner` não a expõe.
+  // ignore: deprecated_member_use
+  varrer(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+  expect(semAcao, isEmpty, reason: 'nós anunciados como botão e sem ação de toque: $semAcao');
+
+  // `12d` — "anel de 3dp **em tudo**". Todo `InkWell`/`InkResponse` da tela precisa ter um
+  // `AnelDeFoco` acima dele: sem isso, quem navega por teclado ou controle não vê onde está.
+  final semAnel = <String>[];
+  for (final elemento
+      in find.byWidgetPredicate((w) => w is InkWell || w is InkResponse).evaluate()) {
+    var tem = false;
+    elemento.visitAncestorElements((pai) {
+      if (pai.widget.runtimeType.toString().contains('AnelDeFoco')) {
+        tem = true;
+        return false;
+      }
+      return true;
+    });
+    if (!tem) semAnel.add(elemento.widget.runtimeType.toString());
+  }
+  expect(semAnel, isEmpty, reason: 'tocáveis sem anel de foco: $semAnel');
+
   // O guideline pula o que não declara `tap` — e `Semantics(excludeSemantics: true)` sobre um
   // `InkWell` apaga justamente essa ação, escondendo o alvo pequeno em vez de acusá-lo. Aqui a
   // medida é do widget: todo `InkWell` e `InkResponse` da tela tem 48 de lado.
-  for (final elemento in find.byType(InkWell).evaluate()) {
+  for (final elemento
+      in find
+          .byWidgetPredicate((w) => w is InkWell || w is InkResponse, description: 'tocável')
+          .evaluate()) {
     final tamanho = tester.getSize(find.byWidget(elemento.widget));
+    // `byType` casa tipo exato, e `InkWell` estende `InkResponse`: medir só o primeiro deixava
+    // dez tocáveis crus de fora — inclusive o `AlvoDeToque`, cujo lado vem de quem o usa.
     // Largura pequena é comum e legítima (o ✕ de um chip); o que não pode é a altura.
     expect(
       tamanho.height,
@@ -233,6 +287,105 @@ void main() {
     await conferirAlvos(
       tester,
       TelaExcluirConta(aoExcluir: (_) {}, aoCancelar: () {}, aoVoltar: () {}),
+    );
+  });
+
+  testWidgets('4e — o menu do detalhe', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: MenuDoDevedor(
+          nome: 'Carlos Silva',
+          inicial: 'C',
+          resumo: r'deve R$ 450,00',
+          status: StatusVisual.atrasada,
+          itens: [
+            ItemDeMenu(
+              titulo: 'Editar dívida',
+              descricao: 'valor, datas e observação',
+              icone: Icones.editar.desenho,
+              aoTocar: () {},
+            ),
+            ItemDeMenu(
+              titulo: 'Apagar dívida',
+              descricao: 'pede confirmação · não tem volta',
+              icone: Icones.apagar.desenho,
+              destrutivo: true,
+              aoTocar: () {},
+            ),
+          ],
+        ),
+      ),
+    );
+  });
+
+  testWidgets('11d — editar dívida', (tester) async {
+    await conferirAlvos(
+      tester,
+      TelaEditarDivida(
+        devedor: carlosComUmaDivida,
+        divida: carlosComUmaDivida.dividas.first,
+        hoje: hoje,
+        aoSalvar: (_) {},
+        aoApagar: () {},
+        aoVoltar: () {},
+        aoEscolherData: (a, b, c) async => null,
+      ),
+    );
+  });
+
+  testWidgets('11f — compartilhar histórico', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: SheetDeCompartilhar(
+          nomeDoArquivo: 'Carlos-Silva-historico.pdf',
+          resumo: '2 dívidas · 3 pagamentos · gerado agora',
+          formato: 'PDF',
+          aoTrocarFormato: (_) {},
+          aoMandarNoWhatsApp: () {},
+          aoSalvarNoCelular: () {},
+        ),
+      ),
+    );
+  });
+
+  testWidgets('1t — a comemoração da quitação', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: SheetDeQuitacao(
+          nome: 'Carlos Silva',
+          valorQuitadoFormatado: r'R$ 450',
+          totalRecebidoFormatado: r'R$ 600',
+          aoAgradecer: () {},
+        ),
+      ),
+    );
+  });
+
+  testWidgets('12c — o pedido de microfone', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: SheetDePermissaoDeMicrofone(aoPermitir: () {}, aoDigitar: () {}),
+      ),
+    );
+  });
+
+  testWidgets('4f — o convite do Téo', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: ConviteDoTeo(usados: 1, aoAssinar: () {}, aoUsarComandoGratis: () {}),
+      ),
+    );
+  });
+
+  testWidgets('11e — esqueci minha senha', (tester) async {
+    await conferirAlvos(
+      tester,
+      TelaEsqueciSenha(aoEnviarLink: (_) {}, aoVoltar: () {}, aoAbrirEmail: () {}),
     );
   });
 }

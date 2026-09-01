@@ -64,6 +64,23 @@ class _BancoJaDePe:
         return self._url
 
 
+@pytest.fixture(autouse=True, scope="session")
+def documentacao_ligada() -> Iterator[None]:
+    """A suíte liga `/docs` explicitamente.
+
+    O padrão da aplicação é fechado — configuração de segurança que falha aberta chega assim em
+    produção. `test_contrato.py` precisa de `/openapi.json` para conferir que o contrato diz a
+    verdade, então quem quer a documentação a pede, aqui como na VM.
+    """
+    anterior = os.environ.get("MEDEVE_DOCS")
+    os.environ["MEDEVE_DOCS"] = "1"
+    yield
+    if anterior is None:
+        del os.environ["MEDEVE_DOCS"]
+    else:
+        os.environ["MEDEVE_DOCS"] = anterior
+
+
 @pytest.fixture(scope="session")
 def postgres() -> Iterator[PostgresContainer | _BancoJaDePe]:
     """Um Postgres de verdade, descartável, para a sessão inteira de testes.

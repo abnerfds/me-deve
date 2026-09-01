@@ -485,12 +485,39 @@ async def test_vencimento_ambiguo_nao_adivinha(
     assert "mais de uma dívida" in turnos[-1].resultado["erro"]
 
 
+async def test_vencimento_sem_data_no_pedido_nao_apaga_o_prazo(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-023 — apagar prazo é decisão, não desvio.
+
+    `vence_em` é opcional no catálogo: o modelo pode chamar a ferramenta sem a data quando não
+    entendeu qual era. Tirar o prazo aí tiraria a dívida de atrasada e calaria o lembrete sem
+    ninguém ter pedido.
+    """
+    await _criar_divida(cliente, marina, nome="João Pedro")
+
+    provedor.responder_com(
+        chamar("mudar_vencimento", nome="João Pedro"),
+        falar("Para quando?"),
+    )
+    await _falar(cliente, marina, "muda o vencimento do João")
+
+    lista = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+    joao = next(d for d in lista["devedores"] if d["nome"] == "João Pedro")
+    assert joao["status"] == "atrasada"
+
+
 async def test_vencimento_pode_ser_tirado(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:
     await _criar_divida(cliente, marina, nome="João Pedro")
 
-    provedor.responder_com(chamar("mudar_vencimento", nome="João Pedro"), falar("Tirei a data."))
+    # "Tira o prazo" chega com a data **vazia**, não ausente: é o que separa "sem prazo" de
+    # "não entendi a data".
+    provedor.responder_com(
+        chamar("mudar_vencimento", nome="João Pedro", vence_em=""),
+        falar("Tirei a data."),
+    )
     corpo = (await _falar(cliente, marina, "Tira o prazo do João")).json()
 
     assert corpo["blocos"][1]["detalhe"] == "João Pedro · agora até sem data"

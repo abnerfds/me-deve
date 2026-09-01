@@ -60,6 +60,39 @@ def test_cada_chave_conta_sozinha() -> None:
     assert limitador.permitir("esqueci|1.2.3.4", TRES_POR_MINUTO, 0.0) is True
 
 
+def test_as_chaves_mortas_saem_da_memoria() -> None:
+    """Uma entrada por origem e nada que apague é vazamento lento — e alvo.
+
+    Basta rotacionar endereços IPv6 para encher a memória do processo de propósito. Quem enche
+    nunca volta, então limpar só a própria chave na visita seguinte não resolveria nada: a poda
+    varre as outras.
+    """
+    limitador = Limitador()
+    for i in range(300):
+        assert limitador.permitir(f"login|2001:db8::{i:x}", TRES_POR_MINUTO, 0.0) is True
+    assert limitador.quantas_chaves() == 300
+
+    # Uma origem qualquer volta muito depois: a varredura descarta as 300 que morreram.
+    for _ in range(300):
+        limitador.permitir("login|198.51.100.1", TRES_POR_MINUTO, 5000.0)
+
+    assert limitador.quantas_chaves() == 1
+
+
+def test_a_poda_nao_descarta_contagem_que_ainda_vale() -> None:
+    """Perder a contagem de quem está dentro da janela seria o limite deixando de existir."""
+    limitador = Limitador()
+    for _ in range(3):
+        limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0)
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 10.0) is False
+
+    # Tráfego de outras origens dispara a poda; a janela de 1.2.3.4 ainda está viva.
+    for i in range(300):
+        limitador.permitir(f"login|10.0.0.{i % 250}", TRES_POR_MINUTO, 10.0)
+
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 10.0) is False
+
+
 def test_esquecer_zera_a_chave() -> None:
     limitador = Limitador()
     for _ in range(3):

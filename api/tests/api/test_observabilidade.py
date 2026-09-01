@@ -62,16 +62,64 @@ async def test_a_rota_vai_como_molde_e_sem_dado_de_usuario(
     assert marina.email not in inteiro
 
 
-async def test_o_erro_tambem_e_medido(
+async def test_o_4xx_tambem_e_medido(
     cliente: AsyncClient, marina: Conta, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Alertar em desvio exige ver o 4xx e o 5xx com a mesma forma do 200."""
+    """Alertar em desvio exige ver o 4xx com a mesma forma do 200.
+
+    O 5xx tem teste próprio logo abaixo — ele é o que some quando falta o `finally`.
+    """
     with caplog.at_level("INFO", logger="medeve"):
         await cliente.get(
             "/devedores/00000000-0000-0000-0000-000000000009", headers=marina.cabecalho
         )
 
     assert _eventos(caplog, "requisicao")[-1]["status"] == 404
+
+
+async def test_o_erro_nao_tratado_tambem_vira_linha(
+    cliente: AsyncClient,
+    marina: Conta,
+    provedor: ProvedorRoteirizado,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """O 5xx é o evento que mais importa depois do deploy — e era o único que não saía.
+
+    Sem `finally`, a exceção não tratada subia por cima do registro: a taxa de erro por endpoint
+    enxergava 2xx e 4xx e ficava cega justamente para o que precisa acordar alguém.
+    """
+    import dataclasses
+
+    from app.teo import ferramentas
+
+    async def explodir(contexto: object, argumentos: dict[str, object]) -> ferramentas.Resultado:
+        raise RuntimeError("banco fora do ar")
+
+    quebrada = dataclasses.replace(ferramentas.POR_NOME["listar_devedores"], executar=explodir)
+    monkeypatch.setitem(ferramentas.POR_NOME, "listar_devedores", quebrada)
+    provedor.responder_com(chamar("listar_devedores"))
+
+    with caplog.at_level("INFO", logger="medeve"), pytest.raises(RuntimeError):
+        await cliente.post(
+            "/teo/mensagens", json={"texto": "quem me deve?"}, headers=marina.cabecalho
+        )
+
+    evento = _eventos(caplog, "requisicao")[-1]
+    assert evento["rota"] == "/teo/mensagens"
+    assert evento["status"] == 500
+
+
+async def test_url_sem_rota_nao_vira_serie_propria(
+    cliente: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Scanner não pode criar série nova no coletor a cada endereço inventado."""
+    with caplog.at_level("INFO", logger="medeve"):
+        await cliente.get("/nao-existe/dd0f9c1e-1111-2222-3333-444455556666/segredo?q=1")
+
+    evento = _eventos(caplog, "requisicao")[-1]
+    assert evento["rota"] == "(desconhecida)"
+    assert "dd0f9c1e" not in json.dumps(evento)
 
 
 async def test_a_latencia_do_loop_do_teo_e_registrada(
@@ -90,6 +138,30 @@ async def test_a_latencia_do_loop_do_teo_e_registrada(
     assert evento["desfecho"] == "respondeu"
     assert evento["rodadas"] == 1
     assert isinstance(evento["duracao_ms"], float)
+
+
+async def test_pedido_de_pro_nao_acorda_o_plantao(
+    cliente: AsyncClient,
+    marina: Conta,
+    provedor: ProvedorRoteirizado,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """O 402 de RN-145 é resposta prevista, não bug de código.
+
+    `PrecisaSerPro` não é `ErroDeRegra`, então caía no `except Exception` que grita "para acordar
+    alguém" — a cada vez que alguém sem Pro pedisse o PDF do mês.
+    """
+    provedor.responder_com(chamar("exportar_mes", mes=8))
+
+    with caplog.at_level("INFO", logger="medeve"):
+        resposta = await cliente.post(
+            "/teo/mensagens", json={"texto": "me manda o PDF de agosto"}, headers=marina.cabecalho
+        )
+
+    assert resposta.status_code == 402
+    assert _eventos(caplog, "teo.ferramenta.falhou") == []
+    # E a latência do loop continua sendo registrada neste caminho.
+    assert _eventos(caplog, "teo.loop")[-1]["desfecho"] == "precisa-de-pro"
 
 
 async def test_ferramenta_que_estoura_grita(

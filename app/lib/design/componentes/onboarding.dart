@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import 'campos.dart';
 import 'formulario.dart';
@@ -365,19 +366,26 @@ class BotaoVoltar extends StatelessWidget {
     return Semantics(
       button: true,
       label: Icones.voltar.nome,
-      child: InkResponse(
-        onTap: aoTocar,
-        radius: Medidas.alvoMinimo / 2,
-        child: Container(
-          width: Medidas.alvoMinimo,
-          height: Medidas.alvoMinimo,
-          alignment: Alignment.center,
-          decoration: circular
-              ? const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle)
-              : null,
-          // Dentro do círculo de 48 a seta é 20: 24 encostava nas bordas e o círculo perdia o ar
-          // que o desenho lhe dá (`11e`, `9a`, `9c`).
-          child: Icon(Icones.voltar.desenho, size: circular ? 20 : 24, color: Cores.texto),
+      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+      // duplo-toque não chama nada.
+      onTap: aoTocar,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkResponse(
+          onTap: aoTocar,
+          radius: Medidas.alvoMinimo / 2,
+          child: Container(
+            width: Medidas.alvoMinimo,
+            height: Medidas.alvoMinimo,
+            alignment: Alignment.center,
+            decoration: circular
+                ? const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle)
+                : null,
+            // Dentro do círculo de 48 a seta é 20: 24 encostava nas bordas e o círculo perdia o ar
+            // que o desenho lhe dá (`11e`, `9a`, `9c`).
+            child: Icon(Icones.voltar.desenho, size: circular ? 20 : 24, color: Cores.texto),
+          ),
         ),
       ),
     );

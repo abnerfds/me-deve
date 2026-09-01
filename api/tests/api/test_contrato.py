@@ -169,3 +169,25 @@ async def test_a_aplicacao_sobe_com_a_configuracao_completa(
         pass
 
     obter_configuracoes.cache_clear()
+
+
+async def test_a_documentacao_interativa_e_fechada_por_padrao(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sem `MEDEVE_DOCS`, `/docs` não existe — é assim que a VM roda.
+
+    Configuração de segurança que falha aberta chega aberta em produção: o esquecimento nunca
+    aparece. O contrato que o app usa continua versionado em `contrato/openapi.json`; o que some
+    é a página, não a verdade sobre a API.
+    """
+    monkeypatch.delenv("MEDEVE_DOCS", raising=False)
+
+    fechada = criar_app()
+    assert fechada.docs_url is None
+    assert fechada.redoc_url is None
+    assert fechada.openapi_url is None
+
+    monkeypatch.setenv("MEDEVE_DOCS", "1")
+    aberta = criar_app()
+    assert aberta.docs_url == "/docs"
+    assert aberta.openapi_url == "/openapi.json"

@@ -290,12 +290,12 @@ async def _mudar_vencimento(contexto: Contexto, argumentos: dict[str, Any]) -> R
             "divida_id",
         )
 
-    vence_em = _data(argumentos.get("vence_em"), "vencimento")
-    # "Tira o prazo do João" chega aqui como `vence_em` vazio, e `vence_em=None` sozinho quer
-    # dizer "não mexe" no pedido de `11d`. Sem o `limpar_vencimento`, a data ficava onde estava e
-    # o card ainda anunciava "agora até sem data" — a pessoa via o cartão vermelho continuar
-    # vermelho e o lembrete de atraso seguir chegando.
-    limpar = vence_em is None
+    bruto = argumentos.get("vence_em")
+    vence_em = _data(bruto, "vencimento")
+    # "Tira o prazo do João" chega com `vence_em` vazio (`""` ou `null`), e é só nesse caso que a
+    # data sai. `vence_em` **ausente** quer dizer que o modelo não entendeu qual data era: apagar
+    # o prazo aí tiraria a dívida de atrasada e calaria o lembrete sem ninguém ter pedido.
+    limpar = vence_em is None and "vence_em" in argumentos
     editada = await servico.editar_divida(
         contexto.sessao,
         contexto.usuario.id,

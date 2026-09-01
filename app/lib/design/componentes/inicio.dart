@@ -167,16 +167,23 @@ class TituloDaLista extends StatelessWidget {
             button: true,
             label: 'Quitados, $quantidadeQuitados',
             excludeSemantics: true,
-            child: InkWell(
-              onTap: aoAbrirQuitados,
-              // `1u` — o alvo tem 48; o texto continua com o mesmo tamanho.
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text('Quitados ($quantidadeQuitados) →', style: Tipos.linkDaLista),
+            // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+            // anuncia o botão e o duplo-toque não chama nada.
+            onTap: aoAbrirQuitados,
+            // `12d` — o anel de foco vale para todo componente que recebe foco.
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.espaco8,
+              child: InkWell(
+                onTap: aoAbrirQuitados,
+                // `1u` — o alvo tem 48; o texto continua com o mesmo tamanho.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text('Quitados ($quantidadeQuitados) →', style: Tipos.linkDaLista),
+                    ),
                   ),
                 ),
               ),
@@ -199,24 +206,31 @@ class BotaoNovaDivida extends StatelessWidget {
     return Semantics(
       button: true,
       label: Icones.novaDivida.nome,
+      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+      // duplo-toque não chama nada.
+      onTap: aoTocar,
       child: Material(
         color: Cores.acao,
         borderRadius: BorderRadius.circular(Medidas.raioFab),
         elevation: 0,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: BorderRadius.circular(Medidas.raioFab),
-          child: Container(
-            width: Medidas.ladoFab,
-            height: Medidas.ladoFab,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Medidas.raioFab),
-              boxShadow: const [
-                BoxShadow(color: Color(0x66197A34), blurRadius: 16, offset: Offset(0, 6)),
-              ],
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: BorderRadius.circular(Medidas.raioFab),
+            child: Container(
+              width: Medidas.ladoFab,
+              height: Medidas.ladoFab,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Medidas.raioFab),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x66197A34), blurRadius: 16, offset: Offset(0, 6)),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: Icon(Icones.novaDivida.desenho, size: 30, color: Cores.branco),
             ),
-            alignment: Alignment.center,
-            child: Icon(Icones.novaDivida.desenho, size: 30, color: Cores.branco),
           ),
         ),
       ),
@@ -252,25 +266,34 @@ class _PilulaDoMicrofone extends StatelessWidget {
     return Semantics(
       button: true,
       label: rotulo,
-      // Sem a ação aqui, o nó vira só rótulo e o botão da barra o engole na sua própria leitura.
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoTocar,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: Medidas.raioPillBorda,
-        child: Container(
-          // `1u` — 48 de alvo; o desenho da pílula continua o mesmo.
-          constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: verde ? Cores.containerVerde : Colors.transparent,
-            borderRadius: Medidas.raioPillBorda,
-            border: verde ? null : Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
-          ),
-          child: Text(
-            rotulo,
-            style: Tipos.pilulaDoMicrofone.copyWith(color: verde ? Cores.acaoEscura : Cores.texto),
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            // `1u` — 48 de alvo; o desenho da pílula continua o mesmo.
+            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: verde ? Cores.containerVerde : Colors.transparent,
+              borderRadius: Medidas.raioPillBorda,
+              border: verde
+                  ? null
+                  : Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+            ),
+            child: Text(
+              rotulo,
+              style: Tipos.pilulaDoMicrofone.copyWith(
+                color: verde ? Cores.acaoEscura : Cores.texto,
+              ),
+            ),
           ),
         ),
       ),
@@ -323,63 +346,79 @@ class BarraDoTeo extends StatelessWidget {
       child: Material(
         color: Cores.superficie,
         borderRadius: Medidas.raioPillBorda,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioPillBorda,
-          child: Container(
-            height: Medidas.alturaBarraDoTeo,
-            padding: const EdgeInsets.only(left: 14, right: 8),
-            decoration: BoxDecoration(
-              borderRadius: Medidas.raioPillBorda,
-              border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
-              boxShadow: const [
-                BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4)),
-              ],
-            ),
-            child: Row(
-              children: [
-                // Sem permissão a barra vira um convite de texto: o losango sai para o aviso
-                // caber numa linha só, como no desenho de `12c`.
-                if (microfone == EstadoDoMicrofone.disponivel) ...[
-                  const _LosangoDoTeo(),
-                  const SizedBox(width: Medidas.espaco12),
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.raioPill,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioPillBorda,
+            child: Container(
+              height: Medidas.alturaBarraDoTeo,
+              padding: const EdgeInsets.only(left: 14, right: 8),
+              decoration: BoxDecoration(
+                borderRadius: Medidas.raioPillBorda,
+                border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4)),
                 ],
-                Expanded(
-                  child: Text(
-                    _dicaDoEstado,
-                    // Sem microfone o texto explica uma pendência, e vem um degrau mais escuro
-                    // que a dica normal de `5a` (`12c`).
-                    style: microfone == EstadoDoMicrofone.disponivel
-                        ? Tipos.dicaDoTeo
-                        : Tipos.dicaDoTeo.copyWith(color: Cores.textoSecundario),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: Medidas.espaco12),
-                if (microfone == EstadoDoMicrofone.disponivel)
-                  Semantics(
-                    button: true,
-                    label: rotuloDaAcao ?? Icones.microfone.nome,
-                    child: InkResponse(
-                      onTap: aoFalar,
-                      radius: Medidas.ladoMic / 2,
-                      child: Container(
-                        width: Medidas.ladoMic,
-                        height: Medidas.ladoMic,
-                        decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
-                        alignment: Alignment.center,
-                        child: Icon(Icones.microfone.desenho, size: 22, color: Cores.branco),
-                      ),
+              ),
+              child: Row(
+                children: [
+                  // Sem permissão a barra vira um convite de texto: o losango sai para o aviso
+                  // caber numa linha só, como no desenho de `12c`.
+                  if (microfone == EstadoDoMicrofone.disponivel) ...[
+                    const _LosangoDoTeo(),
+                    const SizedBox(width: Medidas.espaco12),
+                  ],
+                  Expanded(
+                    child: Text(
+                      _dicaDoEstado,
+                      // Sem microfone o texto explica uma pendência, e vem um degrau mais escuro
+                      // que a dica normal de `5a` (`12c`).
+                      style: microfone == EstadoDoMicrofone.disponivel
+                          ? Tipos.dicaDoTeo
+                          : Tipos.dicaDoTeo.copyWith(color: Cores.textoSecundario),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  )
-                else
-                  _PilulaDoMicrofone(
-                    rotulo: microfone == EstadoDoMicrofone.podePedir ? 'Permitir' : 'Abrir ajustes',
-                    verde: microfone == EstadoDoMicrofone.podePedir,
-                    aoTocar: aoPedirMicrofone,
                   ),
-              ],
+                  const SizedBox(width: Medidas.espaco12),
+                  if (microfone == EstadoDoMicrofone.disponivel)
+                    Semantics(
+                      button: true,
+                      label: rotuloDaAcao ?? Icones.microfone.nome,
+                      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+                      // duplo-toque não chama nada.
+                      onTap: aoFalar,
+                      // `12d` — o anel de foco vale para todo componente que recebe foco.
+                      child: AnelDeFoco.aoRedorDe(
+                        raio: Medidas.espaco8,
+                        child: InkResponse(
+                          onTap: aoFalar,
+                          radius: Medidas.ladoMic / 2,
+                          child: Container(
+                            width: Medidas.ladoMic,
+                            height: Medidas.ladoMic,
+                            decoration: const BoxDecoration(
+                              color: Cores.acao,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(Icones.microfone.desenho, size: 22, color: Cores.branco),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    _PilulaDoMicrofone(
+                      rotulo: microfone == EstadoDoMicrofone.podePedir
+                          ? 'Permitir'
+                          : 'Abrir ajustes',
+                      verde: microfone == EstadoDoMicrofone.podePedir,
+                      aoTocar: aoPedirMicrofone,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -502,6 +541,9 @@ class _ItemDeAba extends StatelessWidget {
         selected: ativa,
         label: rotulo,
         excludeSemantics: true,
+        // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+        // anuncia o botão e o duplo-toque não chama nada.
+        onTap: aoTocar,
         child: AnelDeFoco.aoRedorDe(
           raio: Medidas.espaco8,
           child: InkWell(

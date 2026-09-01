@@ -610,3 +610,50 @@ quatro rodadas tinha pego:
   errado. A variável volta a ser opcional no compose; quem recusa é a aplicação.
 - [x] T03 [BAIXA] o teste da cascata de RN-090 contava linhas da tabela inteira; passou a seguir
   a cadeia até o dono, para não responder por dados de outra conta.
+
+---
+
+# Quinta rodada
+
+Rodada sobre `241af5b`. Três revisores; o que veio dela, todo fechado:
+
+## U. Acessibilidade e segurança (as duas classes que a rodada revelou)
+
+- [x] U01 [ALTA] `Semantics(excludeSemantics: true)` sobre `InkWell` apaga a ação de toque do nó:
+  o TalkBack anunciava ~25 botões e o duplo-toque não chamava nada. A ação passou para o nó
+  anunciado, e `alvos_de_toque_test.dart` ganhou a varredura que reprova qualquer nó com
+  `isButton` e sem `tap` — em 21 telas.
+- [x] U02 [ALTA] `12d` pede o anel de foco em **tudo**: 37 tocáveis não o tinham. O mesmo teste
+  agora exige um `AnelDeFoco` acima de todo `InkWell`/`InkResponse`.
+- [x] U03 [ALTA] a página de `11e` era servida com as chaves do CSS e do JavaScript **dobradas**
+  — resto de quando ela era um molde de `.format()`. A página subia sem estilo, o `submit` nunca
+  era registrado e "Salvar nova senha" não fazia nada: `POST /auth/redefinir` tinha voltado a ser
+  inalcançável. Há teste do HTML servido, nas cinco páginas.
+- [x] U04 [ALTA] o middleware de medição não tinha `finally`, então **nenhum 500 virava linha de
+  log** — a taxa de erro por endpoint enxergava 2xx e 4xx e era cega para o que importa.
+- [x] U05 [ALTA] a poda do limitador não podava (o `del` era desfeito na linha seguinte), e o
+  teste que a "provava" asseria justamente que nada era esquecido.
+- [x] U06 [ALTA] `MEDEVE_DOCS` tinha padrão **aberto**: a VM subiria com `/docs` público, ao
+  contrário do que o comentário ao lado dizia. Configuração de segurança falha fechada.
+- [x] U07 [ALTA] `_limpar` das corridas não apagava nada — commitava dentro do savepoint do teste
+  — e deixava sete contas por execução no banco. Agora limpa pela conexão que criou.
+- [x] U08 [MÉDIA] cursor forjado com fuso derrubava `GET /devedores` com 500.
+- [x] U09 [MÉDIA] `/auth/cadastro` ficou fora dos tetos, sendo a porta mais cara (Argon2id) e um
+  oráculo de enumeração.
+- [x] U10 [MÉDIA] `validar` de assinatura fazia check-then-insert em coluna `UNIQUE`: duas
+  validações simultâneas do mesmo token davam 500 em quem acabou de pagar.
+- [x] U11 [MÉDIA] o teto usava só `client.host`: atrás de proxy, dez requisições de qualquer
+  pessoa fechariam o login do app inteiro.
+- [x] U12 [MÉDIA] a rota ia para o log como caminho concreto quando não casava rota nenhuma —
+  série por URL inventada, e id de recurso no log.
+- [x] U13 [MÉDIA] `mudar_vencimento` sem `vence_em` no pedido apagava o prazo em silêncio.
+- [x] U14 [MÉDIA] `PrecisaSerPro` caía no `except Exception` do loop e gritava como bug de
+  código a cada pedido de PDF de quem não é Pro.
+- [x] U15 [MÉDIA] o congelamento das exclusões cobria metade: o alcance da dispensa de `const`
+  não era guardado, e o caso de prova era o único que a fazia parecer apertada.
+- [x] U16 [MÉDIA] a varredura media só `InkWell` (`byType` é exato) e cobria 14 telas; agora
+  mede `InkResponse` também e cobre 21, com `4e`, `11d`, `11f`, `1t`, `12c`, `4f` e `11e`.
+- [x] U17 [MÉDIA] o teste dos endereços públicos repetia os literais em vez de ler `links.dart`.
+- [x] U18 [BAIXA] `Retry-After` no 429; `exclude_also` congelado; `expira_em` do desfazer virou
+  instante completo; a exclusão pela web encerra a sessão que abriu quando falha; `/docs` fora
+  do ar em produção; contagens do plano atualizadas.

@@ -14,6 +14,8 @@ import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 
+import '../apoio/semantica.dart';
+
 Widget montar(Widget filho) => MaterialApp(
   theme: construirTema(),
   home: Scaffold(body: Center(child: filho)),
@@ -401,8 +403,10 @@ void main() {
       Focus.of(tester.element(find.text('Continuar'))).requestFocus();
       await tester.pump();
 
+      // Há mais de um anel na árvore (o `InkWell` interno também ganha o seu); o que importa é
+      // que o foco acenda algum — nenhum aceso seria o botão sem estado de foco.
       final aneis = tester.widgetList<AnelDeFoco>(find.byType(AnelDeFoco));
-      expect(aneis.single.focado, isTrue);
+      expect(aneis.where((a) => a.focado), isNotEmpty);
     });
 
     testWidgets('botão de texto respeita o alvo de 48dp', (tester) async {
@@ -613,6 +617,27 @@ void main() {
       // Toca no texto, não no trilho — a linha inteira responde.
       await tester.tap(find.text('Lembretes de cobrança'));
       expect(valor, isTrue);
+    });
+
+    testWidgets('o duplo-toque do leitor de tela também vira o interruptor', (tester) async {
+      var valor = false;
+      final semantica = tester.ensureSemantics();
+      await tester.pumpWidget(
+        montar(
+          LinhaComToggle(
+            titulo: 'Lembretes de cobrança',
+            descricao: 'Avisar quando alguém atrasar',
+            ligado: valor,
+            aoMudar: (novo) => valor = novo,
+          ),
+        ),
+      );
+
+      // Pelo **nó**: `tester.tap` acerta o widget e passaria mesmo com o `Semantics` sem ação.
+      await tocarPelaSemantica(tester, 'Lembretes de cobrança. Avisar quando alguém atrasar');
+
+      expect(valor, isTrue);
+      semantica.dispose();
     });
 
     testWidgets('desabilitado não responde', (tester) async {

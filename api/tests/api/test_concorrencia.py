@@ -128,9 +128,17 @@ async def _encerrar(sessoes: tuple[AsyncSession, AsyncSession]) -> None:
         await sessao.rollback()
 
 
-async def _limpar(sessao: AsyncSession, usuario_id: uuid.UUID) -> None:
-    await sessao.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario_id))
-    await sessao.commit()
+async def _limpar(sessoes: tuple[AsyncSession, AsyncSession], usuario_id: uuid.UUID) -> None:
+    """Apaga a conta pela **mesma conexão** que a criou, e commita de verdade.
+
+    A fixture `sessao` da suíte vive dentro da transação externa do teste: um `commit` ali solta
+    um savepoint, e o rollback do fim desfaz a limpeza — enquanto as linhas, commitadas pelas
+    conexões dos dois clientes, ficam no banco. Sete contas por execução, para sempre, e um
+    teste que conta linhas passa a depender do que sobrou de outra execução.
+    """
+    primeira, _ = sessoes
+    await primeira.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario_id))
+    await primeira.commit()
 
 
 async def test_dois_pagamentos_simultaneos_nao_ultrapassam_a_divida(
@@ -168,7 +176,7 @@ async def test_dois_pagamentos_simultaneos_nao_ultrapassam_a_divida(
         assert devedor.total_aberto == 0
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)
 
 
 async def test_editar_o_valor_enquanto_um_pagamento_entra_nao_quebra_a_divida(
@@ -218,7 +226,7 @@ async def test_editar_o_valor_enquanto_um_pagamento_entra_nao_quebra_a_divida(
         assert devedor.total_pago <= devedor.total_emprestado
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)
 
 
 async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
@@ -245,7 +253,7 @@ async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
         assert depois.json()["comandos_gratis_restantes"] == 1
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)
 
 
 async def test_a_mesma_proposta_confirmada_duas_vezes_cria_uma_divida_so(
@@ -283,7 +291,7 @@ async def test_a_mesma_proposta_confirmada_duas_vezes_cria_uma_divida_so(
         assert len(devedores[0].dividas) == 1
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)
 
 
 async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
@@ -320,7 +328,7 @@ async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
         assert vivas == 1
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)
 
 
 async def test_mesma_pessoa_criada_duas_vezes_ao_mesmo_tempo_vira_uma_so(
@@ -344,7 +352,7 @@ async def test_mesma_pessoa_criada_duas_vezes_ao_mesmo_tempo_vira_uma_so(
         assert len(devedores[0].dividas) == 2
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)
 
 
 async def test_conflito_sem_pessoa_na_releitura_sobe_o_erro(
@@ -401,4 +409,4 @@ async def test_o_mesmo_link_de_redefinicao_nao_troca_a_senha_duas_vezes(
         assert len(aceitas) == 1
     finally:
         await _encerrar(duas_sessoes)
-        await _limpar(sessao, usuario_id)
+        await _limpar(duas_sessoes, usuario_id)

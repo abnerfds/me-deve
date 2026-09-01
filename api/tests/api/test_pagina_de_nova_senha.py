@@ -70,3 +70,40 @@ async def test_pagina_nao_entra_no_contrato(cliente: AsyncClient) -> None:
     """É página, não API: no OpenAPI, o gerador criaria um método que o app nunca chamaria."""
     esquema = (await cliente.get("/openapi.json")).json()
     assert "/nova-senha" not in esquema["paths"]
+
+
+def _entre(texto: str, abertura: str, fechamento: str) -> str:
+    return texto.split(abertura, 1)[1].split(fechamento, 1)[0]
+
+
+async def test_o_html_servido_nao_tem_chave_escapada(cliente: AsyncClient) -> None:
+    """A página é literal; chave dobrada é resto de molde e quebra CSS e JavaScript de uma vez.
+
+    Enquanto o token vinha na query, a página era um molde de `.format()` e as chaves iam
+    dobradas. Quando o molde saiu, elas ficaram no HTML: o `<style>` virava `:root {{ … }}` e o
+    `<script>` nem carregava — "Salvar nova senha" não fazia nada, e `POST /auth/redefinir`
+    voltava a ser inalcançável, que é o buraco que esta página existe para fechar.
+    """
+    pagina = (await cliente.get("/nova-senha")).text
+
+    assert "{{" not in pagina
+    assert "}}" not in pagina
+
+
+async def test_o_javascript_da_pagina_tem_sintaxe_valida(cliente: AsyncClient) -> None:
+    """Um `SyntaxError` no script não aparece em teste nenhum que só procure texto.
+
+    Sem `node` na máquina, a verificação é estrutural: as chaves e os parênteses do script
+    fecham, e o `fetch` da redefinição está lá inteiro. É o suficiente para pegar a classe de
+    erro que já aconteceu — o script servido com chaves dobradas não fecha.
+    """
+    pagina = (await cliente.get("/nova-senha")).text
+    script = _entre(pagina, "<script>", "</script>")
+
+    assert script.count("{") == script.count("}")
+    assert script.count("(") == script.count(")")
+    assert "fetch('/auth/redefinir', {" in script
+
+    estilo = _entre(pagina, "<style>", "</style>")
+    assert estilo.count("{") == estilo.count("}")
+    assert ":root { color-scheme: light; }" in estilo

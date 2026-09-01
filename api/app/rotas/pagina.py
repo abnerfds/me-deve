@@ -17,7 +17,10 @@ from fastapi.responses import HTMLResponse
 
 rotas = APIRouter()
 
-#: A página inteira. Não há ponto de interpolação: o token nunca passa pelo servidor.
+#: A página inteira, **literal**: não há interpolação nenhuma, porque o token nunca passa pelo
+#: servidor. As chaves do CSS e do JavaScript vão simples — elas só precisavam ser dobradas
+#: enquanto isto era um molde de `.format()`, e ficaram duplicadas no HTML servido quando o
+#: molde saiu, deixando a página sem estilo e sem script.
 _PAGINA = """<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -26,33 +29,33 @@ _PAGINA = """<!doctype html>
 <meta name="robots" content="noindex">
 <title>Criar nova senha · Me Deve</title>
 <style>
-  :root {{ color-scheme: light; }}
-  body {{
+  :root { color-scheme: light; }
+  body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
     background: #F8F9FA; color: #202124; padding: 24px;
     font-family: Figtree, -apple-system, "Segoe UI", Roboto, sans-serif;
-  }}
-  main {{
+  }
+  main {
     background: #fff; border-radius: 28px; padding: 28px 24px;
     width: 100%; max-width: 412px;
-  }}
-  h1 {{ font-size: 22px; font-weight: 800; margin: 0 0 8px; }}
-  p {{ font-size: 15px; color: #5F6368; line-height: 1.5; margin: 0 0 20px; }}
-  label {{ display: block; font-size: 13px; font-weight: 600; color: #5F6368; margin-bottom: 6px; }}
-  input {{
+  }
+  h1 { font-size: 22px; font-weight: 800; margin: 0 0 8px; }
+  p { font-size: 15px; color: #5F6368; line-height: 1.5; margin: 0 0 20px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: #5F6368; margin-bottom: 6px; }
+  input {
     width: 100%; box-sizing: border-box; border: 1.5px solid #82898A; border-radius: 16px;
     padding: 15px 16px; font-size: 17px; font-family: inherit; color: #202124; background: #fff;
-  }}
-  input:focus {{ outline: none; border: 2px solid #197A34; padding: 14.5px 15.5px; }}
-  button {{
+  }
+  input:focus { outline: none; border: 2px solid #197A34; padding: 14.5px 15.5px; }
+  button {
     width: 100%; height: 56px; margin-top: 20px; border: 0; border-radius: 999px;
     background: #197A34; color: #fff; font-size: 17px; font-weight: 700; font-family: inherit;
     cursor: pointer;
-  }}
-  button:disabled {{ background: #E8EAED; color: #6B7570; cursor: default; }}
-  #aviso {{ font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 18px; }}
-  .erro {{ color: #C5221F; }}
-  .certo {{ color: #197A34; }}
+  }
+  button:disabled { background: #E8EAED; color: #6B7570; cursor: default; }
+  #aviso { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 18px; }
+  .erro { color: #C5221F; }
+  .certo { color: #197A34; }
 </style>
 </head>
 <body>
@@ -87,36 +90,36 @@ _PAGINA = """<!doctype html>
   const botao = document.getElementById('botao');
   const aviso = document.getElementById('aviso');
 
-  formulario.addEventListener('submit', async (evento) => {{
+  formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     botao.disabled = true;
     aviso.className = '';
     aviso.textContent = 'Salvando…';
 
-    try {{
-      const resposta = await fetch('/auth/redefinir', {{
+    try {
+      const resposta = await fetch('/auth/redefinir', {
         method: 'POST',
-        headers: {{ 'content-type': 'application/json' }},
-        body: JSON.stringify({{ token, nova_senha: document.getElementById('senha').value }}),
-      }});
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token, nova_senha: document.getElementById('senha').value }),
+      });
 
-      if (resposta.ok) {{
+      if (resposta.ok) {
         formulario.hidden = true;
         aviso.className = 'certo';
         aviso.textContent = 'Senha alterada. Agora é só entrar no aplicativo.';
         return;
-      }}
+      }
 
-      const corpo = await resposta.json().catch(() => ({{}}));
+      const corpo = await resposta.json().catch(() => ({}));
       aviso.className = 'erro';
       aviso.textContent = corpo.mensagem || 'Não foi possível salvar. Tente pelo aplicativo.';
       botao.disabled = false;
-    }} catch (erro) {{
+    } catch (erro) {
       aviso.className = 'erro';
       aviso.textContent = 'Sem conexão. Tente de novo.';
       botao.disabled = false;
-    }}
-  }});
+    }
+  });
 </script>
 </body>
 </html>

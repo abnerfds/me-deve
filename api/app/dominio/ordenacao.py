@@ -63,12 +63,19 @@ def decodificar_cursor(cursor: str) -> Chave | None:
     try:
         bruto = base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8")
         atraso, sem_venc, vencimento, emprestimo, criacao, identificador = bruto.split("|")
+        instante = datetime.fromisoformat(criacao)
+        if instante.tzinfo is not None:
+            # A chave grava o instante **sem** fuso (`criado_em.replace(tzinfo=None)`), e comparar
+            # um com fuso contra um sem estoura `TypeError` lá na frente, dentro do `sorted` —
+            # longe daqui e como 500 na tela de Início. Um cursor com offset é cursor forjado:
+            # vale a mesma resposta de qualquer outro corrompido.
+            return None
         return (
             int(atraso),
             int(sem_venc),
             date.fromisoformat(vencimento),
             date.fromisoformat(emprestimo),
-            datetime.fromisoformat(criacao),
+            instante,
             identificador,
         )
     except (ValueError, binascii.Error, UnicodeDecodeError):

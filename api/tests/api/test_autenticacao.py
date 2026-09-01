@@ -232,6 +232,81 @@ async def test_login_tem_limite_de_tentativas(cliente: AsyncClient, marina: Cont
     assert certa.status_code == 429
 
 
+async def test_o_cadastro_tambem_tem_teto(cliente: AsyncClient) -> None:
+    """RN-165 — gerar o hash custa mais CPU que conferi-lo, e a rota é aberta.
+
+    Sem teto, ela derruba a instância inteira e ainda serve de oráculo: 409 para e-mail com
+    conta, 201 para o que não tem — o que anula o cuidado de RN-101 e RN-103.
+    """
+    codigos = []
+    for i in range(11):
+        resposta = await cliente.post(
+            "/auth/cadastro",
+            json={"nome": "Alguém", "email": f"conta-{i}@medeve.app", "senha": "senha-boa"},
+        )
+        codigos.append(resposta.status_code)
+
+    assert codigos[:10] == [201] * 10
+    assert codigos[10] == 429
+
+
+async def test_o_429_diz_quanto_esperar(cliente: AsyncClient, marina: Conta) -> None:
+    """Sem `Retry-After`, o app reenvia às cegas e gasta as vagas seguintes."""
+    corpo = {"email": marina.email, "senha": "chute"}
+    for _ in range(11):
+        resposta = await cliente.post("/auth/login", json=corpo)
+
+    assert resposta.status_code == 429
+    assert resposta.headers["Retry-After"] == "60"
+
+
+async def test_o_teto_e_por_origem_e_o_proxy_nao_junta_todo_mundo(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """Atrás de um terminador TLS, `client.host` é o do proxy.
+
+    Sem olhar `X-Forwarded-For`, dez requisições de qualquer pessoa fechariam o login do app
+    inteiro — o limite deixaria de ser mitigação e viraria interruptor.
+    """
+    corpo = {"email": marina.email, "senha": "chute"}
+    for _ in range(11):
+        esgotado = await cliente.post(
+            "/auth/login", json=corpo, headers={"X-Forwarded-For": "203.0.113.7"}
+        )
+    assert esgotado.status_code == 429
+
+    # Outra origem, mesmo proxy: continua entrando.
+    outra = await cliente.post(
+        "/auth/login", json=corpo, headers={"X-Forwarded-For": "203.0.113.8"}
+    )
+    assert outra.status_code == 401
+
+
+async def test_quem_acerta_a_senha_zera_o_proprio_teto(cliente: AsyncClient, marina: Conta) -> None:
+    """Um escritório atrás do mesmo IP não pode se trancar fora por alguns enganos."""
+    cabecalho = {"X-Forwarded-For": "198.51.100.4"}
+    for _ in range(9):
+        await cliente.post(
+            "/auth/login", json={"email": marina.email, "senha": "chute"}, headers=cabecalho
+        )
+
+    certa = await cliente.post(
+        "/auth/login", json={"email": marina.email, "senha": "senha-boa"}, headers=cabecalho
+    )
+    assert certa.status_code == 200
+
+    # As nove tentativas erradas saíram da conta: há dez vagas de novo.
+    codigos = [
+        (
+            await cliente.post(
+                "/auth/login", json={"email": marina.email, "senha": "chute"}, headers=cabecalho
+            )
+        ).status_code
+        for _ in range(10)
+    ]
+    assert codigos == [401] * 10
+
+
 async def test_o_limite_nao_alcanca_o_resto_da_api(cliente: AsyncClient, marina: Conta) -> None:
     """O teto é das portas de entrada; quem já está dentro não tem por que ser contado."""
     for _ in range(11):

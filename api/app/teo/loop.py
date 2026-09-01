@@ -12,7 +12,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.dominio.erros import ErroDeRegra, NaoEncontrado
+from app.dominio.erros import ErroDeRegra, NaoEncontrado, PrecisaSerPro
 from app.esquemas.teo import BlocoDaConversa
 from app.infra import observabilidade, tabelas
 from app.teo import ferramentas
@@ -77,6 +77,10 @@ async def _executar(
         return {"erro": "não encontrei ninguém com esse nome"}, []
     except ErroDeRegra as erro:
         return {"erro": erro.mensagem}, []
+    except PrecisaSerPro:
+        # 402 de RN-145 é resposta prevista — o app abre `4f`. Não é bug de código, e não pode
+        # acordar ninguém; sobe para o handler, que é quem sabe virar 402.
+        raise
     except Exception:
         # Ferramenta que levanta exceção é bug de código, não do modelo — e por isso grita
         # (estratégia, seção 09). O erro sobe: quem responde 500 é o handler, e a conversa não
@@ -132,7 +136,13 @@ async def conversar(
 
         turnos.append(Turno(papel="modelo", texto=resposta.texto, chamadas=resposta.chamadas))
         for chamada in resposta.chamadas:
-            dados, novos = await _executar(contexto, chamada)
+            try:
+                dados, novos = await _executar(contexto, chamada)
+            except PrecisaSerPro:
+                # O 402 encerra a conversa aqui: a latência do loop também vale para este
+                # caminho, que é o mais comum de quem ainda não assina.
+                _medido(Saida(texto="", blocos=blocos), desfecho="precisa-de-pro")
+                raise
             blocos.extend(novos)
             turnos.append(Turno(papel="ferramenta", ferramenta=chamada.nome, resultado=dados))
 

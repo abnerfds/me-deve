@@ -115,17 +115,24 @@ class _TelaEntrarState extends State<TelaEntrar> {
           child: Semantics(
             button: true,
             label: 'Esqueci minha senha',
-            child: InkWell(
-              onTap: widget.aoEsquecerSenha,
-              // O texto tem 19 de altura; o alvo, 48 (`1u`). Sem o mínimo, a saída de quem
-              // esqueceu a senha ficava com metade do alvo que o Android pede.
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+            // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+            // duplo-toque não chama nada.
+            onTap: widget.aoEsquecerSenha,
+            // `12d` — o anel de foco vale para todo componente que recebe foco.
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.espaco8,
+              child: InkWell(
+                onTap: widget.aoEsquecerSenha,
+                // O texto tem 19 de altura; o alvo, 48 (`1u`). Sem o mínimo, a saída de quem
+                // esqueceu a senha ficava com metade do alvo que o Android pede.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+                    ),
                   ),
                 ),
               ),
@@ -148,23 +155,33 @@ class _TelaEntrarState extends State<TelaEntrar> {
           // O rótulo já diz tudo; sem isto o leitor de tela
           // repetiria o texto em dois nós.
           excludeSemantics: true,
-          child: InkWell(
-            onTap: widget.aoCriarConta,
-            // `1u` — 48 de alvo no rodapé de `8c`.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                child: Text.rich(
-                  TextSpan(
-                    style: Tipos.apoio,
-                    children: [
-                      const TextSpan(text: 'Primeira vez aqui? '),
-                      TextSpan(
-                        text: 'Criar conta',
-                        style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
-                      ),
-                    ],
+          // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+          // anuncia o botão e o duplo-toque não chama nada.
+          onTap: widget.aoCriarConta,
+          // `12d` — o anel de foco vale para todo componente que recebe foco.
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.espaco8,
+            child: InkWell(
+              onTap: widget.aoCriarConta,
+              // `1u` — 48 de alvo no rodapé de `8c`.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                  child: Text.rich(
+                    TextSpan(
+                      style: Tipos.apoio,
+                      children: [
+                        const TextSpan(text: 'Primeira vez aqui? '),
+                        TextSpan(
+                          text: 'Criar conta',
+                          style: Tipos.apoio.copyWith(
+                            color: Cores.acao,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

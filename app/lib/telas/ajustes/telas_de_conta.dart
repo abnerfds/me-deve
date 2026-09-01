@@ -93,19 +93,26 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                 button: true,
                 label: 'Esqueci minha senha',
                 excludeSemantics: true,
-                child: InkWell(
-                  onTap: widget.aoEsquecerSenha,
-                  // `1u` — o texto tem 17 de altura; o alvo, 48.
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                      // `9a` — 13/700, um degrau abaixo dos botões de texto de 14.
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          'Esqueci minha senha',
-                          style: Tipos.rotulo.copyWith(color: Cores.acao),
+                // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+                // anuncia o botão e o duplo-toque não chama nada.
+                onTap: widget.aoEsquecerSenha,
+                // `12d` — o anel de foco vale para todo componente que recebe foco.
+                child: AnelDeFoco.aoRedorDe(
+                  raio: Medidas.espaco8,
+                  child: InkWell(
+                    onTap: widget.aoEsquecerSenha,
+                    // `1u` — o texto tem 17 de altura; o alvo, 48.
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                        // `9a` — 13/700, um degrau abaixo dos botões de texto de 14.
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            'Esqueci minha senha',
+                            style: Tipos.rotulo.copyWith(color: Cores.acao),
+                          ),
                         ),
                       ),
                     ),

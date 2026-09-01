@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
@@ -207,28 +208,35 @@ class LinhaDeQuando extends StatelessWidget {
       button: true,
       label: 'Quando? $texto',
       excludeSemantics: true,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: Medidas.raioCampoBorda,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            borderRadius: Medidas.raioCampoBorda,
-            border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Quando?', style: Tipos.rotuloDeQuando),
-              Flexible(
-                child: Text(
-                  texto,
-                  style: Tipos.dataDeQuando,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioCampo,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioCampoBorda,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              borderRadius: Medidas.raioCampoBorda,
+              border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Quando?', style: Tipos.rotuloDeQuando),
+                Flexible(
+                  child: Text(
+                    texto,
+                    style: Tipos.dataDeQuando,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

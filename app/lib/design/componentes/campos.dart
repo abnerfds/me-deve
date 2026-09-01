@@ -189,6 +189,9 @@ class ChipMeDeve extends StatelessWidget {
       button: true,
       selected: selecionado,
       label: rotulo,
+      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+      // duplo-toque não chama nada.
+      onTap: aoTocar,
       // `12d` — o anel de foco vale para o chip como vale para o botão.
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.raioPill,
@@ -252,6 +255,9 @@ class LinhaComToggle extends StatelessWidget {
     return Semantics(
       toggled: ligado,
       label: '$titulo. $descricao',
+      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+      // duplo-toque não chama nada.
+      onTap: desabilitado ? null : () => aoMudar!(!ligado),
       // `12d` — o anel vale para todo componente que recebe foco, não só para o botão.
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.espaco8,

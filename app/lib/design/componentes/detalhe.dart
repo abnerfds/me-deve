@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
@@ -83,15 +84,22 @@ class _Redondo extends StatelessWidget {
       button: true,
       label: rotulo,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: aoTocar,
-        radius: Medidas.alvoMinimo / 2,
-        child: Container(
-          width: Medidas.alvoMinimo,
-          height: Medidas.alvoMinimo,
-          decoration: const BoxDecoration(color: Cores.superficie, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: Icon(icone, size: 20, color: Cores.texto),
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkResponse(
+          onTap: aoTocar,
+          radius: Medidas.alvoMinimo / 2,
+          child: Container(
+            width: Medidas.alvoMinimo,
+            height: Medidas.alvoMinimo,
+            decoration: const BoxDecoration(color: Cores.superficie, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Icon(icone, size: 20, color: Cores.texto),
+          ),
         ),
       ),
     );
@@ -379,65 +387,72 @@ class LinhaDeDivida extends StatelessWidget {
       button: true,
       label: '$titulo, $valorFormatado, $textoDeStatus',
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: Material(
         color: Cores.superficie,
         borderRadius: Medidas.raioCampoBorda,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioCampoBorda,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        titulo,
-                        style: Tipos.tituloDaDivida,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.raioCampo,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioCampoBorda,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          titulo,
+                          style: Tipos.tituloDaDivida,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: Medidas.espaco8),
-                    Text(
-                      valorFormatado,
-                      style: Tipos.valorDaDivida.copyWith(
-                        color: status == StatusVisual.emDia ? Cores.texto : corDoStatus(status),
+                      const SizedBox(width: Medidas.espaco8),
+                      Text(
+                        valorFormatado,
+                        style: Tipos.valorDaDivida.copyWith(
+                          color: status == StatusVisual.emDia ? Cores.texto : corDoStatus(status),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        datas,
-                        style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          datas,
+                          style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: Medidas.espaco8),
-                    Text(
-                      textoDeStatus,
-                      style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                BarraDeProgresso(
-                  percentual: percentual,
-                  status: status,
-                  altura: 7,
-                  rotulo: '$titulo: pago $percentual por cento',
-                ),
-                if (aberta) ..._pagamentosDaDivida(),
-              ],
+                      const SizedBox(width: Medidas.espaco8),
+                      Text(
+                        textoDeStatus,
+                        style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  BarraDeProgresso(
+                    percentual: percentual,
+                    status: status,
+                    altura: 7,
+                    rotulo: '$titulo: pago $percentual por cento',
+                  ),
+                  if (aberta) ..._pagamentosDaDivida(),
+                ],
+              ),
             ),
           ),
         ),

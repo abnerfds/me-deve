@@ -210,6 +210,19 @@ _EXCLUIR = _pagina(
   const botao = document.getElementById('botao');
   const aviso = document.getElementById('aviso');
 
+  // Entrar para excluir abre uma sessão de 60 dias. Se a exclusão não acontecer, ela não pode
+  // ficar de pé: o dono não a vê em tela nenhuma e não teria como revogá-la.
+  async function encerrarSessao(token) {
+    try {
+      await fetch('/auth/sair', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + token },
+      });
+    } catch (erro) {
+      // Sem conexão, não há o que fazer daqui — e a sessão expira sozinha.
+    }
+  }
+
   formulario.addEventListener('submit', async (evento) => {
     evento.preventDefault();
     botao.disabled = true;
@@ -253,6 +266,7 @@ _EXCLUIR = _pagina(
       const corpo = await resposta.json().catch(() => ({}));
       aviso.className = 'erro';
       aviso.textContent = corpo.mensagem || 'Não foi possível excluir. Tente pelo aplicativo.';
+      await encerrarSessao(sessao.sessao.token_de_acesso);
       botao.disabled = false;
     } catch (erro) {
       aviso.className = 'erro';

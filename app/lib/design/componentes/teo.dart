@@ -74,18 +74,25 @@ class CabecalhoDoTeo extends StatelessWidget {
             button: true,
             label: Icones.voltar.nome,
             excludeSemantics: true,
-            child: InkResponse(
-              onTap: aoVoltar,
-              radius: Medidas.alvoMinimo / 2,
-              child: Container(
-                width: Medidas.alvoMinimo,
-                height: Medidas.alvoMinimo,
-                decoration: const BoxDecoration(
-                  color: Cores.superficieApoio,
-                  shape: BoxShape.circle,
+            // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+            // anuncia o botão e o duplo-toque não chama nada.
+            onTap: aoVoltar,
+            // `12d` — o anel de foco vale para todo componente que recebe foco.
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.espaco8,
+              child: InkResponse(
+                onTap: aoVoltar,
+                radius: Medidas.alvoMinimo / 2,
+                child: Container(
+                  width: Medidas.alvoMinimo,
+                  height: Medidas.alvoMinimo,
+                  decoration: const BoxDecoration(
+                    color: Cores.superficieApoio,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
                 ),
-                alignment: Alignment.center,
-                child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
               ),
             ),
           ),
@@ -135,21 +142,28 @@ class _PilhaDeAssinar extends StatelessWidget {
       button: true,
       label: 'Assinar Pro',
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: Material(
         color: Cores.acao,
         borderRadius: Medidas.raioPillBorda,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioPillBorda,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
-              child: Center(
-                widthFactor: 1,
-                child: Text(
-                  'Assinar Pro',
-                  style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
+        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.raioPill,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: Medidas.raioPillBorda,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    'Assinar Pro',
+                    style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ),
@@ -311,6 +325,9 @@ class ChipDaConversa extends StatelessWidget {
       button: true,
       label: rotulo,
       excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.raioPill,
         child: Material(
@@ -500,11 +517,15 @@ class FeitoNaConversa extends StatelessWidget {
                 // precisa de largura fechada, e margem negativa não é posicionada. Fica o
                 // padding de verdade: o alvo de 48dp que `1u` exige vence os poucos dp a mais de
                 // altura, e o card continua com a mesma anatomia.
-                child: InkWell(
-                  onTap: aoTocarNaAcao,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-                    child: Text(rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                // `12d` — o anel de foco vale para todo componente que recebe foco.
+                child: AnelDeFoco.aoRedorDe(
+                  raio: Medidas.espaco8,
+                  child: InkWell(
+                    onTap: aoTocarNaAcao,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+                      child: Text(rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                    ),
                   ),
                 ),
               ),
@@ -767,24 +788,31 @@ class _BotaoDeVoz extends StatelessWidget {
           button: true,
           label: icone.nome,
           excludeSemantics: true,
-          child: InkResponse(
-            onTap: enviando ? null : (tem ? aoEnviar : aoFalar),
-            radius: Medidas.ladoMic / 2,
-            child: Container(
-              width: Medidas.ladoMic,
-              height: Medidas.ladoMic,
-              decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: enviando
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        valueColor: AlwaysStoppedAnimation(Cores.branco),
-                      ),
-                    )
-                  : Icon(icone.desenho, size: 22, color: Cores.branco),
+          // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+          // anuncia o botão e o duplo-toque não chama nada.
+          onTap: enviando ? null : (tem ? aoEnviar : aoFalar),
+          // `12d` — o anel de foco vale para todo componente que recebe foco.
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.espaco8,
+            child: InkResponse(
+              onTap: enviando ? null : (tem ? aoEnviar : aoFalar),
+              radius: Medidas.ladoMic / 2,
+              child: Container(
+                width: Medidas.ladoMic,
+                height: Medidas.ladoMic,
+                decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: enviando
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          valueColor: AlwaysStoppedAnimation(Cores.branco),
+                        ),
+                      )
+                    : Icon(icone.desenho, size: 22, color: Cores.branco),
+              ),
             ),
           ),
         );
@@ -898,13 +926,20 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
                       button: true,
                       label: widget.rotuloDaAcao,
                       excludeSemantics: true,
-                      child: InkWell(
-                        onTap: _usarAcao,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          alignment: Alignment.center,
-                          child: Text(widget.rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+                      // anuncia o botão e o duplo-toque não chama nada.
+                      onTap: _usarAcao,
+                      // `12d` — o anel de foco vale para todo componente que recebe foco.
+                      child: AnelDeFoco.aoRedorDe(
+                        raio: Medidas.espaco8,
+                        child: InkWell(
+                          onTap: _usarAcao,
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            alignment: Alignment.center,
+                            child: Text(widget.rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                          ),
                         ),
                       ),
                     ),

@@ -6,6 +6,7 @@ Os erros do domínio viram respostas HTTP num lugar só. O formato é sempre o m
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -38,6 +39,11 @@ _TETOS = {
     "/auth/login": Teto(tentativas=10, janela_em_segundos=60),
     "/auth/esqueci-senha": Teto(tentativas=5, janela_em_segundos=300),
     "/auth/redefinir": Teto(tentativas=10, janela_em_segundos=300),
+    # O cadastro é a porta mais cara: gerar o hash Argon2id custa mais CPU e memória que
+    # conferir um, e é chamada sem autenticação nenhuma. Sem teto, ela derruba a instância e
+    # ainda serve de oráculo — 409 para e-mail que já tem conta, 201 para o que não tem, o que
+    # anula o cuidado de RN-101 e RN-103 em não revelar quem é cliente.
+    "/auth/cadastro": Teto(tentativas=10, janela_em_segundos=300),
 }
 
 #: Regras cuja violação é conflito de estado, não entrada inválida.
@@ -45,6 +51,34 @@ _CONFLITOS = {"RN-001"}
 
 #: Regras que representam credencial inválida.
 _NAO_AUTORIZADO = {"RN-101", "RN-104", "RN-105"}
+
+
+def _documentacao_aberta() -> bool:
+    """A documentação interativa só existe onde alguém a ligou (`MEDEVE_DOCS=1`).
+
+    O padrão é **fechado**: configuração de segurança que falha aberta chega assim em produção,
+    porque o esquecimento nunca aparece. Quem desenvolve liga no `.env` (o `docker-compose.yml`
+    já repassa a variável), e a suíte liga na `conftest` — `test_contrato.py` precisa de
+    `/openapi.json` para conferir que o contrato diz a verdade.
+
+    Lida **na criação da aplicação**, não na importação do módulo: assim ninguém precisa
+    recarregar módulo nenhum para mudar de configuração no meio de uma suíte.
+    """
+    return os.environ.get("MEDEVE_DOCS") == "1"
+
+
+def _origem(pedido: Request) -> str:
+    """De quem veio a requisição, para efeito de teto (RN-165).
+
+    Atrás de um proxy, `client.host` é o do proxy — e o teto passaria a valer para todo mundo
+    junto. O primeiro endereço de `X-Forwarded-For` é o do cliente; o cabeçalho é falsificável,
+    mas quem o falsifica só consegue **liberar a si mesmo**, e não trancar os outros: cada valor
+    forjado vira uma chave própria.
+    """
+    encaminhado = pedido.headers.get("x-forwarded-for", "")
+    if encaminhado:
+        return encaminhado.split(",")[0].strip()
+    return pedido.client.host if pedido.client else "desconhecida"
 
 
 def _corpo(mensagem: str, campo: str | None = None, regra: str | None = None) -> dict[str, Any]:
@@ -111,6 +145,12 @@ async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
 def criar_app() -> FastAPI:
     app = FastAPI(
         lifespan=_ciclo_de_vida,
+        # A documentação interativa serve para desenvolver, e é ligada por variável de ambiente.
+        # Aberta em produção, ela entrega o mapa inteiro da API — inclusive as rotas de conta —
+        # a quem só passou por ali. O contrato versionado continua em `contrato/openapi.json`.
+        docs_url="/docs" if _documentacao_aberta() else None,
+        redoc_url="/redoc" if _documentacao_aberta() else None,
+        openapi_url="/openapi.json" if _documentacao_aberta() else None,
         generate_unique_id_function=_identificador_da_rota,
         title="Me Deve",
         version="1.0.0",
@@ -129,15 +169,16 @@ def criar_app() -> FastAPI:
     ) -> Response:
         """RN-165 — força bruta contra senha de seis caracteres, não.
 
-        A origem é o IP do cliente. Atrás de proxy ela vira o do proxy, e aí o teto passa a valer
-        para todo mundo junto — por isso os números são folgados para o uso normal e apertados
-        para quem insiste. Contagem em memória: a API roda numa instância só.
+        A origem é o IP do cliente, ou o primeiro endereço de `X-Forwarded-For` quando há proxy
+        na frente: sem isso, atrás de um terminador TLS o balde vira um só para o mundo inteiro,
+        e dez requisições de qualquer pessoa fechariam o login do app todo. Contagem em memória:
+        a API roda numa instância só.
         """
         teto = _TETOS.get(pedido.url.path)
         if teto is None or pedido.method != "POST":
             return await seguir(pedido)
 
-        origem = pedido.client.host if pedido.client else "desconhecida"
+        origem = _origem(pedido)
         limitador: Limitador = app.state.limitador
         if not limitador.permitir(f"{pedido.url.path}|{origem}", teto, time.monotonic()):
             return JSONResponse(
@@ -145,8 +186,16 @@ def criar_app() -> FastAPI:
                 content=_corpo(
                     "Muitas tentativas. Espere um pouco e tente de novo.", regra="RN-165"
                 ),
+                # Sem isto o app reenvia às cegas e gasta as vagas seguintes.
+                headers={"Retry-After": str(int(teto.janela_em_segundos))},
             )
-        return await seguir(pedido)
+
+        resposta = await seguir(pedido)
+        # Quem acertou a senha não continua pagando pelas tentativas que errou antes — é o que
+        # impede um escritório atrás do mesmo IP de se trancar fora depois de alguns enganos.
+        if pedido.url.path == "/auth/login" and resposta.status_code < 400:
+            limitador.esquecer(f"{pedido.url.path}|{origem}")
+        return resposta
 
     @app.middleware("http")
     async def _medir(pedido: Request, seguir: Callable[[Request], Awaitable[Response]]) -> Response:
@@ -158,16 +207,24 @@ def criar_app() -> FastAPI:
         outra política de acesso que o banco (RN-164).
         """
         comeco = time.monotonic()
-        resposta = await seguir(pedido)
-        rota = pedido.scope.get("route")
-        registrar(
-            "requisicao",
-            metodo=pedido.method,
-            rota=getattr(rota, "path", pedido.url.path),
-            status=resposta.status_code,
-            duracao_ms=round((time.monotonic() - comeco) * 1000, 1),
-        )
-        return resposta
+        status = 500
+        try:
+            resposta = await seguir(pedido)
+            status = resposta.status_code
+            return resposta
+        finally:
+            # `finally` porque a exceção não tratada é justamente o evento que importa: sem ele,
+            # a taxa de erro por endpoint enxergava 2xx e 4xx e ficava cega para os 5xx.
+            rota = pedido.scope.get("route")
+            registrar(
+                "requisicao",
+                metodo=pedido.method,
+                # Sem rota casada, o caminho concreto viraria uma série por URL inventada — e um
+                # id de recurso entraria no log quando o cliente errasse o endereço (RN-164).
+                rota=getattr(rota, "path", "(desconhecida)"),
+                status=status,
+                duracao_ms=round((time.monotonic() - comeco) * 1000, 1),
+            )
 
     @app.exception_handler(RequestValidationError)
     async def _payload(_: Request, erro: RequestValidationError) -> JSONResponse:
