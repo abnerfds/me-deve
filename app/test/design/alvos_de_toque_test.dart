@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
@@ -105,6 +106,53 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
     isNull,
     reason: 'a tela estourou com a fonte grande do sistema (1,3×)',
   );
+
+  // E a mesma tela num aparelho com barra de navegação do sistema. O Android desenha os botões
+  // (ou a faixa de gestos) **por cima** do app, e as telas com abas usam `SafeArea(bottom:
+  // false)` para o fundo chegar até a borda: sem cuidado, a barra de abas ia parar debaixo dela
+  // e os rótulos "Início", "Resumo" e "Ajustes" apareciam cortados no aparelho. A janela dos
+  // goldens não tem áreas do sistema, então nada disso aparecia em teste.
+  const doSistema = 48.0;
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(
+        size: Size(412, 880),
+        viewPadding: EdgeInsets.only(bottom: doSistema),
+        padding: EdgeInsets.only(bottom: doSistema),
+      ),
+      child: MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
+    ),
+  );
+  if (assentar) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  // A conta é sobre o que é **fixo** na base: um item de lista pode passar por baixo da barra do
+  // sistema, porque basta rolar para alcançá-lo. Quem não pode é a barra de abas, que é o rodapé
+  // permanente das quatro telas com navegação.
+  final abas = find.byType(BarraDeAbas);
+  if (abas.evaluate().isNotEmpty) {
+    final debaixoDoSistema = <String>[];
+    for (final elemento
+        in find
+            .descendant(
+              of: abas,
+              matching: find.byWidgetPredicate((w) => w is InkResponse && w.onTap != null),
+            )
+            .evaluate()) {
+      final caixa = tester.getRect(find.byWidget(elemento.widget));
+      if (caixa.bottom > 880 - doSistema) {
+        debaixoDoSistema.add('${elemento.widget.runtimeType} termina em ${caixa.bottom.toInt()}');
+      }
+    }
+    expect(
+      debaixoDoSistema,
+      isEmpty,
+      reason: 'a barra de abas ficou debaixo da navegação do sistema: $debaixoDoSistema',
+    );
+  }
 }
 
 /// `12d` — o teclado percorre a tela inteira, e cada parada acende **um** anel.

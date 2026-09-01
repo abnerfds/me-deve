@@ -510,9 +510,16 @@ class BarraDeAbas extends StatelessWidget {
     // a política de ordem de leitura intercalava as três abas com o rodapé do conteúdo, que cai
     // na mesma faixa vertical — em `1l`, o TAB parava três vezes em "Início" e deixava "Resumo"
     // e "Ajustes" para trás.
+    // A barra de navegação do sistema (os três botões, ou a faixa de gestos) fica **por cima**
+    // do que o app desenha na base. As telas usam `SafeArea(bottom: false)` para o fundo chegar
+    // até a borda, e sem este padding a barra de abas ia parar debaixo dela: no aparelho, os
+    // rótulos "Início", "Resumo" e "Ajustes" apareciam cortados pelos botões do Android. Os
+    // goldens rodam numa janela sem áreas do sistema, então nada disso aparecia em teste.
+    final sistema = MediaQuery.viewPaddingOf(context).bottom;
     return FocusTraversalGroup(
       child: Container(
-        height: Medidas.alturaBarraDeAbas,
+        height: Medidas.alturaBarraDeAbas + sistema,
+        padding: EdgeInsets.only(bottom: sistema),
         decoration: const BoxDecoration(
           color: Cores.superficie,
           border: Border(top: BorderSide(color: Cores.divisor)),

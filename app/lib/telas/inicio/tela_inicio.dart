@@ -133,7 +133,10 @@ class TelaInicio extends StatelessWidget {
             if (estado != EstadoDoInicio.carregando)
               Positioned(
                 right: 20,
-                bottom: _alturaDasBarras(comAnuncio) + Medidas.folgaDoFab,
+                bottom:
+                    _alturaDasBarras(comAnuncio) +
+                    Medidas.folgaDoFab +
+                    MediaQuery.viewPaddingOf(context).bottom,
                 child: BotaoNovaDivida(aoTocar: aoNovaDivida),
               ),
           ],
@@ -143,6 +146,10 @@ class TelaInicio extends StatelessWidget {
   }
 
   /// O que fica embaixo do FAB: barra do Téo, a faixa de anúncio quando há, e as abas.
+  ///
+  /// A área da navegação do sistema entra por fora, em quem chama: ela é do aparelho, não do
+  /// desenho. Sem somá-la, o FAB descia para cima da barra do Téo — e cobria o "Permitir" de
+  /// `12c`, que fica exatamente embaixo dele.
   double _alturaDasBarras(bool comAnuncio) =>
       Medidas.faixaDaBarraDoTeo +
       (comAnuncio ? Medidas.alturaBanner : 0) +
