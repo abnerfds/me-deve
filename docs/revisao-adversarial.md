@@ -843,3 +843,56 @@ reintroduzindo a regressão e mostrando a suíte verde.
   recomeçava do topo da tela. Agora o botão segue focável e apenas ignora o toque; desabilitado
   de verdade continua fora da travessia, como `12d` desenha.
 - [x] X10 [BAIXA] O comentário de `PROXIES_CONFIAVEIS` no compose estava duplicado literalmente.
+
+## Bloco Y — nona rodada: o byte que vazava a senha
+
+Onze achados. O padrão da rodada anterior se repetiu — gate que não pega regressão —, mas apareceu
+também a coisa mais grave de todas as nove rodadas: um byte que qualquer pessoa pode mandar, sem
+conta, derrubava a requisição e levava o hash da senha para o log.
+
+- [x] Y01 [ALTA] Um `\x00` em qualquer campo de texto virava 500 não tratado. Postgres não guarda
+  esse byte, e quem descobria era o `asyncpg` com a linha já montada: a resposta saía como
+  `Internal Server Error` em texto puro — fora do contrato, e o app a lia como queda de rede,
+  mostrando `1m` para o que era entrada inválida — e o texto da exceção levava o SQL **com os
+  parâmetros** para o log. Em `/auth/cadastro`, isso significa o hash Argon2id da senha indo para
+  um lugar com outra política de acesso que o banco (RN-164). Um POST anônimo bastava. O byte é
+  recusado como qualquer outra entrada, e um `exception_handler(Exception)` garante que nada mais
+  escape com detalhe interno.
+- [x] Y02 [ALTA] A bancada que executa as páginas web registrava só a **URL** chamada. Duas
+  regressões passavam verdes: trocar a chave do token lido do fragmento — matando o "esqueci
+  minha senha" inteiro, que é a única porta de `POST /auth/redefinir` — e parar de mandar a senha
+  no corpo da exclusão de conta, que é a segunda conferência que `12f` exige. Agora registra
+  método, cabeçalhos e corpo, e os testes conferem os três.
+- [x] Y03 [ALTA] `7c` estourava com o teclado aberto: o campo de valor abre com `autofocus`,
+  então o teclado sobe sempre, e com duas dívidas o conteúdo mede 616dp. Com um teclado de 320 —
+  a altura comum num aparelho de 412 — metade do "Confirmar pagamento" ficava atrás dele, sem
+  como alcançá-lo. O sheet passou a rolar quando não cabe; o gate que existia usava um sheet de
+  duas linhas, que nunca chega no limite.
+- [x] Y04 [ALTA] Com a fonte grande do sistema (1,3×, o maior passo dos ajustes do Android),
+  cinco telas estouravam — e em `1h` o "Marcar como quitado" ficava **inteiro** abaixo da borda
+  da tela, sem rolagem que o alcançasse: quem usa fonte grande perdia a ação de RN-055. A
+  varredura das 30 telas passou a rodar também em 1,3×, e a escala é limitada nesse ponto, com a
+  decisão registrada em `docs/decisoes.md`.
+- [x] Y05 [MÉDIA] `BotaoMeDeve` nunca declarava `button: true`: o TalkBack lia "Entrar", "Apagar
+  dívida" e "Excluir minha conta" sem dizer que são botões — e nos destrutivos o papel **é** o
+  aviso. Todo o resto do app declarava; o gate conferia a direção contrária ("nó com papel de
+  botão precisa ter ação"), então a ausência passava.
+- [x] Y06 [MÉDIA] `// coverage:ignore-line` continuava sendo saída livre: o teto criado na rodada
+  anterior contava só blocos. Seis linhas escondiam uma função inteira com decisão dentro sem
+  mexer em nenhum contador.
+- [x] Y07 [MÉDIA] O teto de linhas ignoradas era o único sem teste — e um contador quebrado é
+  silencioso: um erro de digitação no marcador faria a conta cair de 236 para zero sem sinal
+  nenhum. Agora o contador tem teste sobre fonte sintética, e o teto tem o seu.
+- [x] Y08 [MÉDIA] `1m` — "Tentar de novo" saía com a largura toda (330dp) em vez de abraçar o
+  texto (~191dp): o desenho não põe `width:100%` aqui, e um `Container` com `alignment` se estica
+  até a restrição. A correção anterior tinha nascido inerte.
+- [x] Y09 [BAIXA] O gate do compose casava o nome da variável por **prefixo**, então
+  `PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS_ANTIGO:-}` passava — renderizando vazio para sempre,
+  o mesmo efeito de não estar lá.
+- [x] Y10 [BAIXA] `1k` — a linha "Quem está atrasado" estourava o card à direita: o lado esquerdo
+  tinha `Expanded` com truncamento, o direito não. Acontecia também em escala normal, com três
+  atrasados somando valores grandes.
+- [x] Y11 [BAIXA] `1f` — o FAB fica 12dp abaixo do que `#1f` desenha. **Não corrigido, de
+  propósito**: o desenho se contradiz. `#12a`, que ele mesmo chama de "layout de referência",
+  desenha 146 no mesmo estado, e `#5a` desenha 196 — os dois batem com a fórmula do código. Só
+  `1f` destoa, e mudar por ele quebraria os outros dois.

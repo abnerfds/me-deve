@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/onboarding.dart';
+import '../../design/componentes/rolagem.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
@@ -27,20 +28,25 @@ class TelaBoasVindas extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _Ilustracao(),
-                    const SizedBox(height: Medidas.espaco24),
-                    Text('Lembre quem te deve, sem constrangimento', style: Tipos.tituloBoasVindas),
-                    const SizedBox(height: Medidas.espaco12),
-                    Text(
-                      'Anote empréstimos para amigos e família, acompanhe os pagamentos '
-                      'e cobre pelo WhatsApp com uma mensagem pronta.',
-                      style: Tipos.corpoOnboarding,
-                    ),
-                  ],
+                child: MioloQueRola(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Ilustracao(),
+                      const SizedBox(height: Medidas.espaco24),
+                      Text(
+                        'Lembre quem te deve, sem constrangimento',
+                        style: Tipos.tituloBoasVindas,
+                      ),
+                      const SizedBox(height: Medidas.espaco12),
+                      Text(
+                        'Anote empréstimos para amigos e família, acompanhe os pagamentos '
+                        'e cobre pelo WhatsApp com uma mensagem pronta.',
+                        style: Tipos.corpoOnboarding,
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const PassosDoOnboarding(passo: 1, centralizado: true),

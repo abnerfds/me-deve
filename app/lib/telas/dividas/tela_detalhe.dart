@@ -76,9 +76,20 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                 aoAbrirMenu: widget.aoAbrirMenu,
               ),
               const SizedBox(height: Medidas.espaco12),
-              _cartaoDeSaldo(),
-              const SizedBox(height: Medidas.espaco12),
-              Expanded(child: _umaDivida ? _historico() : _listaDeDividas()),
+              // O cartão de saldo e a lista moram na **mesma** área rolável. Com a fonte grande
+              // do sistema (1,3×), cabeçalho + cartão + rodapé de ações passavam dos 880 da tela
+              // e o "Marcar como quitado" — a ação de RN-055 — ficava inteiro abaixo da borda,
+              // sem rolagem que o alcançasse.
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _cartaoDeSaldo(),
+                    const SizedBox(height: Medidas.espaco12),
+                    if (_umaDivida) ..._historico() else ..._listaDeDividas(),
+                  ],
+                ),
+              ),
               const SizedBox(height: Medidas.espaco12),
               _acoes(),
             ],
@@ -147,92 +158,74 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     ];
   }
 
-  Widget _historico() {
+  /// Os pagamentos da única dívida (`1h`), como itens de uma lista que já rola por fora.
+  List<Widget> _historico() {
     final divida = devedor.dividas.first;
     final pagamentos = divida.pagamentos.where((p) => !p.desfeito).toList();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Pagamentos', style: Tipos.tituloDaLista),
-        const SizedBox(height: Medidas.espaco8),
-        Expanded(
-          // A observação anda **com** a lista, não depois dela: fora do `ListView`, o `Expanded`
-          // comia toda a folga e empurrava a caixa para a base da tela — em `1h` sobravam uns
-          // 200dp entre o último pagamento e "Obs.:". O desenho a põe 10 abaixo do último
-          // pagamento, com o vazio embaixo.
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              if (pagamentos.isEmpty)
-                Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: Cores.dica))
-              else
-                for (final (indice, pagamento) in pagamentos.indexed) ...[
-                  if (indice > 0) const SizedBox(height: Medidas.espaco8),
-                  LinhaDePagamento(
-                    valorFormatado: pagamento.valorFormatado,
-                    detalhe:
-                        '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
-                        '${_compacto(pagamento.saldoAposFormatado)}',
-                  ),
-                ],
-              if (divida.descricao != null && divida.descricao!.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                CaixaDeObservacao(texto: divida.descricao!),
-              ],
-            ],
+    return [
+      Text('Pagamentos', style: Tipos.tituloDaLista),
+      const SizedBox(height: Medidas.espaco8),
+      if (pagamentos.isEmpty)
+        Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: Cores.dica))
+      else
+        for (final (indice, pagamento) in pagamentos.indexed) ...[
+          if (indice > 0) const SizedBox(height: Medidas.espaco8),
+          LinhaDePagamento(
+            valorFormatado: pagamento.valorFormatado,
+            detalhe:
+                '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
+                '${_compacto(pagamento.saldoAposFormatado)}',
           ),
-        ),
+        ],
+      // O desenho põe a observação 10 abaixo do último pagamento, e ela anda com a lista.
+      if (divida.descricao != null && divida.descricao!.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        CaixaDeObservacao(texto: divida.descricao!),
       ],
-    );
+    ];
   }
 
-  Widget _listaDeDividas() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Dívidas (${devedor.dividas.length})', style: Tipos.tituloDaLista),
-        const SizedBox(height: Medidas.espaco8),
-        Expanded(
-          child: ListView.separated(
-            padding: EdgeInsets.zero,
-            itemCount: devedor.dividas.length,
-            separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco8),
-            itemBuilder: (context, indice) {
-              final divida = devedor.dividas[indice];
-              final status = statusDoTexto(divida.status);
-              return LinhaDeDivida(
-                titulo: divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação',
-                valorFormatado: divida.saldoFormatado,
-                datas: _datasDaDivida(divida),
-                textoDeStatus: switch (status) {
-                  StatusVisual.atrasada => _textoDeAtraso(divida.diasDeAtraso),
-                  StatusVisual.quitada => 'quitada',
-                  StatusVisual.emDia => 'em dia',
-                },
-                percentual: divida.percentualPago,
-                status: status,
-                aberta: _aberta == divida.id,
-                pagamentos: [
-                  for (final pagamento in divida.pagamentos.where((p) => !p.desfeito))
-                    (
-                      valor: pagamento.valorFormatado,
-                      detalhe:
-                          '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
-                          '${_compacto(pagamento.saldoAposFormatado)}',
-                    ),
-                ],
-                // `7b` — "Toque numa dívida para ver os pagamentos dela": abre e fecha aqui
-                // mesmo. Registrar pagamento é o botão do rodapé, que pergunta de qual dívida
-                // abater (`7c`).
-                aoTocar: () => setState(() => _aberta = _aberta == divida.id ? null : divida.id),
-              );
-            },
-          ),
-        ),
-        const SizedBox(height: Medidas.espaco8),
-        Text('Toque numa dívida para ver os pagamentos dela', style: Tipos.minimo),
+  /// As dívidas de `7b`, como itens de uma lista que já rola por fora.
+  List<Widget> _listaDeDividas() {
+    return [
+      Text('Dívidas (${devedor.dividas.length})', style: Tipos.tituloDaLista),
+      const SizedBox(height: Medidas.espaco8),
+      for (final (indice, divida) in devedor.dividas.indexed) ...[
+        if (indice > 0) const SizedBox(height: Medidas.espaco8),
+        _linhaDaDivida(divida),
       ],
+      const SizedBox(height: Medidas.espaco8),
+      Text('Toque numa dívida para ver os pagamentos dela', style: Tipos.minimo),
+    ];
+  }
+
+  Widget _linhaDaDivida(DividaLida divida) {
+    final status = statusDoTexto(divida.status);
+    return LinhaDeDivida(
+      titulo: divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação',
+      valorFormatado: divida.saldoFormatado,
+      datas: _datasDaDivida(divida),
+      textoDeStatus: switch (status) {
+        StatusVisual.atrasada => _textoDeAtraso(divida.diasDeAtraso),
+        StatusVisual.quitada => 'quitada',
+        StatusVisual.emDia => 'em dia',
+      },
+      percentual: divida.percentualPago,
+      status: status,
+      aberta: _aberta == divida.id,
+      pagamentos: [
+        for (final pagamento in divida.pagamentos.where((p) => !p.desfeito))
+          (
+            valor: pagamento.valorFormatado,
+            detalhe:
+                '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
+                '${_compacto(pagamento.saldoAposFormatado)}',
+          ),
+      ],
+      // `7b` — "Toque numa dívida para ver os pagamentos dela": abre e fecha aqui mesmo.
+      // Registrar pagamento é o botão do rodapé, que pergunta de qual dívida abater (`7c`).
+      aoTocar: () => setState(() => _aberta = _aberta == divida.id ? null : divida.id),
     );
   }
 

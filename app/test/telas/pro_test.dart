@@ -134,6 +134,15 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
+      // O texto mora no fim da área que rola — saiu do rodapé fixo porque, com a fonte grande do
+      // sistema, as três linhas empurravam a coluna para fora da tela. Continua na tela e
+      // alcançável, que é o que o Play exige.
+      await tester.scrollUntilVisible(
+        find.textContaining('Renovação automática mensal'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+
       expect(
         find.text(
           'Renovação automática mensal, cobrada na sua conta do Google Play. '

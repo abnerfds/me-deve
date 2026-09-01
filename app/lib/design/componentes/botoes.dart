@@ -308,6 +308,11 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
     return AnelDeFoco.aoRedorDe(
       raio: Medidas.raioPill,
       child: Semantics(
+        // O papel, que faltava: o TalkBack lia "Entrar", "Apagar dívida", "Excluir minha conta"
+        // sem dizer que são botões — e nos destrutivos o papel **é** o aviso. Todo o resto do app
+        // declara (`AlvoDeToque`, abas, links), e o gate confere a direção contrária ("nó com
+        // papel de botão precisa ter ação"), então a ausência passava.
+        button: true,
         enabled: !_bloqueado,
         // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
         // duplo-toque não chama nada.

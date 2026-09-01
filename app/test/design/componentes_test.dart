@@ -13,12 +13,14 @@ import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/pro.dart';
 import 'package:medeve/design/componentes/sheet.dart';
+import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 
 import '../apoio/semantica.dart';
+import '../telas/detalhe_test.dart' show carlosComDuasDividas;
 
 Widget montar(Widget filho) => MaterialApp(
   theme: construirTema(),
@@ -142,6 +144,59 @@ void main() {
           .where((b) => b.color != null)
           .toList();
       expect(veus.single.color, Cores.veuDoSheet);
+    });
+
+    testWidgets('7c — com o teclado aberto, o botão de confirmar continua alcançável', (
+      tester,
+    ) async {
+      // O gate ao lado usa um sheet de duas linhas, que nunca chega no limite. `7c` com duas
+      // dívidas mede 616dp: com um teclado de 320 — a altura comum num aparelho de 412 — a
+      // `Column` estourava e metade do "Confirmar pagamento" ficava atrás do teclado, sem como
+      // alcançá-lo. O campo de valor abre com `autofocus`, então o teclado sobe sempre.
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(412, 880),
+              viewInsets: EdgeInsets.only(bottom: 320),
+            ),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.bottomCenter,
+                child: SheetDePagamento(
+                  devedor: carlosComDuasDividas,
+                  hoje: DateTime(2026, 8, 27),
+                  aoConfirmar: (_) {},
+                  aoEscolherData: (a, b, c) async => null,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull, reason: 'o sheet estourou com o teclado aberto');
+
+      // E dá para chegar ao botão: ou ele já está visível, ou a rolagem o traz. Há mais de um
+      // `Scrollable` na árvore (cada campo de texto tem o seu), então a rolagem é feita no do
+      // sheet — o de fora.
+      await tester.scrollUntilVisible(
+        find.text('Confirmar pagamento'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final botao = tester.getRect(find.text('Confirmar pagamento'));
+      expect(
+        botao.bottom,
+        lessThanOrEqualTo(880 - 320),
+        reason: 'o rótulo do botão ficou atrás do teclado',
+      );
     });
 
     testWidgets('o teclado sobe e o sheet recua junto', (tester) async {

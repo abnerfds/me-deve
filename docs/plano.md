@@ -11,8 +11,8 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e ramo | 581 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 627 | analyze limpo | — |
+| API | **100%** linha e ramo | 588 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 628 | analyze limpo | — |
 
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
 passando — e o smoke escreve: cria conta descartável, anota dívida, registra pagamento, lê o

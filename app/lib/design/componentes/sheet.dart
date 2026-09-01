@@ -33,20 +33,26 @@ class SheetMeDeve extends StatelessWidget {
         borderRadius: Medidas.raioSheetBorda,
       ),
       // O teclado empurra o sheet para cima em vez de cobri-lo. Sem isto, o campo de `1i` e os
-      // botões de confirmação ficam embaixo do teclado — e não há como rolar até eles, porque o
-      // sheet tem a altura do conteúdo.
+      // botões de confirmação ficam embaixo do teclado.
       child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
         child: SafeArea(
           top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: alinhamento,
-            children: [
-              const AlcaDoSheet(),
-              const SizedBox(height: Medidas.espaco16),
-              ...children,
-            ],
+          // E rola quando o que sobra da tela não dá para o conteúdo. O campo de valor abre com
+          // `autofocus`, então o teclado sobe sempre; com duas dívidas ou mais, `7c` mede 616dp
+          // e um teclado de 320 — a altura comum num aparelho de 412 — deixava metade do
+          // "Confirmar pagamento" atrás dele, sem como alcançá-lo. O `SingleChildScrollView`
+          // mantém a altura do conteúdo enquanto ele couber, que é o desenho de `1i` e `11f`.
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: alinhamento,
+              children: [
+                const AlcaDoSheet(),
+                const SizedBox(height: Medidas.espaco16),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),

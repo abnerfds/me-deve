@@ -82,11 +82,14 @@ def test_toda_configuracao_chega_ao_container() -> None:
     # Chave **e** valor: conferir só a chave deixava passar
     # `PROXIES_CONFIAVEIS: ${PROXY_CONFIAVEL:-}`, que renderiza vazio para sempre — o mesmo
     # efeito de não estar lá.
-    entregues = {
-        chave
-        for chave, valor in re.findall(r"^\s{6}([A-Z][A-Z0-9_]*):\s*(.+)$", bloco, re.MULTILINE)
-        if f"${{{chave}" in valor or not valor.startswith("$")
-    }
+    # O nome tem que casar **inteiro**: `f"${{{chave}" in valor` era comparação de prefixo, e
+    # `PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS_ANTIGO:-}` passava — renderizando vazio para
+    # sempre, o mesmo efeito de não estar lá.
+    entregues = set()
+    for chave, valor in re.findall(r"^\s{6}([A-Z][A-Z0-9_]*):\s*(.+)$", bloco, re.MULTILINE):
+        proprio = re.fullmatch(r"\$\{" + re.escape(chave) + r"(:[-?][^}]*)?\}", valor.strip())
+        if proprio or not valor.strip().startswith("$"):
+            entregues.add(chave)
 
     # Os campos que **precisam** vir do ambiente: os que nascem vazios, os opcionais e os
     # obrigatórios. Ficam de fora só os que têm padrão de produto no código — dias de carência,

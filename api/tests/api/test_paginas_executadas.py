@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+from typing import Any, cast
 
 import pytest
 from httpx import AsyncClient
@@ -26,7 +27,15 @@ BANCADA = """
 const chamadas = [];
 const roteiro = ROTEIRO;
 globalThis.fetch = async (url, opcoes) => {
-  chamadas.push(url);
+  // Registra a chamada **inteira**: só a URL deixava passar trocar a chave do token no
+  // fragmento (matando o "esqueci minha senha") e parar de mandar a senha na exclusão — a
+  // segunda conferência que `12f` exige. Os dois são invisíveis para quem olha só o endereço.
+  chamadas.push({
+    url,
+    metodo: (opcoes || {}).method || 'GET',
+    cabecalhos: (opcoes || {}).headers || {},
+    corpo: (opcoes || {}).body ? JSON.parse(opcoes.body) : null,
+  });
   const passo = roteiro.shift() ?? { erro: 'roteiro acabou' };
   if (passo.erro) throw new TypeError(passo.erro);
   return {
@@ -58,6 +67,7 @@ RELATO = """
 await document.getElementById('formulario').ouvinte({ preventDefault() {} });
 console.log(JSON.stringify({
   chamadas,
+  enderecos: chamadas.map((c) => c.url),
   aviso: document.getElementById('aviso').textContent,
   travado: document.getElementById('botao').disabled,
 }));
@@ -103,10 +113,18 @@ async def test_a_rede_caindo_apos_o_login_encerra_a_sessao(cliente: AsyncClient)
         ],
     )
 
-    assert tela["chamadas"] == ["/auth/login", "/auth/conta/excluir", "/auth/sair"]
+    assert tela["enderecos"] == ["/auth/login", "/auth/conta/excluir", "/auth/sair"]
     assert tela["aviso"] == "Sem conexão. Tente de novo."
     # E dá para tentar de novo sem recarregar a página.
     assert tela["travado"] is False
+
+    # RN-092 e `12f` — a exclusão confere a senha **de novo**, e é este corpo que a leva. Sem
+    # olhar o corpo, mandar `{}` aqui passava por todos os gates.
+    chamadas = cast(list[dict[str, Any]], tela["chamadas"])
+    exclusao = chamadas[1]
+    assert exclusao["metodo"] == "POST"
+    assert exclusao["corpo"] == {"senha": "senha-boa"}
+    assert exclusao["cabecalhos"]["authorization"] == "Bearer t"
 
 
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
@@ -115,7 +133,7 @@ async def test_a_rede_caindo_antes_do_login_nao_quebra_a_pagina(cliente: AsyncCl
     pagina = (await cliente.get("/excluir-conta")).text
     tela = _rodar(pagina, [{"erro": "Failed to fetch"}])
 
-    assert tela["chamadas"] == ["/auth/login"]
+    assert tela["enderecos"] == ["/auth/login"]
     assert tela["aviso"] == "Sem conexão. Tente de novo."
     assert tela["travado"] is False
 
@@ -133,7 +151,7 @@ async def test_a_exclusao_recusada_tambem_encerra_a_sessao(cliente: AsyncClient)
         ],
     )
 
-    assert tela["chamadas"] == ["/auth/login", "/auth/conta/excluir", "/auth/sair"]
+    assert tela["enderecos"] == ["/auth/login", "/auth/conta/excluir", "/auth/sair"]
     assert tela["aviso"] == "Senha incorreta."
     assert tela["travado"] is False
 
@@ -157,8 +175,15 @@ async def test_a_nova_senha_e_salva_com_o_token_do_fragmento(cliente: AsyncClien
         hash_da_url="#t=token-do-email",
     )
 
-    assert tela["chamadas"] == ["/auth/redefinir"]
+    assert tela["enderecos"] == ["/auth/redefinir"]
     assert tela["aviso"] == "Senha alterada. Agora é só entrar no aplicativo."
+
+    # O token sai do fragmento e entra no **corpo** — RN-164: ele não pode viajar na query, onde
+    # entraria no log do servidor e no histórico do navegador. Conferir só a URL deixava passar
+    # ler a chave errada do `#`, e aí toda redefinição seguia com token vazio.
+    chamadas = cast(list[dict[str, Any]], tela["chamadas"])
+    assert chamadas[0]["metodo"] == "POST"
+    assert chamadas[0]["corpo"] == {"token": "token-do-email", "nova_senha": "senha-boa"}
 
 
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")

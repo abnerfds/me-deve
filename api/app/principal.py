@@ -27,7 +27,7 @@ from app.dominio.erros import (
 )
 from app.esquemas.erros import ErroDaApi
 from app.infra.limite import Limitador, Teto
-from app.infra.observabilidade import registrar
+from app.infra.observabilidade import gritar, registrar
 from app.rotas import autenticacao, devedores, pagina, paginas, teo
 
 #: RN-165 — quanta tentativa cabe em cada porta de entrada, por origem.
@@ -303,6 +303,31 @@ def criar_app() -> FastAPI:
                 "Não conseguimos falar com o Google Play agora. Tente de novo em instantes.",
                 regra="RN-140",
             ),
+        )
+
+    @app.exception_handler(Exception)
+    async def _imprevisto(pedido: Request, erro: Exception) -> JSONResponse:
+        """A rede de segurança: nada que escape vira resposta fora do contrato nem log com dado.
+
+        O que motivou isto foi um byte `\x00` num campo de texto: o `asyncpg` recusava a linha
+        já montada, a exceção subia até o servidor e o texto dela levava o SQL **com os
+        parâmetros** — em `/auth/cadastro`, o hash Argon2id da senha (RN-164). O corpo que o
+        cliente recebia era `Internal Server Error` em texto puro, e o app o lia como queda de
+        rede, mostrando `1m` para o que era entrada inválida.
+
+        Aqui sai a forma de sempre — `{mensagem, campo, regra}` — e o log leva só o **tipo** da
+        exceção e a rota. Quem precisa da pilha é o relatório de falhas do servidor, que tem
+        outra política de acesso.
+        """
+        rota = pedido.scope.get("route")
+        gritar(
+            "erro.imprevisto",
+            rota=getattr(rota, "path", "(desconhecida)"),
+            tipo=type(erro).__name__,
+        )
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content=_corpo("Algo deu errado do nosso lado. Tente de novo em instantes."),
         )
 
     @app.get("/saude", tags=["operação"])

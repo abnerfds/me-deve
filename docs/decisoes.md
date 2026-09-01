@@ -241,3 +241,22 @@ Não é escolha de escopo. Entram com identificadores de teste e variável de am
 - dump anonimizado de produção para o CI aplicar as migrations em cima (`ci.yml` já tem o job,
   condicionado ao segredo `DUMP_ANONIMIZADO_URL`): enquanto não houver produção, não há dado
   real para provar nada.
+
+## Escala de fonte do sistema limitada a 1,3×
+
+**Decisão.** O app respeita a escala de fonte dos ajustes do Android até **1,3×** e ignora o que
+passar disso (`MediaQuery.withClampedTextScaling` em `app/lib/app.dart`).
+
+**Por quê.** 1,3 é o maior passo que a tela "Tamanho da fonte" do Android oferece, e é até onde as
+telas foram medidas sem estouro — a varredura de `app/test/design/alvos_de_toque_test.dart` roda
+as 30 telas nessa escala e reprova qualquer `RenderFlex` que transborde. Acima dela, cinco telas
+quebravam, e em `1h` o "Marcar como quitado" ficava inteiro abaixo da borda da tela, sem rolagem
+que o alcançasse: quem usa fonte grande perdia a ação de quitar (RN-055).
+
+**O que isso custa.** Quem usa a escala de acessibilidade do Android (que vai além de 1,3) vê o
+texto do app parar de crescer nesse ponto. É uma troca consciente: um layout que cabe, e não um
+botão fora da tela. Subir o limite é possível — exige medir as telas na escala nova e mexer no
+gate no mesmo commit.
+
+**O que o desenho diz.** Nada: `design/Me Deve.dc.html` não fala de escala de fonte. Esta é uma
+das decisões que o silêncio do desenho deixou para quem implementa.

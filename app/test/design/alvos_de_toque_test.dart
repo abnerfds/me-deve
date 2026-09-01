@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -83,6 +85,26 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
   }
 
   handle.dispose();
+
+  // E a mesma tela com a maior fonte que o Android oferece nos ajustes do sistema (1,3×). Quem
+  // precisa dela não pode perder botão: em `1h`, "Marcar como quitado" ficava inteiro abaixo da
+  // borda da tela, e sem rolagem que o alcançasse.
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(size: Size(412, 880), textScaler: TextScaler.linear(1.3)),
+      child: MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
+    ),
+  );
+  if (assentar) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
+  expect(
+    tester.takeException(),
+    isNull,
+    reason: 'a tela estourou com a fonte grande do sistema (1,3×)',
+  );
 }
 
 /// `12d` — o teclado percorre a tela inteira, e cada parada acende **um** anel.
@@ -150,7 +172,11 @@ Future<void> _auditar(WidgetTester tester) async {
     final ehBotao = dados.flagsCollection.isButton;
     final temToque =
         dados.hasAction(SemanticsAction.tap) || dados.hasAction(SemanticsAction.longPress);
-    if (ehBotao && !temToque) semAcao.add('"${dados.label}"');
+    // Botão desabilitado é botão e não tem ação — é o que `12d` desenha, cinza e sem toque. O
+    // que não pode existir é o botão **habilitado** anunciado sem nada para acionar.
+    // `isEnabled` é tristate: `Tristate.none` quer dizer que o nó não fala de habilitação.
+    final desabilitado = dados.flagsCollection.isEnabled == Tristate.isFalse;
+    if (ehBotao && !temToque && !desabilitado) semAcao.add('"${dados.label}"');
     no.visitChildren((filho) {
       varrer(filho);
       return true;

@@ -229,10 +229,18 @@ class TelaResumo extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Medidas.espaco8),
-              Text(
-                '${_compacto(dados.totalAtrasadoCentavos, dados.atrasados)} · '
-                '${dados.percentualAtrasadoDoAberto}% do aberto',
-                style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+              // `Flexible` com truncamento: o lado esquerdo já tinha, este não. Com fonte
+              // grande do sistema, ou com carteira grande em escala normal (três atrasados
+              // somando R$ 100.000), a linha estourava para fora do card.
+              Flexible(
+                child: Text(
+                  '${_compacto(dados.totalAtrasadoCentavos, dados.atrasados)} · '
+                  '${dados.percentualAtrasadoDoAberto}% do aberto',
+                  style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                ),
               ),
             ],
           ),

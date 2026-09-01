@@ -507,13 +507,20 @@ class BotaoDeContatos extends StatelessWidget {
             child: SizedBox(
               width: 68,
               height: Medidas.alturaCampo,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
-                  const SizedBox(height: 3),
-                  Text('Contatos', style: Tipos.minimoForte.copyWith(color: Cores.acao)),
-                ],
+              // `min` e `FittedBox`: a altura é a do campo ao lado, que o desenho fixa, e com a
+              // fonte grande do sistema o ícone mais o rótulo passavam dela. Encolher o conteúdo
+              // é melhor que estourar a linha — e o alvo de toque continua o mesmo.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
+                    const SizedBox(height: 3),
+                    Text('Contatos', style: Tipos.minimoForte.copyWith(color: Cores.acao)),
+                  ],
+                ),
               ),
             ),
           ),

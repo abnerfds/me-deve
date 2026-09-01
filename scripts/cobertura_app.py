@@ -84,10 +84,17 @@ TETO_DE_DISPENSAS = 210
 TETO_DE_LINHAS_IGNORADAS = 245
 
 
-def _linhas_ignoradas() -> list[tuple[str, int]]:
-    """As linhas de código dentro de blocos ignorados, por arquivo do `lib/`."""
+def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:
+    """As linhas de código que saem da conta por comentário, por arquivo do `lib/`.
+
+    Conta as duas formas, porque as duas somem do lcov antes de o gate ver qualquer coisa: o
+    bloco `ignore-start`/`ignore-end` e a linha solta `// coverage:ignore-line`. Só o bloco
+    estava sendo contado, e a linha solta seguia sendo saída livre — seis delas escondiam uma
+    função inteira com decisão dentro sem mexer em nenhum contador.
+    """
+    base = raiz or RAIZ
     contagem: list[tuple[str, int]] = []
-    for arquivo in sorted((RAIZ / "app" / "lib").rglob("*.dart")):
+    for arquivo in sorted((base / "app" / "lib").rglob("*.dart")):
         dentro = False
         linhas = 0
         for linha in arquivo.read_text(encoding="utf-8").splitlines():
@@ -96,10 +103,12 @@ def _linhas_ignoradas() -> list[tuple[str, int]]:
                 dentro = True
             elif texto == "// coverage:ignore-end":
                 dentro = False
+            elif "// coverage:ignore-line" in texto:
+                linhas += 1
             elif dentro and texto and not texto.startswith("//"):
                 linhas += 1
         if linhas:
-            contagem.append((str(arquivo.relative_to(RAIZ)), linhas))
+            contagem.append((str(arquivo.relative_to(base)), linhas))
     return contagem
 
 

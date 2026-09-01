@@ -66,6 +66,14 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
       theme: construirTema(),
       // O app é só em pt-BR: sem isto, o seletor de data sai em inglês — e com `locale`
       // pt_BR sem os delegates ele nem abre.
+      // A escala de fonte do sistema vale até 1,3× — o maior passo que os ajustes do Android
+      // oferecem, e o limite até onde as telas foram medidas sem estouro. Acima disso o texto
+      // continua crescendo, mas o layout deixaria botão para fora da tela, e o gate de
+      // `alvos_de_toque_test.dart` varre exatamente 1,3. Registrado em `docs/decisoes.md`.
+      builder: (context, filho) => MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: filho ?? const SizedBox.shrink(),
+      ),
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: const [

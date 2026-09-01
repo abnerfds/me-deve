@@ -52,7 +52,22 @@ class TelaPlanoPro extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   // `2a` — 18 entre o título e o primeiro card de benefício (gap 12 do container mais os
                   // 6 do bloco).
-                  children: [_cabecalho(), const SizedBox(height: 18), _beneficios()],
+                  children: [
+                    _cabecalho(),
+                    const SizedBox(height: 18),
+                    _beneficios(),
+                    const SizedBox(height: Medidas.espaco12),
+                    // Exigência do Play: renovação, cobrança e cancelamento ditos na própria
+                    // tela. Fica **dentro** da lista, e não no rodapé fixo: com a fonte grande
+                    // do sistema (1,3×) as três linhas empurravam a coluna para fora da tela.
+                    // Aqui o texto continua no fim do conteúdo e rola com ele.
+                    Text(
+                      'Renovação automática mensal, cobrada na sua conta do Google Play. '
+                      'Cancele a qualquer momento pelo Google Play.',
+                      style: Tipos.minimo.copyWith(height: 1.5),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: Medidas.espaco12),
@@ -71,14 +86,6 @@ class TelaPlanoPro extends StatelessWidget {
                 rotulo: 'Experimentar 1 mês grátis',
                 carregando: comprando,
                 aoTocar: aoAssinar,
-              ),
-              const SizedBox(height: Medidas.espaco12),
-              // Exigência do Play: renovação, cobrança e cancelamento ditos na própria tela.
-              Text(
-                'Renovação automática mensal, cobrada na sua conta do Google Play. '
-                'Cancele a qualquer momento pelo Google Play.',
-                style: Tipos.minimo.copyWith(height: 1.5),
-                textAlign: TextAlign.center,
               ),
             ],
           ),

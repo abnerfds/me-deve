@@ -21,6 +21,18 @@ TAMANHO_MAXIMO_SENHA = 128
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
 
 
+def _sem_byte_nulo(bruto: str, campo: str, regra: str) -> None:
+    """Postgres não guarda `\x00` em coluna de texto — e quem descobria isso era o `asyncpg`.
+
+    A exceção subia depois de a linha já estar montada, virava 500 sem corpo de contrato, e o
+    texto do erro levava o SQL **com os parâmetros** para o log: em `/auth/cadastro`, o hash
+    Argon2id da senha ia junto. Um POST anônimo bastava. Aqui o byte é recusado como qualquer
+    outra entrada inválida, com a mesma forma de resposta.
+    """
+    if "\x00" in bruto:
+        raise ErroDeRegra(regra, "Esse texto tem um caractere que não dá para guardar", campo)
+
+
 def normalizar_nome_para_comparacao(nome: str) -> str:
     """RN-011 — a forma usada para decidir se duas pessoas são a mesma.
 
@@ -32,6 +44,7 @@ def normalizar_nome_para_comparacao(nome: str) -> str:
 
 def exigir_nome(bruto: str, campo: str = "nome", mensagem: str = "Digite seu nome") -> str:
     """RN-002 — 1 a 60 caracteres depois de tirar os espaços das pontas."""
+    _sem_byte_nulo(bruto, campo, "RN-002")
     nome = bruto.strip()
     if not nome:
         raise ErroDeRegra("RN-002", mensagem, campo)
@@ -42,13 +55,19 @@ def exigir_nome(bruto: str, campo: str = "nome", mensagem: str = "Digite seu nom
     return nome
 
 
-def normalizar_email(bruto: str) -> str:
-    """RN-003 — minúsculas e sem espaços nas pontas, para gravar e para comparar no login."""
+def normalizar_email(bruto: str, campo: str = "email") -> str:
+    """RN-003 — minúsculas e sem espaços nas pontas, para gravar e para comparar no login.
+
+    O byte nulo é recusado aqui, e não só em `exigir_email`: o login e a redefinição comparam o
+    e-mail sem passar pelo formato, e era por essas portas que o `\x00` chegava ao banco.
+    """
+    _sem_byte_nulo(bruto, campo, "RN-003")
     return bruto.strip().lower()
 
 
 def exigir_email(bruto: str, campo: str = "email") -> str:
     """RN-003 — formato válido. A mensagem é a de `11b`."""
+    _sem_byte_nulo(bruto, campo, "RN-003")
     email = normalizar_email(bruto)
     if not _EMAIL.match(email):
         raise ErroDeRegra("RN-003", "Digite um e-mail válido", campo)
@@ -70,6 +89,7 @@ def exigir_descricao(bruta: str | None) -> str | None:
     """A observação de `1g` — opcional, até 120 caracteres."""
     if bruta is None:
         return None
+    _sem_byte_nulo(bruta, "descricao", "RN-024")
     descricao = bruta.strip()
     if not descricao:
         return None

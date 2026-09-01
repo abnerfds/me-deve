@@ -334,3 +334,56 @@ def test_o_gate_reprova_quando_a_dispensa_passa_do_teto(
     assert "2 linhas e ramos saíram da conta" in erro
     assert "const Falso({super.key});" in erro
     assert "if (!mounted) return;" in erro
+
+
+def test_o_contador_de_linhas_ignoradas_conta_as_duas_formas(tmp_path: Path) -> None:
+    """O teto das linhas ignoradas era o único sem teste — e um contador quebrado é silencioso.
+
+    Um erro de digitação no marcador faria a conta cair de 236 para zero, e nada no repositório
+    veria diferença entre "nenhum bloco ignorado" e "o contador parou de contar". Aqui a fonte é
+    sintética e o número é conferido nas duas formas que somem do lcov: o bloco e a linha solta.
+    """
+    gate = _gate_do_app()
+
+    fonte = tmp_path / "app" / "lib" / "falso.dart"
+    fonte.parent.mkdir(parents=True)
+    fonte.write_text(
+        "int soma(int a, int b) {\n"
+        "  // Fora da cobertura: canal nativo.\n"
+        "  // coverage:ignore-start\n"
+        "  if (a < 0) return 0;\n"
+        "  final total = a + b;\n"
+        "  // um comentário aqui dentro não conta\n"
+        "  return total;\n"
+        "  // coverage:ignore-end\n"
+        "}\n"
+        "int dobro(int a) => a * 2; // coverage:ignore-line\n"
+        "int triplo(int a) => a * 3;\n",
+        encoding="utf-8",
+    )
+
+    assert gate._linhas_ignoradas(tmp_path) == [("app/lib/falso.dart", 4)]
+
+
+def test_o_teto_de_linhas_ignoradas_reprova_quando_estourado(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """E o teto de fato reprova: é a metade do par que guarda o **tamanho** desta dispensa."""
+    gate = _gate_do_app()
+
+    fonte = tmp_path / "app" / "lib" / "falso.dart"
+    fonte.parent.mkdir(parents=True)
+    fonte.write_text(
+        "// coverage:ignore-start\nint a() => 1;\nint b() => 2;\n// coverage:ignore-end\n",
+        encoding="utf-8",
+    )
+    lcov = tmp_path / "lcov.info"
+    lcov.write_text(f"SF:{fonte}\nDA:2,1\nend_of_record\n", encoding="utf-8")
+
+    gate.ARQUIVO = lcov
+    gate.RAIZ = tmp_path
+    gate.TETO_DE_LINHAS_IGNORADAS = 1
+    gate._cache.clear()
+
+    assert gate.main() == 1
+    assert "2 linhas de código estão dentro de blocos" in capsys.readouterr().err
