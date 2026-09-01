@@ -19,6 +19,9 @@ import jwt
 from app.configuracoes import Configuracoes
 
 URL_DO_TOKEN = "https://oauth2.googleapis.com/token"
+#: O que a coluna `assinaturas.produto` guarda.
+TAMANHO_MAXIMO_PRODUTO = 80
+
 URL_DO_PLAY = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications"
 ESCOPO = "https://www.googleapis.com/auth/androidpublisher"
 
@@ -138,9 +141,21 @@ def _ler(dados: dict[str, Any]) -> CompraDoPlay:
         expira_em = datetime.fromisoformat(str(expira).replace("Z", "+00:00"))
     except ValueError as erro:
         raise CompraInvalida("data de expiração ilegível") from erro
+    # Sem fuso, a data passa pelo `fromisoformat` e só explode lá adiante, no `max()` contra o
+    # `pro_ate` que já existe: "can't compare offset-naive and offset-aware datetimes", 500 em
+    # quem acabou de pagar. O que vem do Google é conferido aqui como qualquer entrada externa.
+    if expira_em.tzinfo is None:
+        raise CompraInvalida("data de expiração sem fuso")
+
+    # O `productId` vem do Google e vai para uma coluna de 80. O produto que o **cliente** manda
+    # já tinha limite; este, o menos suspeito dos dois, não tinha — e um valor comprido virava
+    # 500 no `INSERT`.
+    produto = str(item.get("productId", ""))
+    if len(produto) > TAMANHO_MAXIMO_PRODUTO:
+        raise CompraInvalida("identificador de produto acima do tamanho previsto")
 
     return CompraDoPlay(
-        produto=str(item.get("productId", "")),
+        produto=produto,
         expira_em=expira_em,
         em_carencia=estado == _CARENCIA,
         cancelada=estado == "SUBSCRIPTION_STATE_CANCELED",

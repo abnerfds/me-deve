@@ -165,3 +165,31 @@ async def test_resposta_sem_candidatos_vira_erro_do_provedor(
         respx.post(_url(configuracoes)).mock(return_value=httpx.Response(200, json={}))
         with pytest.raises(ErroDoProvedor):
             await ProvedorGemini(configuracoes).responder("i", [], FERRAMENTAS)
+
+
+@pytest.mark.parametrize(
+    ("corpo", "descricao"),
+    [
+        (b"<html>proxy da rede</html>", "HTML de um proxy no caminho"),
+        (b"[]", "resposta que é um array"),
+        (
+            b'{"candidates": [{"content": {"parts": [{"functionCall": {"name": "x", "args": ["abc"]}}]}}]}',
+            "`args` como lista em vez de objeto",
+        ),
+    ],
+    ids=["html", "array", "args-lista"],
+)
+async def test_corpo_fora_do_formato_vira_erro_do_provedor(
+    configuracoes: Configuracoes, corpo: bytes, descricao: str
+) -> None:
+    """Um 200 com corpo inesperado tem que degradar, não estourar.
+
+    O `except` só pegava `httpx.HTTPError`, e o `resposta.json()` roda dentro dele: `JSONDecodeError`,
+    `AttributeError` e `ValueError` escapavam e viravam 500 — com o comando grátis do Téo já gasto.
+    O loop promete cair no texto de falha, e para isso a falha precisa chegar como `ErroDoProvedor`.
+    """
+    with respx.mock:
+        respx.post(_url(configuracoes)).mock(return_value=httpx.Response(200, content=corpo))
+
+        with pytest.raises(ErroDoProvedor):
+            await ProvedorGemini(configuracoes).responder("i", [], FERRAMENTAS)

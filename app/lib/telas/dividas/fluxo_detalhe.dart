@@ -479,7 +479,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           Positioned(
             left: 16,
             right: 16,
-            bottom: 16,
+            // Mais a área da navegação do sistema: sem ela, 24 dos 48dp do alvo do "Desfazer"
+            // — a ação de RN-120 — caíam sobre os botões do Android.
+            bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
             child: ToastDoTeo(
               // A chave troca junto com a mensagem: um toast novo não herda a animação de
               // saída do anterior, que já estava se fechando.

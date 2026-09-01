@@ -14,6 +14,13 @@ from app.dominio.erros import ErroDeRegra
 from app.dominio.modelos import Divida
 
 TAMANHO_MAXIMO_NOME = 60
+#: O que a coluna guarda. O formato já era conferido; o tamanho não era, e um e-mail de 411
+#: caracteres chegava ao `INSERT` — 500 anônimo, com o hash da senha no log junto do SQL.
+TAMANHO_MAXIMO_EMAIL = 320
+#: `nome_normalizado` tem 120 na tabela porque `casefold` dobra ("ß" vira "ss"). Só que ele
+#: **triplica** em ligaduras como "ﬃ" e em "ΐ": um nome de 60 caracteres, válido por RN-002,
+#: virava 180 e estourava a coluna.
+TAMANHO_MAXIMO_NOME_NORMALIZADO = 120
 TAMANHO_MAXIMO_DESCRICAO = 120
 TAMANHO_MINIMO_SENHA = 6
 TAMANHO_MAXIMO_SENHA = 128
@@ -21,16 +28,25 @@ TAMANHO_MAXIMO_SENHA = 128
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
 
 
-def _sem_byte_nulo(bruto: str, campo: str, regra: str) -> None:
-    """Postgres não guarda `\x00` em coluna de texto — e quem descobria isso era o `asyncpg`.
+def _guardavel(bruto: str, campo: str, regra: str) -> None:
+    """O texto cabe no banco — em bytes, não só em caracteres.
 
-    A exceção subia depois de a linha já estar montada, virava 500 sem corpo de contrato, e o
-    texto do erro levava o SQL **com os parâmetros** para o log: em `/auth/cadastro`, o hash
-    Argon2id da senha ia junto. Um POST anônimo bastava. Aqui o byte é recusado como qualquer
-    outra entrada inválida, com a mesma forma de resposta.
+    Duas coisas que o Postgres recusa e que o `asyncpg` só descobria com a linha já montada: o
+    byte `\x00` e o *surrogate* solitário (`U+D800`), que o JSON aceita e o UTF-8 não
+    codifica. Nos dois casos a exceção subia, virava 500 sem corpo de contrato e o texto do erro
+    levava o SQL **com os parâmetros** para o log: em `/auth/cadastro`, o hash Argon2id da senha
+    ia junto, provocável por um POST anônimo.
+
+    A conferência é a própria codificação: se não vira bytes UTF-8, não entra no banco.
     """
     if "\x00" in bruto:
         raise ErroDeRegra(regra, "Esse texto tem um caractere que não dá para guardar", campo)
+    try:
+        bruto.encode("utf-8")
+    except UnicodeEncodeError as erro:
+        raise ErroDeRegra(
+            regra, "Esse texto tem um caractere que não dá para guardar", campo
+        ) from erro
 
 
 def normalizar_nome_para_comparacao(nome: str) -> str:
@@ -44,11 +60,17 @@ def normalizar_nome_para_comparacao(nome: str) -> str:
 
 def exigir_nome(bruto: str, campo: str = "nome", mensagem: str = "Digite seu nome") -> str:
     """RN-002 — 1 a 60 caracteres depois de tirar os espaços das pontas."""
-    _sem_byte_nulo(bruto, campo, "RN-002")
+    _guardavel(bruto, campo, "RN-002")
     nome = bruto.strip()
     if not nome:
         raise ErroDeRegra("RN-002", mensagem, campo)
     if len(nome) > TAMANHO_MAXIMO_NOME:
+        raise ErroDeRegra(
+            "RN-002", f"O nome pode ter no máximo {TAMANHO_MAXIMO_NOME} caracteres", campo
+        )
+    # A forma normalizada é o que vai para a coluna que compara duas pessoas, e ela pode crescer
+    # três vezes: só o tamanho do nome não garante que ela caiba.
+    if len(normalizar_nome_para_comparacao(nome)) > TAMANHO_MAXIMO_NOME_NORMALIZADO:
         raise ErroDeRegra(
             "RN-002", f"O nome pode ter no máximo {TAMANHO_MAXIMO_NOME} caracteres", campo
         )
@@ -61,15 +83,15 @@ def normalizar_email(bruto: str, campo: str = "email") -> str:
     O byte nulo é recusado aqui, e não só em `exigir_email`: o login e a redefinição comparam o
     e-mail sem passar pelo formato, e era por essas portas que o `\x00` chegava ao banco.
     """
-    _sem_byte_nulo(bruto, campo, "RN-003")
+    _guardavel(bruto, campo, "RN-003")
     return bruto.strip().lower()
 
 
 def exigir_email(bruto: str, campo: str = "email") -> str:
     """RN-003 — formato válido. A mensagem é a de `11b`."""
-    _sem_byte_nulo(bruto, campo, "RN-003")
+    _guardavel(bruto, campo, "RN-003")
     email = normalizar_email(bruto)
-    if not _EMAIL.match(email):
+    if not _EMAIL.match(email) or len(email) > TAMANHO_MAXIMO_EMAIL:
         raise ErroDeRegra("RN-003", "Digite um e-mail válido", campo)
     return email
 
@@ -89,7 +111,7 @@ def exigir_descricao(bruta: str | None) -> str | None:
     """A observação de `1g` — opcional, até 120 caracteres."""
     if bruta is None:
         return None
-    _sem_byte_nulo(bruta, "descricao", "RN-024")
+    _guardavel(bruta, "descricao", "RN-024")
     descricao = bruta.strip()
     if not descricao:
         return None

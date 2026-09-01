@@ -11,8 +11,8 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e ramo | 588 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 628 | analyze limpo | — |
+| API | **100%** linha e ramo | 600 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 630 | analyze limpo | — |
 
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
 passando — e o smoke escreve: cria conta descartável, anota dívida, registra pagamento, lê o
@@ -119,8 +119,9 @@ do card. Mutação rodando no noturno, com o número de mutantes vivos versionad
 - [x] Mutation testing noturno (`mutmut`) no domínio
 - [x] Avaliação do Téo contra o modelo real, noturna (`tests/avaliacao`), com linha de base
       versionada e alerta na queda (`scripts/acerto_do_teo.py`)
-- [x] Varredura de alvo de toque de 48dp nas 30 telas, rolando as listas até o fim, com anel de
-  foco e travessia de teclado no mesmo passe (`app/test/design/alvos_de_toque_test.dart`)
+- [x] Varredura de alvo de toque de 48dp nas 31 telas, rolando as listas até o fim, com anel de
+  foco, travessia de teclado, papel de botão e **quatro geometrias de aparelho** — largura,
+  áreas do sistema e fonte grande — no mesmo passe (`app/test/design/alvos_de_toque_test.dart`)
 - [x] As cinco páginas web servidas pela API: nova senha (`11e`), termos, privacidade, suporte e
       exclusão de conta (`12f`, exigência do Play)
 - [x] Instrumentação de "Depois do deploy": requisição, falha de ferramenta do Téo e latência do

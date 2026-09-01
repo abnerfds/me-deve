@@ -219,20 +219,36 @@ class CardDeDevedor extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: Medidas.espaco12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            valorFormatado,
-                            style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard).copyWith(
-                              color: corDoValor,
+                      // `Flexible` e truncamento também aqui: o lado esquerdo já tinha, este
+                      // era rígido, e num aparelho de 393dp com a fonte grande do sistema a
+                      // linha estourava 18dp à direita (51 num de 360). O valor é o que a
+                      // pessoa vem ver — ele encolhe por último, mas encolhe.
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            // O valor **encolhe**, não trunca: `5b` manda cair de 18 para 15
+                            // quando é longo, e um saldo com reticências não é um saldo. O
+                            // `FittedBox` continua a mesma ideia quando nem 15 cabe — na fonte
+                            // grande do sistema, num aparelho estreito.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                valorFormatado,
+                                style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard)
+                                    .copyWith(color: corDoValor),
+                                maxLines: 1,
+                              ),
                             ),
-                          ),
-                          Text(
-                            textoDeStatus,
-                            style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
-                          ),
-                        ],
+                            Text(
+                              textoDeStatus,
+                              style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),

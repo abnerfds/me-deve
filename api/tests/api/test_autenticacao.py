@@ -328,6 +328,50 @@ async def test_proxy_declarado_sem_cabecalho_cai_no_ip_da_conexao(
     assert esgotado.status_code == 429
 
 
+async def test_forjar_o_cabecalho_de_proxy_nao_escapa_do_teto(
+    cliente: AsyncClient, marina: Conta, configuracoes: Configuracoes
+) -> None:
+    """RN-165 — o cliente não escolhe o próprio balde.
+
+    Todo proxy **anexa** o IP de quem falou com ele ao que já veio no cabeçalho, então o primeiro
+    elemento da lista é o que o cliente mandou. Lendo por ali, um atacante que inventasse um
+    `X-Forwarded-For` diferente a cada requisição ganhava um balde novo a cada tentativa — o teto
+    valia só para quem não tentava fugir dele. Medido com nginx de verdade: 14 logins errados,
+    nenhum 429.
+    """
+    configuracoes.proxies_confiaveis = "127.0.0.1"
+    corpo = {"email": marina.email, "senha": "chute"}
+
+    for i in range(12):
+        # O que o nginx entregaria: o inventado pelo cliente, e depois o IP real dele.
+        resposta = await cliente.post(
+            "/auth/login",
+            json=corpo,
+            headers={"X-Forwarded-For": f"203.0.113.{i}, 198.51.100.7"},
+        )
+
+    assert resposta.status_code == 429
+
+
+async def test_a_cadeia_de_proxies_declarados_e_atravessada(
+    cliente: AsyncClient, marina: Conta, configuracoes: Configuracoes
+) -> None:
+    """Com dois proxies nossos na frente, o cliente é o primeiro endereço que não é nosso."""
+    configuracoes.proxies_confiaveis = "127.0.0.1, 10.0.0.1"
+    corpo = {"email": marina.email, "senha": "chute"}
+
+    for _ in range(11):
+        esgotado = await cliente.post(
+            "/auth/login", json=corpo, headers={"X-Forwarded-For": "198.51.100.9, 10.0.0.1"}
+        )
+    assert esgotado.status_code == 429
+
+    outro = await cliente.post(
+        "/auth/login", json=corpo, headers={"X-Forwarded-For": "198.51.100.10, 10.0.0.1"}
+    )
+    assert outro.status_code == 401
+
+
 async def test_quem_acerta_a_senha_zera_o_proprio_teto(cliente: AsyncClient, marina: Conta) -> None:
     """Um escritório atrás do mesmo IP não pode se trancar fora por alguns enganos."""
     cabecalho = {"X-Forwarded-For": "198.51.100.4"}

@@ -83,10 +83,22 @@ def _origem(pedido: Request, proxies: frozenset[str]) -> str:
     vira memória do processo escolhida por quem chama.
     """
     conhecido = pedido.client.host if pedido.client else "desconhecida"
-    if conhecido in proxies:
-        encaminhado = pedido.headers.get("x-forwarded-for", "")
-        if encaminhado:
-            return encaminhado.split(",")[0].strip()[:_TAMANHO_DA_ORIGEM]
+    if conhecido not in proxies:
+        return conhecido[:_TAMANHO_DA_ORIGEM]
+
+    # A lista é lida **da direita para a esquerda**, pulando os proxies declarados.
+    #
+    # Todo proxy anexa o IP de quem falou com ele ao que já estava no cabeçalho
+    # (`$proxy_add_x_forwarded_for`, no nginx). O primeiro elemento é, portanto, o que o
+    # **cliente** mandou — e um cliente que inventa um `X-Forwarded-For` diferente a cada
+    # requisição ganhava um balde novo a cada tentativa: RN-165 valia só para quem não tentava
+    # fugir dele. Medido com nginx de verdade: 14 logins errados, nenhum 429. O primeiro
+    # endereço que não é um proxy nosso, vindo do fim, é o cliente de verdade.
+    encaminhado = pedido.headers.get("x-forwarded-for", "")
+    for parte in reversed(encaminhado.split(",")):
+        candidato = parte.strip()
+        if candidato and candidato not in proxies:
+            return candidato[:_TAMANHO_DA_ORIGEM]
     return conhecido[:_TAMANHO_DA_ORIGEM]
 
 

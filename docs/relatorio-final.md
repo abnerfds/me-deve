@@ -8,7 +8,7 @@ O que foi construído, como verificar, e o que ficou de fora e por quê.
 
 Um app Android em português brasileiro para anotar dívidas de amigos e família, com backend
 próprio. Do zero ao estado atual: 51 módulos Python na API, 64 arquivos Dart no app, 30
-operações no contrato, 85 regras de negócio formalizadas e 1 216 testes.
+operações no contrato, 85 regras de negócio formalizadas e 1 230 testes.
 
 ### Backend — `api/`
 
@@ -56,8 +56,8 @@ sobe tudo numa máquina limpa.
 
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
-| API | **588** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **628** verdes | **100,00%** (4 785/4 785 linhas · 1 407/1 407 ramos) | analyze limpo | — |
+| API | **600** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
+| App | **630** verdes | **100,00%** (4 798/4 798 linhas · 1 407/1 407 ramos) | analyze limpo | — |
 
 - Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.
@@ -72,8 +72,8 @@ do Téo contra o modelo real — roda de madrugada e não reprova ninguém.
 
 ## 3. Revisão adversarial
 
-Nove rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
-conformidade de testes, caça a bugs e completude. **407 achados**, todos fechados, registrados um
+Dez rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
+conformidade de testes, caça a bugs e completude. **421 achados**, todos fechados, registrados um
 a um em `docs/revisao-adversarial.md`.
 
 O que as últimas rodadas ensinaram, e que vale mais que a lista: os defeitos que sobreviveram

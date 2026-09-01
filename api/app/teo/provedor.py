@@ -90,6 +90,12 @@ class ProvedorGemini:
                 return _ler(resposta.json())
         except httpx.HTTPError as erro:
             raise ErroDoProvedor(str(erro)) from erro
+        except (ValueError, TypeError, AttributeError, KeyError) as erro:
+            # Um 200 com corpo que não é o esperado — HTML de um proxy no caminho, `args` que
+            # veio como lista em vez de objeto, resposta que é um array — escapava daqui e virava
+            # 500. O loop do Téo promete degradar para o texto de falha; para isso a falha
+            # precisa chegar como `ErroDoProvedor`, e não como exceção de parsing.
+            raise ErroDoProvedor(f"resposta fora do formato: {type(erro).__name__}") from erro
 
 
 def _conteudo(turno: Turno) -> dict[str, Any]:

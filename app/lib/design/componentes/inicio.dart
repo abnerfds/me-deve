@@ -6,6 +6,7 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'botoes.dart';
+import 'rolagem.dart';
 import 'cartoes.dart';
 import '../icones.dart';
 
@@ -621,7 +622,10 @@ class EstadoIlustrado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    // Rola quando não cabe: a ilustração de 120, o título e a descrição de RN-150 somam mais que
+    // a tela num aparelho pequeno, ou num de 393 com a fonte grande do sistema — e `1f` é a
+    // primeira tela de quem instala o app. Enquanto couber, segue centralizado como no desenho.
+    return MioloQueRola(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 40),
         child: Column(

@@ -8,6 +8,7 @@ import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/erro.dart';
 import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
@@ -634,6 +635,34 @@ void main() {
         montar(const AnelDeFoco(focado: false, raio: 16, child: SizedBox(width: 10, height: 10))),
       );
       expect(find.byType(Container), findsNothing);
+    });
+  });
+
+  group('erro — 1m', () {
+    testWidgets('o "Tentar de novo" abraça o texto em vez de esticar', (tester) async {
+      // O desenho não põe `width:100%` neste botão: a pílula tem 40 de padding de cada lado, no
+      // meio da tela vazia — uns 191dp. A primeira correção envolveu num `Center(widthFactor: 1)`
+      // e **não mudou um pixel**: `Center` afrouxa a restrição, mas o `Container` alinhado do
+      // botão continua se esticando até o máximo dela. Medido, é isto que reprova.
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        montar(TelaDeErro(semInternet: false, aoTentarDeNovo: () {}, aoFalarComSuporte: () {})),
+      );
+
+      // A conta é contra a **coluna**, e não contra um número absoluto: a fonte do teste tem
+      // outra métrica que a Figtree, e o que se guarda aqui é a forma — pílula que abraça o
+      // texto, não faixa da largura toda.
+      final botao = tester.getSize(find.byType(BotaoMeDeve));
+      final rotulo = tester.getSize(find.text('Tentar de novo'));
+      expect(
+        botao.width,
+        lessThan(412 - 48.0),
+        reason: 'o botão ocupou a coluna inteira: ${botao.width}dp',
+      );
+      expect(botao.width, closeTo(rotulo.width + 80, 2), reason: 'o desenho é o texto mais 40+40');
     });
   });
 

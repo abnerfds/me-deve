@@ -194,7 +194,9 @@ class CartaoDeSaldo extends StatelessWidget {
               ),
               if (pilulaDeAtraso != null) ...[
                 const SizedBox(width: Medidas.espaco8),
-                _Pilula(texto: pilulaDeAtraso!),
+                // A pílula de atraso encolhe antes de estourar a linha: com a fonte grande do
+                // sistema num aparelho de 360dp, ela empurrava 17dp para fora do card.
+                Flexible(child: _Pilula(texto: pilulaDeAtraso!)),
               ],
             ],
           ),

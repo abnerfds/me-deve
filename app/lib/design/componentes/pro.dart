@@ -151,11 +151,17 @@ class FaixaDePreco extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Medidas.espaco8),
-            Text.rich(
-              TextSpan(
-                text: valor,
-                style: Tipos.precoDoPro,
-                children: [TextSpan(text: periodo, style: Tipos.periodoDoPreco)],
+            // O preço encolhe por último, mas encolhe: rígido, ele estourava a faixa 18dp à
+            // direita num aparelho de 360dp com a fonte grande do sistema.
+            Flexible(
+              child: Text.rich(
+                TextSpan(
+                  text: valor,
+                  style: Tipos.precoDoPro,
+                  children: [TextSpan(text: periodo, style: Tipos.periodoDoPreco)],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

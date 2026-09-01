@@ -101,3 +101,68 @@ async def test_o_que_escapa_sai_com_a_forma_do_contrato(aplicacao: FastAPI) -> N
     assert "Algo deu errado" in resposta.json()["mensagem"]
     # E nada do que estava na exceção sai na resposta.
     assert "argon2" not in resposta.text
+
+
+async def test_email_longo_demais_e_recusado_antes_do_banco(cliente: AsyncClient) -> None:
+    """A coluna guarda 320 caracteres, e o formato era a única coisa conferida.
+
+    Um e-mail de 411 caracteres chegava ao `INSERT` e repetia o defeito do byte nulo inteiro:
+    500 anônimo, fora do contrato, com o hash Argon2id da senha no log junto do SQL.
+    """
+    longo = "a" * 400 + "@medeve.app"
+    resposta = await cliente.post(
+        "/auth/cadastro", json={"nome": "Marina", "email": longo, "senha": "senha-boa"}
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-003"
+
+
+async def test_surrogate_solitario_e_recusado(cliente: AsyncClient) -> None:
+    """O JSON aceita `U+D800`; o UTF-8 não o codifica, e o Postgres não o guarda.
+
+    Mesma família do byte nulo, e a correção anterior só olhava `\x00` — quem descobria o
+    surrogate era o driver, com a linha já montada.
+    """
+    # O corpo vai cru: o cliente HTTP daqui recusa serializar um surrogate, e quem manda é um
+    # aparelho qualquer com o escape `\uD800` dentro do JSON — que o parser do servidor aceita.
+    resposta = await cliente.post(
+        "/auth/cadastro",
+        content=(rb'{"nome": "Ma\ud800rina", "email": "sur@medeve.app", "senha": "senha-boa"}'),
+        headers={"content-type": "application/json"},
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-002"
+
+
+async def test_caractere_fora_do_bmp_continua_valendo(cliente: AsyncClient) -> None:
+    """O corte é o surrogate solitário, não "fora do BMP": emoji entra sem problema."""
+    resposta = await cliente.post(
+        "/auth/cadastro",
+        json={"nome": "Marina 🙂", "email": "bmp@medeve.app", "senha": "senha-boa"},
+    )
+
+    assert resposta.status_code == 201
+
+
+async def test_nome_que_triplica_ao_normalizar_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`casefold` triplica em ligaduras — "ﬃ" vira "ffi" —, e a coluna normalizada tem 120.
+
+    Um nome de 60 caracteres, válido por RN-002, virava 180 e estourava a coluna: 500 num
+    caminho autenticado, quando a resposta certa é a mesma recusa de nome longo.
+    """
+    resposta = await cliente.post(
+        "/dividas",
+        json={
+            "nome": "ﬃ" * 60,
+            "valor_centavos": 45000,
+            "emprestado_em": "2026-08-01",
+        },
+        headers=marina.cabecalho,
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-002"

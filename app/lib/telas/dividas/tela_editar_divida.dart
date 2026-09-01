@@ -214,7 +214,16 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
             ),
           ),
           const SizedBox(width: Medidas.espaco8),
-          Text('a pessoa não muda', style: Tipos.minimo),
+          // A nota encolhe antes do nome: rígida, ela estourava a linha 31dp num aparelho de
+          // 360dp com a fonte grande do sistema.
+          Flexible(
+            child: Text(
+              'a pessoa não muda',
+              style: Tipos.minimo,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

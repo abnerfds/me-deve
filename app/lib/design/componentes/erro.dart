@@ -40,16 +40,20 @@ class TelaDeErro extends StatelessWidget {
           corDoCirculo: Cores.containerVermelho,
           corDaForma: Cores.erro,
           acoes: [
-            // `widthFactor: 1` porque o desenho não põe `width:100%` aqui: a pílula abraça o
-            // texto com 40 de padding de cada lado, no meio da tela vazia. Sem ele o `Container`
-            // do botão se estica até a restrição — 330dp em vez dos ~191 desenhados.
+            // `IntrinsicWidth`, e não `Center(widthFactor: 1)`: o desenho não põe `width:100%`
+            // aqui — a pílula abraça o texto com 40 de padding de cada lado, no meio da tela
+            // vazia. O `Container` do botão tem `alignment`, e um `Container` alinhado se estica
+            // até o **máximo** da restrição; `Center` afrouxa a restrição mas não muda esse
+            // máximo, então a correção anterior não moveu um pixel (332dp, medidos, com e sem
+            // ela). `IntrinsicWidth` aperta a restrição na largura que o conteúdo pede.
             Center(
-              widthFactor: 1,
-              child: BotaoMeDeve.primario(
-                rotulo: 'Tentar de novo',
-                rotuloMenor: true,
-                paddingLateral: 40,
-                aoTocar: aoTentarDeNovo,
+              child: IntrinsicWidth(
+                child: BotaoMeDeve.primario(
+                  rotulo: 'Tentar de novo',
+                  rotuloMenor: true,
+                  paddingLateral: 40,
+                  aoTocar: aoTentarDeNovo,
+                ),
               ),
             ),
             if (falhasSeguidas >= 2)

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
@@ -37,6 +38,33 @@ import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/quitados_test.dart' show rafael;
 import '../telas/resumo_test.dart' as resumo show retrato;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
+
+/// Uma geometria de aparelho: o que o `MediaQuery` entrega antes de o app desenhar.
+class _Aparelho {
+  const _Aparelho(this.nome, this.tamanho, this.areasDoSistema, this.escala);
+
+  final String nome;
+  final Size tamanho;
+  final EdgeInsets areasDoSistema;
+  final double escala;
+
+  @override
+  String toString() =>
+      '$nome (${tamanho.width.toInt()}×${tamanho.height.toInt()}, '
+      'sistema ${areasDoSistema.top.toInt()}/${areasDoSistema.bottom.toInt()}, fonte $escala×)';
+}
+
+/// As geometrias que a varredura percorre.
+///
+/// O A25 é o aparelho em que o app foi testado de verdade; o de 360 é a largura mais comum do
+/// Android; e o pequeno de 640 é o piso que ainda se encontra. A escala 1,3 é o teto que
+/// `app/lib/app.dart` declara suportar.
+const _aparelhos = [
+  _Aparelho('A25', Size(393, 851), EdgeInsets.only(top: 32, bottom: 48), 1.0),
+  _Aparelho('A25 com fonte grande', Size(393, 851), EdgeInsets.only(top: 32, bottom: 48), 1.3),
+  _Aparelho('comum', Size(360, 800), EdgeInsets.only(top: 24, bottom: 48), 1.3),
+  _Aparelho('pequeno', Size(360, 640), EdgeInsets.only(top: 24, bottom: 48), 1.0),
+];
 
 /// `1u` e a auditoria de `t11`: **todo** alvo de toque tem 48dp de lado.
 ///
@@ -87,71 +115,94 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
 
   handle.dispose();
 
-  // E a mesma tela com a maior fonte que o Android oferece nos ajustes do sistema (1,3×). Quem
-  // precisa dela não pode perder botão: em `1h`, "Marcar como quitado" ficava inteiro abaixo da
-  // borda da tela, e sem rolagem que o alcançasse.
-  await tester.pumpWidget(
-    MediaQuery(
-      data: const MediaQueryData(size: Size(412, 880), textScaler: TextScaler.linear(1.3)),
-      child: MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
-    ),
-  );
-  if (assentar) {
-    await tester.pumpAndSettle();
-  } else {
-    await tester.pump(const Duration(milliseconds: 300));
-  }
-  expect(
-    tester.takeException(),
-    isNull,
-    reason: 'a tela estourou com a fonte grande do sistema (1,3×)',
-  );
-
-  // E a mesma tela num aparelho com barra de navegação do sistema. O Android desenha os botões
-  // (ou a faixa de gestos) **por cima** do app, e as telas com abas usam `SafeArea(bottom:
-  // false)` para o fundo chegar até a borda: sem cuidado, a barra de abas ia parar debaixo dela
-  // e os rótulos "Início", "Resumo" e "Ajustes" apareciam cortados no aparelho. A janela dos
-  // goldens não tem áreas do sistema, então nada disso aparecia em teste.
-  const doSistema = 48.0;
-  await tester.pumpWidget(
-    MediaQuery(
-      data: const MediaQueryData(
-        size: Size(412, 880),
-        viewPadding: EdgeInsets.only(bottom: doSistema),
-        padding: EdgeInsets.only(bottom: doSistema),
+  // E a mesma tela nas geometrias que os aparelhos de verdade têm. A malha inteira rodava numa
+  // janela só — 412×880, sem áreas do sistema —, e foi essa cegueira que deixou a barra de abas
+  // ir parar debaixo da navegação do Android e o "Experimentar 1 mês grátis" de `2a` sair da
+  // tela num Galaxy A25. 393×851 é o A25; 360 é a largura mais comum do Android (Galaxy A, Moto
+  // G, Redmi); e a escala 1,3 é o maior passo que os ajustes do sistema oferecem.
+  for (final aparelho in _aparelhos) {
+    // A janela do teste acompanha a geometria: sem isso, a árvore recebe o tamanho do
+    // `MediaQuery` injetado mas a view continua a de antes, e as duas contas discordam.
+    tester.view.physicalSize = aparelho.tamanho;
+    tester.view.devicePixelRatio = 1.0;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: aparelho.tamanho,
+          viewPadding: aparelho.areasDoSistema,
+          padding: aparelho.areasDoSistema,
+          textScaler: TextScaler.linear(aparelho.escala),
+        ),
+        child: MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
       ),
-      child: MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
-    ),
-  );
-  if (assentar) {
-    await tester.pumpAndSettle();
-  } else {
-    await tester.pump(const Duration(milliseconds: 300));
-  }
+    );
+    if (assentar) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(tester.takeException(), isNull, reason: 'a tela estourou em $aparelho');
 
-  // A conta é sobre o que é **fixo** na base: um item de lista pode passar por baixo da barra do
-  // sistema, porque basta rolar para alcançá-lo. Quem não pode é a barra de abas, que é o rodapé
-  // permanente das quatro telas com navegação.
-  final abas = find.byType(BarraDeAbas);
-  if (abas.evaluate().isNotEmpty) {
-    final debaixoDoSistema = <String>[];
+    // O que é **fixo** na base não pode cair debaixo da navegação do sistema. Um item de lista
+    // pode: basta rolar para alcançá-lo. A barra de abas, não — ela é o rodapé permanente das
+    // quatro telas com navegação, e foi assim que os rótulos "Início", "Resumo" e "Ajustes"
+    // apareceram cortados pelos botões do Android num aparelho de verdade.
+    final limite = aparelho.tamanho.height - aparelho.areasDoSistema.bottom;
     for (final elemento
         in find
             .descendant(
-              of: abas,
+              of: find.byType(BarraDeAbas),
               matching: find.byWidgetPredicate((w) => w is InkResponse && w.onTap != null),
             )
             .evaluate()) {
-      final caixa = tester.getRect(find.byWidget(elemento.widget));
-      if (caixa.bottom > 880 - doSistema) {
-        debaixoDoSistema.add('${elemento.widget.runtimeType} termina em ${caixa.bottom.toInt()}');
-      }
+      expect(
+        tester.getRect(find.byWidget(elemento.widget)).bottom,
+        lessThanOrEqualTo(limite),
+        reason: 'a barra de abas ficou debaixo da navegação do sistema em $aparelho',
+      );
     }
-    expect(
-      debaixoDoSistema,
-      isEmpty,
-      reason: 'a barra de abas ficou debaixo da navegação do sistema: $debaixoDoSistema',
-    );
+
+    // Nem o toast: ele é fixo na base e leva o "Desfazer" de RN-120 — 24 dos 48dp do alvo
+    // caíam sobre os botões do Android, e em `1l` ele ainda cobria 36dp das abas.
+    for (final elemento
+        in find
+            .descendant(
+              of: find.byType(ToastDoTeo),
+              matching: find.byWidgetPredicate((w) => w is InkResponse && w.onTap != null),
+            )
+            .evaluate()) {
+      expect(
+        tester.getRect(find.byWidget(elemento.widget)).bottom,
+        lessThanOrEqualTo(limite),
+        reason: 'o toast ficou debaixo da navegação do sistema em $aparelho',
+      );
+    }
+
+    // E o toast não pode cobrir as abas: ele é posicionado a partir da borda física, e a barra
+    // de abas passou a somar a área do sistema à própria altura — sem a mesma soma no toast, ele
+    // entrava 36dp por cima dela.
+    final toast = find.byType(ToastDoTeo);
+    if (toast.evaluate().isNotEmpty && find.byType(BarraDeAbas).evaluate().isNotEmpty) {
+      expect(
+        tester.getRect(toast).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(BarraDeAbas)).top),
+        reason: 'o toast cobriu a barra de abas em $aparelho',
+      );
+    }
+
+    // E o FAB não pode cair em cima da barra do Téo: a posição dele é contada a partir da borda
+    // física, e sem somar a área do sistema ele descia 48dp — em cima do "Permitir" de `12c`,
+    // que fica exatamente embaixo dele. Este era o segundo defeito do aparelho, e ficou sem
+    // gate na primeira correção.
+    final fab = find.byType(BotaoNovaDivida);
+    final barraDoTeo = find.byType(BarraDoTeo);
+    if (fab.evaluate().isNotEmpty && barraDoTeo.evaluate().isNotEmpty) {
+      expect(
+        tester.getRect(fab).bottom,
+        lessThanOrEqualTo(tester.getRect(barraDoTeo).top),
+        reason: 'o FAB entrou na barra do Téo em $aparelho',
+      );
+    }
   }
 }
 
@@ -215,6 +266,8 @@ Future<void> _auditar(WidgetTester tester) async {
   // true)` sobre um `InkWell` apaga a ação de toque do nó: o TalkBack lê "botão", o duplo-toque
   // não chama nada, e o alvo vira decoração para quem depende dele.
   final semAcao = <String>[];
+  //: o papel que cada rótulo anunciado carrega, para conferir os botões logo abaixo.
+  final papelPorRotulo = <String, bool>{};
   void varrer(SemanticsNode no) {
     final dados = no.getSemanticsData();
     final ehBotao = dados.flagsCollection.isButton;
@@ -225,6 +278,7 @@ Future<void> _auditar(WidgetTester tester) async {
     // `isEnabled` é tristate: `Tristate.none` quer dizer que o nó não fala de habilitação.
     final desabilitado = dados.flagsCollection.isEnabled == Tristate.isFalse;
     if (ehBotao && !temToque && !desabilitado) semAcao.add('"${dados.label}"');
+    if (dados.label.isNotEmpty) papelPorRotulo[dados.label] = ehBotao;
     no.visitChildren((filho) {
       varrer(filho);
       return true;
@@ -238,6 +292,19 @@ Future<void> _auditar(WidgetTester tester) async {
   // ignore: deprecated_member_use
   varrer(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
   expect(semAcao, isEmpty, reason: 'nós anunciados como botão e sem ação de toque: $semAcao');
+
+  // E a direção contrária, que faltava: todo `BotaoMeDeve` da tela precisa **declarar** o papel
+  // no mesmo nó que leva o rótulo. Com o `Semantics` sem `container`/`excludeSemantics`, o papel
+  // ficava num nó vazio e o `InkWell` publicava outro, com o rótulo e sem o papel — o TalkBack
+  // pousava no de dentro e lia "Apagar dívida" sem dizer que é botão, justamente onde o papel é
+  // o aviso.
+  final semPapel = <String>[];
+  for (final elemento in find.byType(BotaoMeDeve).evaluate()) {
+    final botao = elemento.widget as BotaoMeDeve;
+    final rotulo = botao.carregando ? (botao.rotuloNoEnvio ?? botao.rotulo) : botao.rotulo;
+    if (papelPorRotulo[rotulo] != true) semPapel.add('"$rotulo"');
+  }
+  expect(semPapel, isEmpty, reason: 'botões que não se anunciam como botão: $semPapel');
 
   // `12d` — "anel de 3dp **em tudo**". Todo `InkWell`/`InkResponse` da tela precisa ter um
   // `AnelDeFoco` acima dele: sem isso, quem navega por teclado ou controle não vê onde está.
@@ -468,6 +535,31 @@ void main() {
         versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
+        aoMudarLembreteDeAtraso: (_, __) {},
+        aoMudarLembreteDiario: (_, __) {},
+        aoAlterarSenha: (_) {},
+        aoSair: () {},
+        aoExcluirConta: () {},
+        aoAbrirPro: () {},
+        aoAbrirTermos: () {},
+        aoAbrirPrivacidade: () {},
+        aoAbrirExclusaoNaWeb: () {},
+        aoTrocarAba: (_) {},
+        aoTentarDeNovo: () {},
+      ),
+    );
+  });
+
+  testWidgets('1l — Ajustes com o toast de falha', (tester) async {
+    // O toast é fixo na base e leva o "Desfazer" de RN-120; nenhuma tela da varredura o
+    // mostrava, e ele ficava debaixo da navegação do sistema sem que nada acusasse.
+    await conferirAlvos(
+      tester,
+      TelaAjustes(
+        versao: '1.0.0',
+        estado: EstadoDoInicio.comDados,
+        perfil: perfil(),
+        avisoDeFalha: (mensagem: 'Não deu para sincronizar agora', aoFechar: () {}),
         aoMudarLembreteDeAtraso: (_, __) {},
         aoMudarLembreteDiario: (_, __) {},
         aoAlterarSenha: (_) {},

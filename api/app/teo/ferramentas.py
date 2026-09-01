@@ -112,7 +112,10 @@ def _data(valor: Any, campo: str, padrao: date | None = None) -> date | None:
 
 
 async def _pessoa(contexto: Contexto, argumentos: dict[str, Any]) -> tabelas.Devedor:
-    nome = _texto(argumentos.get("nome"))
+    # Pelo mesmo caminho de validação que `criar_divida`: o nome vem do modelo, vai para a
+    # consulta, e sem isto era o único texto do Téo que chegava ao banco sem passar por
+    # `exigir_nome` — um byte que o Postgres não guarda viraria 500.
+    nome = validacoes.exigir_nome(_texto(argumentos.get("nome")))
     linha = await repositorio.buscar_devedor_por_nome(contexto.sessao, contexto.usuario.id, nome)
     if linha is None:
         raise NaoEncontrado

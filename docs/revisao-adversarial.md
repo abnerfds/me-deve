@@ -896,3 +896,64 @@ conta, derrubava a requisição e levava o hash da senha para o log.
   propósito**: o desenho se contradiz. `#12a`, que ele mesmo chama de "layout de referência",
   desenha 146 no mesmo estado, e `#5a` desenha 196 — os dois batem com a fórmula do código. Só
   `1f` destoa, e mudar por ele quebraria os outros dois.
+
+## Bloco Z — décima rodada: o eixo que ninguém tinha olhado
+
+A curva vinha caindo — 23, 14, 10 achados — enquanto os revisores olhavam as mesmas dimensões.
+Aí o app foi instalado num Galaxy A25 de verdade e, em dois minutos, apareceram dois defeitos que
+nove rodadas não pegaram: a barra de abas atrás da navegação do Android e o FAB por cima de um
+botão. A causa não era um bug: **toda** a malha de teste rodava numa janela só — 412×880, sem as
+áreas que o sistema reserva, numa densidade e numa largura. Esta rodada apontou os três revisores
+para lá, e por isso o número subiu de volta: 25 achados, 19 deles do eixo novo.
+
+- [x] Z01 [ALTA] `X-Forwarded-For` era lido pelo **primeiro** elemento — que é o que o cliente
+  mandou. Todo proxy anexa o IP de quem falou com ele, então o verdadeiro é o último. Um cliente
+  que inventasse o cabeçalho a cada requisição ganhava um balde novo a cada tentativa: RN-165
+  valia só para quem não tentava fugir dele. Medido com nginx de verdade: 14 logins errados,
+  nenhum 429. A lista passou a ser lida da direita para a esquerda, pulando os proxies
+  declarados.
+- [x] Z02 [ALTA] `email` sem limite de tamanho: 411 caracteres chegavam ao `INSERT` e repetiam o
+  vazamento de Y01 inteiro — 500 anônimo, fora do contrato, com o hash Argon2id no log.
+- [x] Z03 [ALTA] Surrogate solitário (`U+D800`) tinha o mesmo efeito: o JSON aceita, o UTF-8 não
+  codifica, e quem descobria era o driver. A conferência virou a própria codificação — se não
+  vira bytes UTF-8, não entra no banco.
+- [x] Z04 [ALTA] O botão de `1m` estava inerte pela **segunda** vez: `Center(widthFactor: 1)`
+  afrouxa a restrição, mas o `Container` alinhado do botão continua se esticando até o máximo
+  dela. Medido: 332dp com e sem a correção. `IntrinsicWidth` aperta de verdade, e o gate agora
+  compara a largura do botão com a do rótulo, não com um número.
+- [x] Z05 [ALTA] O `button: true` de Y05 estava no nó errado: sem `container`/`excludeSemantics`,
+  o papel ficava num nó vazio e o `InkWell` publicava outro, com o rótulo e sem o papel — o
+  TalkBack pousava no de dentro. O gate novo confere a direção que faltava: todo `BotaoMeDeve`
+  declara o papel no mesmo nó que leva o rótulo.
+- [x] Z06 [ALTA] Cinco telas estouravam em aparelho estreito com a fonte grande do sistema —
+  `1f`, `1h`, `2a`, `11d` e o card de `5a`/`5b`. A varredura das 30 telas passou a rodar em
+  quatro geometrias: A25 (393×851 com áreas do sistema), A25 com fonte 1,3×, comum (360×800 a
+  1,3×) e pequeno (360×640).
+- [x] Z07 [MÉDIA] `casefold` **triplica** em ligaduras — "ﬃ" vira "ffi" —, e a coluna
+  normalizada tem 120: um nome de 60 caracteres, válido por RN-002, estourava a coluna.
+- [x] Z08 [MÉDIA] O provedor do Gemini só tratava `httpx.HTTPError`, e o `resposta.json()` roda
+  dentro do `try`: um 200 com HTML de proxy, ou `args` que veio como lista, viravam 500 — com o
+  comando grátis do Téo já gasto.
+- [x] Z09 [MÉDIA] `_pessoa` era o único texto do Téo que chegava ao banco sem passar por
+  `exigir_nome`.
+- [x] Z10 [MÉDIA] O que vem do Play não era revalidado: `productId` sem limite e `expiryTime` sem
+  fuso viravam 500 em quem acabou de pagar.
+- [x] Z11 [MÉDIA] Os dois toasts eram posicionados a partir da borda física: o de `1h` deixava 24
+  dos 48dp do "Desfazer" (RN-120) sobre os botões do Android, e o de `1l` cobria 36dp das abas.
+- [x] Z12 [MÉDIA] A correção do FAB — o segundo defeito do aparelho — não tinha gate nenhum:
+  removê-la deixava a suíte inteira verde. Agora o passe de geometria confere que o FAB não entra
+  na barra do Téo.
+- [x] Z13 [BAIXA] O gate do compose casava o nome da variável por prefixo:
+  `${PROXIES_CONFIAVEIS_ANTIGO:-}` passava.
+- [x] Z14 [BAIXA] `// coverage:ignore-line` continuava fora do teto criado na rodada anterior, que
+  contava só blocos.
+
+**Não confirmado.** O revisor de fidelidade relatou o "Experimentar 1 mês grátis" de `2a` saindo
+inteiro da tela num A25 com fonte 1,3×, com os fixos somando 810dp. Reestruturei a tela por causa
+disso e quebrei sete testes; ao medir na mesma geometria declarada, com a janela e o `MediaQuery`
+ajustados juntos, **a tela passa** — antes e depois. A reestruturação foi revertida e o achado
+fica registrado como não reproduzido.
+
+**A listra clara na borda direita**, vista no aparelho, **não é do app**: não há `Scrollbar` na
+árvore (`MaterialScrollBehavior` só a adiciona em desktop), e a varredura de `RenderBox` naquela
+faixa não devolve nada. É a alça do Edge panel do One UI.
