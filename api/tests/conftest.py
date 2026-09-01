@@ -11,6 +11,7 @@ rollback da transação — é a diferença entre uma suíte de segundos e uma d
 from __future__ import annotations
 
 import asyncio
+import os
 from collections.abc import AsyncIterator, Iterator
 
 import hypothesis
@@ -53,9 +54,29 @@ hypothesis.settings.load_profile("medeve")
 IMAGEM_POSTGRES = "postgres:18.3-alpine3.23"
 
 
+class _BancoJaDePe:
+    """Um Postgres que alguém subiu antes — o mesmo contrato que o container oferece."""
+
+    def __init__(self, url: str) -> None:
+        self._url = url
+
+    def get_connection_url(self) -> str:
+        return self._url
+
+
 @pytest.fixture(scope="session")
-def postgres() -> Iterator[PostgresContainer]:
-    """Um Postgres de verdade, descartável, para a sessão inteira de testes."""
+def postgres() -> Iterator[PostgresContainer | _BancoJaDePe]:
+    """Um Postgres de verdade, descartável, para a sessão inteira de testes.
+
+    `BANCO_DE_TESTE_URL` aponta para um que já esteja de pé: numa máquina lenta, subir o
+    container custa mais que a suíte inteira, e quem está iterando não devia pagar isso a cada
+    execução. Sem a variável — que é o caso do CI —, cada execução sobe o seu, que é o que
+    garante que a suíte não dependa de estado deixado por outra.
+    """
+    externo = os.environ.get("BANCO_DE_TESTE_URL")
+    if externo:
+        yield _BancoJaDePe(externo)
+        return
     with PostgresContainer(IMAGEM_POSTGRES, driver="asyncpg") as container:
         yield container
 

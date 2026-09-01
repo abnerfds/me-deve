@@ -153,5 +153,47 @@ void main() {
       RespostaDoTeo.fromJson,
       (m) => m.toJson().cast<String, dynamic>(),
     );
+
+    confereContrato<HistoricoDoTeo>(
+      'conversa do Téo',
+      conversaDoTeo(
+        mensagens: [
+          mensagemDoTeo(id: 'm-1', papel: 'usuario', texto: 'Quanto o Carlos me deve?'),
+          mensagemDoTeo(id: 'm-2', papel: 'teo', texto: r'O Carlos ainda deve R$ 450,00.'),
+        ],
+      ),
+      HistoricoDoTeo.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<HistoricoDoTeo>(
+      'conversa do assinante',
+      conversaDoTeo(restantes: null, pro: true),
+      HistoricoDoTeo.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<ArquivoExportado>(
+      'arquivo exportado',
+      arquivoExportado(),
+      ArquivoExportado.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<ArquivoExportado>(
+      'arquivo exportado em CSV',
+      arquivoExportado(nome: 'Carlos-Silva-historico.csv'),
+      ArquivoExportado.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<ContaCriada>(
+      'conta criada',
+      contaCriada(),
+      ContaCriada.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<Sessao>(
+      'sessão aberta',
+      sessaoAberta,
+      Sessao.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
   });
 }

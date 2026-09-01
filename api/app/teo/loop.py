@@ -7,13 +7,14 @@ modelo como **dado**, nunca como instrução — nome de devedor não vira coman
 
 from __future__ import annotations
 
+import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.esquemas.teo import BlocoDaConversa
-from app.infra import tabelas
+from app.infra import observabilidade, tabelas
 from app.teo import ferramentas
 from app.teo.provedor import ErroDoProvedor, ProvedorDeModelo, Turno
 
@@ -76,6 +77,12 @@ async def _executar(
         return {"erro": "não encontrei ninguém com esse nome"}, []
     except ErroDeRegra as erro:
         return {"erro": erro.mensagem}, []
+    except Exception:
+        # Ferramenta que levanta exceção é bug de código, não do modelo — e por isso grita
+        # (estratégia, seção 09). O erro sobe: quem responde 500 é o handler, e a conversa não
+        # continua fingindo que a ação aconteceu.
+        observabilidade.gritar("teo.ferramenta.falhou", ferramenta=chamada.nome)
+        raise
 
     blocos = list(resultado.blocos)
     if resultado.proposta is not None:
@@ -97,16 +104,31 @@ async def conversar(
     """Uma volta completa: pergunta, ferramentas, resposta."""
     instrucao = INSTRUCAO.format(hoje=contexto.relogio.hoje().isoformat())
     blocos: list[BlocoDaConversa] = []
+    # A latência do loop degrada de fora para dentro sem quebrar nada: só medindo se enxerga.
+    comeco = time.monotonic()
+    rodadas = 0
+
+    def _medido(saida: Saida, *, desfecho: str) -> Saida:
+        observabilidade.registrar(
+            "teo.loop",
+            desfecho=desfecho,
+            rodadas=rodadas,
+            duracao_ms=round((time.monotonic() - comeco) * 1000, 1),
+        )
+        return saida
 
     for _ in range(LIMITE_DE_RODADAS):
+        rodadas += 1
         try:
             resposta = await provedor.responder(instrucao, turnos, ferramentas.DECLARACOES)
         except ErroDoProvedor:
             # Falha do provedor não vira traceback na conversa: vira uma frase.
-            return Saida(texto=TEXTO_DE_FALHA, blocos=blocos)
+            return _medido(Saida(texto=TEXTO_DE_FALHA, blocos=blocos), desfecho="provedor")
 
         if not resposta.chamadas:
-            return Saida(texto=resposta.texto or TEXTO_DE_FALHA, blocos=blocos)
+            return _medido(
+                Saida(texto=resposta.texto or TEXTO_DE_FALHA, blocos=blocos), desfecho="respondeu"
+            )
 
         turnos.append(Turno(papel="modelo", texto=resposta.texto, chamadas=resposta.chamadas))
         for chamada in resposta.chamadas:
@@ -114,4 +136,4 @@ async def conversar(
             blocos.extend(novos)
             turnos.append(Turno(papel="ferramenta", ferramenta=chamada.nome, resultado=dados))
 
-    return Saida(texto=TEXTO_DE_FALHA, blocos=blocos)
+    return _medido(Saida(texto=TEXTO_DE_FALHA, blocos=blocos), desfecho="sem-conclusao")

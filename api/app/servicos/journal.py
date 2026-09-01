@@ -127,11 +127,26 @@ async def _reverter_vencimento(sessao: AsyncSession, payload: dict[str, Any]) ->
     )
 
 
+#: As únicas colunas que o desfazer de lembrete pode escrever.
+#:
+#: O nome vem do payload, e payload é dado — hoje só `atualizar_configuracoes` o escreve, mas uma
+#: escrita montada com `**{nome_do_payload: valor}` sem lista fechada é uma porta aberta para
+#: `pro_ate`, `email` ou `senha_hash` no dia em que qualquer outro caminho alimentar o journal.
+_LEMBRETES_REVERSIVEIS = frozenset({"lembrete_atraso", "lembrete_diario"})
+
+
 async def _reverter_lembrete(
     sessao: AsyncSession, usuario_id: uuid.UUID, payload: dict[str, Any]
 ) -> None:
+    # O payload antigo trazia um campo só; o novo traz a lista do PATCH inteiro.
+    campos: list[dict[str, Any]] = payload.get("campos") or [payload]
+    valores = {
+        str(item["campo"]): bool(item["valor_anterior"])
+        for item in campos
+        if str(item["campo"]) in _LEMBRETES_REVERSIVEIS
+    }
+    if not valores:  # pragma: no cover -- só alcançável por payload adulterado no banco
+        return
     await sessao.execute(
-        update(tabelas.Usuario)
-        .where(tabelas.Usuario.id == usuario_id)
-        .values(**{str(payload["campo"]): bool(payload["valor_anterior"])})
+        update(tabelas.Usuario).where(tabelas.Usuario.id == usuario_id).values(**valores)
     )

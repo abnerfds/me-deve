@@ -1,0 +1,70 @@
+"""RN-165 — a contagem de tentativas, sem HTTP nenhum.
+
+A janela é deslizante: o que interessa é quantas tentativas cabem nos últimos N segundos, não
+quantas houve desde que a API subiu.
+"""
+
+from __future__ import annotations
+
+from app.infra.limite import Limitador, Teto
+
+TRES_POR_MINUTO = Teto(tentativas=3, janela_em_segundos=60)
+
+
+def test_as_primeiras_cabem_e_a_seguinte_nao() -> None:
+    limitador = Limitador()
+
+    assert [limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) for _ in range(3)] == [
+        True,
+        True,
+        True,
+    ]
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is False
+
+
+def test_a_janela_desliza() -> None:
+    """Passado o tempo, as tentativas antigas saem da conta — o limite não é banimento."""
+    limitador = Limitador()
+    for segundo in (0.0, 1.0, 2.0):
+        assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, segundo) is True
+
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 30.0) is False
+    # Em 61 as tentativas de 0 e de 1 já saíram da janela: sobra a de 2, e há duas vagas.
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 61.0) is True
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 61.5) is True
+    # A terceira fecha de novo — a de 2 segundos ainda conta até o segundo 62.
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 61.9) is False
+
+
+def test_a_tentativa_recusada_nao_prolonga_o_bloqueio() -> None:
+    """Quem insiste sem parar não pode empurrar a própria janela para sempre."""
+    limitador = Limitador()
+    for segundo in (0.0, 0.1, 0.2):
+        limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, segundo)
+
+    for segundo in (10.0, 20.0, 30.0, 40.0, 50.0):
+        assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, segundo) is False
+
+    # 61 segundos depois da **primeira aceita** — e não da última recusada — a vaga volta.
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 61.0) is True
+
+
+def test_cada_chave_conta_sozinha() -> None:
+    """Um IP esgotado não fecha a porta para os outros, nem para a outra rota."""
+    limitador = Limitador()
+    for _ in range(3):
+        limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0)
+
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is False
+    assert limitador.permitir("login|5.6.7.8", TRES_POR_MINUTO, 0.0) is True
+    assert limitador.permitir("esqueci|1.2.3.4", TRES_POR_MINUTO, 0.0) is True
+
+
+def test_esquecer_zera_a_chave() -> None:
+    limitador = Limitador()
+    for _ in range(3):
+        limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0)
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is False
+
+    limitador.esquecer("login|1.2.3.4")
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is True

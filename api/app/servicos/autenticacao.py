@@ -180,6 +180,18 @@ async def esquecer_senha(
     if usuario is None:
         return
 
+    # O link novo invalida os anteriores: pedir "esqueci minha senha" três vezes deixava três
+    # links vivos por uma hora, e o primeiro e-mail — o que tem mais chance de ter vazado, porque
+    # é o mais antigo — continuava valendo.
+    await sessao.execute(
+        update(tabelas.TokenDeRedefinicao)
+        .where(
+            tabelas.TokenDeRedefinicao.usuario_id == usuario.id,
+            tabelas.TokenDeRedefinicao.usado_em.is_(None),
+        )
+        .values(usado_em=relogio.agora())
+    )
+
     token = seguranca.gerar_token_opaco()
     sessao.add(
         tabelas.TokenDeRedefinicao(
@@ -192,7 +204,10 @@ async def esquecer_senha(
     )
     await sessao.flush()
     try:
-        await correio.enviar_link_de_redefinicao(email, f"{cfg.url_do_app}/nova-senha?t={token}")
+        # O token vai no **fragmento**: o navegador não o envia ao servidor, então ele não entra
+        # no log de acesso nem em referer nenhum. Na query, cada clique no link escrevia o token
+        # em texto puro no log da API — e quem lesse o log trocaria a senha da conta.
+        await correio.enviar_link_de_redefinicao(email, f"{cfg.url_do_app}/nova-senha#t={token}")
     except FalhaAoEnviar:
         # RN-103 — a resposta é 202 exista ou não a conta. Se a falha do fornecedor virasse 500,
         # o endpoint diria quem tem conta: 202 para quem não tem, 500 para quem tem. O log fica
@@ -207,16 +222,23 @@ async def redefinir_senha(
     agora = relogio.agora()
     nova = validacoes.exigir_senha(pedido.nova_senha, "nova_senha")
 
-    linha = await sessao.scalar(
-        select(tabelas.TokenDeRedefinicao).where(
-            tabelas.TokenDeRedefinicao.token_hash == seguranca.resumir_token(pedido.token)
+    # Marcar e conferir no mesmo UPDATE, como na renovação: ler `usado_em is None` e gravar
+    # depois deixava o link de **uso único** ser usado duas vezes em paralelo, e quem gravasse
+    # por último definia a senha da conta.
+    usuario_id = await sessao.scalar(
+        update(tabelas.TokenDeRedefinicao)
+        .where(
+            tabelas.TokenDeRedefinicao.token_hash == seguranca.resumir_token(pedido.token),
+            tabelas.TokenDeRedefinicao.usado_em.is_(None),
+            tabelas.TokenDeRedefinicao.expira_em > agora,
         )
+        .values(usado_em=agora)
+        .returning(tabelas.TokenDeRedefinicao.usuario_id)
     )
-    if linha is None or linha.usado_em is not None or linha.expira_em <= agora:
+    if usuario_id is None:
         raise ErroDeRegra("RN-104", "Esse link expirou. Peça um novo.", "token")
 
-    linha.usado_em = agora
-    await _trocar_senha_e_derrubar_sessoes(sessao, linha.usuario_id, nova, agora)
+    await _trocar_senha_e_derrubar_sessoes(sessao, usuario_id, nova, agora)
 
 
 async def trocar_senha(
@@ -312,12 +334,17 @@ async def atualizar_configuracoes(
 
     journal_id = None
     if mudancas:
-        campo, anterior = mudancas[0]
+        # Todas as mudanças do mesmo PATCH, não só a primeira: um pedido que desliga os dois
+        # lembretes de uma vez gravava metade, e o "Desfazer" restaurava metade.
         acao = await journal.registrar(
             sessao,
             usuario.id,
             journal.TipoDeAcao.LEMBRETE,
-            {"campo": campo, "valor_anterior": anterior},
+            {
+                "campos": [
+                    {"campo": campo, "valor_anterior": anterior} for campo, anterior in mudancas
+                ]
+            },
             relogio.agora(),
         )
         journal_id = str(acao.id)

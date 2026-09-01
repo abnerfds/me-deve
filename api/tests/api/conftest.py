@@ -176,6 +176,10 @@ async def bob(cliente: AsyncClient) -> Conta:
 
 
 def token_do_link(correio: CorreioSilencioso) -> str:
-    """Extrai o token do link do último e-mail — é o que o usuário faz ao clicar."""
+    """Extrai o token do link do último e-mail — é o que o navegador faz ao abrir a página.
+
+    O token viaja no fragmento (`#t=…`), que nunca chega ao servidor: é o que o mantém fora do
+    log de acesso.
+    """
     _, link = correio.enviados[-1]
-    return link.split("?t=", 1)[1]
+    return link.split("#t=", 1)[1]

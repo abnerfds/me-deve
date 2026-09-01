@@ -420,6 +420,11 @@ void main() {
 
       controlador.text = 'abc';
       expect(controlador.centavos, 0);
+
+      // Dígitos demais para um `int` de 64 bits: o campo não pode zerar em silêncio enquanto a
+      // pessoa digita. Vira o teto de RN-021, e a recusa vem do servidor, com mensagem.
+      controlador.text = '9' * 25;
+      expect(controlador.centavos, 99999999);
     });
 
     test('nasce com o valor inicial', () {

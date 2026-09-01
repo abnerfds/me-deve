@@ -33,6 +33,15 @@ OMIT_ESPERADO = {
 #: a forma, os dois lados divergem e este teste reprova.
 GUARDA_DE_CICLO_DE_VIDA = re.compile(r"^if \(!mounted\) return( [A-Za-z0-9_]+)?;$")
 
+#: A segunda e última dispensa do gate do app: a linha que **declara** um construtor `const`.
+#:
+#: Ela não tem comportamento — o construtor só amarra parâmetros a campos, e o Dart o avalia em
+#: tempo de compilação. Contá-la mediria se o teste escreveu `const` na hora de montar o widget,
+#: não se o que ele desenha está verificado.
+DECLARACAO_DE_CONSTRUTOR_CONST = re.compile(
+    r"^const ([A-Z][A-Za-z0-9_]*)(?:\.[a-z][A-Za-z0-9_]*)?\("
+)
+
 
 def _dart() -> list[Path]:
     return sorted(APP.rglob("*.dart"))
@@ -100,6 +109,37 @@ def test_a_dispensa_de_ramo_so_alcanca_a_guarda_de_ciclo_de_vida() -> None:
     assert do_gate.group(1) == GUARDA_DE_CICLO_DE_VIDA.pattern, (
         "a forma dispensada pelo gate mudou; revise o motivo escrito antes de aceitar"
     )
+
+
+def test_a_dispensa_de_construtor_const_tem_a_mesma_forma_no_gate() -> None:
+    """A segunda dispensa também é congelada aqui: afrouxá-la reprova antes de o gate mentir."""
+    do_gate = re.search(
+        r'CONSTRUTOR_CONST = re\.compile\(r"(.+)"\)',
+        (RAIZ / "scripts" / "cobertura_app.py").read_text(encoding="utf-8"),
+    )
+    assert do_gate, "não achei a forma do construtor const em scripts/cobertura_app.py"
+    assert do_gate.group(1) == DECLARACAO_DE_CONSTRUTOR_CONST.pattern, (
+        "a forma dispensada pelo gate mudou; revise o motivo escrito antes de aceitar"
+    )
+
+
+@pytest.mark.parametrize(
+    ("linha", "eh_declaracao"),
+    [
+        ("const CardDeDevedor({required this.nome, super.key});", True),
+        ("const BotaoMeDeve.primario({required this.rotulo});", True),
+        # O que a forma **não** pode alcançar: chamada de construtor dentro de uma expressão,
+        # que é código de verdade rodando numa árvore de widgets.
+        ("child: const SizedBox(height: 8),", False),
+        ("return const Text('oi');", False),
+        ("const _tetoDeValor = 99999999;", False),
+        ("final x = const Duration(seconds: 1);", False),
+    ],
+    ids=lambda v: v if isinstance(v, str) else "",
+)
+def test_a_forma_do_construtor_const_nao_alcanca_chamada(linha: str, eh_declaracao: bool) -> None:
+    """A dispensa vale para a declaração; a chamada continua sendo linha executada."""
+    assert bool(DECLARACAO_DE_CONSTRUTOR_CONST.match(linha)) is eh_declaracao
 
 
 @pytest.mark.parametrize(

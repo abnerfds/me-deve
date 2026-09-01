@@ -173,10 +173,15 @@ void main() {
       expect(pessoa.dx, greaterThan(teo.dx));
     });
 
-    testWidgets('4d — o valor dentro da resposta sai em negrito verde', (tester) async {
+    testWidgets('4d — o valor da resposta do mês sai em negrito verde', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
-        conversa(Registro(), mensagens: [doTeo(r'Você recebeu R$ 320 em agosto.')]),
+        conversa(
+          Registro(),
+          mensagens: [
+            doTeo(r'Você recebeu R$ 320 em agosto.', blocos: [BlocoDaConversa(tipo: 'resumo')]),
+          ],
+        ),
       );
 
       final texto = tester.widget<Text>(
@@ -190,6 +195,25 @@ void main() {
       expect(valor.style?.color, Cores.acao);
       // E o resto da frase continua preto: verde em tudo seria só barulho.
       expect(resto.style?.color, isNot(Cores.acao));
+    });
+
+    testWidgets('3b — fora do resumo do mês, o valor é negrito preto', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        conversa(Registro(), mensagens: [doTeo(r'O Carlos ainda deve R$ 450,00.')]),
+      );
+
+      final texto = tester.widget<Text>(
+        find.descendant(of: find.byType(BalaoDoTeo), matching: find.byType(Text)),
+      );
+      final valor = (texto.textSpan! as TextSpan).children!.cast<TextSpan>().firstWhere(
+        (p) => p.text == r'R$ 450,00',
+      );
+      // `3b` marca o valor em negrito e mantém a cor da frase: o verde é de `4d`, onde o número
+      // é a resposta inteira.
+      expect(valor.style?.fontWeight, FontWeight.w700);
+      expect(valor.style?.color, isNot(Cores.acao));
+      expect(valor.style?.color, Cores.texto);
     });
 
     testWidgets('o card do devedor traz saldo e as duas saídas', (tester) async {

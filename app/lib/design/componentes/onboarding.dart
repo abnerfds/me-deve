@@ -326,7 +326,9 @@ class MolduraDeOnboarding extends StatelessWidget {
                 Transform.translate(
                   offset: const Offset(-8, -14),
                   child: Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    // O desenho puxa o círculo 6 para baixo do próprio bloco: com o gap de 24 do
+                    // container, sobram 18 até o título.
+                    padding: const EdgeInsets.only(bottom: 4),
                     child: BotaoVoltar(aoTocar: aoVoltar!, circular: true),
                   ),
                 ),

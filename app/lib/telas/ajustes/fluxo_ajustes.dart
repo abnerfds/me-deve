@@ -38,10 +38,31 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   bool _semInternet = false;
   int _falhasSeguidas = 0;
 
+  /// `1l` mostra a versão instalada e o preço que a loja informou — nenhum dos dois é constante
+  /// no código: a versão muda a cada publicação, e o preço muda por país.
+  String _versao = '';
+  String? _preco;
+
+  /// `1l` — o que impediu de gravar o interruptor. É o único caminho de escrita do app cujo erro
+  /// não tinha para onde ir.
+  String? _falhaAoSalvar;
+
   @override
   void initState() {
     super.initState();
     unawaited(_carregar());
+    unawaited(_lerVersao());
+    unawaited(_lerPreco());
+  }
+
+  Future<void> _lerVersao() async {
+    final numero = await ref.read(versaoProvider).numero();
+    if (mounted) setState(() => _versao = numero);
+  }
+
+  Future<void> _lerPreco() async {
+    final oferta = await ref.read(lojaProvider).oferta();
+    if (mounted) setState(() => _preco = oferta?.preco);
   }
 
   Future<void> _carregar() async {
@@ -68,6 +89,8 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   /// Os toggles de `1l` mudam na hora e voltam sozinhos se a chamada falhar.
   Future<void> _mudarLembretes(Perfil atual, {bool? atraso, bool? diario}) async {
     final antes = atual;
+    // Remontar o perfil campo a campo esquecia o que não fosse citado: `assinanteDesde` sumia e
+    // `12b` passava a mostrar "Assinante desde —" depois de qualquer toque num interruptor.
     ref.read(perfilProvider.notifier).state = Perfil(
       id: atual.id,
       nome: atual.nome,
@@ -76,6 +99,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       lembreteDiario: diario ?? atual.lembreteDiario,
       pro: atual.pro,
       proAte: atual.proAte,
+      assinanteDesde: atual.assinanteDesde,
       emCarencia: atual.emCarencia,
     );
 
@@ -88,10 +112,12 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
               PedidoDeConfiguracoes(lembreteAtraso: atraso, lembreteDiario: diario),
             ),
       );
-    } catch (_) {
+    } catch (bruto) {
       if (!mounted) return;
-      // Não deu para salvar: o toggle volta ao que estava, para a tela não mentir.
+      // Não deu para salvar: o toggle volta ao que estava, para a tela não mentir — e a pessoa
+      // fica sabendo por quê. Voltar em silêncio parecia o interruptor não funcionar.
       ref.read(perfilProvider.notifier).state = antes;
+      setState(() => _falhaAoSalvar = FalhaNaTela.de(bruto).mensagem);
     }
   }
 
@@ -129,9 +155,15 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   @override
   Widget build(BuildContext context) {
+    final falha = _falhaAoSalvar;
     return TelaAjustes(
       estado: _estado,
       perfil: ref.watch(perfilProvider),
+      versao: _versao,
+      precoDoPro: _preco,
+      avisoDeFalha: falha == null
+          ? null
+          : (mensagem: falha, aoFechar: () => setState(() => _falhaAoSalvar = null)),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoMudarLembreteDeAtraso: (perfil, valor) => unawaited(_mudarLembretes(perfil, atraso: valor)),

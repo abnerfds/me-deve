@@ -145,22 +145,37 @@ async def editar_divida(
     atual = await repositorio.carregar_divida(sessao, usuario_id, divida_id)
     vencimento_anterior = linha.vence_em
 
-    if pedido.valor_centavos is not None:
-        linha.valor_centavos = validacoes.exigir_novo_valor_da_divida(atual, pedido.valor_centavos)
-    if pedido.emprestado_em is not None:
-        linha.emprestado_em = pedido.emprestado_em
+    # As mudanças ficam em variáveis até a última validação passar. Escrever direto no objeto do
+    # ORM e validar depois deixa a linha suja na sessão quando a regra recusa: na rota REST a
+    # exceção descarta a sessão e ninguém vê, mas o Téo transforma `ErroDeRegra` em resposta ao
+    # modelo e segue — e o próximo `flush` grava (ou estoura contra o CHECK do banco) uma dívida
+    # que a regra acabou de recusar.
+    valor = (
+        linha.valor_centavos
+        if pedido.valor_centavos is None
+        else validacoes.exigir_novo_valor_da_divida(atual, pedido.valor_centavos)
+    )
+    emprestado_em = pedido.emprestado_em or linha.emprestado_em
     if pedido.limpar_vencimento:
-        linha.vence_em = None
-    elif pedido.vence_em is not None:
-        linha.vence_em = pedido.vence_em
-    if pedido.descricao is not None:
-        linha.descricao = validacoes.exigir_descricao(pedido.descricao)
+        vence_em = None
+    else:
+        vence_em = pedido.vence_em if pedido.vence_em is not None else linha.vence_em
+    descricao = (
+        linha.descricao
+        if pedido.descricao is None
+        else validacoes.exigir_descricao(pedido.descricao)
+    )
 
-    validacoes.exigir_datas_da_divida(linha.emprestado_em, linha.vence_em, hoje)
+    validacoes.exigir_datas_da_divida(emprestado_em, vence_em, hoje)
     # RN-031 — mudar a data do empréstimo para depois de um pagamento já registrado deixaria o
     # histórico de `1h` com um pagamento anterior ao empréstimo, e a partir daí a própria data
     # real do pagamento passaria a ser recusada.
-    validacoes.exigir_emprestimo_antes_dos_pagamentos(atual, linha.emprestado_em)
+    validacoes.exigir_emprestimo_antes_dos_pagamentos(atual, emprestado_em)
+
+    linha.valor_centavos = valor
+    linha.emprestado_em = emprestado_em
+    linha.vence_em = vence_em
+    linha.descricao = descricao
     await sessao.flush()
 
     desfazer = None

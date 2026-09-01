@@ -81,7 +81,9 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                 // `9a` — o olho só aparece no campo da senha nova.
                 comOlho: false,
                 compacto: true,
-                autoFoco: false,
+                // O desenho de `9a` mostra a tela com o teclado aberto: quem entra aqui veio
+                // para digitar a senha atual, e um toque a menos é um toque a menos.
+                autoFoco: true,
               ),
             ),
             Align(
@@ -93,12 +95,19 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                 excludeSemantics: true,
                 child: InkWell(
                   onTap: widget.aoEsquecerSenha,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    // `9a` — 13/700, um degrau abaixo dos botões de texto de 14.
-                    child: Text(
-                      'Esqueci minha senha',
-                      style: Tipos.rotulo.copyWith(color: Cores.acao),
+                  // `1u` — o texto tem 17 de altura; o alvo, 48.
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                      // `9a` — 13/700, um degrau abaixo dos botões de texto de 14.
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'Esqueci minha senha',
+                          style: Tipos.rotulo.copyWith(color: Cores.acao),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -225,7 +234,8 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
             comOlho: false,
             compacto: true,
             destrutivo: true,
-            autoFoco: false,
+            // Como `9a`, o desenho abre com o teclado: o campo é a única coisa a fazer na tela.
+            autoFoco: true,
           ),
         ),
         BotaoMeDeve.destrutivo(

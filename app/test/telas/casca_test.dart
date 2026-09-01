@@ -14,9 +14,11 @@ import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
+import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/telas/casca.dart';
@@ -251,6 +253,8 @@ Future<void> tocarNaBarraDoTeo(WidgetTester tester) async {
         saidasProvider.overrideWithValue(saidas),
         agendaProvider.overrideWithValue(agenda ?? const AgendaVazia()),
         lojaProvider.overrideWithValue(loja ?? const LojaIndisponivel()),
+        // Fronteira de plataforma como as outras: o número da versão é escolhido aqui.
+        versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
         anunciosProvider.overrideWith((ref) => anuncios ?? SemAnuncios()),
         lembretesProvider.overrideWithValue(lembretes ?? const SemLembretes()),
         // O padrão tem microfone: sem ele a barra do Início vira a pílula de `12c` e some o
@@ -349,6 +353,7 @@ void main() {
       // Nome que ainda não está na lista: é o caminho de `1g`, com o botão "Salvar".
       await tester.enterText(find.byType(TextField).first, 'Bianca Ramos');
       await tester.enterText(find.byType(TextField).at(1), '60000');
+      await tester.pump();
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
@@ -434,6 +439,7 @@ void main() {
 
       // O campo de nome deu lugar ao cartão da pessoa (`7a`), então o valor é o primeiro campo.
       await tester.enterText(find.byType(TextField).first, '3000');
+      await tester.pump();
       await tester.tap(find.text('Adicionar às dívidas do Carlos'));
       await tester.pumpAndSettle();
 
@@ -814,6 +820,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'senha-boa');
       await tester.enterText(find.byType(TextField).last, 'nova-senha');
+      await tester.pump();
       await tester.tap(find.text('Salvar nova senha'));
       await tester.pumpAndSettle();
 
@@ -839,6 +846,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Excluir minha conta').last);
@@ -899,6 +907,10 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // O preço do card de `1l` é o que a loja informou — não um "R$ 7,99" escrito no app, que
+      // mentiria em outro país ou depois de um reajuste.
+      expect(find.text(r'depois R$ 7,99/mês · cancele pelo Google Play'), findsOneWidget);
+
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
 
@@ -1037,12 +1049,7 @@ void main() {
     testWidgets('3b — a conversa carrega e a mensagem vai e volta', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo())
         ..responder(
           'POST /teo/mensagens',
           200,
@@ -1069,12 +1076,7 @@ void main() {
     testWidgets('RN-171 — a proposta só executa no toque', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo())
         ..responder(
           'POST /teo/mensagens',
           200,
@@ -1122,12 +1124,7 @@ void main() {
       usarFrameDoDesign(tester);
       final escuta = EscutaDeTeste(texto: 'Carlos pagou cem');
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': null,
-          'comandos_gratis_por_dia': 3,
-          'pro': true,
-        });
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true));
 
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
@@ -1142,27 +1139,30 @@ void main() {
     testWidgets('4d — "Compartilhar" manda o PDF do mês pela folha do sistema', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Prontinho.',
-              'blocos': [
-                {
-                  'tipo': 'feito',
-                  'titulo': 'PDF de agosto pronto',
-                  'detalhe': r'12 pagamentos · R$ 320 recebidos',
-                  'rotulo_da_acao': 'Compartilhar',
-                  'exportacao': {'ano': 2026, 'mes': 8},
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': null,
-          'comandos_gratis_por_dia': 3,
-          'pro': true,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Prontinho.',
+                'blocos': [
+                  {
+                    'tipo': 'feito',
+                    'titulo': 'PDF de agosto pronto',
+                    'detalhe': r'12 pagamentos · R$ 320 recebidos',
+                    'rotulo_da_acao': 'Compartilhar',
+                    'exportacao': {'ano': 2026, 'mes': 8},
+                  },
+                ],
+              },
+            ],
+            restantes: null,
+            pro: true,
+          ),
+        )
         ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 200, {
           'nome': 'agosto-2026-historico.pdf',
           'tipo': 'application/pdf',
@@ -1189,27 +1189,30 @@ void main() {
     testWidgets('4d — falha ao buscar o PDF vira uma fala do Téo', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Prontinho.',
-              'blocos': [
-                {
-                  'tipo': 'feito',
-                  'titulo': 'PDF de agosto pronto',
-                  'detalhe': r'12 pagamentos · R$ 320 recebidos',
-                  'rotulo_da_acao': 'Compartilhar',
-                  'exportacao': {'ano': 2026, 'mes': 8},
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': null,
-          'comandos_gratis_por_dia': 3,
-          'pro': true,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Prontinho.',
+                'blocos': [
+                  {
+                    'tipo': 'feito',
+                    'titulo': 'PDF de agosto pronto',
+                    'detalhe': r'12 pagamentos · R$ 320 recebidos',
+                    'rotulo_da_acao': 'Compartilhar',
+                    'exportacao': {'ano': 2026, 'mes': 8},
+                  },
+                ],
+              },
+            ],
+            restantes: null,
+            pro: true,
+          ),
+        )
         ..responder('GET /exportacoes/mensal.pdf?ano=2026&mes=8', 503, {'mensagem': 'fora do ar'});
       final montado = montar(api);
 
@@ -1228,27 +1231,28 @@ void main() {
     testWidgets('4b — "Ver na lista" abre quem acabou de entrar', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Pronto — anotei a dívida de Carlos Silva.',
-              'blocos': [
-                {
-                  'tipo': 'feito',
-                  'titulo': 'Dívida criada',
-                  'detalhe': 'Carlos já aparece na sua lista',
-                  'rotulo_da_acao': 'Ver na lista',
-                  'devedor': carlosNaLista,
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Pronto — anotei a dívida de Carlos Silva.',
+                'blocos': [
+                  {
+                    'tipo': 'feito',
+                    'titulo': 'Dívida criada',
+                    'detalhe': 'Carlos já aparece na sua lista',
+                    'rotulo_da_acao': 'Ver na lista',
+                    'devedor': carlosNaLista,
+                  },
+                ],
+              },
+            ],
+          ),
+        )
         ..responder('GET /devedores/dev-1', 200, detalhe());
 
       await tester.pumpWidget(montar(api).arvore);
@@ -1266,27 +1270,28 @@ void main() {
     testWidgets('"Corrigir" descarta a proposta sem chamar nada', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Entendi assim — confere?',
-              'blocos': [
-                {
-                  'tipo': 'proposta',
-                  'detalhe': 'Bianca Ramos',
-                  'proposta_id': 'p-1',
-                  'rotulo_da_acao': 'Criar dívida',
-                  'campos': <Object>[],
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        });
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Entendi assim — confere?',
+                'blocos': [
+                  {
+                    'tipo': 'proposta',
+                    'detalhe': 'Bianca Ramos',
+                    'proposta_id': 'p-1',
+                    'rotulo_da_acao': 'Criar dívida',
+                    'campos': <Object>[],
+                  },
+                ],
+              },
+            ],
+          ),
+        );
 
       await abrirTeo(tester, api, comConvite: false);
       await tester.tap(find.text('Corrigir'));
@@ -1299,12 +1304,7 @@ void main() {
     testWidgets('RN-144 — o 4º comando abre o convite de 4f', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 1,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: 1))
         ..responder('POST /teo/mensagens', 402, {
           'mensagem': 'Seus comandos grátis de hoje acabaram.',
           'campo': null,
@@ -1324,12 +1324,7 @@ void main() {
     testWidgets('RN-145 — o 402 do Pro não zera os comandos grátis', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo())
         ..responder('POST /teo/mensagens', 402, {
           'mensagem': 'Isso faz parte do Me Deve Pro.',
           'campo': null,
@@ -1352,13 +1347,7 @@ void main() {
 
     testWidgets('4f — sem comando sobrando, o convite abre já na entrada', (tester) async {
       usarFrameDoDesign(tester);
-      final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 0,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        });
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: 0));
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -1371,13 +1360,7 @@ void main() {
     testWidgets('12c — sem microfone, o botão vira teclado e pede permissão', (tester) async {
       usarFrameDoDesign(tester);
       final escuta = EscutaDeTeste(tem: false);
-      final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        });
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
 
       await abrirTeo(tester, api, escuta: escuta);
       expect(find.bySemanticsLabel('Digitar'), findsOneWidget);
@@ -1395,12 +1378,7 @@ void main() {
       usarFrameDoDesign(tester);
       final escuta = EscutaDeTeste(texto: 'Anota que o Carlos pagou cem');
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo())
         ..responder(
           'POST /teo/mensagens',
           200,
@@ -1518,6 +1496,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'Bianca');
       await tester.enterText(find.byType(TextField).at(1), '8000');
+      await tester.pump();
       await tester.tap(find.text('Salvar'));
       await tester.pumpAndSettle();
 
@@ -1712,7 +1691,8 @@ void main() {
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
 
-      // A data escolhida é a que vai no pedido — não o dia de hoje (RN-080).
+      // A data escolhida é a que vai no pedido — não o dia de hoje (RN-031, que é quem manda na
+      // data do pagamento).
       expect(api.corpos.last['pago_em'], '2026-08-20');
     });
   });
@@ -1761,8 +1741,9 @@ void main() {
       await tester.tap(find.text('Registrar pagamento'));
       await tester.pumpAndSettle();
 
-      // Sem descrição não há o que encurtar: o chip diz "Dívida" (RN-085). Uma das duas tem
-      // descrição vazia e a outra nula — os dois lados da guarda.
+      // Sem descrição não há o que encurtar: o chip da escolha diz só "Dívida" (`7c`; a regra
+      // do rateio dirigido é RN-085, mas o rótulo é decisão de tela). Uma das duas tem descrição
+      // vazia e a outra nula — os dois lados da guarda.
       expect(find.textContaining('Dívida ·'), findsNWidgets(2));
     });
 
@@ -2054,12 +2035,7 @@ void main() {
         ..responder('GET /devedores', 200, lista)
         ..responder('GET /configuracoes', 200, perfil(pro: true))
         ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': null,
-          'comandos_gratis_por_dia': 3,
-          'pro': true,
-        });
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true));
       final montado = montar(api);
 
       await tester.pumpWidget(montado.arvore);
@@ -2186,12 +2162,7 @@ void main() {
       }
     }
 
-    Map<String, dynamic> conversaVazia() => {
-      'mensagens': <Object>[],
-      'comandos_gratis_restantes': 3,
-      'comandos_gratis_por_dia': 3,
-      'pro': false,
-    };
+    Map<String, dynamic> conversaVazia() => conversaDoTeo();
 
     testWidgets('erro ao abrir a conversa mostra 1m e tenta de novo', (tester) async {
       usarFrameDoDesign(tester);
@@ -2225,29 +2196,130 @@ void main() {
       expect(find.text('oi'), findsOneWidget);
     });
 
+    testWidgets('dois toques em "Compartilhar" geram um PDF só', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              mensagemDoTeo(
+                id: 'm-1',
+                papel: 'teo',
+                texto: 'Prontinho.',
+                blocos: [
+                  {
+                    'tipo': 'feito',
+                    'titulo': 'PDF de agosto pronto',
+                    'detalhe': r'12 pagamentos · R$ 320 recebidos',
+                    'rotulo_da_acao': 'Compartilhar',
+                    'exportacao': {'ano': 2026, 'mes': 8},
+                  },
+                ],
+              ),
+            ],
+            restantes: null,
+            pro: true,
+          ),
+        )
+        ..responder(
+          'GET /exportacoes/mensal.pdf?ano=2026&mes=8',
+          200,
+          arquivoExportado(nome: 'agosto.pdf'),
+        );
+
+      final montado = montar(api);
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
+      );
+      await tester.pumpAndSettle();
+
+      final pdf = api.segurar('GET /exportacoes/mensal.pdf?ano=2026&mes=8');
+      await tester.tap(find.text('Compartilhar'));
+      await tester.pump();
+      await tester.tap(find.text('Compartilhar'), warnIfMissed: false);
+      await tester.pump();
+      pdf.complete();
+      await tester.pumpAndSettle();
+
+      // Um arquivo, uma folha de compartilhamento.
+      expect(api.chamadas.where((c) => c.contains('mensal.pdf')), hasLength(1));
+      expect(montado.saidas.arquivos, hasLength(1));
+    });
+
+    testWidgets('dois toques em "Desfazer" no card verde chamam o journal uma vez', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              mensagemDoTeo(
+                id: 'm-1',
+                papel: 'teo',
+                texto: 'Desliguei.',
+                blocos: [
+                  {
+                    'tipo': 'feito',
+                    'titulo': 'Lembrete diário desligado',
+                    'detalhe': 'você pode ligar de novo quando quiser',
+                    'journal_id': 'j-9',
+                  },
+                ],
+              ),
+            ],
+            restantes: null,
+            pro: true,
+          ),
+        )
+        ..responderVazio('POST /journal/j-9/desfazer', 204);
+
+      await abrirTeo(tester, api, comConvite: false);
+
+      // O "Desfazer" do card verde não fica desabilitado enquanto a chamada corre: sem a trava,
+      // o segundo toque voltava com 410 e o Téo dizia "o prazo já passou" logo depois de
+      // "Pronto, desfeito".
+      final desfazer = api.segurar('POST /journal/j-9/desfazer');
+      await tester.tap(find.text('Desfazer'));
+      await tester.pump();
+      await tester.tap(find.text('Desfazer'), warnIfMissed: false);
+      await tester.pump();
+      desfazer.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c.contains('desfazer')), hasLength(1));
+      expect(find.text('Pronto, desfeito.'), findsOneWidget);
+      expect(find.textContaining('prazo'), findsNothing);
+    });
+
     testWidgets('RN-173 — "Desfazer" no card verde chama o journal', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Anotado!',
-              'blocos': [
-                {
-                  'tipo': 'feito',
-                  'titulo': r'Pagamento de R$ 100,00 anotado',
-                  'detalhe': r'Carlos Silva · faltam R$ 350,00',
-                  'journal_id': 'j-9',
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Anotado!',
+                'blocos': [
+                  {
+                    'tipo': 'feito',
+                    'titulo': r'Pagamento de R$ 100,00 anotado',
+                    'detalhe': r'Carlos Silva · faltam R$ 350,00',
+                    'journal_id': 'j-9',
+                  },
+                ],
+              },
+            ],
+          ),
+        )
         ..responderVazio('POST /journal/j-9/desfazer', 204);
 
       await abrirTeo(tester, api, comConvite: false);
@@ -2261,26 +2333,27 @@ void main() {
     testWidgets('desfazer fora do prazo diz o que aconteceu', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Anotado!',
-              'blocos': [
-                {
-                  'tipo': 'feito',
-                  'titulo': 'Anotado',
-                  'detalhe': 'faltam R\$ 350',
-                  'journal_id': 'j-9',
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Anotado!',
+                'blocos': [
+                  {
+                    'tipo': 'feito',
+                    'titulo': 'Anotado',
+                    'detalhe': 'faltam R\$ 350',
+                    'journal_id': 'j-9',
+                  },
+                ],
+              },
+            ],
+          ),
+        )
         ..responder('POST /journal/j-9/desfazer', 410, {
           'mensagem': 'O prazo para desfazer já passou.',
           'campo': null,
@@ -2297,27 +2370,28 @@ void main() {
     testWidgets('confirmar a proposta com erro não some com o card', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Confere?',
-              'blocos': [
-                {
-                  'tipo': 'proposta',
-                  'detalhe': 'Bianca Ramos',
-                  'proposta_id': 'p-1',
-                  'rotulo_da_acao': 'Criar dívida',
-                  'campos': <Object>[],
-                },
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Confere?',
+                'blocos': [
+                  {
+                    'tipo': 'proposta',
+                    'detalhe': 'Bianca Ramos',
+                    'proposta_id': 'p-1',
+                    'rotulo_da_acao': 'Criar dívida',
+                    'campos': <Object>[],
+                  },
+                ],
+              },
+            ],
+          ),
+        )
         ..responder('POST /teo/propostas/p-1/confirmar', 404, {
           'mensagem': 'Não encontramos isso por aqui.',
           'campo': null,
@@ -2335,21 +2409,22 @@ void main() {
     testWidgets('3b — o card do devedor leva ao detalhe e ao WhatsApp', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'O Carlos deve R\$ 450,00.',
-              'blocos': [
-                {'tipo': 'devedor', 'devedor': carlosNaLista},
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'O Carlos deve R\$ 450,00.',
+                'blocos': [
+                  {'tipo': 'devedor', 'devedor': carlosNaLista},
+                ],
+              },
+            ],
+          ),
+        )
         ..responder('GET /devedores/dev-1', 200, detalhe());
       final montado = montar(api);
 
@@ -2369,21 +2444,22 @@ void main() {
     testWidgets('4d — "Ver resumo completo" troca para a aba do Resumo', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': [
-            {
-              'id': 'm-0',
-              'papel': 'teo',
-              'texto': 'Você recebeu R\$ 320 em agosto.',
-              'blocos': [
-                {'tipo': 'resumo', 'resumo': resumo},
-              ],
-            },
-          ],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder(
+          'GET /teo/mensagens',
+          200,
+          conversaDoTeo(
+            mensagens: [
+              {
+                'id': 'm-0',
+                'papel': 'teo',
+                'texto': 'Você recebeu R\$ 320 em agosto.',
+                'blocos': [
+                  {'tipo': 'resumo', 'resumo': resumo},
+                ],
+              },
+            ],
+          ),
+        )
         ..responder('GET /resumo', 200, resumo);
 
       await tester.pumpWidget(montar(api).arvore);
@@ -2405,6 +2481,83 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
+    });
+
+    testWidgets('RN-140 — compra guardada que a validação recusa diz o que houve', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('POST /assinatura/validar', 503, {
+          'mensagem': 'Não conseguimos falar com o Google Play agora. Tente de novo em instantes.',
+          'campo': null,
+          'regra': 'RN-140',
+        });
+      final montado = montar(api);
+      // O que sobra de uma compra paga cuja validação não terminou: o token fica no cofre, e a
+      // próxima abertura da tela do plano tenta de novo (RN-140).
+      await montado.cofre.gravar('compra_a_validar', 'token-do-play');
+      await montado.cofre.gravar('compra_a_validar_produto', 'medeve_pro_mensal');
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+
+      // A falha aparece na tela. Sem isso ela sumia na zona de erro, e quem já tinha pago via um
+      // "Experimentar 1 mês grátis" como se nada tivesse sido tentado.
+      expect(
+        find.text('Não conseguimos falar com o Google Play agora. Tente de novo em instantes.'),
+        findsOneWidget,
+      );
+      // E o token continua guardado: é o que dá a próxima chance.
+      expect(await montado.cofre.ler('compra_a_validar'), 'token-do-play');
+    });
+
+    testWidgets('4f — o convite não sobe por cima do microfone já aberto', (tester) async {
+      usarFrameDoDesign(tester);
+      final escuta = EscutaDeTeste();
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaVazia());
+      api.segurar('GET /teo/mensagens');
+
+      // O microfone da barra do Início abre `3c` já ouvindo, enquanto o histórico ainda vem.
+      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      // Sem `pumpAndSettle`: o esqueleto da conversa pulsa para sempre enquanto o histórico não
+      // chega, e assentar nunca acontece.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(SheetDeEscuta), findsOneWidget);
+
+      // O histórico volta e diz que a pessoa não tem Pro: sem a guarda, `4f` cobria a tela com
+      // a gravação correndo por baixo.
+      api.soltar('GET /teo/mensagens');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Assinar Pro · 1 mês grátis'), findsNothing);
+      expect(find.byType(SheetDeEscuta), findsOneWidget);
+    });
+
+    testWidgets('3c — fechar o sheet pelo véu desliga o microfone', (tester) async {
+      usarFrameDoDesign(tester);
+      final escuta = EscutaDeTeste();
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaVazia());
+
+      await abrirTeo(tester, api, escuta: escuta);
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+
+      // O sheet também fecha por arrasto, pelo véu e pelo "voltar" do Android — nenhum desses
+      // passa pelos botões. Sem desligar no `dispose`, o motor seguia gravando com a tela fora.
+      Navigator.of(tester.element(find.byType(SheetDeEscuta))).pop();
+      await tester.pumpAndSettle();
+
+      expect(escuta.cancelamentos, 1);
+      expect(find.byType(SheetDeEscuta), findsNothing);
     });
 
     testWidgets('3c — cancelar a escuta não manda nada', (tester) async {
@@ -2501,6 +2654,72 @@ void main() {
       expect(find.text('Não há nada em aberto para quitar'), findsOneWidget);
     });
 
+    testWidgets('dois toques em "Marcar como quitado" mandam uma quitação só', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/quitar', 201, pagamentoRegistrado(quitou: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 0));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      final quitar = api.segurar('POST /devedores/dev-1/quitar');
+      await tester.tap(find.text('Marcar como quitado'));
+      await tester.pump();
+      // O segundo toque, com a primeira chamada ainda no ar, não pode virar outra quitação: ela
+      // voltaria com "não há nada em aberto" e o aviso de erro tomaria o lugar do toast de
+      // sucesso — levando junto o "Desfazer" da quitação que deu certo (RN-120).
+      await tester.tap(find.text('Marcar como quitado'), warnIfMissed: false);
+      await tester.pump();
+
+      quitar.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c.endsWith('/quitar')), hasLength(1));
+      expect(find.text('Carlos Silva quitado'), findsOneWidget);
+      expect(find.text('Desfazer'), findsOneWidget);
+    });
+
+    testWidgets('com uma ação em voo, o menu não dispara outra', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/quitar', 201, pagamentoRegistrado(quitou: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 0));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      // A quitação fica em voo; o menu "⋯" continua acessível e oferece "Marcar como quitada".
+      // Sem a trava, essa segunda chamada voltava com RN-055 ("não há nada em aberto para
+      // quitar") e o aviso de erro tomava o lugar do toast com o "Desfazer" de RN-120.
+      final quitar = api.segurar('POST /devedores/dev-1/quitar');
+      await tester.tap(find.text('Marcar como quitado'));
+      await tester.pump();
+
+      // Sem `pumpAndSettle`: o botão primário está girando, e o spinner nunca assenta.
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Marcar como quitada'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      quitar.complete();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(api.chamadas.where((c) => c.endsWith('/quitar')), hasLength(1));
+      expect(find.text('Carlos Silva quitado'), findsOneWidget);
+      expect(find.text('Desfazer'), findsOneWidget);
+      expect(find.text('Não há nada em aberto para quitar'), findsNothing);
+    });
+
     testWidgets('1t — o agradecimento fecha a comemoração', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
@@ -2508,7 +2727,8 @@ void main() {
         ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado(quitou: true))
         ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 0));
 
-      await tester.pumpWidget(montar(api).arvore);
+      final montado = montar(api);
+      await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
       await tester.pumpAndSettle();
@@ -2531,6 +2751,10 @@ void main() {
       await tester.tap(find.text('Agradecer no WhatsApp'));
       await tester.pumpAndSettle();
       expect(find.text('Dívida quitada!'), findsNothing);
+
+      // O botão nomeia o canal: ele abre a conversa com o agradecimento, como o de cobrança abre
+      // com a cobrança. Antes o toque só fechava o sheet.
+      expect(montado.saidas.mensagens.single, contains('Oi Carlos!'));
     });
 
     testWidgets('o toast some sozinho depois de alguns segundos', (tester) async {
@@ -2616,6 +2840,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Política de Privacidade'));
       await tester.pumpAndSettle();
       expect(montado.saidas.enderecos.single, contains('privacidade'));
@@ -2659,6 +2885,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'errada');
       await tester.enterText(find.byType(TextField).last, 'nova-senha');
+      await tester.pump();
       await tester.tap(find.text('Salvar nova senha'));
       await tester.pumpAndSettle();
 
@@ -2721,6 +2948,65 @@ void main() {
       expect(find.text('Alterar senha'), findsOneWidget);
     });
 
+    testWidgets('1l — o interruptor que não gravou volta e diz por quê', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 503, {
+          'mensagem': 'Não conseguimos falar com a nuvem agora.',
+          'campo': null,
+          'regra': null,
+        });
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Lembretes de cobrança'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // O interruptor volta ao que estava — e a pessoa fica sabendo por quê. Voltar em silêncio
+      // parecia o toque não ter funcionado.
+      expect(tester.widget<LinhaComToggle>(find.byType(LinhaComToggle).first).ligado, isTrue);
+      expect(find.text('Não conseguimos falar com a nuvem agora.'), findsOneWidget);
+
+      // E o aviso sai sozinho, como todo toast do app (`12f`): 6 segundos.
+      await tester.pump(const Duration(seconds: 7));
+      await tester.pumpAndSettle();
+      expect(find.text('Não conseguimos falar com a nuvem agora.'), findsNothing);
+    });
+
+    testWidgets('12b — mexer num interruptor não apaga "assinante desde"', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('PATCH /configuracoes', 200, {
+          'lembrete_atraso': false,
+          'lembrete_diario': false,
+        });
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lembretes de cobrança'));
+      await tester.pumpAndSettle();
+
+      // `12b` mostra desde quando a pessoa assina. Remontar o perfil sem esse campo trocava a
+      // data por "—" no primeiro toque em qualquer interruptor.
+      await tester.scrollUntilVisible(
+        find.text('Gerenciar assinatura'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Gerenciar assinatura'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Assinante desde 27/08'), findsOneWidget);
+    });
+
     testWidgets('9c — o Play exige a exclusão pelo site, e ela está linkada em Ajustes', (
       tester,
     ) async {
@@ -2771,6 +3057,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'errada');
+      await tester.pump();
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Excluir minha conta').last);
@@ -2853,12 +3140,7 @@ void main() {
     testWidgets('4f — do convite dá para assinar ou usar o comando grátis', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 0,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        })
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: 0))
         ..responder('GET /configuracoes', 200, perfil());
 
       await tester.pumpWidget(montar(api).arvore);
@@ -2885,13 +3167,7 @@ void main() {
     testWidgets('12c — "Prefiro digitar" fecha o pedido de microfone', (tester) async {
       usarFrameDoDesign(tester);
       final escuta = EscutaDeTeste(tem: false);
-      final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        });
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
 
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
@@ -2972,13 +3248,7 @@ void main() {
   group('fechando as pontas', () {
     testWidgets('4f — sem Pro, a conversa começa pelo convite', (tester) async {
       usarFrameDoDesign(tester);
-      final api = apiComInicio()
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': 3,
-          'comandos_gratis_por_dia': 3,
-          'pro': false,
-        });
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -2996,12 +3266,7 @@ void main() {
       final api = ApiDeTeste()
         ..responder('GET /devedores', 200, lista)
         ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /teo/mensagens', 200, {
-          'mensagens': <Object>[],
-          'comandos_gratis_restantes': null,
-          'comandos_gratis_por_dia': 3,
-          'pro': true,
-        });
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true));
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -3132,12 +3397,8 @@ void main() {
   });
 
   group('11f — o arquivo de verdade', () {
-    Map<String, dynamic> arquivo({String nome = 'Carlos-Silva-historico.pdf'}) => {
-      'nome': nome,
-      'tipo': nome.endsWith('.pdf') ? 'application/pdf' : 'text/csv; charset=utf-8',
-      'conteudo_base64': base64Encode(utf8.encode('conteúdo do arquivo')),
-      'resumo': '1 dívida · 1 pagamento',
-    };
+    Map<String, dynamic> arquivo({String nome = 'Carlos-Silva-historico.pdf'}) =>
+        arquivoExportado(nome: nome);
 
     Future<void> abrirCompartilhar(WidgetTester tester, ApiDeTeste api, SaidasAnotadas _) async {
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
@@ -3216,6 +3477,58 @@ void main() {
 
       expect(find.text('Carlos-Silva-historico.csv'), findsOneWidget);
       expect(api.chamadas, contains('GET /exportacoes/dev-1.csv'));
+    });
+
+    testWidgets('trocar o formato duas vezes rápido entrega o último pedido', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
+        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'))
+        // O segundo CSV volta falhando: nem o arquivo atrasado nem o erro atrasado podem entrar
+        // na tela depois que outro formato foi pedido.
+        ..responder('GET /exportacoes/dev-1.csv', 500, {
+          'mensagem': 'Algo deu errado',
+          'campo': null,
+          'regra': null,
+        });
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+
+      Future<void> trocarDuasVezes() async {
+        await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
+        await tester.pump();
+        await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
+        await tester.pumpAndSettle();
+      }
+
+      // O CSV fica preso; o PDF pedido depois volta primeiro. Sem descartar a resposta velha, o
+      // selo diria "PDF" com o arquivo do CSV carregado.
+      var csv = api.segurar('GET /exportacoes/dev-1.csv');
+      await trocarDuasVezes();
+      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+
+      csv.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+      expect(find.text('Carlos-Silva-historico.csv'), findsNothing);
+
+      // E o mesmo vale quando a resposta atrasada é uma falha: ela não pode virar mensagem de
+      // erro sobre um arquivo que carregou.
+      csv = api.segurar('GET /exportacoes/dev-1.csv');
+      await trocarDuasVezes();
+      csv.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+      expect(find.textContaining('Algo deu errado'), findsNothing);
     });
 
     testWidgets('RN-145 — sem Pro, o sheet dá lugar ao convite do plano', (tester) async {

@@ -9,6 +9,7 @@ import 'package:medeve/app.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/sessao.dart';
+import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
@@ -16,13 +17,19 @@ import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/telas/onboarding/fluxo.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/fixtures.dart';
+
 /// Respostas roteirizadas da API. Nenhum teste toca a rede.
 class ApiRoteirizada {
   final List<String> chamadas = [];
   final Map<String, http.Response> respostas = {};
 
+  /// Método, caminho **e query**: `GET /devedores?cursor=…` é outra chamada, e roteirizar as
+  /// duas para a mesma chave esconderia a paginação de RN-072 do roteiro.
+  static String alvo(Uri url) => url.query.isEmpty ? url.path : '${url.path}?${url.query}';
+
   http.Client get cliente => MockClient((pedido) async {
-    final chave = '${pedido.method} ${pedido.url.path}';
+    final chave = '${pedido.method} ${alvo(pedido.url)}';
     chamadas.add(chave);
     return respostas[chave] ?? http.Response('{"mensagem":"rota não roteirizada"}', 500);
   });
@@ -49,52 +56,14 @@ class ApiRoteirizada {
   }
 }
 
-Map<String, dynamic> get _sessao => {
-  'token_de_acesso': 'acesso',
-  'token_de_renovacao': 'renovacao',
-  'expira_em': '2026-08-27T10:45:00-03:00',
-};
+// Os corpos vêm de `test/apoio/fixtures.dart`, que passa pelo `confereContrato`: manter uma
+// segunda cópia aqui era uma fonte de verdade sem a mesma trava — ela continuaria verde depois
+// de um campo renomeado no contrato.
+Map<String, dynamic> get _sessao => sessaoAberta;
 
-Map<String, dynamic> get _perfil => {
-  'id': '00000000-0000-0000-0000-000000000001',
-  'nome': 'Marina',
-  'email': 'marina@gmail.com',
-  'lembrete_atraso': true,
-  'lembrete_diario': false,
-  'pro': false,
-  'pro_ate': null,
-  'assinante_desde': null,
-  'em_carencia': false,
-};
+Map<String, dynamic> get _perfil => perfil();
 
-Map<String, dynamic> get _listaComCarlos => {
-  'devedores': [
-    {
-      'id': '1',
-      'nome': 'Carlos Silva',
-      'inicial': 'C',
-      'descricao': 'Conserto do carro',
-      'data_de_referencia': '2026-06-02',
-      'saldo_centavos': 45000,
-      'saldo_formatado': r'R$ 450,00',
-      'total_pago_centavos': 15000,
-      'total_pago_formatado': r'R$ 150,00',
-      'total_emprestado_centavos': 60000,
-      'percentual_pago': 25,
-      'status': 'atrasada',
-      'dias_de_atraso': 12,
-      'quantidade_de_dividas': 1,
-      'quantidade_atrasadas': 1,
-    },
-  ],
-  'proximo_cursor': null,
-  'total_aberto_centavos': 45000,
-  'total_aberto_formatado': r'R$ 450,00',
-  'total_recebido_centavos': 15000,
-  'total_recebido_formatado': r'R$ 150,00',
-  'percentual_recebido': 25,
-  'quantidade_quitados': 1,
-};
+Map<String, dynamic> get _listaComCarlos => lista;
 
 ({Widget arvore, CofreEmMemoria cofre}) montarFluxo(
   ApiRoteirizada api, {
@@ -110,6 +79,7 @@ Map<String, dynamic> get _listaComCarlos => {
       enderecoProvider.overrideWithValue('http://teste'),
       anunciosProvider.overrideWith((ref) => SemAnuncios()),
       lembretesProvider.overrideWithValue(const SemLembretes()),
+      versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
     ],
     child: MaterialApp(
       theme: construirTema(),
@@ -133,16 +103,19 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
       expect(find.text('E o seu e-mail?'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Crie uma senha'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Criar conta'));
       await tester.pumpAndSettle();
 
@@ -162,12 +135,15 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Criar conta'));
       await tester.pumpAndSettle();
 
@@ -182,9 +158,11 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
@@ -205,9 +183,11 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
 
@@ -231,12 +211,15 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Criar conta'));
       await tester.pumpAndSettle();
 
@@ -263,6 +246,7 @@ void main() {
       await tester.pumpWidget(montado.arvore);
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
@@ -281,19 +265,23 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'chute');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Senha incorreta · Esqueci minha senha'), findsOneWidget);
     });
 
-    testWidgets('RN-161 — servidor fora mostra a mensagem da nuvem', (tester) async {
+    testWidgets('RN-160 — servidor fora mostra a mensagem da nuvem', (tester) async {
+      // RN-161 é o outro lado — "sem internet" tem mensagem própria e vem de falha de conexão,
+      // não de um 503. Quem o verifica é `erros_test.dart` e o `1m` de `inicio_test.dart`.
       final api = ApiRoteirizada();
       api.respostas['POST /auth/login'] = http.Response('', 503);
       await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.entrar).arvore);
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
@@ -313,6 +301,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
@@ -354,6 +343,7 @@ void main() {
       expect(find.text('Esqueceu a senha?'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Enviar link'));
       await tester.pumpAndSettle();
 
@@ -369,6 +359,7 @@ void main() {
       await tester.pumpWidget(montarFluxo(api, passoInicial: PassoDaConta.esqueciSenha).arvore);
 
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Enviar link'));
       await tester.pumpAndSettle();
 
@@ -408,6 +399,7 @@ void main() {
             enderecoProvider.overrideWithValue('http://teste'),
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
+            versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
           ],
           child: AppMeDeve(key: UniqueKey()),
         ),
@@ -422,10 +414,11 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Oi, Marina'), findsOneWidget);
+      expect(find.text('Oi, Marina Souza'), findsOneWidget);
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(api.chamadas, containsAllInOrder(['POST /auth/login', 'GET /devedores']));
     });
@@ -496,13 +489,24 @@ void main() {
       expect(find.text('Falar com o suporte'), findsOneWidget);
     });
 
-    testWidgets('RN-102 — perder a sessão devolve o usuário para "Entrar"', (tester) async {
+    testWidgets('RN-102 — renovação recusada devolve o usuário para "Entrar"', (tester) async {
       final cofre = CofreEmMemoria();
       await cofre.gravar('token_de_acesso', 'a');
       await cofre.gravar('token_de_renovacao', 'r');
       final api = ApiRoteirizada();
-
-      late ProviderContainer recipiente;
+      // O caminho de verdade: a chamada volta 401, o app tenta renovar, a renovação também é
+      // recusada — e só então a sessão cai. Empurrar `sessaoPerdidaProvider` à mão provava a
+      // fiação da tela, não a regra.
+      api.responder('GET /devedores', 401, {
+        'mensagem': 'Sessão expirada. Entre de novo.',
+        'campo': null,
+        'regra': null,
+      });
+      api.responder('POST /auth/renovar', 401, {
+        'mensagem': 'Sessão expirada. Entre de novo.',
+        'campo': null,
+        'regra': null,
+      });
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -512,24 +516,20 @@ void main() {
             // As fronteiras de plataforma ficam de fora: teste de widget não sobe canal nativo.
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
+            versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
           ],
-          child: Consumer(
-            builder: (context, ref, _) {
-              recipiente = ProviderScope.containerOf(context);
-              return const AppMeDeve();
-            },
-          ),
+          child: const AppMeDeve(),
         ),
       );
-      await tester.pumpAndSettle();
-      expect(find.text('Ops, algo deu errado'), findsOneWidget);
-
-      recipiente.read(sessaoPerdidaProvider.notifier).state++;
       await tester.pumpAndSettle();
 
       // Quem perdeu a sessão tem conta: volta para `8c`, não para o primeiro uso de `1b`.
       expect(find.text('Bom te ver de novo'), findsOneWidget);
       expect(find.text('Lembre quem te deve, sem constrangimento'), findsNothing);
+      // E o cofre foi limpo: o token morto não pode sobreviver à queda da sessão.
+      expect(await cofre.ler('token_de_acesso'), isNull);
+      expect(await cofre.ler('token_de_renovacao'), isNull);
+      expect(api.chamadas, contains('POST /auth/renovar'));
     });
 
     testWidgets('a moldura do app liga o Início: FAB, Téo, abas e cards', (tester) async {
@@ -585,6 +585,7 @@ void main() {
             // As fronteiras de plataforma ficam de fora: teste de widget não sobe canal nativo.
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
+            versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
           ],
           child: Consumer(
             builder: (context, ref, _) {

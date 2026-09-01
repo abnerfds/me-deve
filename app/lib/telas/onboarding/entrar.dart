@@ -43,6 +43,16 @@ class _TelaEntrarState extends State<TelaEntrar> {
   String? _erroDaSenha;
 
   @override
+  void initState() {
+    super.initState();
+    // `12d` — "Entrar" só acende com e-mail e senha preenchidos.
+    _email.addListener(() => setState(() {}));
+    _senha.addListener(() => setState(() {}));
+  }
+
+  bool get _incompleto => _email.text.trim().isEmpty || _senha.text.isEmpty;
+
+  @override
   void dispose() {
     _email.dispose();
     _senha.dispose();
@@ -127,7 +137,7 @@ class _TelaEntrarState extends State<TelaEntrar> {
         rotulo: 'Entrar',
         rotuloNoEnvio: 'Entrando…',
         carregando: widget.enviando,
-        aoTocar: _enviar,
+        aoTocar: _incompleto ? null : _enviar,
       ),
       // `8c` fecha com 16 até o rodapé; `1c`, com 24.
       espacoDoRodape: Medidas.espaco16,
@@ -140,18 +150,22 @@ class _TelaEntrarState extends State<TelaEntrar> {
           excludeSemantics: true,
           child: InkWell(
             onTap: widget.aoCriarConta,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              child: Text.rich(
-                TextSpan(
-                  style: Tipos.apoio,
-                  children: [
-                    const TextSpan(text: 'Primeira vez aqui? '),
-                    TextSpan(
-                      text: 'Criar conta',
-                      style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
-                    ),
-                  ],
+            // `1u` — 48 de alvo no rodapé de `8c`.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                child: Text.rich(
+                  TextSpan(
+                    style: Tipos.apoio,
+                    children: [
+                      const TextSpan(text: 'Primeira vez aqui? '),
+                      TextSpan(
+                        text: 'Criar conta',
+                        style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

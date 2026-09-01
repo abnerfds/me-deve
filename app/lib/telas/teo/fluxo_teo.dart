@@ -41,6 +41,10 @@ class FluxoDoTeo extends ConsumerStatefulWidget {
 
 class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   EstadoDoInicio _estado = EstadoDoInicio.carregando;
+
+  /// O sheet de `3c` está aberto. O convite de `4f` espera a vez: empilhar um sobre o outro
+  /// deixava a pessoa com o plano na frente e o microfone gravando atrás.
+  bool _ouvindo = false;
   final List<MensagemDaConversa> _mensagens = [];
   int? _restantes;
 
@@ -86,7 +90,10 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
 
       // `4f` — quem ainda não assina começa pelo convite, que explica o Téo e mostra quantos
       // comandos grátis restam. Não é bloqueio: "Usar comando grátis" entra na conversa.
-      if (!_pro && _restantes != null && _mensagens.isEmpty) await _abrirConvite();
+      //
+      // Com o microfone já aberto (o atalho da barra do Início), o convite fica para depois: ele
+      // cobriria o sheet de escuta com a gravação correndo por baixo.
+      if (!_pro && _restantes != null && _mensagens.isEmpty && !_ouvindo) await _abrirConvite();
     } catch (bruto) {
       if (!mounted) return;
       final falha = FalhaNaTela.de(bruto);
@@ -210,7 +217,11 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     });
   }
 
+  /// As ações do card verde que chamam a rede: uma de cada vez, como as propostas (RN-171).
+  final Set<String> _emVoo = <String>{};
+
   Future<void> _desfazer(String journalId) async {
+    if (!_emVoo.add('desfazer:$journalId')) return;
     try {
       await chamarApi(ref, () => ref.read(devedoresApiProvider).desfazer(journalId));
       if (!mounted) return;
@@ -218,11 +229,15 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     } catch (bruto) {
       if (!mounted) return;
       _guardarFalaDoTeo(FalhaNaTela.de(bruto).mensagem);
+    } finally {
+      _emVoo.remove('desfazer:$journalId');
     }
   }
 
   /// `4d` — o PDF do mês sai pela folha do sistema, como o de `11f`.
   Future<void> _compartilharMes(MesExportado mes) async {
+    // Dois toques rápidos gerariam dois PDFs e abririam duas folhas de compartilhamento.
+    if (!_emVoo.add('mes:${mes.ano}-${mes.mes}')) return;
     try {
       final arquivo = await chamarApi(
         ref,
@@ -241,6 +256,8 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     } catch (bruto) {
       if (!mounted) return;
       _guardarFalaDoTeo(FalhaNaTela.de(bruto).mensagem);
+    } finally {
+      _emVoo.remove('mes:${mes.ano}-${mes.mes}');
     }
   }
 
@@ -253,10 +270,12 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     }
     if (!mounted) return;
 
+    _ouvindo = true;
     final dito = await abrirSheet<String>(
       context,
       (contexto) => _SheetDeEscutaAoVivo(escuta: escuta),
     );
+    _ouvindo = false;
     final texto = dito?.trim() ?? '';
     if (texto.isEmpty || !mounted) return;
     await _enviar(texto);
@@ -327,6 +346,9 @@ class _SheetDeEscutaAoVivo extends StatefulWidget {
 class _SheetDeEscutaAoVivoState extends State<_SheetDeEscutaAoVivo> {
   String _transcricao = '';
 
+  /// O motor é desligado uma vez só, venha o fim de onde vier.
+  bool _encerrado = false;
+
   @override
   void initState() {
     super.initState();
@@ -338,13 +360,25 @@ class _SheetDeEscutaAoVivoState extends State<_SheetDeEscutaAoVivo> {
     );
   }
 
+  @override
+  void dispose() {
+    // O sheet também fecha por arrasto, pelo véu e pelo "voltar" do Android, e nenhum desses
+    // caminhos passa por `_enviar` ou `_sair`. Sem isto o motor de reconhecimento ficava ligado
+    // depois que a tela sumiu — indicador de microfone aceso no Android 12+, bateria indo
+    // embora, e o próximo toque chamando `listen()` sobre uma sessão viva.
+    if (!_encerrado) unawaited(widget.escuta.cancelar());
+    super.dispose();
+  }
+
   Future<void> _enviar() async {
+    _encerrado = true;
     await widget.escuta.parar();
     if (!mounted) return;
     Navigator.of(context).pop(_transcricao);
   }
 
   Future<void> _sair([String? texto]) async {
+    _encerrado = true;
     await widget.escuta.cancelar();
     if (!mounted) return;
     Navigator.of(context).pop(texto);

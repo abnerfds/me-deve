@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import 'marcas.dart';
@@ -310,47 +311,51 @@ class LinhaDeAtrasado extends StatelessWidget {
       button: true,
       label: 'Cobrar $nome, $detalhe',
       excludeSemantics: true,
-      child: InkWell(
-        onTap: aoCobrar,
-        borderRadius: Medidas.raioCampoBorda,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: Cores.containerVermelho,
-                  shape: BoxShape.circle,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioCampo,
+        child: InkWell(
+          onTap: aoCobrar,
+          borderRadius: Medidas.raioCampoBorda,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: Cores.containerVermelho,
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  // Avatar de 40, não o de 46 do card: a inicial acompanha e sai em 16/700.
+                  child: Text(inicial, style: Tipos.inicialMenor.copyWith(color: Cores.erro)),
                 ),
-                alignment: Alignment.center,
-                // Avatar de 40, não o de 46 do card: a inicial acompanha e sai em 16/700.
-                child: Text(inicial, style: Tipos.inicialMenor.copyWith(color: Cores.erro)),
-              ),
-              const SizedBox(width: Medidas.espaco12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      nome,
-                      style: Tipos.itemDeMenu,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      detalhe,
-                      style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                const SizedBox(width: Medidas.espaco12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nome,
+                        style: Tipos.itemDeMenu,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        detalhe,
+                        style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: Medidas.espaco8),
-              Text('Cobrar →', style: Tipos.linkDeCobrar),
-            ],
+                const SizedBox(width: Medidas.espaco8),
+                Text('Cobrar →', style: Tipos.linkDeCobrar),
+              ],
+            ),
           ),
         ),
       ),

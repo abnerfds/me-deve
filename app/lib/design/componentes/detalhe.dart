@@ -112,8 +112,12 @@ class CartaoDeSaldo extends StatelessWidget {
     required this.legendaDireita,
     this.pilulaDeAtraso,
     this.datas,
+    this.respiroDaBarra = 14,
     super.key,
   });
+
+  /// `1h` abre 14 entre o valor e a barra; `7b`, que tem uma dívida a mais para caber, abre 12.
+  final double respiroDaBarra;
 
   /// "Falta receber" ou "Falta receber no total".
   final String rotulo;
@@ -186,7 +190,7 @@ class CartaoDeSaldo extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: respiroDaBarra),
           BarraDeProgresso(
             percentual: percentual,
             status: status,

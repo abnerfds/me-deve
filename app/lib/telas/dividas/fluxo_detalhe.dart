@@ -88,6 +88,10 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// Executa uma escrita e recarrega o devedor. Devolve `false` quando falhou.
   Future<bool> _executar(Future<void> Function() acao) async {
+    // Uma ação de cada vez. Sem isto, dois toques rápidos em "Marcar como quitado" mandavam a
+    // segunda chamada bater em RN-055 ("não há nada em aberto para quitar") — e o toast de erro
+    // substituía o de sucesso, levando junto o "Desfazer" da quitação que tinha dado certo.
+    if (_trabalhando) return false;
     setState(() => _trabalhando = true);
     try {
       await acao();
@@ -178,7 +182,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         // informa. Aqui ia o total emprestado — R$ 600 —, que é outro número e sempre maior.
         valorQuitadoFormatado: compactarDinheiro(registrado.quitadoFormatado),
         totalRecebidoFormatado: compactarDinheiro(registrado.devedor.totalPagoFormatado),
-        aoAgradecer: () => Navigator.of(contexto).pop(),
+        // O botão nomeia o canal: ele abre a conversa com a mensagem de agradecimento, como
+        // "Cobrar pelo WhatsApp" abre com a de cobrança. Só fechar o sheet deixava o rótulo
+        // prometendo o que não acontecia.
+        // Quem quitou já vem com a mensagem pronta do servidor ("Tudo certo entre a gente —
+        // obrigado por acertar"): o texto é dele, como o da cobrança, e o app só abre o canal
+        // que o botão nomeia.
+        aoAgradecer: () {
+          Navigator.of(contexto).pop();
+          unawaited(ref.read(saidasProvider).abrirWhatsApp(registrado.devedor.mensagemDeCobranca));
+        },
       ),
     );
   }
@@ -576,17 +589,22 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
     unawaited(_gerar());
   }
 
+  /// Qual geração está valendo. Trocar o formato duas vezes rápido deixava duas no ar, e quem
+  /// respondesse por último vencia — o selo podia dizer "PDF" com o CSV carregado.
+  int _geracao = 0;
+
   Future<void> _gerar() async {
+    final minha = ++_geracao;
     setState(() {
       _gerando = true;
       _erro = null;
     });
     try {
       final arquivo = await widget.exportar(_formato);
-      if (!mounted) return;
+      if (!mounted || minha != _geracao) return;
       setState(() => _arquivo = arquivo);
     } catch (bruto) {
-      if (!mounted) return;
+      if (!mounted || minha != _geracao) return;
       final falha = FalhaNaTela.de(bruto);
       // RN-145 — sem Pro, o convite do plano no lugar de uma mensagem de erro.
       if (falha.precisaSerPro) {
@@ -595,7 +613,9 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
       }
       setState(() => _erro = falha.mensagem);
     } finally {
-      if (mounted) setState(() => _gerando = false);
+      // Só a geração mais nova destrava os botões: senão a primeira a terminar liberava
+      // "Mandar no WhatsApp" com o arquivo da outra ainda vindo.
+      if (mounted && minha == _geracao) setState(() => _gerando = false);
     }
   }
 

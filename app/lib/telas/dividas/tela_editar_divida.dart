@@ -201,6 +201,8 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
             inicial: widget.devedor.inicial,
             status: statusDoTexto(widget.devedor.status),
             lado: 34,
+            // `11d` — 14, como em `7a`: a proporção do card de 46 daria 13,3 aqui.
+            tamanhoDaInicial: 14,
           ),
           const SizedBox(width: Medidas.espaco8),
           Expanded(

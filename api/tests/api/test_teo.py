@@ -495,6 +495,82 @@ async def test_vencimento_pode_ser_tirado(
 
     assert corpo["blocos"][1]["detalhe"] == "João Pedro · agora até sem data"
 
+    # E a data saiu de verdade: conferir só o texto do card deixava passar a versão que anunciava
+    # a mudança e não mudava nada — o cartão seguia vermelho e o lembrete de atraso, chegando.
+    detalhe = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+    joao = next(d for d in detalhe["devedores"] if d["nome"] == "João Pedro")
+    assert joao["status"] == "em_dia"
+    assert joao["dias_de_atraso"] == 0
+
+
+@pytest.mark.parametrize(
+    ("argumentos", "erro"),
+    [
+        ({"valor_centavos": 0}, "Digite um valor maior que zero"),
+        ({"valor_centavos": 10**9}, "O valor máximo é R$ 999.999,99"),
+        ({"emprestado_em": "2026-12-01"}, "A data não pode estar no futuro"),
+        (
+            {"emprestado_em": "2026-08-20", "vence_em": "2026-08-05"},
+            "A data de pagamento não pode ser antes do empréstimo",
+        ),
+        ({"nome": "  "}, "Digite o nome de quem pegou emprestado"),
+    ],
+    ids=["valor-zero", "valor-alto", "emprestimo-no-futuro", "vencimento-antes", "sem-nome"],
+)
+async def test_proposta_impossivel_nao_vira_card(
+    cliente: AsyncClient,
+    marina: Conta,
+    provedor: ProvedorRoteirizado,
+    argumentos: dict[str, object],
+    erro: str,
+) -> None:
+    """A proposta de `4b` passa pelas mesmas regras da confirmação.
+
+    Sem isso o card nascia impossível: o comando grátis já tinha sido gasto, o card ficava na
+    conversa e cada toque em "Criar dívida" devolvia 422 — sem nenhum caminho de saída.
+    """
+    base: dict[str, object] = {"nome": "Bianca Ramos", "valor_centavos": 20000}
+    provedor.responder_com(
+        chamar("criar_divida", **{**base, **argumentos}),
+        falar("Não consegui anotar assim."),
+    )
+    corpo = (await _falar(cliente, marina, "Anota aí")).json()
+
+    # Nenhum card de proposta: só a fala do Téo dizendo o que houve.
+    assert _tipos(corpo) == ["texto"]
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-1].resultado == {"erro": erro}
+
+
+async def test_regra_recusada_no_meio_do_loop_nao_suja_a_sessao(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """A `ErroDeRegra` vira resposta ao modelo, e a conversa continua — sem 500 no flush seguinte.
+
+    Na rota REST o erro descarta a sessão inteira e a linha suja morre com ela. No Téo, não: a
+    ferramenta devolve `{"erro": ...}` ao modelo, o loop segue e a mensagem seguinte é gravada.
+    Se a edição tivesse escrito no objeto antes de validar, esse flush gravaria — ou estouraria
+    contra o CHECK de datas — a dívida que a regra acabou de recusar.
+    """
+    await _criar_divida(cliente, marina, nome="João Pedro")
+
+    provedor.responder_com(
+        chamar("mudar_vencimento", nome="João Pedro", vence_em="2026-06-01"),
+        falar("Essa data é anterior ao empréstimo."),
+    )
+    resposta = await _falar(cliente, marina, "Muda o prazo do João pro dia 1 de junho")
+
+    assert resposta.status_code == 200
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-1].resultado == {"erro": "A data de pagamento não pode ser antes do empréstimo"}
+
+    # E a dívida continua como estava: o vencimento de 15/08 já passou, então o João segue
+    # atrasado — a data recusada não entrou no lugar dela.
+    lista = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+    joao = next(d for d in lista["devedores"] if d["nome"] == "João Pedro")
+    assert joao["status"] == "atrasada"
+    assert joao["dias_de_atraso"] == 12
+
 
 async def test_nome_desconhecido_volta_como_erro_para_o_modelo(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado

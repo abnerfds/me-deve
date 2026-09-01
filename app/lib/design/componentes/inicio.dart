@@ -169,9 +169,16 @@ class TituloDaLista extends StatelessWidget {
             excludeSemantics: true,
             child: InkWell(
               onTap: aoAbrirQuitados,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                child: Text('Quitados ($quantidadeQuitados) →', style: Tipos.linkDaLista),
+              // `1u` — o alvo tem 48; o texto continua com o mesmo tamanho.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text('Quitados ($quantidadeQuitados) →', style: Tipos.linkDaLista),
+                  ),
+                ),
               ),
             ),
           ),
@@ -252,6 +259,9 @@ class _PilulaDoMicrofone extends StatelessWidget {
         onTap: aoTocar,
         borderRadius: Medidas.raioPillBorda,
         child: Container(
+          // `1u` — 48 de alvo; o desenho da pílula continua o mesmo.
+          constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+          alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: verde ? Cores.containerVerde : Colors.transparent,

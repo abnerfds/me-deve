@@ -2,12 +2,10 @@
 
 Sem ela, `POST /auth/redefinir` era código morto por construção: existia, tinha teste e não
 havia como chegar até ele. O que se verifica aqui é que o link do e-mail leva a uma página que
-funciona, e que o token que vem de fora não vira código dentro dela.
+funciona, e que o token não passa pelo servidor no caminho.
 """
 
 from __future__ import annotations
-
-import re
 
 from httpx import AsyncClient
 
@@ -41,26 +39,31 @@ async def test_o_link_do_email_leva_a_uma_pagina_que_responde(
     assert entrada.status_code == 200
 
 
-async def test_o_token_entra_na_pagina_como_literal_de_javascript(cliente: AsyncClient) -> None:
-    pagina = await cliente.get("/nova-senha?t=abc123")
-    assert 'const token = "abc123";' in pagina.text
+async def test_o_token_nao_passa_pelo_servidor(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-164 — o token vai no fragmento, que o navegador guarda para si.
 
-
-async def test_token_forjado_nao_escapa_do_script(cliente: AsyncClient) -> None:
-    """Texto de fora dentro de `<script>` é injeção esperando acontecer.
-
-    O caso perigoso é o `</script>`: fechando a tag, o resto do "token" viraria HTML — e depois
-    disso qualquer coisa executa na origem da API.
+    Na query ele apareceria em texto puro no log de acesso do uvicorn, e quem lesse o log
+    trocaria a senha de qualquer conta cujo dono tivesse aberto o link na última hora. Guardar só
+    o SHA-256 no banco não protegeria nada com o original no log.
     """
-    forjado = '</script><img src=x onerror=alert(1)>"'
-    pagina = await cliente.get("/nova-senha", params={"t": forjado})
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    _, link = correio.enviados[-1]
+    caminho, separador, fragmento = link.removeprefix("https://medeve.app").partition("#")
 
+    assert separador == "#"
+    assert caminho == "/nova-senha"
+    assert fragmento.startswith("t=")
+    assert "?" not in link
+
+    # E a página é a mesma para todo mundo: ela não recebe o token, lê o fragmento no navegador.
+    pagina = await cliente.get(caminho)
     assert pagina.status_code == 200
-    # O texto forjado continua sendo texto: aparece dentro da string, com o `</` neutralizado.
-    assert r"<\/script><img src=x onerror=alert(1)>" in pagina.text
-    # E a página tem um `</script>` só — o dela. Nenhuma tag nova foi aberta.
-    assert len(re.findall(r"</script>", pagina.text)) == 1
-    assert "<img" not in pagina.text.replace(r"<\/script><img src=x onerror=alert(1)>", "")
+    assert fragmento.removeprefix("t=") not in pagina.text
+    assert "location.hash" in pagina.text
+    # O token some da barra de endereço depois de lido: senão fica no histórico do navegador.
+    assert "history.replaceState" in pagina.text
 
 
 async def test_pagina_nao_entra_no_contrato(cliente: AsyncClient) -> None:

@@ -50,7 +50,13 @@ SEM_DADO_DE_OUTREM = {
 def test_a_varredura_cobre_o_catalogo_inteiro() -> None:
     """Ferramenta nova sem entrada aqui reprova — é o que impede a varredura de envelhecer."""
     assert set(ARGUMENTOS_DA_VARREDURA) == set(ferramentas.POR_NOME)
-    assert set(ferramentas.POR_NOME) >= SEM_DADO_DE_OUTREM
+    # E a lista das que não tocam em dado de ninguém precisa nomear ferramentas de verdade: a
+    # asserção anterior já cobre o outro sentido, então conferir `POR_NOME >= SEM_DADO_DE_OUTREM`
+    # era dizer duas vezes a mesma coisa.
+    assert set(ferramentas.POR_NOME) > SEM_DADO_DE_OUTREM, (
+        "toda ferramenta do catálogo está marcada como sem dado de outrem — a varredura não "
+        "estaria verificando nada"
+    )
 
 
 async def _carlos_da_marina(cliente: AsyncClient, marina: Conta) -> None:

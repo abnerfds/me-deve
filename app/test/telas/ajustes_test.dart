@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/ajustes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/inicio.dart';
@@ -51,6 +52,7 @@ Widget ajustes({
   return MaterialApp(
     theme: construirTema(),
     home: TelaAjustes(
+      versao: '1.0.0',
       estado: estado,
       falhasSeguidas: falhasSeguidas,
       perfil: dados ?? (estado == EstadoDoInicio.comDados ? perfil() : null),
@@ -151,7 +153,8 @@ void main() {
       // `1l` — a lista fica a 90% do verde escuro, um degrau atrás do título do card.
       expect(tester.widget<Text>(beneficios).style?.color, Cores.acaoEscura.withValues(alpha: 0.9));
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
-      expect(find.text(r'depois R$ 7,99/mês · cancele pelo Google Play'), findsOneWidget);
+      // Sem preço da loja, a linha fala só do que não depende dele.
+      expect(find.text('cancele quando quiser pelo Google Play'), findsOneWidget);
 
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       expect(assinou, isTrue);
@@ -178,7 +181,15 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
 
-      expect(find.text('Me Deve v1.0 · dados criptografados na nuvem'), findsOneWidget);
+      // A versão vem do pacote (`1l` mostra a instalada), então o teste diz qual é — e o app
+      // desenha a que recebeu, não uma constante.
+      expect(find.text('Me Deve v1.0.0 · dados criptografados na nuvem'), findsOneWidget);
+      // Sem `const`: o construtor roda, como roda quando o número vem do pacote.
+      // ignore: prefer_const_constructors
+      expect(await VersaoFixa('9.9.9').numero(), '9.9.9');
+      // O rodapé para embaixo da barra de abas, que come o toque: um empurrão a mais.
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Termos de Uso'));
       await tester.tap(find.text('Política de Privacidade'));
       expect(termos, isTrue);
@@ -473,7 +484,12 @@ void main() {
     testWidgets('senha errada aparece embaixo do campo', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(erro: 'Senha incorreta'));
-      expect(find.text('Senha incorreta'), findsOneWidget);
+      conferirErroSobOCampo(
+        tester,
+        rotulo: 'Digite sua senha pra confirmar',
+        mensagem: 'Senha incorreta',
+        outrosCampos: const ['Isso apaga tudo, pra sempre'],
+      );
     });
 
     testWidgets('cancelar e a seta avisam quem chamou', (tester) async {

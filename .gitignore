@@ -27,7 +27,7 @@ app/coverage/
 # Ambiente
 .env
 .env.*
-!.env.example
+!.env.exemplo
 
 # Sistema
 .DS_Store

@@ -5,6 +5,8 @@
 /// enganar qualquer tela.
 library;
 
+import 'dart:convert';
+
 import 'package:medeve/dados/dinheiro.dart';
 
 Map<String, dynamic> perfil({bool pro = false, bool carencia = false}) => {
@@ -178,4 +180,58 @@ Map<String, dynamic> respostaDoTeo(
   'comandos_gratis_restantes': restantes,
   'comandos_gratis_por_dia': porDia,
   'pro': restantes == null,
+};
+
+/// O histórico que `3b` lê ao abrir.
+///
+/// Fica aqui, e não solto em cada teste, porque é `fixtures_test.dart` que confere estes corpos
+/// contra o OpenAPI versionado: escrito à mão dentro do teste, um campo renomeado no contrato
+/// deixaria as duas suítes verdes e o app quebraria contra a API real.
+Map<String, dynamic> conversaDoTeo({
+  List<Map<String, dynamic>> mensagens = const [],
+  int? restantes = 3,
+  int porDia = 3,
+  bool pro = false,
+}) => {
+  'mensagens': mensagens,
+  'comandos_gratis_restantes': restantes,
+  'comandos_gratis_por_dia': porDia,
+  'pro': pro,
+};
+
+/// Uma mensagem da conversa — a da pessoa não tem blocos; a do Téo pode ter.
+Map<String, dynamic> mensagemDoTeo({
+  required String id,
+  required String papel,
+  required String texto,
+  List<Map<String, dynamic>> blocos = const [],
+}) => {'id': id, 'papel': papel, 'texto': texto, 'blocos': blocos};
+
+/// O arquivo que `11f` recebe pronto para compartilhar.
+Map<String, dynamic> arquivoExportado({
+  String nome = 'Carlos-Silva-historico.pdf',
+  String conteudo = 'conteúdo do arquivo',
+  String resumo = '1 dívida · 1 pagamento',
+}) => {
+  'nome': nome,
+  'tipo': nome.endsWith('.pdf') ? 'application/pdf' : 'text/csv; charset=utf-8',
+  'conteudo_base64': base64Encode(utf8.encode(conteudo)),
+  'resumo': resumo,
+};
+
+/// O par de tokens que `8b`/`8c` recebem (RN-100).
+///
+/// O instante vai em UTC, como a API o serializa: o mesmo momento escrito com o deslocamento de
+/// São Paulo volta do contrato em Z, e a comparação do `confereContrato` acusaria a diferença de
+/// forma — que não é diferença de dado.
+Map<String, dynamic> get sessaoAberta => {
+  'token_de_acesso': 'acesso',
+  'token_de_renovacao': 'renovacao',
+  'expira_em': '2026-08-27T13:45:00Z',
+};
+
+/// A conta criada ou reaberta: sessão e perfil no mesmo corpo.
+Map<String, dynamic> contaCriada({bool pro = false}) => {
+  'sessao': sessaoAberta,
+  'perfil': perfil(pro: pro),
 };

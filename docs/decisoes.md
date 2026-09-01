@@ -69,9 +69,13 @@ em PDF.
 
 ## App
 
-**Riverpod e navegação por estado, sem GoRouter por enquanto.** A navegação de `1a` é achatada —
-tudo a no máximo dois toques do Início — e o fluxo de conta é linear. Um roteador declarativo
-entra quando as abas existirem.
+**Riverpod e navegação por estado, sem roteador declarativo.** A navegação de `1a` é achatada —
+tudo a no máximo dois toques do Início — e o fluxo de conta é linear. As abas existem (`casca.dart`
+troca o corpo com `IndexedStack`, sem empilhar rota), e mesmo assim não apareceu o que um roteador
+resolveria: não há URL para restaurar, deep link só existe para a página web de `11e` (que é do
+servidor, não do app) e nenhuma tela precisa ser endereçável de fora. O gatilho passa a ser
+concreto: link direto para uma tela de dentro do app, ou navegação que precise sobreviver a
+recriação do processo.
 
 **A conta só nasce no último passo do onboarding.** Os passos 2 a 4 guardam o rascunho em
 memória; nada vai à rede antes de `8b`. É o que permite voltar e corrigir o e-mail sem deixar
@@ -190,6 +194,38 @@ tela conta com o que recebeu.
 avaliação contra o modelo real, e `scripts/acerto_do_teo.py` acusa a queda com 10 pontos de
 folga — o modelo não é determinístico, e um ponto a menos é ruído, não regressão. Continua sendo
 sinal noturno: não bloqueia merge nenhum.
+
+**A ação do card verde do Téo tem 48dp de altura, e o card cresce junto.** O HTML de `4b`/`4c`
+compensa o padding de 14 com margem negativa: a área de toque cresce, o card não. Dentro de uma
+`Row` do Flutter isso não tem equivalente estável — `OverflowBox` exige largura fechada e margem
+negativa não é posicionada —, e a escolha foi ficar com o padding de verdade. O alvo de 48dp que
+`1u` exige vence os poucos dp a mais de altura.
+
+**O gráfico do Resumo tem 6 meses, e não os 5 do mock.** O desenho de `1k` desenha cinco colunas
+(abr a ago); RN-134 escreve seis. Onde o mock e a regra escrita divergem, vale a regra: ela é o
+documento que os dois lados citam nos testes, e seis meses é o que a API calcula.
+
+**As quatro páginas públicas moram na própria API.** Termos, privacidade, suporte e exclusão pela
+web já tinham endereço escrito no app (`links.dart`) e não existiam. São quatro telas estáticas:
+um site à parte seria outro deploy, outro domínio e outro jeito de sair do ar. A de exclusão não
+ganhou rota nova — ela chama `/auth/login` e `/auth/conta/excluir`, as mesmas do aplicativo, com a
+senha conferida nos dois passos (RN-092).
+
+**A instrumentação de pós-deploy é uma linha de JSON por evento, no logger `medeve`.** A
+estratégia pede quatro pontos; três são do servidor — taxa de erro por endpoint, falha de
+ferramenta do Téo e latência do loop — e saem como evento estruturado, com a rota em forma de
+molde (`/devedores/{devedor_id}`) e sem nada do usuário dentro. Quem calcula desvio e alerta é o
+painel: número fixo dentro do código envelheceria na primeira mudança de tráfego. O quarto ponto é
+o crash do app, ligado em `main.dart` nas duas pontas por onde uma falha escapa no Flutter e
+carimbado com a versão instalada — o relator é uma interface, e trocar o log pelo Crashlytics é
+mudar o provedor quando o projeto Firebase existir.
+
+**O gate de cobertura do app dispensa a linha que declara um construtor `const`.** Ela não tem
+comportamento: o Dart avalia o construtor em tempo de compilação, e a linha "executa" ou não
+conforme o teste escreva `const` na hora de montar o widget. Contá-la media o estilo do teste, não
+o que o widget faz — e a única forma de cobri-la é escrever `Foo()` sem `const`, o que prova a
+existência do construtor e nada mais. É a segunda e última dispensa do gate, com a forma congelada
+em `api/tests/qualidade/test_exclusoes.py` como a guarda de `mounted`.
 
 ---
 

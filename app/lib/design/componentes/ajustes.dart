@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'botoes.dart';
 import '../cores.dart';
 import 'pro.dart';
 import '../medidas.dart';
@@ -59,22 +60,27 @@ class LinhaComSeta extends StatelessWidget {
       button: true,
       label: titulo,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: aoTocar,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.alturaLinhaDeAjuste),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  titulo,
-                  style: Tipos.linhaDeAjuste.copyWith(color: destrutiva ? Cores.erro : Cores.texto),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkWell(
+          onTap: aoTocar,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.alturaLinhaDeAjuste),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    titulo,
+                    style: Tipos.linhaDeAjuste.copyWith(
+                      color: destrutiva ? Cores.erro : Cores.texto,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              Icon(Icones.abrir.desenho, size: 20, color: Cores.dica),
-            ],
+                Icon(Icones.abrir.desenho, size: 20, color: Cores.dica),
+              ],
+            ),
           ),
         ),
       ),
@@ -197,9 +203,14 @@ class CardDeAssinaturaAtiva extends StatelessWidget {
 }
 
 class CardDoPro extends StatelessWidget {
-  const CardDoPro({required this.aoAssinar, super.key});
+  const CardDoPro({required this.aoAssinar, this.preco, super.key});
 
   final VoidCallback aoAssinar;
+
+  /// O preço vem do Play, como em `2a` e `12b`: valor e moeda mudam por país, e o app só mostra
+  /// o que a loja informou. Nulo enquanto a loja não respondeu — aí a linha fala só do que não
+  /// depende de preço.
+  final String? preco;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +255,9 @@ class CardDoPro extends StatelessWidget {
           const SizedBox(height: Medidas.espaco8),
           Center(
             child: Text(
-              'depois R\$ 7,99/mês · cancele pelo Google Play',
+              preco == null
+                  ? 'cancele quando quiser pelo Google Play'
+                  : 'depois $preco/mês · cancele pelo Google Play',
               style: Tipos.minimo.copyWith(color: Cores.acaoEscura),
               textAlign: TextAlign.center,
             ),

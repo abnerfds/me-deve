@@ -8,6 +8,7 @@ import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
+import 'package:medeve/design/componentes/pro.dart';
 import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
@@ -824,6 +825,60 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pumpAndSettle();
       expect(anel().focado, isTrue);
+    });
+  });
+
+  group('2a — card de benefício', () {
+    testWidgets('o leitor de tela ouve título e descrição num nó só', (tester) async {
+      // Sem `const`: o construtor roda de verdade, como rodaria com os textos vindos de dados.
+      await tester.pumpWidget(
+        montar(
+          CardDeBeneficio(
+            marca: MarcaDeBeneficio(
+              fundo: Cores.containerVermelho,
+              miolo: SizedBox(width: 14, height: 14),
+            ),
+            titulo: 'Zero anúncios',
+            descricao: 'Banner e intersticial somem na hora',
+          ),
+        ),
+      );
+
+      expect(
+        find.bySemanticsLabel('Zero anúncios. Banner e intersticial somem na hora'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('12b — linha de benefício da assinatura ativa', () {
+    testWidgets('só a última fecha o bloco, sem divisor embaixo', (tester) async {
+      // Sem `const`: o construtor roda de verdade, como roda quando os rótulos vêm de uma lista.
+      await tester.pumpWidget(
+        montar(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              LinhaDeBeneficioAtivo(rotulo: 'Zero anúncios'),
+              LinhaDeBeneficioAtivo(rotulo: 'CSV e PDF ilimitados', ultima: true),
+            ],
+          ),
+        ),
+      );
+
+      Iterable<Border?> bordasDa(int indice) => tester
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(LinhaDeBeneficioAtivo).at(indice),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .map((c) => (c.decoration as BoxDecoration).border as Border?);
+
+      expect(bordasDa(0).first?.bottom.color, Cores.superficieApoio);
+      // A última não tem caixa decorada nenhuma: o divisor é o que separa, e embaixo dela não há
+      // o que separar.
+      expect(bordasDa(1), isEmpty);
     });
   });
 

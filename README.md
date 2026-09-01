@@ -111,7 +111,8 @@ api/
   app/infra/          Postgres, senhas, tokens, e-mail, Google Play
   app/servicos/       casos de uso
   app/teo/            o agente: provedor, ferramentas e o loop de tool-use
-  app/rotas/          endpoints
+  app/rotas/          endpoints e as cinco páginas web (nova senha, termos, privacidade,
+                      suporte e exclusão de conta)
   app/migrations/     Alembic, confinado ao schema `medeve`
   tests/              domínio · api · migrations · unidade · teo · avaliação (noturna)
   Dockerfile          a imagem que roda em produção
@@ -138,6 +139,9 @@ scripts/               geração e verificação do contrato, gate de cobertura 
 ## Como o projeto se defende
 
 - **Dinheiro é inteiro em centavos**, do Postgres ao Dart. `float` é proibido.
+- **Depois do deploy dá para enxergar**: uma linha de JSON por requisição (rota, status,
+  latência), grito quando uma ferramenta do Téo estoura, latência do loop, e o crash do app
+  carimbado com a versão instalada.
 - **Cobertura de 100%** de linha e de branch nos dois lados, verificada no CI. No app, o gate
   confere também a *lista de arquivos*: um arquivo sem nenhum teste não aparece no `lcov` e
   passaria despercebido.

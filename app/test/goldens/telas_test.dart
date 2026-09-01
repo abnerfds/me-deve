@@ -6,7 +6,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/botoes.dart';
+import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/componentes/erro.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
@@ -342,6 +345,7 @@ void main() {
     await retratar(
       tester,
       TelaAjustes(
+        versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
         aoMudarLembreteDeAtraso: (_, __) {},
@@ -407,6 +411,146 @@ void main() {
       tester,
       TelaExcluirConta(aoExcluir: (_) {}, aoCancelar: () {}, aoVoltar: () {}),
       '9c-excluir-conta',
+    );
+  });
+
+  testWidgets('8a — o passo do e-mail', (tester) async {
+    await retratar(tester, TelaEmail(valorInicial: '', aoContinuar: (_) {}), '8a-onboarding-email');
+  });
+
+  testWidgets('8b — o passo da senha', (tester) async {
+    await retratar(
+      tester,
+      TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {}),
+      '8b-onboarding-senha',
+    );
+  });
+
+  testWidgets('4b — a proposta do Téo, esperando confirmação', (tester) async {
+    await retratar(
+      tester,
+      TelaDaConversa(
+        estado: EstadoDoInicio.comDados,
+        pro: true,
+        mensagens: [
+          daPessoa('a Bianca pegou 80 reais ontem e vai pagar até o dia 15'),
+          doTeo(
+            'Entendi assim — confere?',
+            blocos: [
+              BlocoDaConversa(
+                tipo: 'proposta',
+                propostaId: 'p-1',
+                titulo: 'Nova dívida',
+                detalhe: 'Bianca Ramos',
+                aviso: 'dos contatos',
+                rotuloDaAcao: 'Criar dívida',
+                campos: [
+                  CampoDaProposta(rotulo: 'Valor', valor: r'R$ 80,00'),
+                  CampoDaProposta(rotulo: 'Emprestado em', valor: '26/08', nota: 'ontem'),
+                  CampoDaProposta(rotulo: 'Pagar até', valor: '15/09'),
+                ],
+              ),
+            ],
+          ),
+        ],
+        aoEnviar: (_) {},
+        aoFalar: () {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        aoDesfazer: (_) {},
+        aoConfirmarProposta: (_) {},
+        aoCancelarProposta: (_) {},
+        aoCobrarNoWhatsApp: (_) {},
+        aoVerDetalhe: (_) {},
+        aoVerResumo: () {},
+        aoCompartilharMes: (_) {},
+      ),
+      '4b-teo-proposta',
+    );
+  });
+
+  testWidgets('4c — a confirmação destrutiva na conversa', (tester) async {
+    await retratar(
+      tester,
+      TelaDaConversa(
+        estado: EstadoDoInicio.comDados,
+        pro: true,
+        mensagens: [
+          daPessoa('Apaga a dívida da Ana'),
+          doTeo(
+            '',
+            blocos: [
+              BlocoDaConversa(
+                tipo: 'confirmacao',
+                propostaId: 'p-9',
+                titulo: 'Tem certeza?',
+                aviso:
+                    r'Isso apaga a dívida de R$ 380,00 de Ana Beatriz e o histórico dela. '
+                    'Não dá pra desfazer.',
+                rotuloDaAcao: 'Apagar dívida',
+              ),
+            ],
+          ),
+        ],
+        aoEnviar: (_) {},
+        aoFalar: () {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        aoDesfazer: (_) {},
+        aoConfirmarProposta: (_) {},
+        aoCancelarProposta: (_) {},
+        aoCobrarNoWhatsApp: (_) {},
+        aoVerDetalhe: (_) {},
+        aoVerResumo: () {},
+        aoCompartilharMes: (_) {},
+      ),
+      '4c-teo-confirmacao',
+    );
+  });
+
+  testWidgets('12d — os quatro estados do botão e do campo', (tester) async {
+    final controlador = TextEditingController(text: '');
+    addTearDown(controlador.dispose);
+    final comValor = TextEditingController(text: '50000');
+    addTearDown(comValor.dispose);
+
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: Cores.superficie,
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Desabilitado — até o campo obrigatório ser preenchido.
+              BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null),
+              const SizedBox(height: Medidas.espaco16),
+              // Repouso.
+              BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {}),
+              const SizedBox(height: Medidas.espaco16),
+              // Enviando — spinner antes do rótulo, botão a 85%.
+              BotaoMeDeve.primario(
+                rotulo: 'Entrar',
+                rotuloNoEnvio: 'Entrando…',
+                carregando: true,
+                aoTocar: () {},
+              ),
+              const SizedBox(height: Medidas.espaco24),
+              CampoMeDeve(rotulo: 'Quanto?', controlador: comValor),
+              const SizedBox(height: Medidas.espaco16),
+              CampoMeDeve(
+                rotulo: 'Quanto?',
+                controlador: controlador,
+                erro: r'Maior que os R$ 450 em aberto — confere o valor?',
+              ),
+            ],
+          ),
+        ),
+      ),
+      '12d-estados',
+      // O spinner do botão em envio gira para sempre: o retrato sai num instante fixo.
+      animado: true,
     );
   });
 }

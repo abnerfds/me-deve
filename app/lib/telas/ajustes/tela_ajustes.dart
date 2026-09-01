@@ -6,6 +6,7 @@ import '../../design/componentes/campos.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
+import '../../design/componentes/teo.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
@@ -29,7 +30,9 @@ class TelaAjustes extends StatelessWidget {
     required this.aoTrocarAba,
     required this.aoTentarDeNovo,
     this.perfil,
-    this.versao = '1.0',
+    required this.versao,
+    this.precoDoPro,
+    this.avisoDeFalha,
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
@@ -37,6 +40,12 @@ class TelaAjustes extends StatelessWidget {
   });
 
   final EstadoDoInicio estado;
+
+  /// `1l` — o interruptor que não gravou. Voltar sozinho e em silêncio parecia defeito do toque.
+  ///
+  /// Mensagem e fechamento andam juntos num campo só: quem mostra o aviso é quem sabe limpá-lo,
+  /// e separá-los criava um estado impossível — aviso sem quem o desmonte.
+  final ({String mensagem, VoidCallback aoFechar})? avisoDeFalha;
   final Perfil? perfil;
 
   /// Levam o perfil junto: quem chama precisa dele e a tela já o tem em mãos aqui — sem isso o
@@ -56,7 +65,11 @@ class TelaAjustes extends StatelessWidget {
   final ValueChanged<Aba> aoTrocarAba;
   final VoidCallback aoTentarDeNovo;
 
+  /// A versão instalada, vinda do próprio pacote — `1l` mostra a que a pessoa tem no aparelho.
   final String versao;
+
+  /// O preço do Pro dito pela loja, quando ela já respondeu.
+  final String? precoDoPro;
   final bool semInternet;
   final int falhasSeguidas;
   final VoidCallback? aoFalarComSuporte;
@@ -72,19 +85,31 @@ class TelaAjustes extends StatelessWidget {
       );
     }
 
+    final aviso = avisoDeFalha;
     return Scaffold(
       backgroundColor: Cores.fundo,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-              child: Text('Ajustes', style: Tipos.tituloTela),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+                  child: Text('Ajustes', style: Tipos.tituloTela),
+                ),
+                Expanded(child: _miolo()),
+                BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba),
+              ],
             ),
-            Expanded(child: _miolo()),
-            BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba),
+            if (aviso != null)
+              Positioned(
+                left: Medidas.espaco16,
+                right: Medidas.espaco16,
+                bottom: Medidas.alturaBarraDeAbas + Medidas.espaco12,
+                child: ToastDoTeo(mensagem: aviso.mensagem, aoFechar: aviso.aoFechar),
+              ),
           ],
         ),
       ),
@@ -138,7 +163,7 @@ class TelaAjustes extends StatelessWidget {
         if (dados.pro)
           CardDeAssinaturaAtiva(aoAbrir: aoAbrirPro, emCarencia: dados.emCarencia)
         else
-          CardDoPro(aoAssinar: aoAbrirPro),
+          CardDoPro(aoAssinar: aoAbrirPro, preco: precoDoPro),
         const SizedBox(height: Medidas.espaco12),
         _rodape(),
       ],
@@ -203,15 +228,24 @@ class _LinkDoRodape extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: aoTocar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-          child: Text(
-            rotulo,
-            // `1l` — o rodapé é 12/600, um degrau abaixo dos rótulos fortes.
-            style: Tipos.minimo.copyWith(
-              color: Cores.textoSecundario,
-              fontWeight: FontWeight.w600,
-              decoration: TextDecoration.underline,
+        // `1u` — 48 de alvo mesmo num texto de 12: é o rodapé que o Play exige tocável. A
+        // largura continua sendo a do texto (`widthFactor: 1`), senão cada link cobriria os
+        // vizinhos dentro do `Wrap`.
+        child: SizedBox(
+          height: Medidas.alvoMinimo,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Align(
+              widthFactor: 1,
+              child: Text(
+                rotulo,
+                // `1l` — o rodapé é 12/600, um degrau abaixo dos rótulos fortes.
+                style: Tipos.minimo.copyWith(
+                  color: Cores.textoSecundario,
+                  fontWeight: FontWeight.w600,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
           ),
         ),

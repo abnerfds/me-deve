@@ -9,7 +9,10 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from httpx import AsyncClient, Response
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.infra import tabelas
 from app.infra.play import CompraDoPlay, CompraInvalida, PlayIndisponivel
 from tests.api.conftest import Conta, VerificadorRoteirizado, criar_conta
 
@@ -119,9 +122,14 @@ async def test_assinatura_ja_vencida_nao_liga_o_pro(
 
 
 async def test_renovacao_atualiza_a_mesma_assinatura(
-    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
 ) -> None:
-    """O app revalida o mesmo token a cada abertura; isso não pode virar duas assinaturas."""
+    """O app revalida o mesmo token a cada abertura; isso não pode virar duas assinaturas.
+
+    A resposta sozinha não prova nada: `assinatura_atual` devolve sempre a linha mais recente,
+    então inserir uma nova a cada validação — a regressão que este teste existe para pegar —
+    devolveria exatamente o mesmo corpo. Quem responde é a contagem na tabela.
+    """
     play.responder_com(compra(em_carencia=True))
     await _validar(cliente, marina)
 
@@ -130,6 +138,32 @@ async def test_renovacao_atualiza_a_mesma_assinatura(
 
     assert corpo["pro_ate"].startswith("2026-10-27")
     assert corpo["em_carencia"] is False
+
+    linhas = await sessao_da_api.scalar(
+        select(func.count())
+        .select_from(tabelas.Assinatura)
+        .where(tabelas.Assinatura.usuario_id == marina.id)
+    )
+    assert linhas == 1
+
+
+async def test_pro_nunca_anda_para_tras(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """RN-141 — `pro_ate` é o fim do período já pago; validar um token mais curto não o encurta.
+
+    Com dois produtos vivos (mensal e anual, por exemplo), a ordem em que as validações chegam
+    não pode decidir quanto Pro a pessoa tem — e ela pagou pelo mais longo.
+    """
+    play.responder_com(compra(expira=datetime(2027, 8, 27, 3, 0, tzinfo=UTC)))
+    longa = (await _validar(cliente, marina)).json()
+    assert longa["pro_ate"].startswith("2027-08-27")
+
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+    curta = (await _validar(cliente, marina)).json()
+
+    assert curta["pro_ate"].startswith("2027-08-27")
+    assert curta["pro"] is True
 
 
 async def test_token_de_outra_conta_e_recusado(

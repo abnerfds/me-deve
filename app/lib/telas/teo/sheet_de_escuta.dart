@@ -33,6 +33,8 @@ class SheetDeEscuta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SheetMeDeve(
+      // `3c` fecha com 24, não com os 28 do padrão: a fileira de botões já dá o respiro.
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
       children: [
         Center(child: Text('TÉO ESTÁ OUVINDO…', style: Tipos.estadoDeEscuta)),
         const SizedBox(height: Medidas.espaco16),
@@ -95,7 +97,8 @@ class SheetDeEscuta extends StatelessWidget {
                 const TextSpan(text: 'Toque no verde pra enviar · '),
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
-                  child: Icon(Icones.fechar.desenho, size: 13, color: Cores.textoSecundario),
+                  // O ✕ herda a cor da linha: ele é parte da frase, não um ícone à parte.
+                  child: Icon(Icones.fechar.desenho, size: 13, color: Cores.dica),
                 ),
                 const TextSpan(text: ' cancela · "Aa" muda pra teclado'),
               ],
@@ -153,8 +156,13 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
       label: 'Enviar o que eu falei',
       excludeSemantics: true,
       child: Container(
-        decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
-        padding: const EdgeInsets.all(12),
+        // O anel de 12 é sombra, não padding: no desenho ele fica **fora** do layout, e a
+        // fileira de botões mede 240. Como container, empurrava tudo para 264.
+        decoration: const BoxDecoration(
+          color: Cores.acao,
+          shape: BoxShape.circle,
+          boxShadow: [BoxShadow(color: Cores.containerVerde, spreadRadius: 12)],
+        ),
         child: InkResponse(
           onTap: aoTocar,
           radius: 44,

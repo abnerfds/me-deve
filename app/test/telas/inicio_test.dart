@@ -354,8 +354,13 @@ void main() {
 
       expect(find.byType(TopoDoInicioCarregando), findsOneWidget);
       // Sem `const` de propósito: assim o construtor roda de verdade, como rodaria se o topo
-      // viesse de uma variável.
-      expect(TopoDoInicioCarregando(key: UniqueKey()).key, isNotNull);
+      // viesse de uma variável — e o que se confere é o que ele desenha: barras, sem saudação e
+      // sem o "R$ 0,00" que só existiria para desaparecer.
+      await tester.pumpWidget(montar(TopoDoInicioCarregando(key: UniqueKey())));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(FaixaDoEsqueleto), findsWidgets);
+      expect(find.textContaining(r'R$'), findsNothing);
+      expect(find.textContaining('Oi,'), findsNothing);
       // Nada de saudação nem de total inventado enquanto a lista não chegou.
       expect(find.textContaining('Oi,'), findsNothing);
       expect(find.text(r'R$ 0,00'), findsNothing);

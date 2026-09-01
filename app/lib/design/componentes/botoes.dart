@@ -272,6 +272,9 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           valueColor: AlwaysStoppedAnimation(corDoTexto),
+                          // `11b` — a trilha existe: o anel é branco a 35% e só o topo é sólido.
+                          // Sem ela o spinner some no verde e vira um risco girando.
+                          backgroundColor: corDoTexto.withValues(alpha: 0.35),
                         ),
                       ),
                       const SizedBox(width: Medidas.espaco8),
@@ -355,6 +358,9 @@ class BotaoWhatsApp extends StatelessWidget {
         borderRadius: Medidas.raioPillBorda,
         child: Container(
           height: Medidas.alturaBotaoWhatsApp,
+          // Largura cheia, como "Registrar pagamento" logo acima: em `1h` os dois são blocos da
+          // mesma coluna. Encolhido até o texto, ele virava uma pílula solta no meio.
+          width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
           decoration: BoxDecoration(
             borderRadius: Medidas.raioPillBorda,

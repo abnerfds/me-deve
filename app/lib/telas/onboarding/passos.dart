@@ -29,10 +29,21 @@ class _TelaNomeState extends State<TelaNome> {
   String? _erro;
 
   @override
+  void initState() {
+    super.initState();
+    // `12d` — o botão nasce desabilitado e acende quando o campo obrigatório tem conteúdo.
+    _controlador.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _controlador.dispose();
     super.dispose();
   }
+
+  /// Vazio de verdade — texto cru, não aparado. Espaço em branco acende o botão, e quem diz que
+  /// não serve é a mensagem de `11b` no envio; desabilitar por `trim` esconderia o porquê.
+  bool get _vazio => _controlador.text.isEmpty;
 
   void _enviar() {
     // `11b` — a validação acontece no envio, nunca enquanto digita.
@@ -61,7 +72,7 @@ class _TelaNomeState extends State<TelaNome> {
           aoEnviar: _enviar,
         ),
       ],
-      acao: BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: _enviar),
+      acao: BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: _vazio ? null : _enviar),
       rodape: Center(
         child: Semantics(
           button: true,
@@ -71,18 +82,22 @@ class _TelaNomeState extends State<TelaNome> {
           excludeSemantics: true,
           child: InkWell(
             onTap: widget.aoEntrar,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-              child: Text.rich(
-                TextSpan(
-                  style: Tipos.apoio,
-                  children: [
-                    const TextSpan(text: 'Já tenho conta · '),
-                    TextSpan(
-                      text: 'Entrar',
-                      style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
-                    ),
-                  ],
+            // `1u` — 48 de alvo no rodapé de `1c`.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                child: Text.rich(
+                  TextSpan(
+                    style: Tipos.apoio,
+                    children: [
+                      const TextSpan(text: 'Já tenho conta · '),
+                      TextSpan(
+                        text: 'Entrar',
+                        style: Tipos.apoio.copyWith(color: Cores.acao, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -109,10 +124,21 @@ class _TelaEmailState extends State<TelaEmail> {
   String? _erro;
 
   @override
+  void initState() {
+    super.initState();
+    // `12d` — o botão nasce desabilitado e acende quando o campo obrigatório tem conteúdo.
+    _controlador.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _controlador.dispose();
     super.dispose();
   }
+
+  /// Vazio de verdade — texto cru, não aparado. Espaço em branco acende o botão, e quem diz que
+  /// não serve é a mensagem de `11b` no envio; desabilitar por `trim` esconderia o porquê.
+  bool get _vazio => _controlador.text.isEmpty;
 
   void _enviar() {
     final email = _controlador.text.trim();
@@ -141,7 +167,7 @@ class _TelaEmailState extends State<TelaEmail> {
           aoEnviar: _enviar,
         ),
       ],
-      acao: BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: _enviar),
+      acao: BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: _vazio ? null : _enviar),
     );
   }
 }
@@ -177,10 +203,21 @@ class _TelaSenhaState extends State<TelaSenha> {
   String? _erroLocal;
 
   @override
+  void initState() {
+    super.initState();
+    // `12d` — o botão nasce desabilitado e acende quando o campo obrigatório tem conteúdo.
+    _controlador.addListener(() => setState(() {}));
+  }
+
+  @override
   void dispose() {
     _controlador.dispose();
     super.dispose();
   }
+
+  /// Vazio de verdade — texto cru, não aparado. Espaço em branco acende o botão, e quem diz que
+  /// não serve é a mensagem de `11b` no envio; desabilitar por `trim` esconderia o porquê.
+  bool get _vazio => _controlador.text.isEmpty;
 
   void _enviar() {
     final senha = _controlador.text;
@@ -212,7 +249,7 @@ class _TelaSenhaState extends State<TelaSenha> {
       acao: BotaoMeDeve.primario(
         rotulo: 'Criar conta',
         carregando: widget.enviando,
-        aoTocar: _enviar,
+        aoTocar: _vazio ? null : _enviar,
       ),
       // `8b` — o aviso dos termos fica colado no botão, a 12: é uma nota de rodapé dele, não um
       // bloco à parte.

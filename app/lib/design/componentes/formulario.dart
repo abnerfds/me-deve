@@ -376,7 +376,21 @@ class ControladorDeDinheiro extends TextEditingController {
   ControladorDeDinheiro({int centavos = 0}) : super(text: centavos == 0 ? '' : '$centavos');
 
   /// O que o usuário digitou, sempre em centavos. Nunca `double`.
-  int get centavos => int.tryParse(text) ?? 0;
+  int get centavos => int.tryParse(text) ?? _centavosDoTextoLongo(text);
+
+  /// Mais dígitos do que cabe num `int` de 64 bits.
+  ///
+  /// `int.tryParse` devolve nulo, e cair no zero fazia o campo desenhar "R$ 0,00" enquanto a
+  /// pessoa ainda digitava. O valor vira o teto do que a API aceita (RN-021) — que é o que ela
+  /// vai recusar de qualquer jeito, com a mensagem certa embaixo do campo.
+  static int _centavosDoTextoLongo(String texto) {
+    // Texto que não é número vira zero; número comprido demais vira o teto.
+    final soDigitos = texto.isNotEmpty && RegExp(r'^[0-9]+$').hasMatch(texto);
+    return soDigitos ? _tetoDeValor : 0;
+  }
+
+  /// `docs/regras-de-negocio.md`, RN-021: R$ 999.999,99.
+  static const _tetoDeValor = 99999999;
 
   set centavos(int valor) => text = valor == 0 ? '' : '$valor';
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/onboarding.dart';
+import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/onboarding/boas_vindas.dart';
@@ -52,18 +53,29 @@ void main() {
       expect(find.bySemanticsLabel('Já tenho conta, entrar'), findsOneWidget);
     });
 
-    testWidgets('nome vazio mostra o erro no envio, não antes', (tester) async {
+    testWidgets('sem nome o botão não responde, e nada de erro enquanto digita', (tester) async {
+      var continuou = false;
       await tester.pumpWidget(
-        montar(TelaNome(valorInicial: '', aoContinuar: (_) {}, aoEntrar: () {})),
+        montar(TelaNome(valorInicial: '', aoContinuar: (_) => continuou = true, aoEntrar: () {})),
       );
 
-      // `11b` — nada de erro enquanto digita.
+      // `12d` — o botão nasce desabilitado até o campo obrigatório ter conteúdo.
+      await tester.tap(find.text('Continuar'));
+      await tester.pump();
+      expect(continuou, isFalse);
+      // `11b` — nada de erro enquanto digita; e com o campo vazio não há erro nenhum, porque não
+      // houve envio.
+      expect(find.text('Digite seu nome'), findsNothing);
+
+      // Só espaço continua valendo como vazio para a regra, mas já acende o botão: a mensagem de
+      // `11b` é o que diz por quê.
       await tester.enterText(find.byType(TextField), ' ');
       await tester.pump();
       expect(find.text('Digite seu nome'), findsNothing);
 
       await tester.tap(find.text('Continuar'));
       await tester.pump();
+      expect(continuou, isFalse);
       expect(find.text('Digite seu nome'), findsOneWidget);
     });
 
@@ -74,8 +86,28 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), '  Marina  ');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       expect(recebido, 'Marina');
+    });
+  });
+
+  group('12d — o botão obrigatório', () {
+    testWidgets('nasce desabilitado e acende quando o campo tem conteúdo', (tester) async {
+      await tester.pumpWidget(
+        montar(TelaNome(valorInicial: '', aoContinuar: (_) {}, aoEntrar: () {})),
+      );
+
+      // `12d` — "BOTÃO DESABILITADO (até o campo obrigatório ser preenchido)": cinza chapado com
+      // texto legível, não o verde a meio tom.
+      Material caixaDoBotao() => tester.widget<Material>(
+        find.ancestor(of: find.text('Continuar'), matching: find.byType(Material)).first,
+      );
+      expect(caixaDoBotao().color, Cores.divisor);
+
+      await tester.enterText(find.byType(TextField), 'M');
+      await tester.pump();
+      expect(caixaDoBotao().color, Cores.acao);
     });
   });
 
@@ -95,6 +127,7 @@ void main() {
       await tester.pumpWidget(montar(TelaEmail(valorInicial: '', aoContinuar: (_) {})));
 
       await tester.enterText(find.byType(TextField), 'marina@gmail');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pump();
 
@@ -108,6 +141,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
       await tester.tap(find.text('Continuar'));
       expect(recebido, 'marina@gmail.com');
     });
@@ -128,6 +162,7 @@ void main() {
       await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {})));
 
       await tester.enterText(find.byType(TextField), '12345');
+      await tester.pump();
       await tester.tap(find.text('Criar conta'));
       await tester.pump();
 
@@ -141,6 +176,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), '123456');
+      await tester.pump();
       await tester.tap(find.text('Criar conta'));
       expect(recebida, '123456');
     });
@@ -252,6 +288,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail.com');
       await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
 
       expect(email, 'marina@gmail.com');
@@ -269,6 +306,10 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField).first, 'marina@gmail');
+      // `12d` — "Entrar" precisa dos dois campos para acender; o e-mail inválido é recusado
+      // depois, no envio (`11b`).
+      await tester.enterText(find.byType(TextField).last, 'senha-boa');
+      await tester.pump();
       await tester.tap(find.text('Entrar'));
       await tester.pump();
 
@@ -325,6 +366,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField), 'marina@');
+      await tester.pump();
       await tester.tap(find.text('Enviar link'));
       await tester.pump();
 

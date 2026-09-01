@@ -122,53 +122,57 @@ class _LinhaDeMenu extends StatelessWidget {
       button: true,
       label: '${item.titulo}. ${item.descricao}',
       excludeSemantics: true,
-      child: InkWell(
-        onTap: item.aoTocar,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 15),
-          decoration: comLinhaAcima
-              ? const BoxDecoration(
-                  border: Border(top: BorderSide(color: Cores.fundo)),
-                )
-              : null,
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: corDaCaixa,
-                  borderRadius: BorderRadius.circular(Medidas.raioApoio),
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkWell(
+          onTap: item.aoTocar,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 15),
+            decoration: comLinhaAcima
+                ? const BoxDecoration(
+                    border: Border(top: BorderSide(color: Cores.fundo)),
+                  )
+                : null,
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: corDaCaixa,
+                    borderRadius: BorderRadius.circular(Medidas.raioApoio),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(item.icone, size: 18, color: corDoIcone),
                 ),
-                alignment: Alignment.center,
-                child: Icon(item.icone, size: 18, color: corDoIcone),
-              ),
-              const SizedBox(width: Medidas.espaco12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.titulo,
-                      style: item.destrutivo
-                          ? Tipos.itemDeMenu.copyWith(
-                              color: Cores.erro,
-                              fontWeight: FontWeight.w700,
-                            )
-                          : Tipos.itemDeMenu,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      item.descricao,
-                      style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                const SizedBox(width: Medidas.espaco12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.titulo,
+                        style: item.destrutivo
+                            ? Tipos.itemDeMenu.copyWith(
+                                color: Cores.erro,
+                                fontWeight: FontWeight.w700,
+                              )
+                            : Tipos.itemDeMenu,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        item.descricao,
+                        style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

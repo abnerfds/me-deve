@@ -12,14 +12,12 @@ mínimo para funcionar em qualquer navegador, inclusive sem JavaScript ativo —
 
 from __future__ import annotations
 
-import json
-
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
 rotas = APIRouter()
 
-#: A página inteira. `{token}` é o único ponto de interpolação, e entra escapado.
+#: A página inteira. Não há ponto de interpolação: o token nunca passa pelo servidor.
 _PAGINA = """<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -77,7 +75,14 @@ _PAGINA = """<!doctype html>
 </main>
 
 <script>
-  const token = {token};
+  // O token vem no **fragmento** (`#t=…`), que o navegador não manda para o servidor: na query
+  // ele apareceria no log de acesso do uvicorn em texto puro, e quem lê o log redefiniria a
+  // senha de qualquer conta cujo dono tivesse clicado no link na última hora. Guardar só o
+  // SHA-256 no banco (RN-164) não adiantaria nada com o original no log.
+  const token = new URLSearchParams(location.hash.slice(1)).get('t') || '';
+  // E some da barra de endereço: sem isto ele fica no histórico do navegador e em qualquer
+  // captura de tela da página.
+  history.replaceState(null, '', location.pathname);
   const formulario = document.getElementById('formulario');
   const botao = document.getElementById('botao');
   const aviso = document.getElementById('aviso');
@@ -119,16 +124,15 @@ _PAGINA = """<!doctype html>
 
 
 @rotas.get("/nova-senha", response_class=HTMLResponse, include_in_schema=False)
-async def nova_senha(t: str = "") -> HTMLResponse:
+async def nova_senha() -> HTMLResponse:
     """`11e` — o destino do link que sai no e-mail.
 
-    O token vem na query e volta para dentro da página como **literal JSON**, que é a forma
-    segura de pôr texto de fora dentro de um `<script>`: `json.dumps` escapa aspas, barras
-    invertidas e controles. O `</` vira `<\\/` porque só isso impede que um token forjado feche
-    a tag e execute o que vier depois. A página não mostra o token em lugar nenhum.
+    A página é estática: o token viaja no fragmento da URL (`#t=…`), que o navegador guarda para
+    si e nunca envia ao servidor. Assim ele não entra no log de acesso, não aparece em referer e
+    não chega a nenhum intermediário — e o servidor não tem como vazá-lo, porque não o recebe.
+    Quem o lê é o JavaScript da própria página, que o apaga da barra de endereço em seguida.
 
     Fica fora do OpenAPI (`include_in_schema=False`): é página, não contrato — e entrar no
     esquema faria o gerador criar um método no client Dart para algo que o app nunca chama.
     """
-    literal = json.dumps(t).replace("</", "<\\/")
-    return HTMLResponse(_PAGINA.format(token=literal))
+    return HTMLResponse(_PAGINA)

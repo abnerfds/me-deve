@@ -13,24 +13,28 @@ from collections.abc import AsyncIterator
 from datetime import date
 
 import pytest
+from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import delete, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from testcontainers.community.postgres import PostgresContainer
 
-from app.configuracoes import Configuracoes
-from app.dominio.erros import ErroDeRegra, NaoEncontrado
+from app.configuracoes import Configuracoes, obter_configuracoes
+from app.dependencias import (
+    obter_correio_configurado,
+    obter_provedor,
+    obter_relogio,
+    obter_sessao,
+)
 from app.dominio.relogio import Relogio
-from app.esquemas import autenticacao as esquemas_auth
 from app.esquemas import devedores as esquemas
-from app.esquemas.teo import PedidoDeMensagem
 from app.infra import repositorio, seguranca, tabelas
-from app.servicos import autenticacao
+from app.infra.email import CorreioSilencioso
+from app.principal import criar_app
 from app.servicos import devedores as servico
-from app.servicos import teo as servico_teo
 from tests.api.conftest import SEGREDO_DE_TESTE
 from tests.dominio import cenario
-from tests.teo.roteiro import ProvedorRoteirizado, falar
+from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar
 
 pytestmark = pytest.mark.lento
 
@@ -56,22 +60,72 @@ async def duas_sessoes(engine: AsyncEngine) -> AsyncIterator[tuple[AsyncSession,
         yield primeira, segunda
 
 
+@pytest.fixture
+async def clientes(
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+    correio: CorreioSilencioso,
+    provedor: ProvedorRoteirizado,
+) -> AsyncIterator[tuple[AsyncClient, AsyncClient]]:
+    """Dois clientes HTTP, cada um na sua conexão — a corrida acontece pela porta da frente.
+
+    Chamar o serviço direto pularia o mapeamento de exceção para status e a leitura do
+    `Authorization`, que é onde parte dos erros de concorrência aparece para quem usa o app.
+    """
+
+    def montar(sessao: AsyncSession) -> AsyncClient:
+        app = criar_app()
+
+        async def _sessao() -> AsyncIterator[AsyncSession]:
+            yield sessao
+
+        app.dependency_overrides[obter_sessao] = _sessao
+        app.dependency_overrides[obter_relogio] = lambda: relogio
+        app.dependency_overrides[obter_configuracoes] = lambda: configuracoes
+        app.dependency_overrides[obter_correio_configurado] = lambda: correio
+        app.dependency_overrides[obter_provedor] = lambda: provedor
+        return AsyncClient(transport=ASGITransport(app=app), base_url="http://teste")
+
+    primeira, segunda = duas_sessoes
+    async with montar(primeira) as um, montar(segunda) as outro:
+        yield um, outro
+
+
+async def _conta(cliente: AsyncClient) -> tuple[uuid.UUID, dict[str, str], str]:
+    """Cria uma conta pela API e devolve id, cabeçalho e e-mail."""
+    email = f"corrida-{uuid.uuid4().hex}@medeve.app"
+    resposta = await cliente.post(
+        "/auth/cadastro", json={"nome": "Marina", "email": email, "senha": _SENHA}
+    )
+    assert resposta.status_code == 201, resposta.text
+    corpo = resposta.json()
+    return (
+        uuid.UUID(corpo["perfil"]["id"]),
+        {"Authorization": f"Bearer {corpo['sessao']['token_de_acesso']}"},
+        email,
+    )
+
+
+def _regra(resposta: Response) -> str:
+    """ "ok" quando passou; o `RN-xxx` do corpo quando a API recusou."""
+    if resposta.status_code < 400:
+        return "ok"
+    return str(resposta.json()["regra"])
+
+
 _SENHA = "senha-boa"
 
 
-async def _usuario(sessao: AsyncSession, relogio: Relogio, email: str | None = None) -> uuid.UUID:
-    """Devolve só o id: depois de um rollback, o objeto ORM expira e tocar num campo dele fora
-    do contexto assíncrono do SQLAlchemy levanta `MissingGreenlet`."""
-    usuario = tabelas.Usuario(
-        id=uuid.uuid4(),
-        nome="Marina",
-        email=email or f"concorrencia-{uuid.uuid4().hex}@medeve.app",
-        senha_hash=seguranca.gerar_hash_de_senha(_SENHA),
-        criado_em=relogio.agora(),
-    )
-    sessao.add(usuario)
-    await sessao.commit()
-    return usuario.id
+async def _encerrar(sessoes: tuple[AsyncSession, AsyncSession]) -> None:
+    """Fecha as transações que as duas requisições deixaram abertas.
+
+    Pela porta da frente, quem perde a corrida recebe 4xx e a sessão fica como estava — com a
+    transação aberta segurando as linhas que tocou. Sem isto, o `DELETE` da limpeza espera por
+    ela até o teste estourar.
+    """
+    for sessao in sessoes:
+        await sessao.rollback()
 
 
 async def _limpar(sessao: AsyncSession, usuario_id: uuid.UUID) -> None:
@@ -80,46 +134,47 @@ async def _limpar(sessao: AsyncSession, usuario_id: uuid.UUID) -> None:
 
 
 async def test_dois_pagamentos_simultaneos_nao_ultrapassam_a_divida(
-    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
 ) -> None:
     """RN-041 — sem a trava, os dois liam o mesmo saldo e o devedor ficava ilegível para sempre."""
-    primeira, segunda = duas_sessoes
-    usuario_id = await _usuario(primeira, relogio)
+    um, outro = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
     try:
-        criada = await servico.criar_divida(
-            primeira,
-            usuario_id,
-            esquemas.PedidoDeDivida(
-                nome="Carlos Silva", valor_centavos=10000, emprestado_em=date(2026, 6, 2)
-            ),
-            relogio,
+        criada = (
+            await um.post(
+                "/dividas",
+                json={
+                    "nome": "Carlos Silva",
+                    "valor_centavos": 10000,
+                    "emprestado_em": "2026-06-02",
+                },
+                headers=cabecalho,
+            )
+        ).json()
+        devedor_id = criada["id"]
+
+        respostas = await asyncio.gather(
+            um.post(f"/devedores/{devedor_id}/quitar", headers=cabecalho),
+            outro.post(f"/devedores/{devedor_id}/quitar", headers=cabecalho),
         )
-        await primeira.commit()
-        devedor_id = uuid.UUID(criada.detalhe.id)
-
-        async def pagar(sessao: AsyncSession) -> str:
-            try:
-                await servico.quitar(sessao, usuario_id, devedor_id, None, relogio, configuracoes)
-                await sessao.commit()
-                return "ok"
-            except ErroDeRegra as erro:
-                await sessao.rollback()
-                return erro.regra
-
-        resultados = await asyncio.gather(pagar(primeira), pagar(segunda))
 
         # Uma passa e a outra encontra a dívida já quitada — nunca as duas gravando o valor cheio.
-        assert sorted(resultados) == ["RN-055", "ok"]
+        assert sorted(_regra(r) for r in respostas) == ["RN-055", "ok"]
 
-        devedor = await repositorio.carregar_devedor(primeira, usuario_id, devedor_id)
+        devedor = await repositorio.carregar_devedor(sessao, usuario_id, uuid.UUID(devedor_id))
         assert devedor.total_pago == 10000
         assert devedor.total_aberto == 0
     finally:
-        await _limpar(primeira, usuario_id)
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)
 
 
 async def test_editar_o_valor_enquanto_um_pagamento_entra_nao_quebra_a_divida(
-    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
 ) -> None:
     """RN-041 — baixar o valor decide a partir do que já foi pago.
 
@@ -127,187 +182,135 @@ async def test_editar_o_valor_enquanto_um_pagamento_entra_nao_quebra_a_divida(
     soma dos pagamentos passa do valor da dívida. O invariante é conferido na **leitura**: o
     devedor ficaria com 422 em toda tela, sem caminho de conserto pelo app.
     """
-    primeira, segunda = duas_sessoes
-    usuario_id = await _usuario(primeira, relogio)
+    um, outro = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
     try:
-        criada = await servico.criar_divida(
-            primeira,
-            usuario_id,
-            esquemas.PedidoDeDivida(
-                nome="Carlos Silva", valor_centavos=10000, emprestado_em=date(2026, 6, 2)
+        criada = (
+            await um.post(
+                "/dividas",
+                json={
+                    "nome": "Carlos Silva",
+                    "valor_centavos": 10000,
+                    "emprestado_em": "2026-06-02",
+                },
+                headers=cabecalho,
+            )
+        ).json()
+        devedor_id = criada["id"]
+        divida_id = criada["dividas"][0]["id"]
+
+        pagamento, edicao = await asyncio.gather(
+            um.post(
+                f"/devedores/{devedor_id}/pagamentos",
+                json={"valor_centavos": 8000, "pago_em": "2026-08-27"},
+                headers=cabecalho,
             ),
-            relogio,
+            outro.patch(f"/dividas/{divida_id}", json={"valor_centavos": 5000}, headers=cabecalho),
         )
-        await primeira.commit()
-        devedor_id = uuid.UUID(criada.detalhe.id)
-        divida_id = uuid.UUID(criada.detalhe.dividas[0].id)
-
-        async def pagar(sessao: AsyncSession) -> str:
-            try:
-                await servico.registrar_pagamento(
-                    sessao,
-                    usuario_id,
-                    devedor_id,
-                    esquemas.PedidoDePagamento(valor_centavos=8000, pago_em=date(2026, 8, 27)),
-                    relogio,
-                    configuracoes,
-                )
-                await sessao.commit()
-                return "pagou"
-            except ErroDeRegra as erro:
-                await sessao.rollback()
-                return erro.regra
-
-        async def encolher(sessao: AsyncSession) -> str:
-            try:
-                await servico.editar_divida(
-                    sessao,
-                    usuario_id,
-                    divida_id,
-                    esquemas.PedidoDeEdicaoDeDivida(valor_centavos=5000),
-                    relogio,
-                    configuracoes,
-                )
-                await sessao.commit()
-                return "editou"
-            except ErroDeRegra as erro:
-                await sessao.rollback()
-                return erro.regra
-
-        resultados = await asyncio.gather(pagar(primeira), encolher(segunda))
 
         # A trava serializa: quem chega depois vê o que a outra fez. Ou o pagamento de R$ 80
         # entra e o valor não pode mais cair para R$ 50 (RN-110), ou o valor cai primeiro e os
         # R$ 80 não cabem mais na dívida (RN-084). As duas passarem é que seria o desastre.
-        assert sorted(resultados) in (["RN-110", "pagou"], ["RN-084", "editou"]), resultados
+        resultados = sorted([_regra(pagamento), _regra(edicao)])
+        assert resultados in (["RN-110", "ok"], ["RN-084", "ok"]), resultados
 
-        devedor = await repositorio.carregar_devedor(primeira, usuario_id, devedor_id)
+        devedor = await repositorio.carregar_devedor(sessao, usuario_id, uuid.UUID(devedor_id))
         assert devedor.total_pago <= devedor.total_emprestado
     finally:
-        await _limpar(primeira, usuario_id)
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)
 
 
 async def test_dois_comandos_simultaneos_gastam_dois_do_teo(
-    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    provedor: ProvedorRoteirizado,
 ) -> None:
     """RN-144 — ler, comparar e gravar em passos separados deixava dois comandos custarem um."""
-    primeira, segunda = duas_sessoes
-    usuario_id = await _usuario(primeira, relogio)
+    um, outro = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
+    provedor.responder_com(falar("Oi!"), falar("Oi!"))
     try:
+        respostas = await asyncio.gather(
+            um.post("/teo/mensagens", json={"texto": "oi"}, headers=cabecalho),
+            outro.post("/teo/mensagens", json={"texto": "oi"}, headers=cabecalho),
+        )
 
-        async def consumir(sessao: AsyncSession) -> int | None:
-            """Uma mensagem inteira, pela porta da frente: é `responder` que gasta o comando."""
-            usuario_local = await sessao.get(tabelas.Usuario, usuario_id)
-            assert usuario_local is not None
-            resposta = await servico_teo.responder(
-                sessao,
-                usuario_local,
-                PedidoDeMensagem(texto="oi"),
-                relogio,
-                configuracoes,
-                ProvedorRoteirizado(falar("Oi!")),
-            )
-            await sessao.commit()
-            return resposta.comandos_gratis_restantes
+        # Cada um consumiu o seu: sobram 1 e 2, nunca 2 e 2.
+        sobrando = sorted(r.json()["comandos_gratis_restantes"] for r in respostas)
+        assert sobrando == [1, 2]
 
-        sobrando = await asyncio.gather(consumir(primeira), consumir(segunda))
-
-        # Cada um consumiu o seu: sobram 1, não 2.
-        assert sorted(x or 0 for x in sobrando) == [1, 2]
-        usuario_final = await primeira.get(tabelas.Usuario, usuario_id)
-        assert usuario_final is not None
-        assert await servico_teo.restantes(primeira, usuario_final, relogio, configuracoes) == 1
+        depois = await um.get("/teo/mensagens", headers=cabecalho)
+        assert depois.json()["comandos_gratis_restantes"] == 1
     finally:
-        await _limpar(primeira, usuario_id)
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)
 
 
 async def test_a_mesma_proposta_confirmada_duas_vezes_cria_uma_divida_so(
-    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    provedor: ProvedorRoteirizado,
 ) -> None:
     """RN-171 — dois toques rápidos no card de `4b` não podem virar duas dívidas."""
-    primeira, segunda = duas_sessoes
-    usuario_id = await _usuario(primeira, relogio)
+    um, outro = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
+    provedor.responder_com(
+        chamar(
+            "criar_divida", nome="Bianca Ramos", valor_centavos=8000, emprestado_em="2026-08-26"
+        ),
+        falar("Confere?"),
+    )
     try:
-        proposta_id = uuid.uuid4()
-        primeira.add(
-            tabelas.PropostaDoTeo(
-                id=proposta_id,
-                usuario_id=usuario_id,
-                tipo="criar_divida",
-                payload={
-                    "nome": "Bianca Ramos",
-                    "valor_centavos": 8000,
-                    "emprestado_em": "2026-08-26",
-                    "vence_em": None,
-                    "descricao": None,
-                },
-                criada_em=relogio.agora(),
-            )
+        # A proposta nasce da conversa, como nasce em `4b`.
+        conversa = await um.post(
+            "/teo/mensagens", json={"texto": "a Bianca pegou 80"}, headers=cabecalho
         )
-        await primeira.commit()
+        proposta_id = conversa.json()["blocos"][1]["proposta_id"]
 
-        async def confirmar(sessao: AsyncSession) -> str:
-            usuario_local = await sessao.get(tabelas.Usuario, usuario_id)
-            assert usuario_local is not None
-            try:
-                await servico_teo.confirmar(
-                    sessao, usuario_local, proposta_id, relogio, configuracoes
-                )
-                await sessao.commit()
-                return "criou"
-            except NaoEncontrado:
-                await sessao.rollback()
-                return "recusou"
+        respostas = await asyncio.gather(
+            um.post(f"/teo/propostas/{proposta_id}/confirmar", headers=cabecalho),
+            outro.post(f"/teo/propostas/{proposta_id}/confirmar", headers=cabecalho),
+        )
 
-        resultados = await asyncio.gather(confirmar(primeira), confirmar(segunda))
-        assert sorted(resultados) == ["criou", "recusou"]
+        # Uma cria; a outra não acha mais a proposta (404, RN-091).
+        assert sorted(r.status_code for r in respostas) == [200, 404]
 
-        devedores = await repositorio.carregar_devedores(primeira, usuario_id)
+        devedores = await repositorio.carregar_devedores(sessao, usuario_id)
         assert len(devedores) == 1
         assert len(devedores[0].dividas) == 1
     finally:
-        await _limpar(primeira, usuario_id)
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)
 
 
 async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
-    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio, configuracoes: Configuracoes
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
 ) -> None:
-    """RN-102 — a renovação rotaciona: o token usado morre e o reuso não abre outra sessão.
-
-    RN-164 diz o que a resposta de erro não pode conter, e não é o que está em jogo aqui.
-    """
-
-    primeira, segunda = duas_sessoes
+    """RN-102 — a renovação rotaciona: o token usado morre e o reuso não abre outra sessão."""
+    um, outro = clientes
     email = f"renovacao-{uuid.uuid4().hex}@medeve.app"
-    usuario_id = await _usuario(primeira, relogio, email)
+    entrada = await um.post(
+        "/auth/cadastro", json={"nome": "Marina", "email": email, "senha": _SENHA}
+    )
+    assert entrada.status_code == 201
+    corpo = entrada.json()
+    usuario_id = uuid.UUID(corpo["perfil"]["id"])
+    renovacao = corpo["sessao"]["token_de_renovacao"]
     try:
-        # Pela porta da frente: quem abre sessão é o login (`8c`), e é o par de tokens dele que
-        # a corrida tenta usar duas vezes.
-        entrada = (
-            await autenticacao.entrar(
-                primeira,
-                esquemas_auth.PedidoDeLogin(email=email, senha=_SENHA),
-                relogio,
-                configuracoes,
-            )
-        ).sessao
-        await primeira.commit()
+        respostas = await asyncio.gather(
+            um.post("/auth/renovar", json={"token_de_renovacao": renovacao}),
+            outro.post("/auth/renovar", json={"token_de_renovacao": renovacao}),
+        )
 
-        async def renovar(sessao: AsyncSession) -> str:
-            try:
-                await autenticacao.renovar(
-                    sessao, entrada.token_de_renovacao, relogio, configuracoes
-                )
-                await sessao.commit()
-                return "ok"
-            except ErroDeRegra as erro:
-                await sessao.rollback()
-                return erro.regra
+        # Uma renova; a outra bate no token já revogado e responde 401.
+        assert sorted(r.status_code for r in respostas) == [200, 401]
 
-        resultados = await asyncio.gather(renovar(primeira), renovar(segunda))
-        assert sorted(resultados) == ["RN-101", "ok"]
-
-        vivas = await primeira.scalar(
+        vivas = await sessao.scalar(
             text(
                 "select count(*) from medeve.sessoes "
                 "where usuario_id = :dono and revogada_em is null"
@@ -316,31 +319,32 @@ async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
         )
         assert vivas == 1
     finally:
-        await _limpar(primeira, usuario_id)
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)
 
 
 async def test_mesma_pessoa_criada_duas_vezes_ao_mesmo_tempo_vira_uma_so(
-    duas_sessoes: tuple[AsyncSession, AsyncSession], relogio: Relogio
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
 ) -> None:
     """RN-011 — o índice único decide, e quem chega depois anexa em vez de estourar 500."""
-    primeira, segunda = duas_sessoes
-    usuario_id = await _usuario(primeira, relogio)
+    um, outro = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
+    corpo = {"nome": "Bianca Ramos", "valor_centavos": 8000, "emprestado_em": "2026-08-26"}
     try:
-        pedido = esquemas.PedidoDeDivida(
-            nome="Bianca Ramos", valor_centavos=8000, emprestado_em=date(2026, 8, 26)
+        respostas = await asyncio.gather(
+            um.post("/dividas", json=corpo, headers=cabecalho),
+            outro.post("/dividas", json=corpo, headers=cabecalho),
         )
+        assert [r.status_code for r in respostas] == [201, 201]
 
-        async def criar(sessao: AsyncSession) -> None:
-            await servico.criar_divida(sessao, usuario_id, pedido, relogio)
-            await sessao.commit()
-
-        await asyncio.gather(criar(primeira), criar(segunda))
-
-        devedores = await repositorio.carregar_devedores(primeira, usuario_id)
+        devedores = await repositorio.carregar_devedores(sessao, usuario_id)
         assert len(devedores) == 1
         assert len(devedores[0].dividas) == 2
     finally:
-        await _limpar(primeira, usuario_id)
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)
 
 
 async def test_conflito_sem_pessoa_na_releitura_sobe_o_erro(
@@ -360,3 +364,41 @@ async def test_conflito_sem_pessoa_na_releitura_sobe_o_erro(
 
     with pytest.raises(IntegrityError):
         await servico.criar_divida(sessao, apagado, pedido, relogio)
+
+
+async def test_o_mesmo_link_de_redefinicao_nao_troca_a_senha_duas_vezes(
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    correio: CorreioSilencioso,
+) -> None:
+    """RN-104 — uso único vale sob concorrência, não só em fila.
+
+    Ler `usado_em is None` e gravar depois deixava os dois pedidos passarem, e a senha da conta
+    virava a do último a commitar — sem que ninguém soubesse qual das duas ficou valendo.
+    """
+    um, outro = clientes
+    usuario_id, _, email = await _conta(um)
+    try:
+        assert (await um.post("/auth/esqueci-senha", json={"email": email})).status_code == 202
+        _, link = correio.enviados[-1]
+        token = link.split("#t=", 1)[1]
+
+        respostas = await asyncio.gather(
+            um.post("/auth/redefinir", json={"token": token, "nova_senha": "senha-do-primeiro"}),
+            outro.post("/auth/redefinir", json={"token": token, "nova_senha": "senha-do-segundo"}),
+        )
+        assert sorted(r.status_code for r in respostas) == [204, 401]
+
+        # E a senha que ficou é a de quem passou — a outra não vale.
+        dono = await sessao.get(tabelas.Usuario, usuario_id)
+        assert dono is not None
+        aceitas = [
+            senha
+            for senha in ("senha-do-primeiro", "senha-do-segundo")
+            if seguranca.conferir_senha(senha, dono.senha_hash)
+        ]
+        assert len(aceitas) == 1
+    finally:
+        await _encerrar(duas_sessoes)
+        await _limpar(sessao, usuario_id)

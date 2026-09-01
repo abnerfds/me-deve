@@ -206,9 +206,13 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
       return BalaoDaPessoa(texto: mensagem.texto);
     }
 
+    // `4d` — quando a resposta vem com o resumo do mês, o valor no balão é a resposta em si, e
+    // o desenho o pinta de verde. Nas outras (`3b`), o mesmo negrito sai em preto.
+    final comResumo = mensagem.blocos.any((b) => b.tipo == 'resumo');
     return RespostaDoTeoNaConversa(
       filhos: [
-        if (mensagem.texto.isNotEmpty) BalaoDoTeo(texto: mensagem.texto),
+        if (mensagem.texto.isNotEmpty)
+          BalaoDoTeo(texto: mensagem.texto, valorEmDestaque: comResumo),
         for (final bloco in mensagem.blocos) ..._bloco(bloco),
       ],
     );

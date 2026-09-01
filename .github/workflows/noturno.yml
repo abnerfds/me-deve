@@ -79,6 +79,7 @@ jobs:
           Path("api/acerto-do-teo.txt").write_text(f"{acerto:.1f}\n")
           PY
       - name: A taxa não pode cair
+        id: acerto
         # Sinal, como o resto do noturno. A linha de base fica versionada em
         # `api/acerto-do-teo-base.txt`, e sobe com `scripts/acerto_do_teo.py --gravar` quando a
         # melhora for real — não quando alguém quiser calar o alerta.
@@ -86,6 +87,23 @@ jobs:
         run: |
           test -f api/acerto-do-teo.txt || { echo "avaliação não rodou"; exit 0; }
           python3 scripts/acerto_do_teo.py
+      - name: Abrir issue quando a taxa cai
+        # Job vermelho num workflow agendado não avisa ninguém que não esteja olhando a aba
+        # Actions — que é exatamente como um sinal se perde. A issue é o aviso.
+        if: failure() && steps.acerto.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ACERTO="$(cat api/acerto-do-teo.txt)"
+          BASE="$(cat api/acerto-do-teo-base.txt)"
+          gh issue create \
+            --title "Téo: acerto caiu para ${ACERTO}% (linha de base ${BASE}%)" \
+            --label "sinal-noturno" \
+            --body "A avaliação contra o modelo real (\`tests/avaliacao\`) mediu **${ACERTO}%**, abaixo da linha de base de **${BASE}%** com a folga de 10 pontos.
+
+          Isso não bloqueia merge nenhum. O que investigar, nesta ordem: mudança na instrução do loop (\`app/teo/loop.py\`), no catálogo de ferramentas (\`app/teo/ferramentas.py\`) ou no modelo do lado do Google.
+
+          Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -123,3 +141,21 @@ jobs:
         # correção de segurança demorar a chegar.
         run: flutter pub outdated --show-all
         working-directory: app
+
+  ordem-aleatoria:
+    name: A suíte numa ordem que ninguém escolheu
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # O CI fixa duas seeds, que provam que a suíte passa **naquelas** duas ordens. Independência
+    # de ordem é outra coisa: aqui a seed é sorteada, e a que falhar fica no log para ser
+    # reproduzida com `--randomly-seed=<n>`.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-groups
+        working-directory: api
+      - name: pytest com seed sorteada
+        run: uv run python -m pytest tests -p randomly --no-cov
+        working-directory: api

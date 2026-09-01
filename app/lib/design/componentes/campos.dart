@@ -189,33 +189,37 @@ class ChipMeDeve extends StatelessWidget {
       button: true,
       selected: selecionado,
       label: rotulo,
-      child: InkWell(
-        onTap: aoTocar,
-        borderRadius: Medidas.raioPillBorda,
-        child: SizedBox(
-          height: Medidas.alvoMinimo,
-          // Os dois `widthFactor: 1` são o que faz o chip ter a largura do texto. Num `Wrap` o
-          // filho recebe a largura toda como máximo; um `Center` sem fator a ocupa inteira, e um
-          // `Container` com `alignment` também — era por isso que os dois atalhos de `1i`
-          // empilhavam em largura total em vez de ficar lado a lado. O desenho é `flex-wrap`
-          // com `align-self:flex-start`.
-          child: Center(
-            widthFactor: 1,
-            child: Container(
-              height: Medidas.alturaChipVisual,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                color: verde ? Cores.containerVerde : Cores.superficieApoio,
-                borderRadius: Medidas.raioPillBorda,
-                border: Border.all(
-                  // A borda marca a escolha; o fundo marca a ênfase. São coisas diferentes.
-                  color: selecionado ? Cores.acao : Colors.transparent,
-                  width: Medidas.bordaChipSelecionado,
+      // `12d` — o anel de foco vale para o chip como vale para o botão.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: SizedBox(
+            height: Medidas.alvoMinimo,
+            // Os dois `widthFactor: 1` são o que faz o chip ter a largura do texto. Num `Wrap` o
+            // filho recebe a largura toda como máximo; um `Center` sem fator a ocupa inteira, e um
+            // `Container` com `alignment` também — era por isso que os dois atalhos de `1i`
+            // empilhavam em largura total em vez de ficar lado a lado. O desenho é `flex-wrap`
+            // com `align-self:flex-start`.
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                height: Medidas.alturaChipVisual,
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                decoration: BoxDecoration(
+                  color: verde ? Cores.containerVerde : Cores.superficieApoio,
+                  borderRadius: Medidas.raioPillBorda,
+                  border: Border.all(
+                    // A borda marca a escolha; o fundo marca a ênfase. São coisas diferentes.
+                    color: selecionado ? Cores.acao : Colors.transparent,
+                    width: Medidas.bordaChipSelecionado,
+                  ),
                 ),
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: Text(rotulo, style: verde ? Tipos.chipEmDestaque : Tipos.chip),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(rotulo, style: verde ? Tipos.chipEmDestaque : Tipos.chip),
+                ),
               ),
             ),
           ),
@@ -248,28 +252,33 @@ class LinhaComToggle extends StatelessWidget {
     return Semantics(
       toggled: ligado,
       label: '$titulo. $descricao',
-      child: InkWell(
-        onTap: desabilitado ? null : () => aoMudar!(!ligado),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.alturaLinhaDeAjuste),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Medidas.espaco8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Mesma medida das outras linhas de `1l`: 16/600 e apoio 13/400.
-                      Text(titulo, style: Tipos.linhaDeAjuste),
-                      const SizedBox(height: 2),
-                      Text(descricao, style: Tipos.status),
-                    ],
+      // `12d` — o anel vale para todo componente que recebe foco, não só para o botão.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkWell(
+          onTap: desabilitado ? null : () => aoMudar!(!ligado),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.alturaLinhaDeAjuste),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Medidas.espaco8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Mesma medida das outras linhas de `1l`: 16/600 e apoio 13/400.
+                        Text(titulo, style: Tipos.linhaDeAjuste),
+                        const SizedBox(height: 2),
+                        Text(descricao, style: Tipos.status),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: Medidas.espaco16),
-                _Trilho(ligado: ligado, desabilitado: desabilitado),
-              ],
+                  // `1l` — 12 entre o texto e o trilho.
+                  const SizedBox(width: Medidas.espaco12),
+                  _Trilho(ligado: ligado, desabilitado: desabilitado),
+                ],
+              ),
             ),
           ),
         ),

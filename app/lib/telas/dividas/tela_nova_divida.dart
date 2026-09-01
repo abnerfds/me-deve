@@ -122,7 +122,27 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
   void initState() {
     super.initState();
     // `7a` — quem digita um nome que já existe vê o aviso na hora, sem esperar o envio.
-    _nome.addListener(() => widget.aoNomeMudar?.call(_nome.text.trim()));
+    _nome.addListener(_avisarONome);
+  }
+
+  void _avisarONome() => widget.aoNomeMudar?.call(_nome.text.trim());
+
+  @override
+  void didUpdateWidget(TelaNovaDivida anterior) {
+    super.didUpdateWidget(anterior);
+    if (widget.nomeInicial == anterior.nomeInicial) return;
+
+    // O nome que veio da agenda entra **no campo**, sem recriar a tela. Trocar a `key` do lado
+    // de fora destruía o `State` inteiro: valor, datas e observação já digitados sumiam sem
+    // aviso quando a pessoa ia buscar o nome nos contatos.
+    _nome.removeListener(_avisarONome);
+    _nome.text = widget.nomeInicial;
+    _nome.addListener(_avisarONome);
+    // A busca de `7a` fica para depois deste quadro: `aoNomeMudar` mexe no estado de quem nos
+    // desenhou, e chamá-la aqui seria `setState` durante o build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _avisarONome();
+    });
   }
 
   @override
@@ -324,9 +344,16 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
         excludeSemantics: true,
         child: InkWell(
           onTap: () => setState(() => _observacaoAberta = true),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
-            child: Text('+ Adicionar observação', style: Tipos.linkDeFormulario),
+          // `1u` — 48 de alvo; o link continua com o mesmo corpo.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
+              child: Center(
+                widthFactor: 1,
+                child: Text('+ Adicionar observação', style: Tipos.linkDeFormulario),
+              ),
+            ),
           ),
         ),
       ),

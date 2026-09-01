@@ -497,3 +497,101 @@ trouxe de novo foi corrigido junto:
   primeira falha, que é a metade que a regra realmente promete.
 - [x] N05 [BAIXA] `outroNaLista` herdava `quantidade_atrasadas: 1` em quem está em dia, e um
   teste montava "quitada" com R$ 450 de saldo em aberto.
+
+---
+
+# Quarta rodada
+
+Rodada sobre `bdb1aeb`, com J, K, L, M e N zerados.
+
+## O. Fidelidade (19)
+
+- [x] O01 [ALTA] `1h`/`7b` — "Cobrar pelo WhatsApp" é bloco de largura cheia, não pílula do tamanho
+  do texto.
+- [x] O02 [ALTA] `1t` — "Agradecer no WhatsApp" só fecha o sheet; nada abre o WhatsApp.
+- [x] O03 [MÉDIA] `3b` — o valor no balão é negrito **preto**; o verde é só de `4d`.
+- [x] O04 [MÉDIA] `12d` — o botão desabilitado até o campo obrigatório ser preenchido não existe.
+- [x] O05 [MÉDIA] `12b` — mexer num toggle de `1l` apaga `assinante_desde` e a tela mostra "—".
+- [x] O06 [MÉDIA] `12d` — o anel de foco ainda não chega a chip de valor, toggle, linhas de `1l`,
+  "Cobrar →" e itens do menu de `4e`.
+- [x] O07 [MÉDIA] `1b`/`12d` — sete alvos abaixo de 48dp que a varredura não pega, porque
+  `excludeSemantics` sobre `InkWell` apaga a ação de toque do nó.
+- [x] O08 [BAIXA] `11e` — do círculo da seta ao título são 18, não 24.
+- [x] O09 [BAIXA] `11b` — o spinner do botão tem trilha branca a 35%.
+- [x] O10 [BAIXA] `1i`/`7c` — a mensagem de erro do valor também é recuada 4.
+- [x] O11 [BAIXA] `7b` — a barra do card de saldo abre 12 abaixo do valor (14 é só de `1h`).
+- [x] O12 [BAIXA] `11d` — a inicial do avatar de 34 é 14.
+- [x] O13 [BAIXA] `1l` — a linha do toggle tem gap 12.
+- [x] O14 [BAIXA] `4b`/`4c`/`4d` — a ação do card verde cresce a área sem crescer o card: sem
+  equivalente estável no Flutter; o alvo de 48dp vence, decisão registrada.
+- [x] O15 [BAIXA] `3c` — o sheet fecha com 24, não 28.
+- [x] O16 [BAIXA] `3c` — o anel do botão de voz é sombra, fora do layout.
+- [x] O17 [BAIXA] `3c` — o ✕ do rodapé herda a cor da linha.
+- [x] O18 [BAIXA] `9a`/`9c` — as duas telas são desenhadas com o teclado aberto.
+- [x] O19 [BAIXA] `1k` — o gráfico do desenho tem 5 colunas e RN-134 escreve 6: vale a regra,
+  decisão registrada.
+
+## P. Bugs (20)
+
+- [x] P01 [ALTA] `editar_divida` muda a linha antes de validar; no Téo a `ErroDeRegra` é engolida e
+  o flush seguinte estoura 500.
+- [x] P02 [ALTA] `mudar_vencimento` não tira a data, e o Téo diz que tirou.
+- [x] P03 [ALTA] o token de redefinição vai na query string e cai no log de acesso.
+- [x] P04 [MÉDIA] a proposta de dívida do Téo não valida nada: o card nasce impossível de confirmar.
+- [x] P05 [MÉDIA] RN-104 — o link de uso único aceita dois usos simultâneos.
+- [x] P06 [MÉDIA] o sheet de escuta não tem `dispose`: o microfone continua ligado.
+- [x] P07 [MÉDIA] escolher um contato recria a tela e apaga o formulário inteiro.
+- [x] P08 [MÉDIA] dois toques em "Marcar como quitado" trocam o toast com "Desfazer" por um erro.
+- [x] P09 [MÉDIA] trocar o formato em `11f` dispara gerações concorrentes; a última a chegar vence.
+- [x] P10 [MÉDIA] a revalidação da compra pendente lança para a zona e a tela não diz nada.
+- [x] P11 [MÉDIA] o convite de `4f` se empilha sobre o sheet de escuta já aberto.
+- [x] P12 [MÉDIA] `JWT_SEGREDO` tem padrão versionado que passa no `min_length`.
+- [x] P13 [MÉDIA] nenhuma limitação de taxa em `/auth/login`, `/auth/esqueci-senha` e
+  `/auth/redefinir`.
+- [x] P14 [BAIXA] `pro_ate` é sobrescrito sem comparar com o que já estava lá.
+- [x] P15 [BAIXA] `atualizar_configuracoes` só registra a primeira mudança no journal.
+- [x] P16 [BAIXA] o toggle de `1l` volta sozinho, em silêncio, quando a rede falha.
+- [x] P17 [BAIXA] `esquecer_senha` não invalida os links anteriores.
+- [x] P18 [BAIXA] "Desfazer" e "Compartilhar" do card verde sem trava de reentrância.
+- [x] P19 [BAIXA] `journal` escreve em coluna vinda do payload, sem allowlist.
+- [x] P20 [BAIXA] `ControladorDeDinheiro` estoura o int64 e zera o campo enquanto se digita.
+
+## Q. Completude (10)
+
+- [x] Q01 [ALTA] as quatro páginas públicas (`/termos`, `/privacidade`, `/suporte`,
+  `/excluir-conta`) não existem em lugar nenhum.
+- [x] Q02 [ALTA] nenhum dos quatro pontos de instrumentação de "Depois do deploy" existe.
+- [x] Q03 [MÉDIA] faltam os goldens de `8a`, `8b`, `4b`, `4c` e `12d`, com H31 marcado como fechado.
+- [x] Q04 [MÉDIA] o preço do Pro no card de `1l` está escrito em duro.
+- [x] Q05 [MÉDIA] a versão exibida em `1l` está em duro e não vem do build.
+- [x] Q06 [MÉDIA] o rollback do deploy não desfaz a migration.
+- [x] Q07 [MÉDIA] o noturno não abre issue quando o acerto do Téo cai.
+- [x] Q08 [MÉDIA] `docs/plano.md` traz contagens antigas e uma rodada a mais.
+- [x] Q09 [BAIXA] nenhuma execução roda a suíte em ordem nova.
+- [x] Q10 [BAIXA] a justificativa de não ter roteador declarativo já não vale.
+
+## R. Conformidade de testes (7)
+
+- [x] R01 [MÉDIA] as seis corridas de `test_concorrencia` chamam o serviço, não o endpoint HTTP:
+  todas passaram a correr por dois clientes HTTP, cada um na sua conexão. O único que continua no
+  serviço é o conflito sem pessoa na releitura — ele não tem porta HTTP, porque exige um usuário
+  que já não existe.
+- [x] R02 [MÉDIA] "renovação atualiza a mesma assinatura" não conta linhas na tabela.
+- [x] R03 [MÉDIA] "do mais recente ao mais antigo" no detalhe não compara posição.
+- [x] R04 [BAIXA] a segunda asserção da varredura do Téo é tautológica.
+- [x] R05 [BAIXA] `9c` — "senha errada aparece embaixo do campo" não olha onde a mensagem sai.
+- [x] R06 [BAIXA] `TopoDoInicioCarregando(key: UniqueKey()).key` só lê de volta o argumento.
+- [x] R07 [BAIXA] `LinhaDeBeneficioAtivo(...).ultima` idem.
+- [x] R08 — `casca_test.dart` e `fluxo_test.dart` auditados linha a linha na volta: sem achado.
+
+## S. Conformidade de testes — `casca_test` e `fluxo_test` (8)
+
+- [x] S01 [ALTA] `print` de depuração no lugar da asserção do erro da compra pendente — era um
+  estado transitório da árvore; o `expect` já estava lá quando o relatório chegou.
+- [x] S02 [MÉDIA] `fluxo_test` — RN-102 é forçada pelo provider, sem passar pela renovação.
+- [x] S03 [MÉDIA] `fluxo_test` — o teste de RN-161 verifica RN-160.
+- [x] S04 [MÉDIA] `ApiRoteirizada` roteia sem a query string.
+- [x] S05 [MÉDIA] os corpos do Téo e da exportação escritos à mão não passam pelo contrato.
+- [x] S06 [BAIXA] RN-080 citada num teste do seletor de data.
+- [x] S07 [BAIXA] RN-085 citada num teste do rótulo do chip.
+- [x] S08 [BAIXA] `fluxo_test` mantém cópia paralela dos fixtures, fora do `confereContrato`.

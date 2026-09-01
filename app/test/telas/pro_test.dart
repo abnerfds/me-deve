@@ -207,13 +207,19 @@ void main() {
       await tester.pumpWidget(tela());
 
       expect(find.byType(LinhaDeBeneficioAtivo), findsNWidgets(3));
-      // A última linha não tem divisor embaixo — é o que fecha o bloco. Sem `const` de
-      // propósito: assim o construtor roda de verdade, como rodaria se o rótulo viesse de uma
-      // variável.
-      expect(LinhaDeBeneficioAtivo(rotulo: 'Zero anúncios', ultima: true).ultima, isTrue);
+      // A última linha não tem divisor embaixo — é o que fecha o bloco.
+      final linhas = tester.widgetList<LinhaDeBeneficioAtivo>(find.byType(LinhaDeBeneficioAtivo));
+      expect(linhas.map((l) => l.ultima), [false, false, true]);
       expect(
-        tester.widgetList<LinhaDeBeneficioAtivo>(find.byType(LinhaDeBeneficioAtivo)).last.ultima,
-        isTrue,
+        tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: find.byType(LinhaDeBeneficioAtivo).last,
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((d) => (d.decoration as BoxDecoration).border),
+        everyElement(isNull),
       );
       expect(find.bySemanticsLabel('Zero anúncios, incluído'), findsOneWidget);
     });

@@ -138,7 +138,6 @@ class _FluxoDeNovaDividaState extends ConsumerState<FluxoDeNovaDivida> {
     return TelaNovaDivida(
       hoje: widget.hoje,
       nomeInicial: _nomeDoContato ?? widget.nomeInicial,
-      key: ValueKey(_nomeDoContato),
       descricaoInicial: widget.descricaoInicial,
       reconhecido: _reconhecido,
       aoNomeMudar: _procurar,

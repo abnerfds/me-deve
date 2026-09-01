@@ -207,6 +207,81 @@ async def test_esqueci_senha_responde_202_para_quem_nao_tem_conta(
     assert resposta.status_code == 202
 
 
+async def test_login_tem_limite_de_tentativas(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-165 — força bruta contra senha de seis caracteres, não.
+
+    Cada tentativa custa um Argon2 inteiro (RN-101 confere o hash falso mesmo sem conta), então
+    sem teto o próprio login vira negação de serviço por CPU.
+    """
+    corpo = {"email": marina.email, "senha": "chute-errado"}
+    codigos = [(await cliente.post("/auth/login", json=corpo)).status_code for _ in range(11)]
+
+    assert codigos[:10] == [401] * 10
+    assert codigos[10] == 429
+
+    recusa = await cliente.post("/auth/login", json=corpo)
+    assert recusa.json() == {
+        "mensagem": "Muitas tentativas. Espere um pouco e tente de novo.",
+        "campo": None,
+        "regra": "RN-165",
+    }
+
+    # E a senha certa também espera: o teto é por origem, não por conta — senão bastaria alternar
+    # os e-mails para contornar.
+    certa = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    assert certa.status_code == 429
+
+
+async def test_o_limite_nao_alcanca_o_resto_da_api(cliente: AsyncClient, marina: Conta) -> None:
+    """O teto é das portas de entrada; quem já está dentro não tem por que ser contado."""
+    for _ in range(11):
+        await cliente.post("/auth/login", json={"email": marina.email, "senha": "chute"})
+
+    assert (await cliente.get("/devedores", headers=marina.cabecalho)).status_code == 200
+    assert (await cliente.get("/configuracoes", headers=marina.cabecalho)).status_code == 200
+
+
+async def test_esqueci_minha_senha_tambem_tem_teto(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-103 responde 202 sempre — o que, sem teto, é uma máquina de mandar e-mail (RN-165)."""
+    codigos = [
+        (await cliente.post("/auth/esqueci-senha", json={"email": marina.email})).status_code
+        for _ in range(6)
+    ]
+
+    assert codigos == [202] * 5 + [429]
+    # E o sexto e-mail não saiu.
+    assert len(correio.enviados) == 5
+
+
+async def test_pedir_o_link_de_novo_mata_o_anterior(
+    cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
+) -> None:
+    """RN-104 — o link mais antigo é o que teve mais tempo para vazar; ele morre no pedido novo.
+
+    Sem isto, três cliques em "Esqueci minha senha" deixavam três links válidos ao mesmo tempo,
+    cada um por uma hora.
+    """
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    primeiro = token_do_link(correio)
+
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+    segundo = token_do_link(correio)
+    assert primeiro != segundo
+
+    velho = await cliente.post(
+        "/auth/redefinir", json={"token": primeiro, "nova_senha": "senha-do-antigo"}
+    )
+    assert velho.status_code == 401
+    assert velho.json()["regra"] == "RN-104"
+
+    novo = await cliente.post(
+        "/auth/redefinir", json={"token": segundo, "nova_senha": "senha-do-novo"}
+    )
+    assert novo.status_code == 204
+
+
 async def test_fluxo_completo_de_redefinicao(
     cliente: AsyncClient, correio: CorreioSilencioso, marina: Conta
 ) -> None:
@@ -216,7 +291,7 @@ async def test_fluxo_completo_de_redefinicao(
     ).status_code == 202
     destinatario, link = correio.enviados[-1]
     assert destinatario == marina.email
-    assert link.startswith("https://medeve.app/nova-senha?t=")
+    assert link.startswith("https://medeve.app/nova-senha#t=")
 
     resposta = await cliente.post(
         "/auth/redefinir",
@@ -566,6 +641,30 @@ async def test_atualizar_toggles(cliente: AsyncClient, marina: Conta) -> None:
     vazio = await cliente.patch("/configuracoes", json={}, headers=marina.cabecalho)
     assert vazio.json()["perfil"]["lembrete_diario"] is True
     assert vazio.json()["journal_id"] is None  # nada mudou, nada a desfazer
+
+
+async def test_desfazer_restaura_os_dois_lembretes_do_mesmo_pedido(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-120 — o "Desfazer" desfaz o pedido inteiro, não a primeira metade dele.
+
+    Um `PATCH` que mexe nos dois interruptores gravava só a primeira mudança no journal; desfazer
+    devolvia um e deixava o outro trocado, sem nada dizer.
+    """
+    resposta = await cliente.patch(
+        "/configuracoes",
+        json={"lembrete_atraso": False, "lembrete_diario": True},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+    journal_id = resposta.json()["journal_id"]
+
+    desfeito = await cliente.post(f"/journal/{journal_id}/desfazer", headers=marina.cabecalho)
+    assert desfeito.status_code == 204
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["lembrete_atraso"] is True
+    assert perfil["lembrete_diario"] is False
 
 
 async def test_desligar_o_aviso_de_atraso_e_reversivel(cliente: AsyncClient, marina: Conta) -> None:

@@ -115,6 +115,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     final atrasado = _status == StatusVisual.atrasada;
     return CartaoDeSaldo(
       rotulo: _umaDivida ? 'Falta receber' : 'Falta receber no total',
+      respiroDaBarra: _umaDivida ? 14 : 12,
       valorFormatado: devedor.totalAbertoFormatado,
       percentual: devedor.percentualPago,
       status: _status,
@@ -250,7 +251,10 @@ class _TelaDetalheState extends State<TelaDetalhe> {
             rotulo: _umaDivida ? 'Marcar como quitado' : 'Marcar tudo como quitado',
             cor: Cores.textoSecundario,
             peso: FontWeight.w600,
-            aoTocar: widget.aoQuitar,
+            // Enquanto uma ação está em voo o botão não responde, como o primário logo acima:
+            // dois toques mandavam duas quitações, e a segunda voltava com "não há nada em
+            // aberto para quitar".
+            aoTocar: carregando ? null : widget.aoQuitar,
           ),
       ],
     );

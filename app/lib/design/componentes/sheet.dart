@@ -182,7 +182,11 @@ class ValorDoSheet extends StatelessWidget {
         ),
         if (temErro) ...[
           const SizedBox(height: Medidas.espaco8),
-          Text(erro!, style: Tipos.erroDeCampo),
+          // `11b` — a mensagem alinha com o texto de dentro do campo, não com a borda dele.
+          Padding(
+            padding: const EdgeInsets.only(left: Medidas.espaco4),
+            child: Text(erro!, style: Tipos.erroDeCampo),
+          ),
         ],
       ],
     );

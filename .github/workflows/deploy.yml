@@ -46,6 +46,12 @@ jobs:
             # rollback volta. `HEAD~1` era o pai do commit publicado, que pode nunca ter
             # passado por smoke nenhum.
             git rev-parse HEAD > .versao-anterior
+            # E a revisão em que o schema está **agora**, com o código que ainda está no disco:
+            # é para ela que o `downgrade` volta se o smoke falhar. Sem isto, o rollback devolvia
+            # o código antigo e deixava o schema novo em cima — que é justamente o estado que o
+            # segundo smoke acusa sem ter como consertar.
+            docker compose -f api/docker-compose.yml run --rm --no-deps -T api \
+              alembic current 2>/dev/null | tail -1 | awk '{print $1}' > .revisao-anterior
             git fetch --all && git reset --hard ${{ github.sha }}
             # Em produção sobe só a API: o Postgres é o da VM, compartilhado com outra
             # aplicação, e o schema `medeve` já existe.
@@ -63,6 +69,14 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/medeve
+            # O `downgrade` roda **antes** do `git reset`: só o código novo conhece as migrations
+            # novas. Depois de voltar o repositório, o `alembic` nem enxergaria a revisão que
+            # precisa desfazer. Banco sem revisão nenhuma (primeira subida) não tem o que voltar.
+            REVISAO="$(cat .revisao-anterior || true)"
+            if [ -n "$REVISAO" ]; then
+              docker compose -f api/docker-compose.yml run --rm --no-deps -T api \
+                alembic downgrade "$REVISAO"
+            fi
             git reset --hard "$(cat .versao-anterior)"
             docker compose -f api/docker-compose.yml up -d --build api
       - name: E o que voltou também precisa responder

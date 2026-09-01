@@ -10,6 +10,7 @@ import '../dados/agenda.dart';
 import '../dados/anuncios.dart';
 import '../dados/anuncios_do_dispositivo.dart';
 import '../dados/escuta.dart';
+import '../dados/versao.dart';
 import '../dados/lembretes.dart';
 import '../dados/loja.dart';
 import '../dados/links.dart';
@@ -56,6 +57,9 @@ final lojaProvider = Provider<Loja>((ref) => LojaDoPlay());
 
 /// O reconhecimento de fala de `3c`.
 final escutaProvider = Provider<Escuta>((ref) => EscutaDoAndroid());
+
+/// A versão instalada, que `1l` mostra. Fronteira de plataforma como as outras.
+final versaoProvider = Provider<VersaoDoApp>((ref) => const VersaoDoPacote());
 
 /// A agenda do aparelho, para o "Escolher dos contatos" de `1g`.
 final agendaProvider = Provider<Agenda>((ref) => const AgendaDoAndroid());

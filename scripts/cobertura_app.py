@@ -49,6 +49,19 @@ MINIMO = 100.0
 #: dispensada que não seja exatamente esta guarda — nenhuma outra decisão entra por aqui.
 RAMO_DISPENSADO = re.compile(r"^if \(!mounted\) return( [A-Za-z0-9_]+)?;$")
 
+#: Declaração de construtor `const` — a segunda e última coisa que sai da conta, e por quê.
+#:
+#: Um construtor `const` não tem corpo: ele só amarra parâmetros a campos. O Dart o avalia em
+#: tempo de compilação, então a linha "executa" ou não conforme quem constrói escreva `const` ou
+#: não — e um widget usado sempre com `const` na produção aparece como não coberto mesmo tendo
+#: teste de tudo o que ele desenha. Cobrir isso é escrever `Foo()` sem `const` no teste, o que
+#: prova a existência do construtor e nada mais.
+#:
+#: A forma é apertada de propósito: só casa quando o nome do construtor é o **da classe em que
+#: ele está**, o que separa a declaração de uma chamada como `const SizedBox(height: 8),`.
+CONSTRUTOR_CONST = re.compile(r"^const ([A-Z][A-Za-z0-9_]*)(?:\.[a-z][A-Za-z0-9_]*)?\(")
+_CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)")
+
 
 def _excluido(caminho: str) -> bool:
     return any(fnmatch.fnmatch(caminho, padrao) for padrao in EXCLUIDOS)
@@ -59,11 +72,27 @@ def _so_constantes(caminho: str) -> bool:
 
 
 def _dispensado(caminho: str, numero: int) -> bool:
-    """A linha é a guarda de `mounted` — a única forma que sai da conta de ramos."""
+    """A linha é a guarda de `mounted` — a única forma de **decisão** que sai da conta."""
     fonte = _linhas_de(caminho)
     if not 1 <= numero <= len(fonte):
         return False
     return bool(RAMO_DISPENSADO.match(fonte[numero - 1].strip()))
+
+
+def _construtor_const(caminho: str, numero: int) -> bool:
+    """A linha declara o construtor `const` da própria classe — não há comportamento nela."""
+    fonte = _linhas_de(caminho)
+    if not 1 <= numero <= len(fonte):
+        return False
+    casou = CONSTRUTOR_CONST.match(fonte[numero - 1].strip())
+    if casou is None:
+        return False
+
+    for anterior in reversed(fonte[: numero - 1]):
+        classe = _CLASSE.match(anterior.strip())
+        if classe is not None:
+            return classe.group(1) == casou.group(1)
+    return False
 
 
 _cache: dict[str, list[str]] = {}
@@ -108,6 +137,7 @@ def main() -> int:
     ramos_totais = 0
     ramos_cobertos = 0
     ramos_dispensados = 0
+    construtores_dispensados = 0
     descobertos: dict[str, list[int]] = {}
     ramos_descobertos: dict[str, list[int]] = {}
 
@@ -121,6 +151,9 @@ def main() -> int:
             constantes_com_codigo.add(arquivo_atual)
         elif guardar and linha.startswith("DA:"):
             numero, execucoes = linha[3:].split(",")[:2]
+            if _construtor_const(arquivo_atual, int(numero)):
+                construtores_dispensados += 1
+                continue
             linhas_totais += 1
             if int(execucoes) > 0:
                 linhas_cobertas += 1
@@ -131,7 +164,9 @@ def main() -> int:
             # inteiro nunca rodou, e conta como ramo descoberto igual.
             campos = linha[5:].split(",")
             numero, execucoes = campos[0], campos[3]
-            if _dispensado(arquivo_atual, int(numero)):
+            if _dispensado(arquivo_atual, int(numero)) or _construtor_const(
+                arquivo_atual, int(numero)
+            ):
                 ramos_dispensados += 1
                 continue
             ramos_totais += 1
@@ -165,7 +200,9 @@ def main() -> int:
 
     if ramos_totais:
         ramo_percentual = ramos_cobertos * 100 / ramos_totais
-        dispensa = f" · {ramos_dispensados} guardas de `mounted` dispensadas"
+        dispensa = (
+            f" · {ramos_dispensados} guardas de `mounted` e construtores `const` dispensados"
+        )
         print(
             f"ramos do app: {ramo_percentual:.2f}% "
             f"({ramos_cobertos}/{ramos_totais} ramos){dispensa}"

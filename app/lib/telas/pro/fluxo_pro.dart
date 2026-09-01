@@ -49,7 +49,14 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
     final produto = await cofre.ler(_chaveDoProduto);
     if (token == null || produto == null || !mounted) return;
 
-    await _validar(CompraFeita(produto: produto, token: token));
+    try {
+      await _validar(CompraFeita(produto: produto, token: token));
+    } catch (bruto) {
+      // Sem isto o erro sumia na zona: quem já tinha pago via a tela oferecer "Assinar" como se
+      // nada tivesse sido tentado. O token continua no cofre, e a próxima abertura tenta de novo.
+      if (!mounted) return;
+      setState(() => _erro = FalhaNaTela.de(bruto).mensagem);
+    }
   }
 
   /// Confere o token com o servidor e, dando certo, apaga o rascunho.

@@ -94,8 +94,11 @@ async def validar(
         existente.expira_em = compra.expira_em
         existente.em_carencia = compra.em_carencia
 
-    # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não.
-    usuario.pro_ate = compra.expira_em
+    # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não. Nunca anda para
+    # trás: com dois produtos vivos, validar o mais curto depois do mais longo tiraria dias já
+    # pagos por causa da ordem em que as validações chegaram.
+    atual = usuario.pro_ate
+    usuario.pro_ate = compra.expira_em if atual is None else max(atual, compra.expira_em)
     await sessao.flush()
 
     return autenticacao.montar_perfil(

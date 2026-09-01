@@ -141,11 +141,17 @@ class _PilhaDeAssinar extends StatelessWidget {
         child: InkWell(
           onTap: aoTocar,
           borderRadius: Medidas.raioPillBorda,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
-            child: Text(
-              'Assinar Pro',
-              style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  'Assinar Pro',
+                  style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
+                ),
+              ),
             ),
           ),
         ),
@@ -190,13 +196,17 @@ class BalaoDaPessoa extends StatelessWidget {
 
 /// O balão do Téo: cinza claro, à esquerda (`3b`).
 ///
-/// Os valores saem em negrito **verde** (`4d`): quem lê a resposta procura o número antes da
-/// frase, e o verde é o que o separa do resto sem precisar de outra linha. O destaque é decisão
-/// de tela — o servidor manda texto, não marcação.
+/// Os valores saem em negrito: quem lê a resposta procura o número antes da frase. O verde é só
+/// da resposta do resumo do mês (`4d`), onde o valor é o assunto; em `3b` o negrito é preto,
+/// como no desenho. O destaque é decisão de tela — o servidor manda texto, não marcação.
 class BalaoDoTeo extends StatelessWidget {
-  const BalaoDoTeo({required this.texto, super.key});
+  const BalaoDoTeo({required this.texto, this.valorEmDestaque = false, super.key});
 
   final String texto;
+
+  /// `4d` — a resposta do resumo do mês pinta o valor de verde, porque ele **é** a resposta.
+  /// Em `3b` o mesmo negrito sai em preto: ali o número é parte da frase, não o assunto dela.
+  final bool valorEmDestaque;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +229,10 @@ class BalaoDoTeo extends StatelessWidget {
               TextSpan(
                 text: pedaco.texto,
                 style: pedaco.valor
-                    ? Tipos.balao.copyWith(fontWeight: FontWeight.w700, color: Cores.acao)
+                    ? Tipos.balao.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: valorEmDestaque ? Cores.acao : null,
+                      )
                     : null,
               ),
           ],
@@ -482,6 +495,11 @@ class FeitoNaConversa extends StatelessWidget {
                 button: true,
                 label: rotuloDaAcao,
                 excludeSemantics: true,
+                // O desenho cresce a área de toque com margem negativa, sem crescer o card. No
+                // Flutter isso não tem equivalente estável dentro de uma `Row` — `OverflowBox`
+                // precisa de largura fechada, e margem negativa não é posicionada. Fica o
+                // padding de verdade: o alvo de 48dp que `1u` exige vence os poucos dp a mais de
+                // altura, e o card continua com a mesma anatomia.
                 child: InkWell(
                   onTap: aoTocarNaAcao,
                   child: Padding(

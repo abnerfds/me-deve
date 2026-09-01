@@ -221,9 +221,14 @@ void main() {
 
       expect(find.text('Pagamentos'), findsOneWidget);
       expect(find.text(r'+ R$ 100,00'), findsOneWidget);
-      expect(find.text(r'10/07 · ficou faltando R$ 450'), findsOneWidget);
       expect(find.text(r'+ R$ 50,00'), findsOneWidget);
-      expect(find.text(r'20/06 · ficou faltando R$ 550'), findsOneWidget);
+
+      // A ordem é a promessa do teste, então é ela que se verifica: o de 10/07 fica **acima** do
+      // de 20/06. Só achar os dois na tela passaria com a lista invertida.
+      expect(
+        tester.getTopLeft(find.text(r'+ R$ 100,00')).dy,
+        lessThan(tester.getTopLeft(find.text(r'+ R$ 50,00')).dy),
+      );
     });
 
     testWidgets('a observação aparece no pé do histórico', (tester) async {

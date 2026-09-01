@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
 import 'package:medeve/telas/ajustes/telas_de_conta.dart';
@@ -42,6 +43,19 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
   await tester.pumpAndSettle();
 
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+  // O guideline pula o que não declara `tap` — e `Semantics(excludeSemantics: true)` sobre um
+  // `InkWell` apaga justamente essa ação, escondendo o alvo pequeno em vez de acusá-lo. Aqui a
+  // medida é do widget: todo `InkWell` e `InkResponse` da tela tem 48 de lado.
+  for (final elemento in find.byType(InkWell).evaluate()) {
+    final tamanho = tester.getSize(find.byWidget(elemento.widget));
+    // Largura pequena é comum e legítima (o ✕ de um chip); o que não pode é a altura.
+    expect(
+      tamanho.height,
+      greaterThanOrEqualTo(Medidas.alvoMinimo),
+      reason: 'alvo de ${tamanho.height}dp de altura em ${elemento.widget.runtimeType}',
+    );
+  }
   handle.dispose();
 }
 
@@ -158,6 +172,7 @@ void main() {
     await conferirAlvos(
       tester,
       TelaAjustes(
+        versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
         aoMudarLembreteDeAtraso: (_, __) {},

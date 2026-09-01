@@ -21,7 +21,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
-from app.dominio import dinheiro
+from app.dominio import dinheiro, validacoes
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.relogio import Relogio
 from app.esquemas import autenticacao as esquemas_autenticacao
@@ -291,11 +291,16 @@ async def _mudar_vencimento(contexto: Contexto, argumentos: dict[str, Any]) -> R
         )
 
     vence_em = _data(argumentos.get("vence_em"), "vencimento")
+    # "Tira o prazo do João" chega aqui como `vence_em` vazio, e `vence_em=None` sozinho quer
+    # dizer "não mexe" no pedido de `11d`. Sem o `limpar_vencimento`, a data ficava onde estava e
+    # o card ainda anunciava "agora até sem data" — a pessoa via o cartão vermelho continuar
+    # vermelho e o lembrete de atraso seguir chegando.
+    limpar = vence_em is None
     editada = await servico.editar_divida(
         contexto.sessao,
         contexto.usuario.id,
         abertas[0].identificador,
-        esquemas.PedidoDeEdicaoDeDivida(vence_em=vence_em),
+        esquemas.PedidoDeEdicaoDeDivida(vence_em=vence_em, limpar_vencimento=limpar),
         contexto.relogio,
         contexto.configuracoes,
     )
@@ -363,7 +368,15 @@ async def _criar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resul
     vence_em = _data(argumentos.get("vence_em"), "vencimento")
     descricao = _texto(argumentos.get("descricao")) or None
 
-    # Valida agora para a proposta nunca prometer o que a confirmação vai recusar.
+    # Valida agora, com as mesmas regras da confirmação: `PedidoDeDivida` é só a forma do corpo,
+    # e sem isto o card nascia impossível de confirmar — valor zero, empréstimo no futuro,
+    # vencimento antes do empréstimo. O comando grátis já teria sido gasto, o card ficaria na
+    # conversa e todo toque em "Criar dívida" devolveria 422, sem saída.
+    nome = validacoes.exigir_nome(nome, "nome", "Digite o nome de quem pegou emprestado")
+    dinheiro.exigir_valor_valido(valor)
+    validacoes.exigir_datas_da_divida(emprestado_em, vence_em, hoje)
+    descricao = validacoes.exigir_descricao(descricao)
+
     pedido = esquemas.PedidoDeDivida(
         nome=nome,
         valor_centavos=valor,
