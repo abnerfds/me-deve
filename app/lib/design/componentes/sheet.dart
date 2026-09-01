@@ -94,6 +94,11 @@ Future<T?> abrirSheet<T>(BuildContext context, WidgetBuilder construtor) {
     context: context,
     // Sempre rolável: é o que deixa o sheet passar de 9/16 da tela quando o teclado sobe.
     isScrollControlled: true,
+    // E nunca encosta no topo: com o campo de valor em `autofocus`, o teclado sobe sempre, e
+    // `7c` com duas dívidas mede mais que a tela — o sheet era clampado à altura cheia e a alça
+    // de 40×4 ia parar debaixo da barra de status, junto com os cantos arredondados de raio 28
+    // que o desenho mostra.
+    useSafeArea: true,
     backgroundColor: Colors.transparent,
     barrierColor: Cores.veuDoSheet,
     sheetAnimationStyle: const AnimationStyle(

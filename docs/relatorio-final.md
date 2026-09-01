@@ -7,21 +7,20 @@ O que foi construído, como verificar, e o que ficou de fora e por quê.
 ## 1. O que existe
 
 Um app Android em português brasileiro para anotar dívidas de amigos e família, com backend
-próprio. Do zero ao estado atual: 51 módulos Python na API, 64 arquivos Dart no app, 30
-operações no contrato, 85 regras de negócio formalizadas e 1 230 testes.
+próprio. Do zero ao estado atual: 51 módulos Python na API, 65 arquivos Dart no app, 30 operações
+no contrato, 85 regras de negócio formalizadas, 1 230 testes e 50 commits.
 
 ### Backend — `api/`
 
 Python 3.13, FastAPI, SQLAlchemy 2.0 async sobre asyncpg, Pydantic v2, Alembic. Tudo no schema
-`medeve` do Postgres, que é compartilhado com outra aplicação do usuário — nenhuma migration sai
-dele, e `--autogenerate` continua proibido enquanto não existir o usuário de banco restrito.
+`medeve` do Postgres, que é compartilhado com outra aplicação — nenhuma migration sai dele, e
+`--autogenerate` continua proibido enquanto não existir o usuário de banco restrito.
 
 - **Domínio puro** (`app/dominio/`): dinheiro em centavos inteiros, status e dias de atraso,
-  rateio "mais antiga primeiro", agregações do Resumo. Sem banco e sem rede, com relógio
-  injetado e fuso `America/Sao_Paulo`. `float` não aparece em nenhum caminho de dinheiro.
+  rateio "mais antiga primeiro", agregações do Resumo. Sem banco e sem rede, com relógio injetado
+  e fuso `America/Sao_Paulo`. `float` não aparece em nenhum caminho de dinheiro.
 - **Autenticação** escrita à mão: Argon2id, JWT com refresh, sessões revogáveis, "esqueci minha
-  senha" por e-mail com página web própria, troca de senha, exclusão de conta pelo app e pela
-  web (exigência do Play).
+  senha" por e-mail com página web própria, troca de senha, exclusão de conta pelo app e pela web.
 - **Endpoints**: devedores com cursor, dívidas, pagamentos com rateio, quitação, desfazer pelo
   journal, resumo, configurações, assinatura, Téo e exportação em PDF/CSV.
 - **Téo**, o assistente: loop server-side com ferramentas, atrás de uma interface de provedor;
@@ -29,9 +28,8 @@ dele, e `--autogenerate` continua proibido enquanto não existir o usuário de b
 - **Assinatura**: o token de compra é validado **no servidor**, contra o Google Play. O cliente
   nunca decide se é Pro.
 - **Operação**: uma linha JSON por requisição com rota-molde, status e duração; latência do loop
-  do Téo; falha de ferramenta. Nenhum segredo, senha ou id de recurso no log. Limite de
-  tentativas em login, "esqueci minha senha", redefinição e cadastro, com balde por origem e
-  teto de memória.
+  do Téo; falha de ferramenta. Nenhum segredo, senha ou id de recurso no log. Limite de tentativas
+  em login, cadastro, "esqueci minha senha" e redefinição, com balde por origem e teto de memória.
 
 ### App — `app/`
 
@@ -40,61 +38,69 @@ seus estados: vazio, carregando, erro, sem rede, com dados. Design system tirado
 `1b`/`1u` — cores, escala tipográfica de 13 degraus, raios, espaçamento em passos de 4 e alvo
 mínimo de 48dp.
 
-Acessibilidade não é enfeite aqui: todo tocável tem rótulo, ação de toque no nó anunciado, anel
-de foco de `12d` e 48dp de lado nos dois eixos — e há uma varredura que reprova quem esquecer.
+Acessibilidade não é enfeite: todo tocável tem rótulo, papel, ação de toque no nó anunciado, anel
+de foco de `12d` e 48dp de lado nos dois eixos. O teclado percorre cada tela inteira, sem parada
+morta e sem repetir nó. E tudo isso é varrido automaticamente, em quatro geometrias de aparelho.
 
 ### Fora do código
 
 `docs/regras-de-negocio.md` (85 regras `RN-xxx`, cada uma citada por ao menos um teste),
 `docs/decisoes.md` (o que foi decidido sem perguntar, e por quê), `docs/plano.md` (o checklist),
-`docs/revisao-adversarial.md` (as rodadas de revisão, achado a achado) e o `README.md` que
+`docs/revisao-adversarial.md` (as dez rodadas de revisão, achado a achado) e o `README.md` que
 sobe tudo numa máquina limpa.
 
 ---
 
-## 2. Última execução da suíte
+## 2. Última execução
 
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
 | API | **600** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **630** verdes | **100,00%** (4 798/4 798 linhas · 1 407/1 407 ramos) | analyze limpo | — |
+| App | **630** verdes | **100,00%** (4 801/4 801 linhas · 1 407/1 407 ramos) | analyze limpo | — |
 
-- Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`.
+- Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`, sem falha.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.
 - Goldens: 25 telas, geradas no container com o Flutter fixado → *All tests passed*.
-- Cobertura do app com duas dispensas, e só duas: a guarda `if (!mounted) return;` e a linha que
-  **declara** um construtor `const`. As duas têm a forma congelada em teste, e o total tem teto.
+- Smoke contra a API real em container: cria conta, anota dívida, registra pagamento, lê o resumo
+  e apaga tudo → *smoke ok*.
+- APK de debug construindo, e **instalado num Galaxy A25 de verdade**, com dados reais.
 
-O gate exige 100% de linha **e de ramo** dos dois lados. O que é sinal — mutantes e a avaliação
-do Téo contra o modelo real — roda de madrugada e não reprova ninguém.
+O gate exige 100% de linha **e de ramo** dos dois lados, com três saídas — e só três: a guarda
+`if (!mounted) return;`, a linha que declara um construtor `const` e os blocos
+`// coverage:ignore`. As três têm a forma congelada em teste e um teto numérico que só sobe em
+commit revisado.
 
 ---
 
 ## 3. Revisão adversarial
 
 Dez rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
-conformidade de testes, caça a bugs e completude. **421 achados**, todos fechados, registrados um
+conformidade de testes, caça a bugs e completude. **425 achados**, todos fechados, registrados um
 a um em `docs/revisao-adversarial.md`.
 
-O que as últimas rodadas ensinaram, e que vale mais que a lista: os defeitos que sobreviveram
-mais tempo foram os que a suíte não tinha como ver. Foram encontrados **lendo pixel** (o anel de
-foco pintava por trás do botão e o cobria inteiro), **percorrendo a travessia de teclado** (cada
-anel virava uma parada morta: 14 TABs sem alcançar o "Entrar" de `8c`), **subindo o
-`docker compose` de verdade** (a API subia sem `JWT_SEGREDO` e passava no health check) e
-**lendo o arquivo que o deploy usa** em vez do padrão do código (`MEDEVE_DOCS: ${MEDEVE_DOCS:-1}`
-ligava a documentação justamente quando a variável não existe, que é o caso da VM).
+A curva de achados por rodada conta a história melhor que o total: **23 → 14 → 10 → 25**. As três
+primeiras caindo, e a última subindo — porque o app foi instalado num aparelho de verdade e, em
+dois minutos, mostrou dois defeitos que nove rodadas não tinham pegado. A causa não era um bug:
+**toda** a malha de testes rodava numa janela só, 412×880, sem as áreas que o sistema reserva. 19
+dos 25 achados da décima rodada vieram desse eixo recém-aberto.
 
-Cada um desses virou gate: teste que lê os pixels do anel, contagem de paradas de travessia por
-tela, teste do `lifespan` e teste do que o `docker compose config` entrega.
+O que as rodadas ensinaram, e que vale mais que a lista:
 
-A sétima rodada acrescentou a lição mais dura: **três correções da rodada anterior estavam
-escritas, revisadas e inertes**. O anel de foco trocava a forma da árvore ao acender e matava o
-`FocusNode` que acabara de receber o foco; uma variável declarada dentro do `try` era lida no
-`catch` e estourava antes de encerrar a sessão; uma configuração de segurança não chegava ao
-container. Os três tinham teste — testes que conferiam a *forma* da correção (a string está lá,
-o campo existe), não que ela *acontece*. Os gates foram refeitos para exercitar o
-comportamento: o teclado percorre a tela de verdade, o JavaScript servido é executado, e o
-`environment:` do compose é conferido contra os campos que precisam vir do ambiente.
+- **Os piores defeitos estavam onde a suíte não podia olhar.** O anel de foco pintava por trás do
+  botão e o cobria inteiro; um byte `\x00` num campo de texto derrubava a API e levava o hash
+  Argon2id da senha para o log, provocável por um POST anônimo; o `X-Forwarded-For` era lido pela
+  ponta errada, e quem forjasse o cabeçalho escapava do limite de força bruta. Nenhum deles
+  aparecia em teste — apareceram lendo pixel, executando o JavaScript servido e subindo um nginx
+  de verdade na frente da API.
+- **Correção escrita não é correção feita.** Cinco correções deste projeto nasceram inertes: o
+  botão de `1m` foi "corrigido" duas vezes sem mudar um pixel; o `button: true` foi posto num nó
+  de semântica que o leitor de tela nunca alcança; uma variável de segurança não chegava ao
+  container. Todas tinham teste — testes que conferiam a *forma* da correção, não que ela
+  acontece. Desde então, cada correção só é dada por fechada depois de a regressão ser
+  reintroduzida e o gate ficar vermelho.
+- **Revisor também erra.** Um achado da décima rodada — o botão de assinar saindo da tela — não se
+  reproduziu na geometria que o próprio revisor declarou. A reestruturação feita por causa dele
+  foi revertida, e o achado ficou registrado como não confirmado.
 
 ---
 
@@ -105,8 +111,6 @@ Do zero, numa máquina limpa, o `README.md` tem o passo a passo. O resumo:
 ```bash
 # subir tudo
 cd api && cp .env.exemplo .env && docker compose up -d --build
-# `SMOKE_DOCS_ABERTA=1` porque o `.env.exemplo` liga a documentação para desenvolver; contra a VM
-# o smoke roda sem ela e cobra a documentação fechada.
 SMOKE_DOCS_ABERTA=1 ../scripts/smoke.sh http://localhost:8000
 
 # o app apontando para a API local
@@ -121,8 +125,9 @@ cd ../app && flutter analyze && flutter test --coverage --branch-coverage
 cd .. && python3 scripts/cobertura_app.py && ./scripts/verificar_contrato.sh && ./scripts/goldens.sh
 ```
 
-O CI em `.github/workflows/ci.yml` roda exatamente isso e bloqueia o merge; `noturno.yml` roda o
-que é sinal.
+O CI em `.github/workflows/ci.yml` roda exatamente isso e bloqueia o merge — incluindo o smoke
+contra a API em container, em todo push. `noturno.yml` roda o que é sinal: mutantes e a avaliação
+do Téo contra o modelo real.
 
 ---
 
@@ -137,6 +142,8 @@ Estão todas em `docs/decisoes.md`, com o motivo. As que mais mudam o resto:
 | Migrations à mão, sem `--autogenerate` | o usuário de banco restrito ainda não existe |
 | `scripts/cobertura_app.py` no lugar do `lcov` | `lcov` ausente na máquina; evita dependência de sistema |
 | Postgres 18.3 | fixado na mesma imagem do CI, da VM e dos testes |
+| Escala de fonte do sistema até 1,3× | é o teto testado; acima disso o layout quebrava |
+| Só retrato | o desenho inteiro é retrato; paisagem seria inventar |
 | Tema escuro fora do v1 | decisão já registrada no próprio desenho (`12f`) |
 | AdMob e Play com IDs de teste | os reais dependem de conta que só o dono cria |
 
@@ -144,9 +151,9 @@ Estão todas em `docs/decisoes.md`, com o motivo. As que mais mudam o resto:
 
 ## 6. O que ficou de fora, e por quê
 
-Nada disto é escolha de escopo: são coisas que dependem de credencial ou de conta que só o dono
-do projeto cria. Cada uma está funcionando de ponta a ponta contra o ambiente de teste do
-fornecedor, esperando a chave real:
+Nada disto é escolha de escopo: são coisas que dependem de credencial ou de conta que só o dono do
+projeto cria. Cada uma está funcionando de ponta a ponta contra o ambiente de teste do fornecedor,
+esperando a chave real:
 
 - Projeto Firebase para FCM — hoje o lembrete é local, reagendado na abertura do app.
 - IDs reais de AdMob e o produto no Play Console.
@@ -155,3 +162,17 @@ fornecedor, esperando a chave real:
   proibido.
 - Confirmar se o backup do Postgres cobre este banco.
 - Segredo de deploy na VM: o workflow está escrito e o smoke com volta atrás também.
+
+---
+
+## 7. Onde continuar
+
+O projeto está pronto para uso e para publicação, faltando só as credenciais acima. Se houver uma
+próxima rodada de revisão, três coisas valem mais que uma varredura nova:
+
+1. **Rodar as jornadas em emulador de verdade** (`flutter test integration_test/`) — o job existe
+   no CI, mas nunca rodou numa máquina com KVM aqui.
+2. **Testar em aparelho pequeno** (360×640) e com o TalkBack ligado. A varredura cobre as duas
+   coisas em teste; ninguém confirmou no vidro.
+3. **Publicar em faixa fechada no Play** e validar a compra com conta de teste — é o único caminho
+   que nunca foi exercitado ponta a ponta, porque depende do app publicado.

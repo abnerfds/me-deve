@@ -14,6 +14,9 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 | API | **100%** linha e ramo | 600 | ruff limpo | mypy strict limpo |
 | App | **100%** linha e ramo | 630 | analyze limpo | — |
 
+Dez rodadas de revisão adversarial, 421 achados fechados. O relatório de entrega está em
+`docs/relatorio-final.md`.
+
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
 passando — e o smoke escreve: cria conta descartável, anota dívida, registra pagamento, lê o
 resumo e apaga tudo. Suíte da API verde em seeds diferentes de `pytest-randomly`. Goldens

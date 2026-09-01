@@ -260,3 +260,34 @@ gate no mesmo commit.
 
 **O que o desenho diz.** Nada: `design/Me Deve.dc.html` não fala de escala de fonte. Esta é uma
 das decisões que o silêncio do desenho deixou para quem implementa.
+
+## Só retrato
+
+**Decisão.** O app trava a orientação em retrato (`SystemChrome.setPreferredOrientations` em
+`app/lib/main.dart`).
+
+**Por quê.** O desenho inteiro é retrato: os 45 frames de `design/Me Deve.dc.html` são 412×880, e
+não existe layout de paisagem para nenhuma tela. Sem travar, `5a` estoura 34dp e `1f` estoura
+179dp deitadas — e desenhar paisagem seria inventar o que a fonte de verdade não diz.
+
+**O que isso custa.** Quem usa o aparelho preso na horizontal (num suporte de carro, por exemplo)
+vê o app de lado. É a troca consciente: nenhuma tela quebrada, em vez de 45 telas improvisadas.
+
+## Barra de status e navegação com estilo declarado
+
+**Decisão.** `SystemUiOverlayStyle` fixo: ícones escuros na barra de status, barra de navegação
+branca com ícones escuros.
+
+**Por quê.** O app desenha sob a barra de status, e o cabeçalho de todas as telas é claro
+(`Cores.superficie`). Sem declarar, o Android mantém os ícones claros e eles somem no branco. O
+desenho não fala das barras do sistema — elas não existem nos frames —, então a regra vem do
+fundo que o próprio desenho define.
+
+## A faixa de anúncio pede o tamanho que o desenho reserva
+
+**Decisão.** O banner é pedido como `AdSize(width: largura da tela, height: 50)`, e a faixa que o
+desenha **clipa** o que vier maior.
+
+**Por quê.** `12f` reserva "largura da tela × 50dp". O tamanho adaptativo "large" do AdMob pede
+até 15% da altura da tela — num aparelho de 851dp, mais que o dobro da faixa: o anúncio saía
+espremido e o FAB, que é posicionado a partir dessa altura, ficava no lugar errado.

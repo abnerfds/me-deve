@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
+import '../design/medidas.dart';
+
 /// Os anúncios do app (RN-150 a RN-152).
 ///
 /// Fronteira porque anúncio é rede e SDK: em teste, o que precisa ser verificado é *quando* ele
@@ -63,12 +65,11 @@ class AnunciosDoAdMob extends Anuncios {
     final largura = MediaQueryData.fromView(
       WidgetsBinding.instance.platformDispatcher.views.first,
     ).size.width.truncate();
-    final tamanho =
-        await AdSize.getLargeAnchoredAdaptiveBannerAdSizeWithOrientation(
-          Orientation.portrait,
-          largura,
-        ) ??
-        AdSize.banner;
+    // Largura da tela × 50dp, que é o que `12f` reserva — e não o tamanho adaptativo "large",
+    // que pede até 15% da altura da tela: num aparelho de 851dp isso é mais que o dobro da
+    // faixa. O anúncio saía espremido dentro dela, e o FAB, posicionado a partir da mesma
+    // altura, ficava no lugar errado. Aqui o tamanho pedido é o tamanho desenhado.
+    final tamanho = AdSize(width: largura, height: Medidas.alturaBanner.toInt());
 
     _faixa = BannerAd(
       adUnitId: idDaFaixa,

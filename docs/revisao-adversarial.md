@@ -957,3 +957,26 @@ fica registrado como não reproduzido.
 **A listra clara na borda direita**, vista no aparelho, **não é do app**: não há `Scrollbar` na
 árvore (`MaterialScrollBehavior` só a adiciona em desktop), e a varredura de `RenderBox` naquela
 faixa não devolve nada. É a alça do Edge panel do One UI.
+
+### Encerramento dos achados abertos do bloco Z
+
+Os quatro que ficaram da décima rodada, fechados sem rodada nova:
+
+- [x] Z15 [MÉDIA] O sheet encostava no topo com o teclado aberto — a alça de 40×4 e os cantos de
+  raio 28 sumiam atrás da barra de status. `useSafeArea: true` no `abrirSheet`, que é por onde
+  **toda** abertura de sheet do app passa.
+- [x] Z16 [MÉDIA] Nada travava a orientação, e não existe desenho de paisagem: deitadas, `5a`
+  estourava 34dp e `1f`, 179dp. Travado em retrato, com a decisão registrada.
+- [x] Z17 [MÉDIA] A barra de status não recebia estilo nenhum: o app desenha sob ela, e os ícones
+  claros do Android sumiam no cabeçalho branco de todas as telas.
+- [x] Z18 [MÉDIA] O banner pedia o tamanho adaptativo "large" — até 15% da altura da tela — para
+  uma faixa que o desenho fixa em 50dp. O anúncio saía espremido e o FAB, posicionado a partir
+  dessa altura, ficava no lugar errado.
+
+**Critério de parada.** Revisão adversarial não converge para zero sozinha: cada eixo novo que se
+abre rende achados, e sempre há outro eixo. O critério adotado para encerrar é o único que fecha —
+**todo eixo conhecido tem gate automático**: dinheiro em centavos, isolamento entre contas,
+contrato tipado, cobertura de linha e ramo com teto nas dispensas, alvo de toque, anel de foco,
+travessia de teclado, papel de leitor de tela, teclado do sistema aberto, escala de fonte, áreas
+do sistema e quatro geometrias de aparelho. O que aparecer daqui em diante entra como item de
+backlog, não como rodada nova.

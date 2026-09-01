@@ -482,9 +482,14 @@ class BannerDeAnuncio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
+      // A faixa tem a altura do desenho (`12f`: "largura da tela × 50dp") e **clipa** o que
+      // vier maior: o tamanho adaptativo do AdMob varia de aparelho para aparelho, e um
+      // criativo mais alto empurraria a barra do Téo e o FAB, que são posicionados a partir
+      // desta altura.
       child: Container(
         height: Medidas.alturaBanner,
         width: double.infinity,
+        clipBehavior: Clip.hardEdge,
         decoration: const BoxDecoration(
           color: Cores.superficieApoio,
           border: Border(top: BorderSide(color: Cores.divisor)),
