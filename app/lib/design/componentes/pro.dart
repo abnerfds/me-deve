@@ -69,7 +69,7 @@ class CardDeBeneficio extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
         decoration: BoxDecoration(
-          color: destaque ? Cores.containerVerde : Cores.fundo,
+          color: destaque ? context.cores.containerVerde : context.cores.fundo,
           borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
         ),
         child: Row(
@@ -85,7 +85,7 @@ class CardDeBeneficio extends StatelessWidget {
                     titulo,
                     style: destaque
                         ? Tipos.tituloDeBeneficio.copyWith(
-                            color: Cores.acaoEscura,
+                            color: context.cores.acaoEscura,
                             fontWeight: FontWeight.w800,
                           )
                         : Tipos.tituloDeBeneficio,
@@ -96,7 +96,7 @@ class CardDeBeneficio extends StatelessWidget {
                         // `2a` — 85% do verde escuro: a descrição recua um passo do título sem
                         // virar cinza, que quebraria o bloco verde.
                         ? Tipos.descricaoDeBeneficio.copyWith(
-                            color: Cores.acaoEscura.withValues(alpha: 0.85),
+                            color: context.cores.acaoEscura.withValues(alpha: 0.85),
                           )
                         : Tipos.descricaoDeBeneficio,
                   ),
@@ -133,8 +133,8 @@ class FaixaDePreco extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-        decoration: const BoxDecoration(
-          color: Cores.fundo,
+        decoration: BoxDecoration(
+          color: context.cores.fundo,
           borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCard)),
         ),
         child: Row(
@@ -145,7 +145,7 @@ class FaixaDePreco extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Aqui é texto, não o selo em pílula de `1l`: 12/700.
-                  Text(oferta, style: Tipos.minimoForte.copyWith(color: Cores.acao)),
+                  Text(oferta, style: Tipos.minimoForte.copyWith(color: context.cores.acao)),
                   Text(condicao, style: Tipos.status),
                 ],
               ),
@@ -188,13 +188,13 @@ class LinhaDeBeneficioAtivo extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: ultima
             ? null
-            : const BoxDecoration(
-                border: Border(bottom: BorderSide(color: Cores.superficieApoio)),
+            : BoxDecoration(
+                border: Border(bottom: BorderSide(color: context.cores.superficieApoio)),
               ),
         child: Row(
           children: [
             // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
-            Icon(Icones.confirmado.desenho, size: 17, color: Cores.acao),
+            Icon(Icones.confirmado.desenho, size: 17, color: context.cores.acao),
             const SizedBox(width: Medidas.espaco12),
             Expanded(child: Text(rotulo, style: Tipos.beneficioAtivo)),
           ],
@@ -221,7 +221,7 @@ class FaixaDeCarencia extends StatelessWidget {
       // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoAtualizarPagamento,
       child: Material(
-        color: Cores.containerAviso,
+        color: context.cores.containerAviso,
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -233,7 +233,7 @@ class FaixaDeCarencia extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
               child: Row(
                 children: [
-                  Icon(Icones.cobrancaFalhou.desenho, size: 20, color: Cores.avisoEscura),
+                  Icon(Icones.cobrancaFalhou.desenho, size: 20, color: context.cores.avisoEscura),
                   const SizedBox(width: Medidas.espaco12),
                   Expanded(
                     child: Text(

@@ -41,23 +41,33 @@ class AnelDeFoco extends StatelessWidget {
     // `FocusNode` do `InkWell` que **acabou** de receber o foco. O foco caía de volta no escopo
     // da rota, o `onFocusChange(false)` nunca chegava e os anéis ficavam acesos, acumulando —
     // em `8c`, três acesos ao mesmo tempo, com o foco em nenhum deles.
-    return CustomPaint(foregroundPainter: focado ? _PintorDoAnel(raio) : null, child: child);
+    return CustomPaint(
+      foregroundPainter: focado
+          ? _PintorDoAnel(raio, context.cores.branco, context.cores.acao)
+          : null,
+      child: child,
+    );
   }
 }
 
 /// Os dois traços de `12d`, desenhados para **fora** da borda do componente.
 class _PintorDoAnel extends CustomPainter {
-  const _PintorDoAnel(this.raio);
+  const _PintorDoAnel(this.raio, this.interno, this.externo);
 
   final double raio;
+
+  /// As duas cores do anel, recebidas prontas: um `CustomPainter` não tem `context`, e a paleta
+  /// depende do tema.
+  final Color interno;
+  final Color externo;
 
   @override
   void paint(Canvas canvas, Size size) {
     // O traço de `Stroke` é centrado na linha, então cada anel é desenhado no meio da sua faixa:
     // o branco ocupa de 0 a 3 fora da borda (centro em 1,5), o verde de 3 a 6 (centro em 4,5).
     const largura = Medidas.anelDeFoco;
-    _anel(canvas, size, Cores.branco, largura / 2);
-    _anel(canvas, size, Cores.acao, largura + largura / 2);
+    _anel(canvas, size, interno, largura / 2);
+    _anel(canvas, size, externo, largura + largura / 2);
   }
 
   void _anel(Canvas canvas, Size size, Color cor, double afastamento) {
@@ -72,7 +82,8 @@ class _PintorDoAnel extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorDoAnel antigo) => antigo.raio != raio;
+  bool shouldRepaint(_PintorDoAnel antigo) =>
+      antigo.raio != raio || antigo.interno != interno || antigo.externo != externo;
 }
 
 /// O anel de `12d` com o `Focus` junto, para quem não tem estado próprio.
@@ -284,18 +295,18 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
 
     // `12d` — desabilitado é cinza chapado com texto legível, não o botão colorido a meio tom.
     final fundo = _desabilitado && !comBorda
-        ? Cores.divisor
+        ? context.cores.divisor
         : switch (widget._variante) {
-            _Variante.primario => Cores.acao,
-            _Variante.destrutivo => Cores.destrutiva,
+            _Variante.primario => context.cores.acao,
+            _Variante.destrutivo => context.cores.destrutiva,
             _Variante.secundario => Colors.transparent,
-            _Variante.contornado => Cores.superficie,
+            _Variante.contornado => context.cores.superficie,
           };
     final corDoTexto = _desabilitado
-        ? Cores.dica
+        ? context.cores.dica
         : comBorda
-        ? Cores.texto
-        : Cores.branco;
+        ? context.cores.texto
+        : context.cores.branco;
     final estilo = switch (widget._variante) {
       _Variante.secundario => Tipos.botaoSecundario,
       _Variante.contornado => Tipos.botao,
@@ -346,7 +357,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                 borderRadius: Medidas.raioPillBorda,
                 border: comBorda
                     ? Border.all(
-                        color: _desabilitado ? Cores.divisor : Cores.borda,
+                        color: _desabilitado ? context.cores.divisor : context.cores.borda,
                         width: Medidas.bordaCampoRepouso,
                       )
                     : null,
@@ -428,7 +439,7 @@ class BotaoDeTexto extends StatelessWidget {
           ),
           child: Text(
             rotulo,
-            style: Tipos.acaoTexto.copyWith(color: cor ?? Cores.acao, fontWeight: peso),
+            style: Tipos.acaoTexto.copyWith(color: cor ?? context.cores.acao, fontWeight: peso),
           ),
         ),
       ),
@@ -446,7 +457,7 @@ class BotaoWhatsApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Cores.superficie,
+      color: context.cores.superficie,
       borderRadius: Medidas.raioPillBorda,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
@@ -462,7 +473,7 @@ class BotaoWhatsApp extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
             decoration: BoxDecoration(
               borderRadius: Medidas.raioPillBorda,
-              border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
+              border: Border.all(color: context.cores.whatsapp, width: Medidas.bordaCampoFoco),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -471,8 +482,8 @@ class BotaoWhatsApp extends StatelessWidget {
                 Container(
                   width: 20,
                   height: 20,
-                  decoration: const BoxDecoration(
-                    color: Cores.whatsappIcone,
+                  decoration: BoxDecoration(
+                    color: context.cores.whatsappIcone,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -480,7 +491,7 @@ class BotaoWhatsApp extends StatelessWidget {
                 Flexible(
                   child: Text(
                     'Cobrar pelo WhatsApp',
-                    style: Tipos.botaoWhatsApp,
+                    style: Tipos.botaoWhatsApp.copyWith(color: context.cores.whatsapp),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

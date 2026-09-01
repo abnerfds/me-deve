@@ -16,14 +16,19 @@ import '../icones.dart';
 
 /// O `▲` de "melhor mês" (`1k`): triângulo cheio, 12px, verde.
 class MarcaDeAlta extends StatelessWidget {
-  const MarcaDeAlta({this.lado = 9, this.cor = Cores.acao, super.key});
+  const MarcaDeAlta({this.lado = 9, this.cor, super.key});
 
   final double lado;
-  final Color cor;
+
+  /// Nulo herda o verde do tema — valor padrão de construtor precisa ser constante.
+  final Color? cor;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(size: Size(lado, lado * 0.86), painter: _Triangulo(cor));
+    return CustomPaint(
+      size: Size(lado, lado * 0.86),
+      painter: _Triangulo(cor ?? context.cores.acao),
+    );
   }
 }
 

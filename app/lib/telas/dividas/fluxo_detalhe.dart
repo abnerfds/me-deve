@@ -442,7 +442,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       // RN-163 — esqueleto, como em toda tela que lê da nuvem (`11a`); nunca spinner de tela
       // cheia, que esconde o que estava lá e não diz o que está vindo.
       return Scaffold(
-        backgroundColor: Cores.fundo,
+        backgroundColor: context.cores.fundo,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),

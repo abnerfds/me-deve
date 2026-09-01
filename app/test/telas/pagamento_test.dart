@@ -319,7 +319,7 @@ void main() {
                   )
                   .decoration!
               as BoxDecoration;
-      expect(faixa.color, Cores.containerVermelho);
+      expect(faixa.color, paletaClara.containerVermelho);
     });
 
     testWidgets('um dia de atraso fala no singular', (tester) async {

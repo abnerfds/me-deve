@@ -27,8 +27,8 @@ class TopoDoInicioCarregando extends StatelessWidget {
       construtor: (context, forte, fraca) => Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-        decoration: const BoxDecoration(
-          color: Cores.superficie,
+        decoration: BoxDecoration(
+          color: context.cores.superficie,
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(Medidas.raioCabecalho)),
         ),
         child: Column(
@@ -79,8 +79,8 @@ class TopoDoInicio extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(20, vazio ? 20 : 18, 20, vazio ? 20 : 16),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(Medidas.raioCabecalho)),
       ),
       child: Column(
@@ -92,7 +92,7 @@ class TopoDoInicio extends StatelessWidget {
           // `1f` — sem nada a receber o zero sai inteiro, num tamanho só e em cinza; com valor,
           // os centavos ficam menores para o número grande ser lido de relance (`5a`).
           if (vazio)
-            Text(totalFormatado, style: Tipos.heroi.copyWith(color: Cores.dica))
+            Text(totalFormatado, style: Tipos.heroi.copyWith(color: context.cores.dica))
           else
             Text.rich(
               TextSpan(
@@ -100,7 +100,7 @@ class TopoDoInicio extends StatelessWidget {
                   TextSpan(text: reais, style: Tipos.heroi),
                   TextSpan(
                     text: centavos,
-                    style: Tipos.centavosDoHeroi.copyWith(color: Cores.textoSecundario),
+                    style: Tipos.centavosDoHeroi.copyWith(color: context.cores.textoSecundario),
                   ),
                 ],
               ),
@@ -121,7 +121,7 @@ class TopoDoInicio extends StatelessWidget {
                 Flexible(
                   child: Text(
                     '$recebidoFormatado recebido',
-                    style: Tipos.legendaDaBarra.copyWith(color: Cores.acao),
+                    style: Tipos.legendaDaBarra.copyWith(color: context.cores.acao),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -130,7 +130,7 @@ class TopoDoInicio extends StatelessWidget {
                 Flexible(
                   child: Text(
                     '$emAbertoFormatado em aberto',
-                    style: Tipos.legendaDaBarra.copyWith(color: Cores.textoSecundario),
+                    style: Tipos.legendaDaBarra.copyWith(color: context.cores.textoSecundario),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
@@ -215,7 +215,7 @@ class BotaoNovaDivida extends StatelessWidget {
       // TalkBack lê o mesmo botão duas vezes — uma delas muda.
       excludeSemantics: true,
       child: Material(
-        color: Cores.acao,
+        color: context.cores.acao,
         borderRadius: BorderRadius.circular(Medidas.raioFab),
         elevation: 0,
         // `12d` — o anel de foco vale para todo componente que recebe foco, com o raio do
@@ -235,7 +235,7 @@ class BotaoNovaDivida extends StatelessWidget {
                 ],
               ),
               alignment: Alignment.center,
-              child: Icon(Icones.novaDivida.desenho, size: 30, color: Cores.branco),
+              child: Icon(Icones.novaDivida.desenho, size: 30, color: context.cores.branco),
             ),
           ),
         ),
@@ -295,16 +295,16 @@ class _PilulaDoMicrofone extends StatelessWidget {
                 // voltaria a ocupar os 48 do alvo. Quem centraliza é o `Center` de fora.
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
-                  color: verde ? Cores.containerVerde : Colors.transparent,
+                  color: verde ? context.cores.containerVerde : Colors.transparent,
                   borderRadius: Medidas.raioPillBorda,
                   border: verde
                       ? null
-                      : Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+                      : Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
                 ),
                 child: Text(
                   rotulo,
                   style: Tipos.pilulaDoMicrofone.copyWith(
-                    color: verde ? Cores.acaoEscura : Cores.texto,
+                    color: verde ? context.cores.acaoEscura : context.cores.texto,
                   ),
                 ),
               ),
@@ -356,10 +356,10 @@ class BarraDoTeo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Cores.fundo,
+      color: context.cores.fundo,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Material(
-        color: Cores.superficie,
+        color: context.cores.superficie,
         borderRadius: Medidas.raioPillBorda,
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -372,7 +372,7 @@ class BarraDoTeo extends StatelessWidget {
               padding: const EdgeInsets.only(left: 14, right: 8),
               decoration: BoxDecoration(
                 borderRadius: Medidas.raioPillBorda,
-                border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+                border: Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
                 boxShadow: const [
                   BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4)),
                 ],
@@ -392,7 +392,7 @@ class BarraDoTeo extends StatelessWidget {
                       // que a dica normal de `5a` (`12c`).
                       style: microfone == EstadoDoMicrofone.disponivel
                           ? Tipos.dicaDoTeo
-                          : Tipos.dicaDoTeo.copyWith(color: Cores.textoSecundario),
+                          : Tipos.dicaDoTeo.copyWith(color: context.cores.textoSecundario),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -419,12 +419,16 @@ class BarraDoTeo extends StatelessWidget {
                           child: Container(
                             width: Medidas.ladoMic,
                             height: Medidas.ladoMic,
-                            decoration: const BoxDecoration(
-                              color: Cores.acao,
+                            decoration: BoxDecoration(
+                              color: context.cores.acao,
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
-                            child: Icon(Icones.microfone.desenho, size: 22, color: Cores.branco),
+                            child: Icon(
+                              Icones.microfone.desenho,
+                              size: 22,
+                              color: context.cores.branco,
+                            ),
                           ),
                         ),
                       ),
@@ -456,14 +460,17 @@ class _LosangoDoTeo extends StatelessWidget {
     return Container(
       width: 30,
       height: 30,
-      decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Transform.rotate(
         angle: 0.7853981633974483, // 45°
         child: Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(color: Cores.acao, borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(
+            color: context.cores.acao,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
       ),
     );
@@ -490,9 +497,9 @@ class BannerDeAnuncio extends StatelessWidget {
         height: Medidas.alturaBanner,
         width: double.infinity,
         clipBehavior: Clip.hardEdge,
-        decoration: const BoxDecoration(
-          color: Cores.superficieApoio,
-          border: Border(top: BorderSide(color: Cores.divisor)),
+        decoration: BoxDecoration(
+          color: context.cores.superficieApoio,
+          border: Border(top: BorderSide(color: context.cores.divisor)),
         ),
         alignment: Alignment.center,
         child: criativo ?? Text('Anúncio', style: Tipos.minimo),
@@ -526,9 +533,9 @@ class BarraDeAbas extends StatelessWidget {
       child: Container(
         height: Medidas.alturaBarraDeAbas + sistema,
         padding: EdgeInsets.only(bottom: sistema),
-        decoration: const BoxDecoration(
-          color: Cores.superficie,
-          border: Border(top: BorderSide(color: Cores.divisor)),
+        decoration: BoxDecoration(
+          color: context.cores.superficie,
+          border: Border(top: BorderSide(color: context.cores.divisor)),
         ),
         child: Row(
           children: [
@@ -589,7 +596,7 @@ class _ItemDeAba extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icone, size: 22, color: ativa ? Cores.acao : Cores.dica),
+                Icon(icone, size: 22, color: ativa ? context.cores.acao : context.cores.dica),
                 const SizedBox(height: Medidas.espaco4),
                 Text(rotulo, style: ativa ? Tipos.abaAtiva : Tipos.abaInativa),
               ],
@@ -641,7 +648,7 @@ class EstadoIlustrado extends StatelessWidget {
               height: 120,
               decoration: BoxDecoration(color: corDoCirculo, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: _forma(),
+              child: _forma(context),
             ),
             const SizedBox(height: Medidas.espaco16),
             Text(titulo, style: Tipos.tituloDeEstado, textAlign: TextAlign.center),
@@ -656,7 +663,7 @@ class EstadoIlustrado extends StatelessWidget {
 
   /// `1f` e os vazios: quadrado de 56, raio 18, com o ícone dentro. `1m`: o losango de 52, raio
   /// 16, girado — sem ícone, porque a forma sozinha já é o aviso.
-  Widget _forma() {
+  Widget _forma(BuildContext context) {
     final glifo = icone;
     if (glifo == null) {
       return Transform.rotate(
@@ -679,7 +686,7 @@ class EstadoIlustrado extends StatelessWidget {
         borderRadius: BorderRadius.circular(Medidas.raioCard),
       ),
       alignment: Alignment.center,
-      child: Icon(glifo, size: 30, color: Cores.branco),
+      child: Icon(glifo, size: 30, color: context.cores.branco),
     );
   }
 }

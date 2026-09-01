@@ -52,6 +52,8 @@ Widget ajustes({
   return MaterialApp(
     theme: construirTema(),
     home: TelaAjustes(
+      aparencia: ThemeMode.system,
+      aoEscolherAparencia: (_) {},
       versao: '1.0.0',
       estado: estado,
       falhasSeguidas: falhasSeguidas,
@@ -111,8 +113,8 @@ void main() {
       expect(find.text('Excluir conta'), findsOneWidget);
 
       // Só "Excluir conta" é vermelha.
-      expect(tester.widget<Text>(find.text('Excluir conta')).style?.color, Cores.erro);
-      expect(tester.widget<Text>(find.text('Sair da conta')).style?.color, Cores.texto);
+      expect(tester.widget<Text>(find.text('Excluir conta')).style?.color, paletaClara.erro);
+      expect(tester.widget<Text>(find.text('Sair da conta')).style?.color, paletaClara.texto);
     });
 
     testWidgets('cada linha da conta leva ao seu destino', (tester) async {
@@ -151,11 +153,16 @@ void main() {
       );
       expect(beneficios, findsOneWidget);
       // `1l` — a lista fica a 90% do verde escuro, um degrau atrás do título do card.
-      expect(tester.widget<Text>(beneficios).style?.color, Cores.acaoEscura.withValues(alpha: 0.9));
+      expect(
+        tester.widget<Text>(beneficios).style?.color,
+        paletaClara.acaoEscura.withValues(alpha: 0.9),
+      );
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
       // Sem preço da loja, a linha fala só do que não depende dele.
       expect(find.text('cancele quando quiser pelo Google Play'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       expect(assinou, isTrue);
     });
@@ -427,7 +434,7 @@ void main() {
                   )
                   .decoration!
               as BoxDecoration;
-      expect(bloco.color, Cores.containerVermelho);
+      expect(bloco.color, paletaClara.containerVermelho);
     });
 
     testWidgets('a seta e o título ficam na mesma linha', (tester) async {

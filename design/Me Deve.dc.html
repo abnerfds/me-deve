@@ -24,6 +24,21 @@ a{color:#197A34}a:hover{color:#15662D}
 .dv-olabel{display:flex;align-items:baseline;gap:8px;font:500 12px/1.4 Figtree,sans-serif;color:rgba(0,0,0,.6);max-width:412px}
 .dv-opt:target .dv-oid{background:#197A34;color:#fff}
 .dv-note{font:400 11.5px/1.5 Figtree,sans-serif;color:rgba(0,0,0,.5);max-width:412px;margin:0}
+@keyframes teoBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes teoBlink{0%,88%,100%{transform:scaleY(1)}92%{transform:scaleY(.12)}96%{transform:scaleY(1)}}
+@keyframes teoAppear{0%{transform:scale(.55);opacity:0}14%{transform:scale(1.1);opacity:1}26%{transform:scale(1)}100%{transform:scale(1);opacity:1}}
+@keyframes teoRing{0%,100%{transform:scale(.9);opacity:.22}50%{transform:scale(1.08);opacity:.6}}
+@keyframes teoOrbit{to{transform:rotate(360deg)}}
+@keyframes teoOrbitRev{to{transform:rotate(-360deg)}}
+@keyframes teoWave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes teoTalk{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes teoTalkEye{0%,100%{transform:scaleY(1)}40%{transform:scaleY(.5)}70%{transform:scaleY(1.15)}}
+@keyframes teoSquash{0%,58%,100%{transform:scale(1,1)}66%{transform:scale(1.12,.86)}78%{transform:scale(.95,1.06)}88%{transform:scale(1,1)}}
+@keyframes teoCheck{0%,55%{stroke-dashoffset:34}78%,100%{stroke-dashoffset:0}}
+@keyframes teoJump{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(3px) scale(1.12,.88)}74%{transform:translateY(-13px) scale(.93,1.09)}88%{transform:translateY(0) scale(1.05,.95)}}
+@keyframes teoWaveOut{0%,52%{transform:scale(.65);opacity:0}70%{opacity:.45}100%{transform:scale(1.55);opacity:0}}
+@keyframes teoShake{0%,58%,100%{transform:translateX(0)}64%{transform:translateX(-4px)}71%{transform:translateX(4px)}78%{transform:translateX(-3px)}85%{transform:translateX(2px)}92%{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </helmet>
 
@@ -32,6 +47,448 @@ a{color:#197A34}a:hover{color:#15662D}
     <div style="font:800 26px/1.2 Figtree,sans-serif;color:#1a1a1a;margin-bottom:10px">Me Deve — controle de dívidas a receber</div>
     <div style="font:400 13px/1.6 Figtree,sans-serif;color:rgba(0,0,0,.62)">
       <strong>Premissas:</strong> público leigo, uso com uma mão (ações principais na metade de baixo), pt-BR, conta com e-mail e senha (dados na nuvem). Design system <strong>Verde Claro</strong> (paleta inspirada nas cores do Google — verde recebido, vermelho atrasado, tipografia Figtree) com o fluxo inteiro. Mapa de navegação em <a href="#1a">1a</a>, componentes e estados em <a href="#1t">1t</a>/<a href="#5b">5b</a>. Monetização: assinatura Me Deve Pro (<a href="#2a">2a</a>), que também cobre o Téo, o assistente de voz (<a href="#3b">3b</a>). Anúncios: banner 50dp só em Início e Resumo; intersticial no máx. a cada 3 pagamentos, nunca no 1º uso.
+    </div>
+  </div>
+</section>
+
+<section class="dv-turn" id="t16">
+  <div class="dv-thd"><a class="dv-tid" href="#t16">Novo</a><span class="dv-tname">Modo escuro — "Verde Noite"</span></div>
+  <p class="dv-note" style="max-width:820px;margin-bottom:20px">Não é inversão: é a mesma hierarquia em outro material. <b>Regras:</b> segue o sistema por padrão, com escolha manual em Ajustes (<a href="#16d">16d</a>); fundo cinza-grafite, nunca preto puro (OLED "smearing" e halo nos cards); elevação vem de superfície mais clara, não de sombra; o verde inverte de papel — <b>#6FCB80</b> pra texto, ícone e botão cheio (texto escuro por cima), e #197A34 sai de cena; o vermelho de atraso suaviza pra <b>#F28B82</b> (o saturado vibra no escuro); tudo re-medido em WCAG AA (<a href="#16e">16e</a>). Layout, medidas e raios: idênticos ao claro — só a paleta muda.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="16a" data-screen-label="Início — escuro">
+      <div class="dv-olabel"><a class="dv-oid" href="#16a">16a</a>Início — o <a href="#12a">12a</a> no escuro</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#121417;font-family:Figtree,sans-serif;position:relative">
+          <div style="padding:18px 20px 16px;background:#1E2124;border-radius:0 0 28px 28px">
+            <div style="font-size:15px;color:#9AA0A6;font-weight:500">Oi, Marina</div>
+            <div style="font-size:13px;color:#9AA0A6;margin-top:10px">Ainda tenho a receber</div>
+            <div style="font-size:38px;font-weight:800;color:#E8EAED;letter-spacing:-1px">R$ 1.240<span style="font-size:20px;font-weight:700;color:#9AA0A6">,00</span></div>
+            <div style="margin-top:12px"><div style="height:8px;border-radius:4px;background:#2E3236;overflow:hidden"><div style="width:38%;height:100%;border-radius:4px;background:#6FCB80"></div></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;font-weight:600"><span style="color:#6FCB80">R$ 760 recebido</span><span style="color:#9AA0A6">R$ 1.240 em aberto</span></div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:16px 20px 0;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;font-weight:700;color:#E8EAED">Quem me deve</span><span style="font-size:12px;font-weight:700;color:#9AA0A6">Quitados (1) →</span></div>
+            <div style="background:#1E2124;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#3A1F1F;color:#F28B82;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">C</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#E8EAED">Carlos Silva</div><div style="font-size:13px;color:#9AA0A6">Conserto do carro · 02/06</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#F28B82">R$ 450,00</div><div style="font-size:12px;font-weight:700;color:#F28B82">12 dias de atraso</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#3A1F1F"><div style="width:25%;height:100%;border-radius:4px;background:#6FCB80"></div></div>
+              <div style="font-size:12px;color:#9AA0A6">Pago: <b style="color:#E8EAED">R$ 150,00</b> (25%)</div>
+            </div>
+            <div style="background:#1E2124;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#17331F;color:#6FCB80;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">A</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#E8EAED">Ana Beatriz</div><div style="font-size:13px;color:#9AA0A6">Pix da viagem · 14/07</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#E8EAED">R$ 380,00</div><div style="font-size:12px;font-weight:700;color:#6FCB80">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#2E3236"><div style="width:5%;height:100%;border-radius:4px;background:#6FCB80"></div></div>
+              <div style="font-size:12px;color:#9AA0A6">Pago: <b style="color:#E8EAED">R$ 20,00</b> (5%)</div>
+            </div>
+            <div style="background:#1E2124;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#17331F;color:#6FCB80;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">J</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#E8EAED">João Pedro</div><div style="font-size:13px;color:#9AA0A6">Parcela do celular · 20/07</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#E8EAED">R$ 250,00</div><div style="font-size:12px;font-weight:700;color:#6FCB80">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#2E3236"><div style="width:50%;height:100%;border-radius:4px;background:#6FCB80"></div></div>
+              <div style="font-size:12px;color:#9AA0A6">Pago: <b style="color:#E8EAED">R$ 250,00</b> (50%)</div>
+            </div>
+            <div style="background:#1E2124;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:46px;height:46px;border-radius:50%;background:#17331F;color:#6FCB80;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px">M</div>
+                <div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700;color:#E8EAED">Mariana Lopes</div><div style="font-size:13px;color:#9AA0A6">Mercado do mês · 10/08</div></div>
+                <div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#E8EAED">R$ 160,00</div><div style="font-size:12px;font-weight:700;color:#6FCB80">em dia</div></div>
+              </div>
+              <div style="height:8px;border-radius:4px;background:#2E3236"><div style="width:47%;height:100%;border-radius:4px;background:#6FCB80"></div></div>
+              <div style="font-size:12px;color:#9AA0A6">Pago: <b style="color:#E8EAED">R$ 140,00</b> (47%)</div>
+            </div>
+          </div>
+          <div style="position:absolute;right:20px;bottom:146px;width:60px;height:60px;border-radius:20px;background:#6FCB80;color:#0B2612;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:600">+</div>
+          <div style="padding:10px 16px;background:#121417">
+            <div style="height:56px;border-radius:999px;background:#24282B;border:1.5px solid #3C4144;display:flex;align-items:center;gap:12px;padding:0 8px 0 10px">
+              <svg width="40" height="40" viewBox="0 0 100 100" role="img" aria-label="Téo" style="flex-shrink:0"><circle cx="50" cy="50" r="38" fill="none" stroke="#6FCB80" stroke-opacity=".32" stroke-width="5"/><circle cx="50" cy="50" r="25" fill="#6FCB80"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><circle cx="78" cy="30" r="7" fill="#6FCB80"/></svg>
+              <div style="flex:1;font-size:14px;color:#9AA0A6">Pergunte pro Téo: "Carlos pagou 100"</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#6FCB80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex-shrink:0"><div style="width:9px;height:14px;border-radius:4px;background:#0B2612"></div><div style="width:14px;height:6px;border:2px solid #0B2612;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+          <div style="height:64px;background:#1E2124;border-top:1px solid #2E3236;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#6FCB80"></div><span style="font-size:12px;font-weight:700;color:#6FCB80">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #9AA0A6;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#9AA0A6">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#9AA0A6"></div><div style="width:18px;height:3px;border-radius:2px;background:#9AA0A6"></div><div style="width:18px;height:3px;border-radius:2px;background:#9AA0A6"></div></div><span style="font-size:12px;font-weight:600;color:#9AA0A6">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">FAB e mic perdem a sombra: no escuro a sombra some no fundo, então o destaque vem só do verde claro. O Téo (<a href="#14e">14e</a>) inverte junto — núcleo #6FCB80, olhos #0B2612.</p>
+    </div>
+
+    <div class="dv-opt" id="16b" data-screen-label="Detalhe — escuro">
+      <div class="dv-olabel"><a class="dv-oid" href="#16b">16b</a>Detalhe — o <a href="#7b">7b</a> no escuro</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#121417;font-family:Figtree,sans-serif;padding:16px 20px 20px;box-sizing:border-box;gap:12px">
+          <div style="display:flex;align-items:center;gap:12px"><div style="width:48px;height:48px;border-radius:50%;background:#1E2124;display:flex;align-items:center;justify-content:center;font-size:20px;color:#E8EAED">←</div><div style="width:44px;height:44px;border-radius:50%;background:#3A1F1F;color:#F28B82;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px">C</div><div style="flex:1"><div style="font-size:20px;font-weight:800;color:#E8EAED">Carlos Silva</div><div style="font-size:12px;color:#9AA0A6;font-weight:600">2 dívidas · 1 atrasada</div></div><div style="width:48px;height:48px;border-radius:50%;background:#1E2124;display:flex;align-items:center;justify-content:center;font-size:22px;color:#E8EAED;font-weight:800;letter-spacing:1px">⋯</div></div>
+          <div style="background:#1E2124;border-radius:20px;padding:18px">
+            <div style="font-size:12px;color:#9AA0A6;font-weight:600">Falta receber no total</div>
+            <div style="font-size:34px;font-weight:800;color:#F28B82;letter-spacing:-1px;line-height:1.1">R$ 480<span style="font-size:18px;font-weight:700">,00</span></div>
+            <div style="height:10px;border-radius:5px;background:#3A1F1F;overflow:hidden;margin-top:12px"><div style="width:24%;height:100%;border-radius:5px;background:#6FCB80"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span style="color:#6FCB80;font-weight:700">pagou R$ 150</span><span style="color:#9AA0A6">de R$ 630 emprestados</span></div>
+          </div>
+          <div style="flex:1;overflow:hidden">
+            <div style="font-size:14px;font-weight:700;color:#E8EAED;margin-bottom:8px">Dívidas (2)</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="background:#1E2124;border-radius:16px;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:700;color:#E8EAED">Conserto do carro</span><span style="font-size:16px;font-weight:800;color:#F28B82">R$ 450,00</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:#9AA0A6;margin-top:2px"><span>02/06 · era pra 15/08</span><span style="color:#F28B82;font-weight:700">12 dias de atraso</span></div>
+                <div style="height:7px;border-radius:4px;background:#3A1F1F;margin-top:10px"><div style="width:25%;height:100%;border-radius:4px;background:#6FCB80"></div></div>
+              </div>
+              <div style="background:#1E2124;border-radius:16px;padding:14px 16px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:700;color:#E8EAED">Lanche</span><span style="font-size:16px;font-weight:800;color:#E8EAED">R$ 30,00</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;color:#9AA0A6;margin-top:2px"><span>hoje, 27/08</span><span style="color:#6FCB80;font-weight:700">em dia</span></div>
+                <div style="height:7px;border-radius:4px;background:#2E3236;margin-top:10px"><div style="width:0%;height:100%;border-radius:4px;background:#6FCB80"></div></div>
+              </div>
+            </div>
+            <div style="font-size:12px;color:#80868B;margin-top:8px">Toque numa dívida para ver os pagamentos dela</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="height:58px;border-radius:999px;background:#6FCB80;color:#0B2612;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Registrar pagamento</div>
+            <div style="height:54px;border-radius:999px;background:transparent;border:2px solid #4CC96A;color:#4CC96A;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700"><div style="width:20px;height:20px;border-radius:50%;background:#25D366"></div>Cobrar pelo WhatsApp</div>
+            <div style="text-align:center;font-size:14px;font-weight:600;color:#9AA0A6;padding:6px">Marcar tudo como quitado</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Botão cheio: verde claro com texto escuro (8,4:1). Contorno WhatsApp: fundo transparente, sem card branco por baixo. O vermelho do total continua sendo o único alarme da tela.</p>
+    </div>
+
+    <div class="dv-opt" id="16c" data-screen-label="Conversa — escuro">
+      <div class="dv-olabel"><a class="dv-oid" href="#16c">16c</a>Conversa com o Téo — o <a href="#3b">3b</a> no escuro</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#121417;font-family:Figtree,sans-serif">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #2E3236">
+            <div style="width:48px;height:48px;border-radius:50%;background:#1E2124;display:flex;align-items:center;justify-content:center;font-size:20px;color:#E8EAED">←</div>
+            <svg width="40" height="40" viewBox="0 0 100 100" role="img" aria-label="Téo"><circle cx="50" cy="50" r="38" fill="none" stroke="#6FCB80" stroke-opacity=".32" stroke-width="5"/><circle cx="50" cy="50" r="25" fill="#6FCB80"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><circle cx="78" cy="30" r="7" fill="#6FCB80"/></svg>
+            <div style="flex:1"><div style="font-size:17px;font-weight:800;color:#E8EAED">Téo</div><div style="font-size:12px;color:#6FCB80;font-weight:700">incluído no Pro</div></div>
+          </div>
+          <div style="flex:1;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="align-self:flex-end;max-width:78%;background:#1F5A30;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Quanto o Carlos ainda me deve?</div>
+            <div style="align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#1E2124;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:15px;color:#E8EAED;line-height:1.45">O Carlos ainda deve <b>R$ 450,00</b> — e está 12 dias atrasado. Ele já pagou R$ 150 dos R$ 600.</div>
+              <div style="background:#1E2124;border:1px solid #2E3236;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><div style="width:36px;height:36px;border-radius:50%;background:#3A1F1F;color:#F28B82;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px">C</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#E8EAED">Carlos Silva</div><div style="height:6px;border-radius:3px;background:#3A1F1F;margin-top:6px"><div style="width:25%;height:100%;border-radius:3px;background:#6FCB80"></div></div></div><span style="font-size:14px;font-weight:800;color:#F28B82">R$ 450</span></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span style="border:1.5px solid #4CC96A;color:#4CC96A;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px">Cobrar no WhatsApp</span>
+                <span style="border:1.5px solid #5F6368;color:#9AA0A6;font-size:14px;font-weight:700;padding:11px 18px;border-radius:999px">Ver detalhe</span>
+              </div>
+            </div>
+            <div style="align-self:flex-end;max-width:78%;background:#1F5A30;color:#fff;border-radius:20px 20px 6px 20px;padding:12px 16px;font-size:15px;line-height:1.4">Anota que ele pagou 100 hoje</div>
+            <div style="align-self:flex-start;max-width:88%;display:flex;flex-direction:column;gap:8px">
+              <div style="background:#1E2124;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:15px;color:#E8EAED;line-height:1.45">Anotado! Ficou assim:</div>
+              <div style="background:#17331F;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:8px"><span style="color:#6FCB80;font-weight:800;font-size:18px">✓</span><div style="flex:1"><div style="font-size:14px;font-weight:700;color:#A8E3B3">+ R$ 100,00 · hoje, 27/08</div><div style="font-size:12px;color:#A8E3B3">Carlos agora deve R$ 350</div></div><span style="font-size:14px;font-weight:800;color:#A8E3B3;text-decoration:underline;padding:14px 4px;margin:-14px 0;flex-shrink:0">Desfazer</span></div>
+            </div>
+          </div>
+          <div style="padding:10px 16px 16px">
+            <div style="height:54px;border-radius:999px;background:#24282B;border:1.5px solid #3C4144;display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+              <div style="flex:1;font-size:14px;color:#9AA0A6">Fale ou digite…</div>
+              <div style="width:48px;height:48px;border-radius:50%;background:#6FCB80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px"><div style="width:9px;height:13px;border-radius:4px;background:#0B2612"></div><div style="width:13px;height:6px;border:2px solid #0B2612;border-top:none;border-radius:0 0 7px 7px;box-sizing:border-box;margin-top:-4px"></div></div>
+            </div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Balão do usuário em verde-floresta #1F5A30 (branco por cima: 6,2:1) — o #6FCB80 fica reservado pra ação, não pra fala. Balão do Téo = superfície de card, sem borda.</p>
+    </div>
+
+    <div class="dv-opt" id="16d" data-screen-label="Ajustes — aparência">
+      <div class="dv-olabel"><a class="dv-oid" href="#16d">16d</a>Ajustes — onde se escolhe (e o <a href="#1l">1l</a> no escuro)</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#121417;font-family:Figtree,sans-serif">
+          <div style="padding:20px 20px 4px;font-size:22px;font-weight:800;color:#E8EAED">Ajustes</div>
+          <div style="flex:1;min-height:0;overflow:hidden;padding:12px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="background:#1E2124;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+              <div><div style="font-size:16px;font-weight:600;color:#E8EAED">Aparência</div><div style="font-size:13px;color:#9AA0A6">Seguindo o sistema: escuro agora</div></div>
+              <div style="display:flex;background:#121417;border-radius:999px;padding:4px;gap:4px">
+                <div style="flex:1;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#9AA0A6">Claro</div>
+                <div style="flex:1;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#9AA0A6">Escuro</div>
+                <div style="flex:1;height:40px;border-radius:999px;background:#6FCB80;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#0B2612">Sistema</div>
+              </div>
+            </div>
+            <div style="background:#1E2124;border-radius:20px;padding:6px 18px">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #2E3236"><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#E8EAED">Lembretes de cobrança</div><div style="font-size:13px;color:#9AA0A6">Avisar quando alguém atrasar</div></div><div style="width:52px;height:30px;border-radius:999px;background:#6FCB80;position:relative"><div style="position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#0B2612"></div></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0"><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#E8EAED">Lembrar todo dia</div><div style="font-size:13px;color:#9AA0A6">Às 9h, só se houver atraso</div></div><div style="width:52px;height:30px;border-radius:999px;background:#3C4144;position:relative"><div style="position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#9AA0A6"></div></div></div>
+            </div>
+            <div style="background:#1E2124;border-radius:20px;padding:6px 18px">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #2E3236"><div style="width:40px;height:40px;border-radius:50%;background:#17331F;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#6FCB80">M</div><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#E8EAED">Marina</div><div style="font-size:13px;color:#9AA0A6">marina@gmail.com · dados na nuvem</div></div></div>
+              <div style="display:flex;align-items:center;padding:14px 0;border-bottom:1px solid #2E3236"><div style="flex:1;font-size:16px;font-weight:600;color:#E8EAED">Alterar senha</div><span style="color:#9AA0A6;font-size:18px">›</span></div>
+              <div style="display:flex;align-items:center;padding:14px 0;border-bottom:1px solid #2E3236"><div style="flex:1;font-size:16px;font-weight:600;color:#E8EAED">Sair da conta</div><span style="color:#9AA0A6;font-size:18px">›</span></div>
+              <div style="display:flex;align-items:center;padding:14px 0"><div style="flex:1;font-size:16px;font-weight:600;color:#F28B82">Excluir conta</div><span style="color:#9AA0A6;font-size:18px">›</span></div>
+            </div>
+            <div style="background:#17331F;border-radius:20px;padding:18px">
+              <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:800;color:#A8E3B3">Me Deve Pro</span><span style="background:#6FCB80;color:#0B2612;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px">1º MÊS GRÁTIS</span></div>
+              <div style="font-size:13px;color:#A8E3B3;line-height:1.5;margin-top:6px">Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz</div>
+              <div style="margin-top:14px;height:50px;border-radius:999px;background:#6FCB80;color:#0B2612;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700">Experimentar 1 mês grátis</div>
+              <div style="font-size:12px;color:#A8E3B3;text-align:center;margin-top:8px">depois R$ 7,99/mês · cancele pelo Google Play</div>
+            </div>
+            <div style="text-align:center;font-size:12px;font-weight:600;color:#9AA0A6"><u>Termos de Uso</u> · <u>Política de Privacidade</u></div>
+          </div>
+          <div style="height:64px;background:#1E2124;border-top:1px solid #2E3236;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#9AA0A6"></div><span style="font-size:12px;font-weight:600;color:#9AA0A6">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #9AA0A6;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#9AA0A6">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#6FCB80"></div><div style="width:18px;height:3px;border-radius:2px;background:#6FCB80"></div><div style="width:18px;height:3px;border-radius:2px;background:#6FCB80"></div></div><span style="font-size:12px;font-weight:700;color:#6FCB80">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Novo card "Aparência" no topo de Ajustes: Claro / Escuro / Sistema, padrão Sistema. Segmentado de 48dp, mesma pílula dos botões. A troca é imediata, sem reiniciar; a escolha vai pra conta (segue no outro aparelho).</p>
+    </div>
+
+    <div class="dv-opt" id="16e">
+      <div class="dv-olabel"><a class="dv-oid" href="#16e">16e</a>Tokens — claro → escuro, com contraste medido</div>
+      <div style="background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:18px 22px;width:460px;font:400 13px/1.7 Figtree,sans-serif;color:#202124;display:flex;flex-direction:column;gap:2px;box-sizing:border-box">
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;font-weight:800;font-size:12px;color:#5F6368;padding-bottom:6px;border-bottom:1px solid #E8EAED"><span>Papel</span><span>Claro</span><span>Escuro</span><span>AA</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Fundo</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#F8F9FA;border:1px solid #E8EAED"></i>F8F9FA</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#121417"></i>121417</span><span>—</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Card / barra</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#fff;border:1px solid #E8EAED"></i>FFFFFF</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#1E2124"></i>1E2124</span><span>—</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Campo / barra do Téo</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#fff;border:1px solid #82898A"></i>FFF+82898A</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#24282B;border:1px solid #3C4144"></i>24282B</span><span>—</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Divisor / trilho</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#E8EAED"></i>E8EAED</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#2E3236"></i>2E3236</span><span>—</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Texto principal</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#202124"></i>202124</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#E8EAED;border:1px solid #DADCE0"></i>E8EAED</span><span style="color:#197A34;font-weight:700">13,6</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Texto secundário</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#5F6368"></i>5F6368</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#9AA0A6"></i>9AA0A6</span><span style="color:#197A34;font-weight:700">6,4</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Dica / placeholder</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#6B7570"></i>6B7570</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#80868B"></i>80868B</span><span style="color:#197A34;font-weight:700">4,6</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Verde — texto, ícone, cheio</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#197A34"></i>197A34</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#6FCB80"></i>6FCB80</span><span style="color:#197A34;font-weight:700">8,1</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Texto sobre verde cheio</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#fff;border:1px solid #E8EAED"></i>FFFFFF</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#0B2612"></i>0B2612</span><span style="color:#197A34;font-weight:700">8,4</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Verde container / texto</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#E6F4EA"></i>E6F4EA</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#17331F"></i>17331F</span><span style="color:#197A34;font-weight:700">9,2</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Verde container — texto</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#15662D"></i>15662D</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#A8E3B3"></i>A8E3B3</span><span>↑</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Balão do usuário</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#197A34"></i>197A34</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#1F5A30"></i>1F5A30</span><span style="color:#197A34;font-weight:700">6,2</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Atraso — texto</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#C5221F"></i>C5221F</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#F28B82"></i>F28B82</span><span style="color:#197A34;font-weight:700">6,5</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>Atraso — container</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#FCE8E6"></i>FCE8E6</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#3A1F1F"></i>3A1F1F</span><span>—</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #F1F3F4"><span>WhatsApp — contorno</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#0F7A41"></i>0F7A41</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#4CC96A"></i>4CC96A</span><span style="color:#197A34;font-weight:700">7,6</span></div>
+        <div style="display:grid;grid-template-columns:1fr 92px 92px 52px;gap:8px;align-items:center;padding:6px 0"><span>Toggle desligado</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#82898A"></i>82898A</span><span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:14px;border-radius:4px;background:#3C4144"></i>3C4144</span><span>—</span></div>
+        <div style="font-size:12px;color:#5F6368;margin-top:8px;line-height:1.55">Razões medidas contra o card #1E2124 (o pior caso; contra o fundo #121417 são maiores). Sombras: removidas no escuro — FAB, barra do Téo e bottom sheet se destacam por superfície mais clara. Skeleton (<a href="#11a">11a</a>): #2E3236 pulsando pra #3C4144. Scrim de sheets: rgba(0,0,0,.6) em vez de .55. Ícone do app e splash não mudam.</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="16f">
+      <div class="dv-olabel"><a class="dv-oid" href="#16f">16f</a>Téo no escuro — os estados de <a href="#t15">t15</a> recoloridos</div>
+      <div style="background:#121417;border-radius:20px;padding:20px 22px;display:flex;gap:22px;align-items:flex-end">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="80" height="80" viewBox="0 0 100 100" role="img" aria-label="Repouso"><g style="transform-origin:50px 50px;animation:teoBreath 3.4s ease-in-out infinite"><circle cx="50" cy="50" r="38" fill="none" stroke="#6FCB80" stroke-opacity=".32" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#6FCB80"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/></g></svg><span style="font:600 12px Figtree,sans-serif;color:#9AA0A6">repouso</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="80" height="80" viewBox="0 0 100 100" role="img" aria-label="Ouvindo"><circle cx="50" cy="50" r="44" fill="none" stroke="#6FCB80" stroke-width="2" style="transform-origin:50px 50px;animation:teoRing 1.4s ease-in-out infinite .35s"/><circle cx="50" cy="50" r="34" fill="none" stroke="#6FCB80" stroke-width="2" style="transform-origin:50px 50px;animation:teoRing 1.4s ease-in-out infinite"/><circle cx="50" cy="50" r="24" fill="#6FCB80"/><rect x="37" y="43" width="4.5" height="14" rx="2.25" fill="#0B2612" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite"/><rect x="44.5" y="43" width="4.5" height="14" rx="2.25" fill="#0B2612" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite .1s"/><rect x="52" y="43" width="4.5" height="14" rx="2.25" fill="#0B2612" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite .22s"/><rect x="59.5" y="43" width="4.5" height="14" rx="2.25" fill="#0B2612" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite .32s"/></svg><span style="font:600 12px Figtree,sans-serif;color:#9AA0A6">ouvindo</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="80" height="80" viewBox="0 0 100 100" role="img" aria-label="Pensando"><circle cx="50" cy="50" r="38" fill="none" stroke="#6FCB80" stroke-opacity=".32" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#6FCB80"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#0B2612"/><g style="transform-origin:50px 50px;animation:teoOrbit 1.6s linear infinite"><circle cx="88" cy="50" r="7" fill="#6FCB80"/></g></svg><span style="font:600 12px Figtree,sans-serif;color:#9AA0A6">pensando</span></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:6px"><svg width="80" height="80" viewBox="0 0 100 100" role="img" aria-label="Sem conexão"><circle cx="50" cy="50" r="43" fill="none" stroke="#6FCB80" stroke-opacity=".22" stroke-width="4" stroke-dasharray="7 9" stroke-linecap="round"/><circle cx="50" cy="50" r="27" fill="#17331F" stroke="#6FCB80" stroke-width="4"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#6FCB80"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#6FCB80"/></svg><span style="font:600 12px Figtree,sans-serif;color:#9AA0A6">offline</span></div>
+      </div>
+      <p class="dv-note">Mesmos movimentos, uma troca de cor: núcleo #6FCB80, olhos #0B2612, anéis a 32% (era 28% — o fundo escuro come um pouco do anel).</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="dv-turn" id="t15">
+  <div class="dv-thd"><a class="dv-tid" href="#t15">Novo</a><span class="dv-tname">Téo em movimento — 10 momentos</span></div>
+  <p class="dv-note" style="max-width:820px;margin-bottom:8px">Tudo abaixo está animado de verdade, em loop, com as variações que ficaram. <b>Regras:</b> uma animação por vez (a nova sempre interrompe a anterior, sem fila); loops só nos estados de espera (repouso, ouvindo, pensando) e nunca acima de 2,5s; reações a evento são one-shot de 200–600ms e terminam no repouso; o Téo nunca se move enquanto o usuário digita ou rola a lista; nada de animação em cima de dinheiro (valor, barra de progresso e total ficam parados quando ele mexe). <code style="font:600 12px ui-monospace,monospace">prefers-reduced-motion</code> desliga tudo — o estado final aparece direto, o que o app comunica também em texto.</p>
+  <p class="dv-note" style="max-width:820px;margin-bottom:20px"><b>Vocabulário:</b> respirar = escala do corpo; anel = espera e escuta; satélite = processamento; pulo = conquista; tremida = falha. Cada gesto tem um significado só, em todo o app.</p>
+  <div class="dv-opts" style="gap:24px">
+
+    <div class="dv-opt" id="15a" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15a">15a</a>Repouso</div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo em repouso"><g style="transform-origin:50px 50px;animation:teoBreath 3.4s ease-in-out infinite"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoBlink 6s ease-in-out infinite"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoBlink 6s ease-in-out infinite"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Respira e pisca</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Estado padrão na barra do Início. Escala 1→1,05 e uma piscada a cada 6s, fora de sincronia entre os dois olhos por 80ms.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">loop 3,4s · ease-in-out</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15b" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15b">15b</a>Chegando</div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo aparecendo"><g style="transform-origin:50px 50px;animation:teoAppear 2.8s cubic-bezier(.2,.9,.3,1) infinite"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Entra com overshoot</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Primeira carga do Início e volta de outra aba: 0,55→1,1→1. Só na primeira vez da sessão — não repete a cada troca de aba.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">420ms · uma vez</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15c" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15c">15c</a>Ouvindo — <a href="#14a">14a</a></div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo ouvindo"><circle cx="50" cy="50" r="44" fill="none" stroke="#197A34" stroke-width="2" style="transform-origin:50px 50px;animation:teoRing 1.4s ease-in-out infinite .35s"/><circle cx="50" cy="50" r="34" fill="none" stroke="#197A34" stroke-width="2" style="transform-origin:50px 50px;animation:teoRing 1.4s ease-in-out infinite"/><circle cx="50" cy="50" r="24" fill="#197A34"/><rect x="37" y="43" width="4.5" height="14" rx="2.25" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite"/><rect x="44.5" y="43" width="4.5" height="14" rx="2.25" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite .1s"/><rect x="52" y="43" width="4.5" height="14" rx="2.25" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite .22s"/><rect x="59.5" y="43" width="4.5" height="14" rx="2.25" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoWave .62s ease-in-out infinite .32s"/></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Anéis pulsam, olhos viram onda</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Mic aberto. A altura das barras acompanha o volume real do microfone — em silêncio elas ficam baixinhas, não paradas.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">loop 1,4s · reativo ao áudio</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15d" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15d">15d</a>Pensando — <a href="#14e">14e</a></div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo pensando"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/><g style="transform-origin:50px 50px;animation:teoOrbit 1.6s linear infinite"><circle cx="88" cy="50" r="7" fill="#197A34"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Satélite dá a volta</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Entre a fala e a resposta. Para na posição de repouso (canto superior direito) quando a resposta chega — não corta no meio.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">loop 1,6s · linear</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15e" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15e">15e</a>Demorando — <a href="#14b">14b</a></div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo processando"><g style="transform-origin:50px 50px;animation:teoOrbit 2.8s linear infinite"><path d="M50 6a44 44 0 0 1 44 44" fill="none" stroke="#197A34" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/><path d="M50 94a44 44 0 0 1-44-44" fill="none" stroke="#197A34" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/></g><g style="transform-origin:50px 50px;animation:teoOrbitRev 2s linear infinite"><path d="M16 50a34 34 0 0 1 34-34" fill="none" stroke="#197A34" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><path d="M84 50a34 34 0 0 1-34 34" fill="none" stroke="#197A34" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></g><circle cx="50" cy="50" r="23" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Arcos em sentidos opostos</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Só entra depois de 2s de espera, substituindo o satélite, junto com o texto "isso vai levar um instante".</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">loop 2,8s + 2s · linear</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15f" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15f">15f</a>Falando</div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo respondendo"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><g style="transform-origin:50px 50px;animation:teoTalk .9s ease-in-out infinite"><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoTalkEye .9s ease-in-out infinite"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff" style="transform-box:fill-box;transform-origin:center;animation:teoTalkEye .9s ease-in-out infinite .12s"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Cadência no núcleo</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Enquanto o texto aparece palavra por palavra. Para no ponto final — se a resposta é curta, ele nem começa.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">loop 900ms · para no fim do texto</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15g" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15g">15g</a>Anotado — <a href="#14g">14g</a></div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo confirmando"><rect x="8" y="22" width="84" height="56" rx="28" fill="none" stroke="#197A34" stroke-opacity=".22" stroke-width="4"/><g style="transform-origin:50px 50px;animation:teoSquash 2.6s cubic-bezier(.2,.9,.3,1) infinite"><rect x="22" y="32" width="56" height="36" rx="18" fill="#197A34"/><path d="M40 50l7 8 15-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="34" style="animation:teoCheck 2.6s ease-out infinite"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Squash e vira ✓</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Dívida ou pagamento registrado por voz. Acontece junto com o toast, nunca em vez dele.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">380ms · uma vez</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15h" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15h">15h</a>Quitou</div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo comemorando"><circle cx="50" cy="50" r="30" fill="none" stroke="#197A34" stroke-width="4" style="transform-origin:50px 50px;animation:teoWaveOut 2.4s ease-out infinite"/><g style="transform-origin:50px 50px;animation:teoJump 2.4s cubic-bezier(.2,.9,.3,1) infinite"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><path d="M38 50q4.5-6 9 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M53 50q4.5-6 9 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Pulo e onda</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Única comemoração do app, reservada pra dívida quitada por completo. Olhos viram arco. Sem confete.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">560ms · uma vez</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15i" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15i">15i</a>Não entendi</div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo não entendeu"><g style="transform-origin:50px 50px;animation:teoShake 2.6s ease-in-out infinite"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><circle cx="43" cy="46" r="3.4" fill="#fff"/><circle cx="57" cy="46" r="3.4" fill="#fff"/><path d="M42 59h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Tremida curta, boca reta</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Fala não reconhecida. Continua verde — vermelho é dívida atrasada, não erro do Téo. Sempre acompanhado de "pode repetir?".</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">300ms · uma vez</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="15j" style="width:216px">
+      <div class="dv-olabel"><a class="dv-oid" href="#15j">15j</a>Sem conexão — <a href="#14h">14h</a></div>
+      <div style="background:#fff;border-radius:20px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Téo indisponível"><circle cx="50" cy="50" r="43" fill="none" stroke="#197A34" stroke-opacity=".18" stroke-width="4" stroke-dasharray="7 9" stroke-linecap="round"/><circle cx="50" cy="50" r="27" fill="#E6F4EA" stroke="#197A34" stroke-width="4"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#197A34"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#197A34"/></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Parado, de propósito</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Offline ou sem assinatura: invertido, anel tracejado, zero movimento. A ausência de vida é a mensagem.</div>
+        <div style="font:600 12px Figtree,sans-serif;color:#197A34;text-align:center">estático</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dv-olabel" id="15k" style="margin-top:28px;max-width:820px"><a class="dv-oid" href="#15k">15k</a><span>Transições entre estados e onde ele <b>não</b> se move</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:10px">
+    <div style="width:396px;background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+      <div style="font:700 15px Figtree,sans-serif;color:#202124">Cadeia de um pedido por voz</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">repouso → <b style="color:#202124">toque no mic</b> → ouvindo → <b style="color:#202124">soltou</b> → pensando → <span style="white-space:nowrap">(&gt;2s) demorando</span> → falando → anotado → repouso</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">Cada seta é um crossfade de <b style="color:#202124">160ms</b>; o corpo nunca salta de tamanho entre estados, só o conteúdo interno troca.</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">Barra → chat cheio (<a href="#3b">3b</a>): o mesmo orbe cresce de 40 pra 96dp subindo pro topo, <b style="color:#202124">280ms</b>, sem fade — é o mesmo elemento.</div>
+    </div>
+    <div style="width:396px;background:#fff;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column;gap:10px">
+      <div style="font:700 15px Figtree,sans-serif;color:#202124">Onde ele fica quieto</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">· Enquanto o usuário digita ou rola — o movimento periférico atrapalha a leitura de valores.</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">· Em diálogos destrutivos (excluir dívida, excluir conta): sem simpatia, sem animação.</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">· Em tela de erro real e no offline (<a href="#15j">15j</a>).</div>
+      <div style="font:400 13px/1.7 Figtree,sans-serif;color:#5F6368">· No repouso, se o app está em segundo plano ou a bateria está em economia: pausa o loop.</div>
+    </div>
+  </div>
+</section>
+
+<section class="dv-turn" id="t14">
+  <div class="dv-thd"><a class="dv-tid" href="#t14">Novo</a><span class="dv-tname">Orbe — 5 variações mantidas</span></div>
+  <p class="dv-note" style="max-width:780px;margin-bottom:20px">Partindo de <a class="dv-oid" href="#13g">13g</a> (intacto, logo abaixo). Cada variação mexe em uma coisa só: espessura dos anéis, o que vive dentro do núcleo, ou a inversão de cor. Cada card mostra o desenho grande e o mesmo desenho a <b>24dp</b> — o tamanho real na barra do Téo, onde a decisão de verdade acontece.</p>
+  <div class="dv-opts" style="gap:24px">
+
+    <div class="dv-opt" id="14a" style="width:200px">
+      <div class="dv-olabel"><a class="dv-oid" href="#14a">14a</a>Anéis finos</div>
+      <div style="background:#fff;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Orbe anéis finos"><circle cx="50" cy="50" r="44" fill="none" stroke="#197A34" stroke-opacity=".2" stroke-width="2"/><circle cx="50" cy="50" r="34" fill="none" stroke="#197A34" stroke-opacity=".4" stroke-width="2"/><circle cx="50" cy="50" r="24" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg>
+        <div style="display:flex;align-items:center;gap:8px"><svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="#197A34" stroke-opacity=".2" stroke-width="2"/><circle cx="50" cy="50" r="34" fill="none" stroke="#197A34" stroke-opacity=".4" stroke-width="2"/><circle cx="50" cy="50" r="24" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg><span style="font:700 15px Figtree,sans-serif;color:#202124">Anéis finos</span></div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Mais leve e mais adulto. A 24dp os anéis quase desaparecem — vira só um ponto verde.</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="14b" style="width:200px">
+      <div class="dv-olabel"><a class="dv-oid" href="#14b">14b</a>Arcos abertos</div>
+      <div style="background:#fff;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Orbe arcos abertos"><path d="M50 6a44 44 0 0 1 44 44" fill="none" stroke="#197A34" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/><path d="M50 94a44 44 0 0 1-44-44" fill="none" stroke="#197A34" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/><path d="M16 50a34 34 0 0 1 34-34" fill="none" stroke="#197A34" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><path d="M84 50a34 34 0 0 1-34 34" fill="none" stroke="#197A34" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="23" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg>
+        <div style="display:flex;align-items:center;gap:8px"><svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 6a44 44 0 0 1 44 44" fill="none" stroke="#197A34" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/><path d="M50 94a44 44 0 0 1-44-44" fill="none" stroke="#197A34" stroke-opacity=".3" stroke-width="6" stroke-linecap="round"/><path d="M16 50a34 34 0 0 1 34-34" fill="none" stroke="#197A34" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/><path d="M84 50a34 34 0 0 1-34 34" fill="none" stroke="#197A34" stroke-opacity=".55" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="23" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg><span style="font:700 15px Figtree,sans-serif;color:#202124">Arcos abertos</span></div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Os arcos giram em sentidos opostos quando ele processa. Melhor animação do conjunto.</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="14e" style="width:200px">
+      <div class="dv-olabel"><a class="dv-oid" href="#14e">14e</a>Satélite</div>
+      <div style="background:#fff;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Orbe satélite"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/><circle cx="78" cy="30" r="7" fill="#197A34"/></svg>
+        <div style="display:flex;align-items:center;gap:8px"><svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="5"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/><circle cx="78" cy="30" r="7" fill="#197A34"/></svg><span style="font:700 15px Figtree,sans-serif;color:#202124">Satélite</span></div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">A bolinha percorre o anel enquanto ele pensa e para quando responde. Um só anel = mais forte a 24dp.</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="14g" style="width:200px">
+      <div class="dv-olabel"><a class="dv-oid" href="#14g">14g</a>Cápsula</div>
+      <div style="background:#fff;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Orbe cápsula"><rect x="8" y="22" width="84" height="56" rx="28" fill="none" stroke="#197A34" stroke-opacity=".22" stroke-width="4"/><rect x="22" y="32" width="56" height="36" rx="18" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg>
+        <div style="display:flex;align-items:center;gap:8px"><svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="22" width="84" height="56" rx="28" fill="none" stroke="#197A34" stroke-opacity=".22" stroke-width="5"/><rect x="22" y="32" width="56" height="36" rx="18" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg><span style="font:700 15px Figtree,sans-serif;color:#202124">Cápsula</span></div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Rima com o raio 999px dos botões e da própria barra do Téo. Coeso, mas perde o ar de "orbe".</div>
+      </div>
+    </div>
+
+    <div class="dv-opt" id="14h" style="width:200px">
+      <div class="dv-olabel"><a class="dv-oid" href="#14h">14h</a>Invertido</div>
+      <div style="background:#fff;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="112" height="112" viewBox="0 0 100 100" role="img" aria-label="Orbe invertido"><circle cx="50" cy="50" r="43" fill="none" stroke="#197A34" stroke-opacity=".18" stroke-width="4"/><circle cx="50" cy="50" r="27" fill="#E6F4EA" stroke="#197A34" stroke-width="4"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#197A34"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#197A34"/></svg>
+        <div style="display:flex;align-items:center;gap:8px"><svg width="24" height="24" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="#197A34" stroke-opacity=".18" stroke-width="5"/><circle cx="50" cy="50" r="27" fill="#E6F4EA" stroke="#197A34" stroke-width="5"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#197A34"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#197A34"/></svg><span style="font:700 15px Figtree,sans-serif;color:#202124">Invertido</span></div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Presença mais discreta, não compete com o FAB verde. Fica fraco sobre fundo #F8F9FA.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dv-olabel" id="14i" style="margin-top:28px;max-width:760px"><a class="dv-oid" href="#14i">14i</a><span>Minha aposta: <b>14e Satélite</b> — na barra do Téo e nos três estados</span></div>
+  <div style="display:flex;flex-wrap:wrap;gap:16px;margin-top:10px;align-items:center">
+    <div style="width:372px;background:#fff;border-radius:999px;padding:10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(32,33,36,.10)">
+      <svg width="40" height="40" viewBox="0 0 100 100" role="img" aria-label="Téo"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="5"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/><circle cx="78" cy="30" r="7" fill="#197A34"/></svg>
+      <span style="flex:1;font-size:15px;color:#5F6368">Fale com o Téo</span>
+      <span style="font-size:12px;font-weight:700;color:#197A34">14e</span>
+    </div>
+    <div style="display:flex;gap:14px">
+      <div style="background:#fff;border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Parado"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="42" y="44" width="5" height="13" rx="2.5" fill="#fff"/><rect x="54" y="44" width="5" height="13" rx="2.5" fill="#fff"/><circle cx="78" cy="30" r="7" fill="#197A34"/></svg>
+        <div style="font:600 12px Figtree,sans-serif;color:#5F6368">parado</div>
+      </div>
+      <div style="background:#fff;border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Ouvindo"><circle cx="50" cy="50" r="44" fill="none" stroke="#197A34" stroke-opacity=".14" stroke-width="4"/><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".4" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><rect x="37" y="45" width="4.5" height="10" rx="2.25" fill="#fff"/><rect x="44.5" y="40" width="4.5" height="20" rx="2.25" fill="#fff"/><rect x="52" y="43" width="4.5" height="14" rx="2.25" fill="#fff"/><rect x="59.5" y="47" width="4.5" height="6" rx="2.25" fill="#fff"/></svg>
+        <div style="font:600 12px Figtree,sans-serif;color:#5F6368">ouvindo</div>
+      </div>
+      <div style="background:#fff;border-radius:18px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:6px">
+        <svg width="96" height="96" viewBox="0 0 100 100" role="img" aria-label="Pensando"><circle cx="50" cy="50" r="38" fill="none" stroke="#197A34" stroke-opacity=".28" stroke-width="4"/><circle cx="50" cy="50" r="25" fill="#197A34"/><circle cx="41" cy="50" r="3.4" fill="#fff"/><circle cx="50" cy="50" r="3.4" fill="#fff"/><circle cx="59" cy="50" r="3.4" fill="#fff"/><circle cx="22" cy="70" r="7" fill="#197A34"/></svg>
+        <div style="font:600 12px Figtree,sans-serif;color:#5F6368">pensando</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dv-turn" id="t13">
+  <div class="dv-thd"><a class="dv-tid" href="#t13">Base</a><span class="dv-tname">Téo — o conceito escolhido</span></div>
+  <p class="dv-note" style="max-width:780px;margin-bottom:20px">O original do qual saíram as variações de <a href="#t14">t14</a>. Os outros conceitos de personagem foram descartados.</p>
+  <div class="dv-opts" style="gap:24px">
+    <div class="dv-opt" id="13g" style="width:200px">
+      <div class="dv-olabel"><a class="dv-oid" href="#13g">13g</a>Orbe — abstrato, escuta</div>
+      <div style="background:#fff;border-radius:20px;padding:20px 16px;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <svg width="120" height="120" viewBox="0 0 100 100" role="img" aria-label="Conceito Orbe"><circle cx="50" cy="50" r="42" fill="none" stroke="#197A34" stroke-opacity=".18" stroke-width="4"/><circle cx="50" cy="50" r="32" fill="none" stroke="#197A34" stroke-opacity=".35" stroke-width="4"/><circle cx="50" cy="50" r="23" fill="#197A34"/><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#fff"/><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#fff"/></svg>
+        <div style="font:700 15px Figtree,sans-serif;color:#202124">Orbe</div>
+        <div style="font:400 12px/1.5 Figtree,sans-serif;color:#5F6368;text-align:center">Os anéis animam sozinhos quando ele ouve. Adulto e sóbrio, mas sem simpatia.</div>
+      </div>
     </div>
   </div>
 </section>

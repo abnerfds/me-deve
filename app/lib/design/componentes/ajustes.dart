@@ -16,8 +16,8 @@ class GrupoDeAjustes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
@@ -27,8 +27,8 @@ class GrupoDeAjustes extends StatelessWidget {
             Container(
               decoration: i == linhas.length - 1
                   ? null
-                  : const BoxDecoration(
-                      border: Border(bottom: BorderSide(color: Cores.superficieApoio)),
+                  : BoxDecoration(
+                      border: Border(bottom: BorderSide(color: context.cores.superficieApoio)),
                     ),
               child: linhas[i],
             ),
@@ -75,13 +75,13 @@ class LinhaComSeta extends StatelessWidget {
                   child: Text(
                     titulo,
                     style: Tipos.linhaDeAjuste.copyWith(
-                      color: destrutiva ? Cores.erro : Cores.texto,
+                      color: destrutiva ? context.cores.erro : context.cores.texto,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Icon(Icones.abrir.desenho, size: 20, color: Cores.dica),
+                Icon(Icones.abrir.desenho, size: 20, color: context.cores.dica),
               ],
             ),
           ),
@@ -112,7 +112,10 @@ class LinhaDoPerfil extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: context.cores.containerVerde,
+                shape: BoxShape.circle,
+              ),
               alignment: Alignment.center,
               child: Text(inicial, style: Tipos.inicialDoPerfil),
             ),
@@ -130,7 +133,7 @@ class LinhaDoPerfil extends StatelessWidget {
                   ),
                   Text(
                     '$email · dados na nuvem',
-                    style: Tipos.status.copyWith(color: Cores.textoSecundario),
+                    style: Tipos.status.copyWith(color: context.cores.textoSecundario),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -168,7 +171,7 @@ class CardDeAssinaturaAtiva extends StatelessWidget {
       // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoAbrir,
       child: Material(
-        color: Cores.containerVerde,
+        color: context.cores.containerVerde,
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -192,7 +195,11 @@ class CardDeAssinaturaAtiva extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: Medidas.espaco8),
-                      const SeloDoPro(rotulo: 'ATIVA', fundo: Cores.acao, cor: Cores.branco),
+                      SeloDoPro(
+                        rotulo: 'ATIVA',
+                        fundo: context.cores.acao,
+                        cor: context.cores.branco,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -226,8 +233,8 @@ class CardDoPro extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
-        color: Cores.containerVerde,
+      decoration: BoxDecoration(
+        color: context.cores.containerVerde,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       child: Column(
@@ -246,11 +253,14 @@ class CardDoPro extends StatelessWidget {
               const SizedBox(width: Medidas.espaco8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: const BoxDecoration(
-                  color: Cores.acao,
+                decoration: BoxDecoration(
+                  color: context.cores.acao,
                   borderRadius: Medidas.raioPillBorda,
                 ),
-                child: Text('1º MÊS GRÁTIS', style: Tipos.selo.copyWith(color: Cores.branco)),
+                child: Text(
+                  '1º MÊS GRÁTIS',
+                  style: Tipos.selo.copyWith(color: context.cores.branco),
+                ),
               ),
             ],
           ),
@@ -258,7 +268,9 @@ class CardDoPro extends StatelessWidget {
           Text(
             'Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz',
             // `1l` — 90% do verde escuro: a lista fica um degrau atrás do título do card.
-            style: Tipos.descricaoDoPro.copyWith(color: Cores.acaoEscura.withValues(alpha: 0.9)),
+            style: Tipos.descricaoDoPro.copyWith(
+              color: context.cores.acaoEscura.withValues(alpha: 0.9),
+            ),
           ),
           const SizedBox(height: 14),
           _BotaoDoPro(rotulo: 'Experimentar 1 mês grátis', aoTocar: aoAssinar),
@@ -268,7 +280,7 @@ class CardDoPro extends StatelessWidget {
               preco == null
                   ? 'cancele quando quiser pelo Google Play'
                   : 'depois $preco/mês · cancele pelo Google Play',
-              style: Tipos.minimo.copyWith(color: Cores.acaoEscura),
+              style: Tipos.minimo.copyWith(color: context.cores.acaoEscura),
               textAlign: TextAlign.center,
             ),
           ),
@@ -288,7 +300,7 @@ class _BotaoDoPro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Cores.acao,
+      color: context.cores.acao,
       borderRadius: Medidas.raioPillBorda,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
@@ -306,6 +318,122 @@ class _BotaoDoPro extends StatelessWidget {
               style: Tipos.botaoDoPro,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O bloco "Aparência" de `16d`: três opções numa pílula, e o estado atual dito em palavras.
+///
+/// "Seguindo o sistema: escuro agora" — a segunda linha existe porque "Sistema" sozinho não diz
+/// o que a pessoa está vendo, e é ela que responde a dúvida de quem escolheu seguir o sistema e
+/// não lembra o que o sistema está fazendo.
+class EscolhaDeAparencia extends StatelessWidget {
+  const EscolhaDeAparencia({required this.escolhido, required this.aoEscolher, super.key});
+
+  final ThemeMode escolhido;
+  final ValueChanged<ThemeMode> aoEscolher;
+
+  String _situacao(BuildContext context) {
+    final escuro = Theme.of(context).brightness == Brightness.dark;
+    return switch (escolhido) {
+      ThemeMode.system => 'Seguindo o sistema: ${escuro ? 'escuro' : 'claro'} agora',
+      ThemeMode.light => 'Sempre claro',
+      ThemeMode.dark => 'Sempre escuro',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
+        borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Aparência', style: Tipos.linhaDeAjuste),
+          const SizedBox(height: 2),
+          Text(
+            _situacao(context),
+            style: Tipos.status.copyWith(color: context.cores.textoSecundario),
+          ),
+          const SizedBox(height: Medidas.espaco12),
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: context.cores.fundo,
+              borderRadius: Medidas.raioPillBorda,
+            ),
+            child: Row(
+              children: [
+                for (final (modo, rotulo) in const [
+                  (ThemeMode.light, 'Claro'),
+                  (ThemeMode.dark, 'Escuro'),
+                  (ThemeMode.system, 'Sistema'),
+                ])
+                  Expanded(
+                    child: _OpcaoDeAparencia(
+                      rotulo: rotulo,
+                      escolhida: escolhido == modo,
+                      aoTocar: () => aoEscolher(modo),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OpcaoDeAparencia extends StatelessWidget {
+  const _OpcaoDeAparencia({required this.rotulo, required this.escolhida, required this.aoTocar});
+
+  final String rotulo;
+  final bool escolhida;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      selected: escolhida,
+      label: rotulo,
+      onTap: aoTocar,
+      excludeSemantics: true,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioPillBorda,
+          child: Container(
+            // 40 é o desenho; o alvo de 48 vem do `SizedBox` de fora, como no chip de `1i`.
+            height: Medidas.alvoMinimo,
+            alignment: Alignment.center,
+            child: Container(
+              height: Medidas.alturaChipVisual,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: escolhida ? context.cores.acao : null,
+                borderRadius: Medidas.raioPillBorda,
+              ),
+              child: Text(
+                rotulo,
+                style: Tipos.status.copyWith(
+                  fontWeight: escolhida ? FontWeight.w700 : FontWeight.w600,
+                  fontSize: 14,
+                  color: escolhida ? context.cores.sobreAcao : context.cores.textoSecundario,
+                ),
+              ),
             ),
           ),
         ),

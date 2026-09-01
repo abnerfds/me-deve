@@ -68,7 +68,7 @@ class ConviteDoTeo extends StatelessWidget {
         Center(
           child: BotaoDeTexto(
             rotulo: 'Usar comando grátis',
-            cor: Cores.textoSecundario,
+            cor: context.cores.textoSecundario,
             aoTocar: _acabaram ? null : aoUsarComandoGratis,
           ),
         ),
@@ -99,7 +99,7 @@ class _Pontos extends StatelessWidget {
               width: 10,
               height: 10,
               decoration: BoxDecoration(
-                color: i < usados ? Cores.acao : Cores.divisor,
+                color: i < usados ? context.cores.acao : context.cores.divisor,
                 shape: BoxShape.circle,
               ),
             ),

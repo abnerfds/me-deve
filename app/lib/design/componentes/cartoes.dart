@@ -16,18 +16,18 @@ StatusVisual statusDoTexto(String bruto) => switch (bruto) {
 };
 
 /// Cor do valor e do status no card (`5b`): preto em dia, vermelho atrasado, verde quitado.
-Color corDoStatus(StatusVisual status) => switch (status) {
-  StatusVisual.atrasada => Cores.erro,
-  StatusVisual.quitada => Cores.acao,
-  StatusVisual.emDia => Cores.acao,
+Color corDoStatus(BuildContext context, StatusVisual status) => switch (status) {
+  StatusVisual.atrasada => context.cores.erro,
+  StatusVisual.quitada => context.cores.acao,
+  StatusVisual.emDia => context.cores.acao,
 };
 
 /// Fundo da trilha da barra: é ele que avisa o atraso, não a barra (`5b`).
 ///
 /// Só o atraso troca a trilha. Quitado com menos de 100% pago (`4e` — "encerra com o que já foi
 /// pago") deixaria a parte que faltou pintada de verde, como se tivesse voltado.
-Color _trilhaDoStatus(StatusVisual status) =>
-    status == StatusVisual.atrasada ? Cores.containerVermelho : Cores.divisor;
+Color _trilhaDoStatus(BuildContext context, StatusVisual status) =>
+    status == StatusVisual.atrasada ? context.cores.containerVermelho : context.cores.divisor;
 
 /// Avatar do card (`5a`, `5b`).
 ///
@@ -59,19 +59,19 @@ class Avatar extends StatelessWidget {
       height: lado,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: atrasado ? Cores.containerVermelho : Cores.containerVerde,
+        color: atrasado ? context.cores.containerVermelho : context.cores.containerVerde,
         shape: BoxShape.circle,
       ),
       child: status == StatusVisual.quitada
           ? Icon(
               Icones.confirmado.desenho,
               size: lado * (20 / Medidas.ladoAvatar),
-              color: Cores.acao,
+              color: context.cores.acao,
             )
           : Text(
               inicial,
               style: Tipos.inicialDoAvatar.copyWith(
-                color: atrasado ? Cores.erro : Cores.acao,
+                color: atrasado ? context.cores.erro : context.cores.acao,
                 fontSize: tamanhoDaInicial ?? lado * (18 / Medidas.ladoAvatar),
               ),
             ),
@@ -113,10 +113,10 @@ class BarraDeProgresso extends StatelessWidget {
           height: altura,
           child: Stack(
             children: [
-              Container(color: _trilhaDoStatus(status)),
+              Container(color: _trilhaDoStatus(context, status)),
               FractionallySizedBox(
                 widthFactor: (percentual / 100).clamp(0.0, 1.0),
-                child: Container(color: Cores.acao),
+                child: Container(color: context.cores.acao),
               ),
             ],
           ),
@@ -161,7 +161,9 @@ class CardDeDevedor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final corDoValor = status == StatusVisual.emDia ? Cores.texto : corDoStatus(status);
+    final corDoValor = status == StatusVisual.emDia
+        ? context.cores.texto
+        : corDoStatus(context, status);
 
     // `12f` — o valor nunca trunca: acima de R$ 99.999 a fonte cai de 18 para 15. O corte é por
     // comprimento, e "R$ 99.999,00" tem 12 caracteres: o limite ainda cabe inteiro.
@@ -178,12 +180,12 @@ class CardDeDevedor extends StatelessWidget {
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.raioCard,
         child: Material(
-          color: Cores.superficie,
+          color: context.cores.superficie,
           // `5b` — o atraso ganha borda; os outros dois estados não têm nenhuma.
           shape: RoundedRectangleBorder(
             borderRadius: Medidas.raioCardBorda,
             side: status == StatusVisual.atrasada
-                ? const BorderSide(color: Cores.bordaDoAtrasado, width: 1.5)
+                ? BorderSide(color: context.cores.bordaDoAtrasado, width: 1.5)
                 : BorderSide.none,
           ),
           child: InkWell(
@@ -243,7 +245,9 @@ class CardDeDevedor extends StatelessWidget {
                             ),
                             Text(
                               textoDeStatus,
-                              style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
+                              style: Tipos.statusDoCard.copyWith(
+                                color: corDoStatus(context, status),
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -257,13 +261,13 @@ class CardDeDevedor extends StatelessWidget {
                   const SizedBox(height: Medidas.espaco12),
                   Text.rich(
                     TextSpan(
-                      style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                      style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                       children: [
                         const TextSpan(text: 'Pago: '),
                         TextSpan(
                           text: pagoFormatado,
                           style: Tipos.minimo.copyWith(
-                            color: Cores.texto,
+                            color: context.cores.texto,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -313,8 +317,8 @@ class _PulsoDoEsqueletoState extends State<PulsoDoEsqueleto> with SingleTickerPr
         animation: _controle,
         builder: (context, _) => widget.construtor(
           context,
-          Color.lerp(Cores.divisor, Cores.superficieApoio, _controle.value)!,
-          Color.lerp(Cores.superficieApoio, Cores.superficie, _controle.value)!,
+          Color.lerp(context.cores.divisor, context.cores.superficieApoio, _controle.value)!,
+          Color.lerp(context.cores.superficieApoio, context.cores.superficie, _controle.value)!,
         ),
       ),
     );
@@ -360,8 +364,8 @@ class EsqueletoDeCard extends StatelessWidget {
     return PulsoDoEsqueleto(
       construtor: (context, forte, fraca) => Container(
         padding: const EdgeInsets.all(Medidas.espaco16),
-        decoration: const BoxDecoration(
-          color: Cores.superficie,
+        decoration: BoxDecoration(
+          color: context.cores.superficie,
           borderRadius: Medidas.raioCardBorda,
         ),
         child: Row(

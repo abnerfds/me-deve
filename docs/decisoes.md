@@ -291,3 +291,43 @@ desenha **clipa** o que vier maior.
 **Por quê.** `12f` reserva "largura da tela × 50dp". O tamanho adaptativo "large" do AdMob pede
 até 15% da altura da tela — num aparelho de 851dp, mais que o dobro da faixa: o anúncio saía
 espremido e o FAB, que é posicionado a partir dessa altura, ficava no lugar errado.
+
+## Tema escuro: a decisão anterior caiu
+
+Este documento registrava "tema escuro fora do v1", com o motivo certo para a época: o desenho
+não tinha paleta escura, e implementar seria inventar o que a fonte de verdade não dizia.
+
+**Isso mudou.** O desenho ganhou o turno `t16` — "Modo escuro — Verde Noite" —, com as quatro
+telas principais no escuro (`16a` a `16d`), a tabela de tokens claro → escuro com contraste
+medido (`16e`) e os estados do Téo recoloridos (`16f`). Não é mais invenção: é implementação.
+
+As regras que o desenho fixou, e que valem mais que a lista de cores:
+
+- **Não é inversão, é outro material.** A mesma hierarquia, em superfícies diferentes.
+- **Fundo cinza-grafite, nunca preto puro** — `#121417`. Preto puro causa *smearing* em OLED e
+  halo nas bordas dos cards.
+- **Elevação vem de superfície mais clara, não de sombra.** No escuro a sombra some no fundo:
+  FAB, barra do Téo e sheet se destacam por serem mais claros, e perdem a sombra.
+- **O verde troca de papel.** `#6FCB80` para texto, ícone e botão cheio — com texto escuro por
+  cima (`#0B2612`) —, e o `#197A34` sai de cena.
+- **O vermelho de atraso suaviza** para `#F28B82`: o saturado vibra no escuro.
+- **Layout, medidas e raios são idênticos ao claro.** Só a paleta muda.
+- **Segue o sistema por padrão**, com escolha manual em Ajustes (`16d`).
+
+O contraste de cada par foi medido no desenho contra o card `#1E2124`, que é o pior caso — os
+mesmos tokens contra o fundo `#121417` dão razões maiores. O texto principal fica em 13,6:1 e
+nenhum par declarado cai abaixo de 4,5:1.
+
+## A cor de dica do escuro subiu dois pontos
+
+**Decisão.** No "Verde Noite", `dica` é `#82888D` e não o `#80868B` que `16e` traz.
+
+**Por quê.** A tabela do desenho declara 4,6:1 para essa cor e diz medir contra o card `#1E2124`,
+que é o pior caso. Medido, o `#80868B` dá **4,39:1** ali — abaixo do mínimo AA para texto normal.
+`#82888D` dá 4,51 no card e 5,14 no fundo, e é o menor ajuste que honra o número que o próprio
+desenho declara.
+
+**O que isso significa.** É a única cor do modo escuro que não foi transcrita literalmente, e a
+razão é acessibilidade: o desenho pediu 4,6 e o valor não entregava. Se a intenção era o valor
+exato e não a razão, é só dizer que eu volto — mas aí o gate de contraste passa a reprovar, e
+convém baixar o mínimo dessa cor no teste de propósito, com o motivo escrito.

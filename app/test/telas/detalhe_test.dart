@@ -212,7 +212,7 @@ void main() {
       expect(find.text('10/07'), findsOneWidget);
 
       // A data combinada fica vermelha quando já passou.
-      expect(tester.widget<Text>(find.text('15/08')).style?.color, Cores.erro);
+      expect(tester.widget<Text>(find.text('15/08')).style?.color, paletaClara.erro);
     });
 
     testWidgets('o histórico mostra os pagamentos do mais recente ao mais antigo', (tester) async {

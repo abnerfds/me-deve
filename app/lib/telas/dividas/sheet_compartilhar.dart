@@ -47,7 +47,7 @@ class SheetDeCompartilhar extends StatelessWidget {
       children: [
         Text('Compartilhar histórico', style: Tipos.tituloDoSheet),
         const SizedBox(height: Medidas.espaco16),
-        _arquivo(),
+        _arquivo(context),
         const SizedBox(height: Medidas.espaco16),
         _BotaoDeEnvio(
           rotulo: 'Mandar no WhatsApp',
@@ -64,10 +64,10 @@ class SheetDeCompartilhar extends StatelessWidget {
     );
   }
 
-  Widget _arquivo() {
+  Widget _arquivo(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: const BoxDecoration(color: Cores.fundo, borderRadius: Medidas.raioCampoBorda),
+      decoration: BoxDecoration(color: context.cores.fundo, borderRadius: Medidas.raioCampoBorda),
       child: Row(
         children: [
           _SeloDoFormato(formato: formato, aoTrocar: aoTrocarFormato),
@@ -90,7 +90,7 @@ class SheetDeCompartilhar extends StatelessWidget {
                   ),
                   Text(
                     resumo,
-                    style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                    style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -115,7 +115,7 @@ class _BotaoDeEnvio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Cores.whatsapp,
+      color: context.cores.whatsapp,
       borderRadius: Medidas.raioPillBorda,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
@@ -135,12 +135,12 @@ class _BotaoDeEnvio extends StatelessWidget {
                 // `11b` — o spinner vem **antes** do rótulo, 20 com traço 3, como em todo botão
                 // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
                 if (carregando) ...[
-                  const SizedBox(
+                  SizedBox(
                     width: 20,
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation(Cores.branco),
+                      valueColor: AlwaysStoppedAnimation(context.cores.branco),
                     ),
                   ),
                   const SizedBox(width: Medidas.espaco8),
@@ -148,7 +148,7 @@ class _BotaoDeEnvio extends StatelessWidget {
                 Flexible(
                   child: Text(
                     rotulo,
-                    style: Tipos.botao.copyWith(color: Cores.branco),
+                    style: Tipos.botao.copyWith(color: context.cores.branco),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -175,13 +175,13 @@ class _SeloDoFormato extends StatelessWidget {
       width: 40,
       height: 48,
       decoration: BoxDecoration(
-        color: Cores.containerVermelho,
+        color: context.cores.containerVermelho,
         borderRadius: BorderRadius.circular(8),
       ),
       alignment: Alignment.center,
       child: Text(
         formato,
-        style: Tipos.minimoForte.copyWith(color: Cores.erro, fontWeight: FontWeight.w800),
+        style: Tipos.minimoForte.copyWith(color: context.cores.erro, fontWeight: FontWeight.w800),
       ),
     );
 

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../apoio/cor_do_texto.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/menus.dart';
@@ -341,8 +343,8 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(menu(itensPadrao()));
 
-      expect(tester.widget<Text>(find.text('Apagar dívida')).style?.color, Cores.erro);
-      expect(tester.widget<Text>(find.text('Editar dívida')).style?.color, Cores.texto);
+      expect(tester.widget<Text>(find.text('Apagar dívida')).style?.color, paletaClara.erro);
+      expect(corDoTexto(tester, find.text('Editar dívida')), paletaClara.texto);
     });
 
     testWidgets('cada item chama quem deve', (tester) async {

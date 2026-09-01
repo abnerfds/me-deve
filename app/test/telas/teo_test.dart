@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/design/cores.dart';
@@ -192,9 +193,9 @@ void main() {
       final resto = pedacos.firstWhere((p) => p.text != r'R$ 320');
 
       expect(valor.style?.fontWeight, FontWeight.w700);
-      expect(valor.style?.color, Cores.acao);
+      expect(valor.style?.color, paletaClara.acao);
       // E o resto da frase continua preto: verde em tudo seria só barulho.
-      expect(resto.style?.color, isNot(Cores.acao));
+      expect(resto.style?.color, isNot(paletaClara.acao));
     });
 
     testWidgets('3b — fora do resumo do mês, o valor é negrito preto', (tester) async {
@@ -212,8 +213,11 @@ void main() {
       // `3b` marca o valor em negrito e mantém a cor da frase: o verde é de `4d`, onde o número
       // é a resposta inteira.
       expect(valor.style?.fontWeight, FontWeight.w700);
-      expect(valor.style?.color, isNot(Cores.acao));
-      expect(valor.style?.color, Cores.texto);
+      // O span não pinta cor própria: ele herda a da frase. Antes o estilo trazia a cor dentro,
+      // e agora ela vem do tema — o que este teste guarda é que o valor **não** ganha o verde de
+      // `4d`, onde o número é a resposta inteira.
+      expect(valor.style?.color, isNot(paletaClara.acao));
+      expect(texto.style?.color, isNot(paletaClara.acao));
     });
 
     testWidgets('o card do devedor traz saldo e as duas saídas', (tester) async {
@@ -265,7 +269,7 @@ void main() {
         ),
       );
 
-      expect(tester.widget<Text>(find.text(r'R$ 380,00')).style?.color, Cores.acao);
+      expect(tester.widget<Text>(find.text(r'R$ 380,00')).style?.color, paletaClara.acao);
     });
 
     testWidgets('RN-173 — o card verde traz "Desfazer"', (tester) async {
@@ -600,7 +604,7 @@ void main() {
       final registro = Registro();
       await tester.pumpWidget(conversa(registro, mensagens: [confirmacao()]));
 
-      expect(tester.widget<Text>(find.text('Apagar dívida')).style?.color, Cores.branco);
+      expect(tester.widget<Text>(find.text('Apagar dívida')).style?.color, paletaClara.branco);
       await tester.tap(find.text('Apagar dívida'));
       expect(registro.confirmada, 'p-9');
     });

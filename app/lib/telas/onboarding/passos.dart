@@ -101,7 +101,7 @@ class _TelaNomeState extends State<TelaNome> {
                         TextSpan(
                           text: 'Entrar',
                           style: Tipos.apoio.copyWith(
-                            color: Cores.acao,
+                            color: context.cores.acao,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -275,7 +275,7 @@ class _TelaSenhaState extends State<TelaSenha> {
                 text: 'Termos de Uso',
                 style: Tipos.minimo.copyWith(
                   height: 1.5,
-                  color: Cores.textoSecundario,
+                  color: context.cores.textoSecundario,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -284,7 +284,7 @@ class _TelaSenhaState extends State<TelaSenha> {
                 text: 'Privacidade',
                 style: Tipos.minimo.copyWith(
                   height: 1.5,
-                  color: Cores.textoSecundario,
+                  color: context.cores.textoSecundario,
                   fontWeight: FontWeight.w700,
                 ),
               ),

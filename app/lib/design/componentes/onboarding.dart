@@ -39,7 +39,7 @@ class PassosDoOnboarding extends StatelessWidget {
               width: i == passo ? 20 : 6,
               height: 6,
               decoration: BoxDecoration(
-                color: i <= passo ? Cores.acao : Cores.pontoInativo,
+                color: i <= passo ? context.cores.acao : context.cores.pontoInativo,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -116,9 +116,9 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
   /// Repouso: borda 1,5 cinza. Foco: 2 verde. Erro: 2 vermelho (`1u`). Em `9c`, 2 destrutiva
   /// sempre.
   Color get _corDaBorda {
-    if (widget.destrutivo) return Cores.destrutiva;
-    if (widget.erro != null) return Cores.erro;
-    return _foco.hasFocus ? Cores.acao : Cores.borda;
+    if (widget.destrutivo) return context.cores.destrutiva;
+    if (widget.erro != null) return context.cores.erro;
+    return _foco.hasFocus ? context.cores.acao : context.cores.borda;
   }
 
   double get _larguraDaBorda => widget.destrutivo || widget.erro != null || _foco.hasFocus
@@ -163,12 +163,12 @@ class _CampoDeOnboardingState extends State<CampoDeOnboarding> {
                   textCapitalization: widget.capitalizacao,
                   inputFormatters: widget.formatadores,
                   onSubmitted: (_) => widget.aoEnviar?.call(),
-                  cursorColor: widget.destrutivo ? Cores.destrutiva : Cores.acao,
+                  cursorColor: widget.destrutivo ? context.cores.destrutiva : context.cores.acao,
                   cursorWidth: 2,
                   style: estilo,
                   decoration: InputDecoration(
                     hintText: widget.dica,
-                    hintStyle: estilo.copyWith(color: Cores.dica),
+                    hintStyle: estilo.copyWith(color: context.cores.dica),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 16),
@@ -216,7 +216,7 @@ class MolduraDeConta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 20),
@@ -313,7 +313,7 @@ class MolduraDeOnboarding extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 36, 24, 20),
@@ -385,11 +385,15 @@ class BotaoVoltar extends StatelessWidget {
             height: Medidas.alvoMinimo,
             alignment: Alignment.center,
             decoration: circular
-                ? const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle)
+                ? BoxDecoration(color: context.cores.superficieApoio, shape: BoxShape.circle)
                 : null,
             // Dentro do círculo de 48 a seta é 20: 24 encostava nas bordas e o círculo perdia o ar
             // que o desenho lhe dá (`11e`, `9a`, `9c`).
-            child: Icon(Icones.voltar.desenho, size: circular ? 20 : 24, color: Cores.texto),
+            child: Icon(
+              Icones.voltar.desenho,
+              size: circular ? 20 : 24,
+              color: context.cores.texto,
+            ),
           ),
         ),
       ),

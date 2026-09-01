@@ -181,13 +181,13 @@ void main() {
       expect(find.text(r'R$ 450,00'), findsOneWidget);
       expect(find.text('12 dias de atraso'), findsOneWidget);
       expect(find.text('Conserto do carro · 02/06'), findsOneWidget);
-      expect(tester.widget<Text>(find.text(r'R$ 450,00')).style?.color, Cores.erro);
+      expect(tester.widget<Text>(find.text(r'R$ 450,00')).style?.color, paletaClara.erro);
     });
 
     testWidgets('quem está em dia mostra o valor em preto', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio());
-      expect(tester.widget<Text>(find.text(r'R$ 380,00')).style?.color, Cores.texto);
+      expect(tester.widget<Text>(find.text(r'R$ 380,00')).style?.color, paletaClara.texto);
       expect(find.text('em dia'), findsNWidgets(3));
     });
 

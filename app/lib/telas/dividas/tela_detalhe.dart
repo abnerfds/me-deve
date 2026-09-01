@@ -59,7 +59,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.fundo,
+      backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -167,7 +167,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       Text('Pagamentos', style: Tipos.tituloDaLista),
       const SizedBox(height: Medidas.espaco8),
       if (pagamentos.isEmpty)
-        Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: Cores.dica))
+        Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: context.cores.dica))
       else
         for (final (indice, pagamento) in pagamentos.indexed) ...[
           if (indice > 0) const SizedBox(height: Medidas.espaco8),
@@ -247,7 +247,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
             // "Marcar como quitado" mora sempre neste rodapé (`1h`); com duas ou mais dívidas
             // vira "Marcar tudo como quitado" (`7b`).
             rotulo: _umaDivida ? 'Marcar como quitado' : 'Marcar tudo como quitado',
-            cor: Cores.textoSecundario,
+            cor: context.cores.textoSecundario,
             peso: FontWeight.w600,
             // Enquanto uma ação está em voo o botão não responde, como o primário logo acima:
             // dois toques mandavam duas quitações, e a segunda voltava com "não há nada em

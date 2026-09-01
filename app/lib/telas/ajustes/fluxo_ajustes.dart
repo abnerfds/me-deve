@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
 import '../../dados/links.dart';
+import '../../estado/tema.dart';
 import '../../design/componentes/inicio.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
@@ -159,6 +160,8 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     return TelaAjustes(
       estado: _estado,
       perfil: ref.watch(perfilProvider),
+      aparencia: ref.watch(temaEscolhidoProvider),
+      aoEscolherAparencia: ref.read(temaEscolhidoProvider.notifier).escolher,
       versao: _versao,
       precoDoPro: _preco,
       avisoDeFalha: falha == null

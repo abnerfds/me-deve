@@ -68,10 +68,10 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
   Widget build(BuildContext context) {
     final temErro = widget.erro != null;
     final corDaBorda = temErro
-        ? Cores.erro
+        ? context.cores.erro
         : _foco.hasFocus
-        ? Cores.acao
-        : Cores.borda;
+        ? context.cores.acao
+        : context.cores.borda;
     final larguraDaBorda = temErro || _foco.hasFocus
         ? Medidas.bordaCampoFoco
         : Medidas.bordaCampoRepouso;
@@ -83,7 +83,7 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
         const SizedBox(height: Medidas.espaco8),
         Container(
           decoration: BoxDecoration(
-            color: Cores.superficie,
+            color: context.cores.superficie,
             borderRadius: Medidas.raioCampoBorda,
             border: Border.all(color: corDaBorda, width: larguraDaBorda),
           ),
@@ -101,10 +101,10 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
                   textCapitalization: widget.capitalizacao,
                   onSubmitted: widget.aoEnviar,
                   style: Tipos.botao,
-                  cursorColor: Cores.acao,
+                  cursorColor: context.cores.acao,
                   decoration: InputDecoration(
                     hintText: widget.dica,
-                    hintStyle: Tipos.botao.copyWith(color: Cores.dica),
+                    hintStyle: Tipos.botao.copyWith(color: context.cores.dica),
                     border: InputBorder.none,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(
@@ -133,18 +133,15 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
 
 /// Sufixo de senha — "Mostrar/ocultar senha" de `12e`, com alvo de 48dp.
 class BotaoDeVisibilidade extends StatelessWidget {
-  const BotaoDeVisibilidade({
-    required this.oculto,
-    required this.aoTocar,
-    this.cor = Cores.dica,
-    super.key,
-  });
+  const BotaoDeVisibilidade({required this.oculto, required this.aoTocar, this.cor, super.key});
 
   final bool oculto;
   final VoidCallback aoTocar;
 
   /// `#6B7570` no desenho de `9a` e dos passos do onboarding.
-  final Color cor;
+  /// Nulo herda a cor de dica do tema: um valor padrão de construtor tem que ser constante, e a
+  /// paleta depende de qual pele está em uso.
+  final Color? cor;
 
   @override
   Widget build(BuildContext context) {
@@ -215,11 +212,11 @@ class ChipMeDeve extends StatelessWidget {
                 height: Medidas.alturaChipVisual,
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 decoration: BoxDecoration(
-                  color: verde ? Cores.containerVerde : Cores.superficieApoio,
+                  color: verde ? context.cores.containerVerde : context.cores.superficieApoio,
                   borderRadius: Medidas.raioPillBorda,
                   border: Border.all(
                     // A borda marca a escolha; o fundo marca a ênfase. São coisas diferentes.
-                    color: selecionado ? Cores.acao : Colors.transparent,
+                    color: selecionado ? context.cores.acao : Colors.transparent,
                     width: Medidas.bordaChipSelecionado,
                   ),
                 ),
@@ -311,11 +308,11 @@ class _Trilho extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corDoTrilho = desabilitado
-        ? Cores.divisor
+        ? context.cores.divisor
         : ligado
-        ? Cores.acao
-        : Cores.borda;
-    final corDoPino = desabilitado ? Cores.superficieApoio : Cores.branco;
+        ? context.cores.acao
+        : context.cores.borda;
+    final corDoPino = desabilitado ? context.cores.superficieApoio : context.cores.branco;
 
     return Container(
       width: Medidas.larguraToggle,

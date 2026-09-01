@@ -20,7 +20,7 @@ class TelaBoasVindas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
@@ -72,11 +72,11 @@ class _Ilustracao extends StatelessWidget {
       child: Container(
         height: 220,
         decoration: BoxDecoration(
-          color: Cores.containerVerde,
+          color: context.cores.containerVerde,
           borderRadius: BorderRadius.circular(Medidas.raioCardGrande),
         ),
         alignment: Alignment.center,
-        child: Icon(Icones.pessoas.desenho, size: 84, color: Cores.acaoEscura),
+        child: Icon(Icones.pessoas.desenho, size: 84, color: context.cores.acaoEscura),
       ),
     );
   }

@@ -52,7 +52,7 @@ class CabecalhoDoDevedor extends StatelessWidget {
                 // status de `1h` ("Atrasado · era pra 15/08") se pinta pelo estado.
                 style: resumoNeutro
                     ? Tipos.rotuloDoSaldo
-                    : Tipos.resumoDoDevedor.copyWith(color: corDoStatus(status)),
+                    : Tipos.resumoDoDevedor.copyWith(color: corDoStatus(context, status)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -96,9 +96,9 @@ class _Redondo extends StatelessWidget {
           child: Container(
             width: Medidas.alvoMinimo,
             height: Medidas.alvoMinimo,
-            decoration: const BoxDecoration(color: Cores.superficie, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.cores.superficie, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: Icon(icone, size: 20, color: Cores.texto),
+            child: Icon(icone, size: 20, color: context.cores.texto),
           ),
         ),
       ),
@@ -152,8 +152,8 @@ class CartaoDeSaldo extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       child: Column(
@@ -174,16 +174,16 @@ class CartaoDeSaldo extends StatelessWidget {
                             text: partes.first,
                             style: Tipos.heroiMenor.copyWith(
                               color: status == StatusVisual.emDia
-                                  ? Cores.texto
-                                  : corDoStatus(status),
+                                  ? context.cores.texto
+                                  : corDoStatus(context, status),
                             ),
                           ),
                           TextSpan(
                             text: partes.length > 1 ? ',${partes[1]}' : '',
                             style: Tipos.centavosDoSaldo.copyWith(
                               color: status == StatusVisual.emDia
-                                  ? Cores.texto
-                                  : corDoStatus(status),
+                                  ? context.cores.texto
+                                  : corDoStatus(context, status),
                             ),
                           ),
                         ],
@@ -215,7 +215,7 @@ class CartaoDeSaldo extends StatelessWidget {
                 child: Text(
                   legendaEsquerda,
                   style: Tipos.legendaDaBarra.copyWith(
-                    color: Cores.acao,
+                    color: context.cores.acao,
                     fontWeight: FontWeight.w700,
                   ),
                   maxLines: 1,
@@ -227,7 +227,7 @@ class CartaoDeSaldo extends StatelessWidget {
                 child: Text(
                   legendaDireita,
                   style: Tipos.legendaDaBarra.copyWith(
-                    color: Cores.textoSecundario,
+                    color: context.cores.textoSecundario,
                     fontWeight: FontWeight.w400,
                   ),
                   maxLines: 1,
@@ -241,8 +241,8 @@ class CartaoDeSaldo extends StatelessWidget {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.only(top: Medidas.espaco12),
-              decoration: const BoxDecoration(
-                border: Border(top: BorderSide(color: Cores.superficieApoio)),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: context.cores.superficieApoio)),
               ),
               child: Row(
                 children: [
@@ -255,7 +255,7 @@ class CartaoDeSaldo extends StatelessWidget {
                           Text(
                             data.valor,
                             style: Tipos.valorDaRegua.copyWith(
-                              color: data.emAtraso ? Cores.erro : Cores.texto,
+                              color: data.emAtraso ? context.cores.erro : context.cores.texto,
                             ),
                           ),
                         ],
@@ -290,11 +290,11 @@ class _Pilula extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12, vertical: 5),
-      decoration: const BoxDecoration(
-        color: Cores.containerVermelho,
+      decoration: BoxDecoration(
+        color: context.cores.containerVermelho,
         borderRadius: Medidas.raioPillBorda,
       ),
-      child: Text(texto, style: Tipos.statusDoCard.copyWith(color: Cores.erro)),
+      child: Text(texto, style: Tipos.statusDoCard.copyWith(color: context.cores.erro)),
     );
   }
 }
@@ -317,8 +317,8 @@ class LinhaDePagamento extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: const BoxDecoration(
-          color: Cores.superficie,
+        decoration: BoxDecoration(
+          color: context.cores.superficie,
           borderRadius: Medidas.raioCampoBorda,
         ),
         child: Row(
@@ -326,9 +326,12 @@ class LinhaDePagamento extends StatelessWidget {
             Container(
               width: 32,
               height: 32,
-              decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
+              decoration: BoxDecoration(
+                color: context.cores.containerVerde,
+                shape: BoxShape.circle,
+              ),
               alignment: Alignment.center,
-              child: Icon(Icones.abatido.desenho, size: 18, color: Cores.acao),
+              child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
             ),
             const SizedBox(width: Medidas.espaco12),
             Expanded(
@@ -336,7 +339,7 @@ class LinhaDePagamento extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('+ $valorFormatado', style: Tipos.valorDoPagamento),
-                  Text(detalhe, style: Tipos.minimo.copyWith(color: Cores.textoSecundario)),
+                  Text(detalhe, style: Tipos.minimo.copyWith(color: context.cores.textoSecundario)),
                 ],
               ),
             ),
@@ -393,7 +396,7 @@ class LinhaDeDivida extends StatelessWidget {
       // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoTocar,
       child: Material(
-        color: Cores.superficie,
+        color: context.cores.superficie,
         borderRadius: Medidas.raioCampoBorda,
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -422,7 +425,9 @@ class LinhaDeDivida extends StatelessWidget {
                       Text(
                         valorFormatado,
                         style: Tipos.valorDaDivida.copyWith(
-                          color: status == StatusVisual.emDia ? Cores.texto : corDoStatus(status),
+                          color: status == StatusVisual.emDia
+                              ? context.cores.texto
+                              : corDoStatus(context, status),
                         ),
                       ),
                     ],
@@ -433,7 +438,7 @@ class LinhaDeDivida extends StatelessWidget {
                       Expanded(
                         child: Text(
                           datas,
-                          style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                          style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -441,7 +446,7 @@ class LinhaDeDivida extends StatelessWidget {
                       const SizedBox(width: Medidas.espaco8),
                       Text(
                         textoDeStatus,
-                        style: Tipos.statusDoCard.copyWith(color: corDoStatus(status)),
+                        style: Tipos.statusDoCard.copyWith(color: corDoStatus(context, status)),
                       ),
                     ],
                   ),
@@ -491,11 +496,14 @@ class CaixaDeObservacao extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: const BoxDecoration(
-        color: Cores.superficieApoio,
+      decoration: BoxDecoration(
+        color: context.cores.superficieApoio,
         borderRadius: Medidas.raioApoioBorda,
       ),
-      child: Text('Obs.: $texto', style: Tipos.status.copyWith(color: Cores.textoSecundario)),
+      child: Text(
+        'Obs.: $texto',
+        style: Tipos.status.copyWith(color: context.cores.textoSecundario),
+      ),
     );
   }
 }

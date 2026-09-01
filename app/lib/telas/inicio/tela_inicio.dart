@@ -101,7 +101,7 @@ class TelaInicio extends StatelessWidget {
     final comAnuncio = mostrarAnuncio && estado == EstadoDoInicio.comDados;
 
     return Scaffold(
-      backgroundColor: Cores.fundo,
+      backgroundColor: context.cores.fundo,
       // O FAB entra na pilha, não em `floatingActionButton`: o `endFloat` padrão o encosta no
       // fim do corpo, ou seja, **em cima** da barra de abas. O desenho o põe acima das barras.
       body: SafeArea(
@@ -111,7 +111,7 @@ class TelaInicio extends StatelessWidget {
             Column(
               children: [
                 _topo(),
-                Expanded(child: _miolo()),
+                Expanded(child: _miolo(context)),
                 // `11a` não tem a barra do Téo: sem lista não há nada sobre o que perguntar.
                 if (estado != EstadoDoInicio.carregando)
                   BarraDoTeo(
@@ -177,21 +177,21 @@ class TelaInicio extends StatelessWidget {
 
   /// O erro não passa por aqui: `build` devolve `_erro()` antes de montar a moldura, porque
   /// `1m` toma a tela inteira — sem abas, sem barra do Téo.
-  Widget _miolo() {
+  Widget _miolo(BuildContext context) {
     if (estado == EstadoDoInicio.carregando) return const _Carregando();
-    if (estado == EstadoDoInicio.vazio) return _vazio();
+    if (estado == EstadoDoInicio.vazio) return _vazio(context);
     return _lista();
   }
 
-  Widget _vazio() {
+  Widget _vazio(BuildContext context) {
     return EstadoIlustrado(
       titulo: 'Ninguém te deve por aqui',
       descricao:
           'Quando você emprestar dinheiro, toque no botão verde para anotar. '
           'A gente lembra por você.',
       icone: Icones.novaDivida.desenho,
-      corDoCirculo: Cores.containerVerde,
-      corDaForma: Cores.acao,
+      corDoCirculo: context.cores.containerVerde,
+      corDaForma: context.cores.acao,
     );
   }
 
@@ -204,7 +204,7 @@ class TelaInicio extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
       itemBuilder: (context, indice) {
         if (proximo != null && indice == dados.devedores.length + 1) {
-          return _rodapeDaPaginacao(dados, proximo);
+          return _rodapeDaPaginacao(context, dados, proximo);
         }
         if (indice == 0) {
           return Padding(
@@ -235,13 +235,13 @@ class TelaInicio extends StatelessWidget {
   ///
   /// Ele só é construído quando a rolagem chega até aqui, e é isso que dispara a próxima levada —
   /// sem controlador de rolagem e sem limiar em pixels, que dependeriam da altura da tela.
-  Widget _rodapeDaPaginacao(PaginaDeDevedores atual, String cursor) {
+  Widget _rodapeDaPaginacao(BuildContext context, PaginaDeDevedores atual, String cursor) {
     final pedir = aoChegarNoFim;
     if (falhouAoCarregarMais) {
       return Center(
         child: BotaoDeTexto(
           rotulo: 'Tentar de novo',
-          cor: Cores.textoSecundario,
+          cor: context.cores.textoSecundario,
           aoTocar: pedir == null ? null : () => pedir(atual, cursor),
         ),
       );

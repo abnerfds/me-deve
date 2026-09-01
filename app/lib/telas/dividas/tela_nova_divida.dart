@@ -205,7 +205,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
     final campo = widget.campoComErro;
 
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),

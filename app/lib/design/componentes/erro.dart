@@ -29,7 +29,7 @@ class TelaDeErro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: EstadoIlustrado(
           titulo: semInternet ? 'Você está sem internet' : 'Ops, algo deu errado',
@@ -37,8 +37,8 @@ class TelaDeErro extends StatelessWidget {
               ? 'Suas anotações continuam salvas — a gente sincroniza quando voltar.'
               : 'Não conseguimos falar com a nuvem agora. Suas anotações estão salvas lá — '
                     'nada se perdeu.',
-          corDoCirculo: Cores.containerVermelho,
-          corDaForma: Cores.erro,
+          corDoCirculo: context.cores.containerVermelho,
+          corDaForma: context.cores.erro,
           acoes: [
             // `IntrinsicWidth`, e não `Center(widthFactor: 1)`: o desenho não põe `width:100%`
             // aqui — a pílula abraça o texto com 40 de padding de cada lado, no meio da tela
@@ -59,7 +59,7 @@ class TelaDeErro extends StatelessWidget {
             if (falhasSeguidas >= 2)
               BotaoDeTexto(
                 rotulo: 'Falar com o suporte',
-                cor: Cores.textoSecundario,
+                cor: context.cores.textoSecundario,
                 aoTocar: aoFalarComSuporte,
               ),
           ],

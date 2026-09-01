@@ -51,7 +51,7 @@ class TelaQuitados extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: Cores.fundo,
+      backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -68,10 +68,10 @@ class TelaQuitados extends StatelessWidget {
               Text(
                 'Todo mundo que já acertou com você fica guardado aqui, '
                 'fora da lista principal.',
-                style: Tipos.status.copyWith(color: Cores.textoSecundario),
+                style: Tipos.status.copyWith(color: context.cores.textoSecundario),
               ),
               const SizedBox(height: Medidas.espaco12),
-              Expanded(child: _miolo()),
+              Expanded(child: _miolo(context)),
               if (quitados.isNotEmpty) ...[
                 const SizedBox(height: Medidas.espaco12),
                 Center(
@@ -89,7 +89,7 @@ class TelaQuitados extends StatelessWidget {
     );
   }
 
-  Widget _miolo() {
+  Widget _miolo(BuildContext context) {
     if (estado == EstadoDoInicio.carregando) {
       return ListView.separated(
         padding: EdgeInsets.zero,
@@ -104,8 +104,8 @@ class TelaQuitados extends StatelessWidget {
         titulo: 'Ninguém quitou ainda',
         descricao: 'Quando alguém acertar tudo com você, o histórico fica guardado aqui.',
         icone: Icones.confirmado.desenho,
-        corDoCirculo: Cores.containerVerde,
-        corDaForma: Cores.acao,
+        corDoCirculo: context.cores.containerVerde,
+        corDaForma: context.cores.acao,
       );
     }
 

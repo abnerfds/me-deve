@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-import 'cores.dart';
-
 /// Escala Figtree de `1b`: 12 · 13 · 14 · 15 · 16 · 17 · 18 · 20 · 22 · 24 · 30 · 34 · 38.
 ///
 /// Papéis: 34–38 números-herói · 30 títulos de onboarding · 20–22 títulos de tela ·
@@ -14,7 +12,7 @@ abstract final class Tipos {
   /// Números sempre tabulares — sem isso o valor "dança" quando o dígito muda.
   static const _tabular = [FontFeature.tabularFigures()];
 
-  static const TextStyle _base = TextStyle(fontFamily: familia, color: Cores.texto, height: 1.3);
+  static const TextStyle _base = TextStyle(fontFamily: familia, height: 1.3);
 
   /// 38/800 — o número-herói do topo do Início (`5a`).
   static final heroi = _base.copyWith(
@@ -58,18 +56,10 @@ abstract final class Tipos {
   static final campoDeLogin = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
 
   /// 15/400 — subtítulo dos passos do onboarding, colado no título.
-  static final subtituloOnboarding = _base.copyWith(
-    fontSize: 15,
-    height: 1.5,
-    color: Cores.textoSecundario,
-  );
+  static final subtituloOnboarding = _base.copyWith(fontSize: 15, height: 1.5);
 
   /// 17/400 — o corpo maior de `1b`, a única tela sem campo.
-  static final corpoOnboarding = _base.copyWith(
-    fontSize: 17,
-    height: 1.5,
-    color: Cores.textoSecundario,
-  );
+  static final corpoOnboarding = _base.copyWith(fontSize: 17, height: 1.5);
 
   /// 24/800 — o valor digitado no modal de pagamento (`1i`).
   static final valorDigitado = _base.copyWith(
@@ -88,7 +78,7 @@ abstract final class Tipos {
   static final nomeDoCard = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
 
   /// 13/400 — "Conserto do carro · 02/06" abaixo do nome (`5a`).
-  static final contextoDoCard = _base.copyWith(fontSize: 13, color: Cores.textoSecundario);
+  static final contextoDoCard = _base.copyWith(fontSize: 13);
 
   /// 12/700 — "12 dias de atraso" abaixo do valor (`5a`).
   static final statusDoCard = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
@@ -97,20 +87,15 @@ abstract final class Tipos {
   static final inicialDoAvatar = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w700);
 
   /// 15/500 — "Oi, Marina" no topo do Início (`5a`).
-  static final saudacao = _base.copyWith(
-    fontSize: 15,
-    fontWeight: FontWeight.w500,
-    color: Cores.textoSecundario,
-  );
+  static final saudacao = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w500);
 
   /// 13/400 — "Ainda tenho a receber" (`5a`).
-  static final rotuloDoTotal = _base.copyWith(fontSize: 13, color: Cores.textoSecundario);
+  static final rotuloDoTotal = _base.copyWith(fontSize: 13);
 
   /// 20/700 — os centavos do número-herói, menores que os reais (`5a`).
   static final centavosDoHeroi = _base.copyWith(
     fontSize: 20,
     fontWeight: FontWeight.w700,
-    color: Cores.textoSecundario,
     fontFeatures: _tabular,
   );
 
@@ -121,14 +106,10 @@ abstract final class Tipos {
   static final tituloDaLista = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
   /// 12/700 — "Quitados (1) →" (`5a`).
-  static final linkDaLista = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    color: Cores.textoSecundario,
-  );
+  static final linkDaLista = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 14/400 — a dica dentro da barra do Téo (`5a`).
-  static final dicaDoTeo = _base.copyWith(fontSize: 14, color: Cores.dica);
+  static final dicaDoTeo = _base.copyWith(fontSize: 14);
 
   /// 20/800 — nome no cabeçalho do detalhe (`1h`).
   static final nomeDoDevedor = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
@@ -137,11 +118,7 @@ abstract final class Tipos {
   static final resumoDoDevedor = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 12/600 — "Falta receber" acima do número (`1h`).
-  static final rotuloDoSaldo = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    color: Cores.textoSecundario,
-  );
+  static final rotuloDoSaldo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
 
   /// 18/700 — os centavos do saldo do detalhe, menores que os reais (`1h`).
   static final centavosDoSaldo = _base.copyWith(
@@ -151,11 +128,7 @@ abstract final class Tipos {
   );
 
   /// 12/700 — "EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO." (`1h`).
-  static final rotuloDaRegua = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    color: Cores.dica,
-  );
+  static final rotuloDaRegua = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 14/700 — as datas da régua (`1h`).
   static final valorDaRegua = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
@@ -164,7 +137,6 @@ abstract final class Tipos {
   static final valorDoPagamento = _base.copyWith(
     fontSize: 15,
     fontWeight: FontWeight.w700,
-    color: Cores.acao,
     fontFeatures: _tabular,
   );
 
@@ -179,11 +151,7 @@ abstract final class Tipos {
   );
 
   /// 13/600 — rótulo acima do campo no formulário (`1g`).
-  static final rotuloDeCampo = _base.copyWith(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: Cores.textoSecundario,
-  );
+  static final rotuloDeCampo = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
 
   /// 17/400 — o texto digitado nos campos de `1g`.
   static final valorDeCampo = _base.copyWith(fontSize: 17);
@@ -195,14 +163,10 @@ abstract final class Tipos {
   static final dataDeCampo = _base.copyWith(fontSize: 16);
 
   /// 13/400 — o texto do aviso âmbar (`7a`).
-  static final avisoAmbar = _base.copyWith(fontSize: 13, height: 1.45, color: Cores.avisoEscura);
+  static final avisoAmbar = _base.copyWith(fontSize: 13, height: 1.45);
 
   /// 15/600 — "+ Adicionar observação" (`1g`).
-  static final linkDeFormulario = _base.copyWith(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    color: Cores.acao,
-  );
+  static final linkDeFormulario = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
 
   /// 30/800 — o valor digitado no sheet de pagamento (`1i`).
   static final valorDoSheet = _base.copyWith(
@@ -229,19 +193,14 @@ abstract final class Tipos {
   static final valorDoMes = _base.copyWith(
     fontSize: 12,
     fontWeight: FontWeight.w800,
-    color: Cores.acao,
     fontFeatures: _tabular,
   );
 
   /// 13/700 — o atalho "Cobrar →" (`1k`), no verde do WhatsApp.
-  static final linkDeCobrar = _base.copyWith(
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
-    color: Cores.whatsapp,
-  );
+  static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 14/400 — as linhas "Emprestei · Recebi · Em aberto" ao lado da rosca (`1k`).
-  static final linhaDaRosca = _base.copyWith(fontSize: 14, color: Cores.textoSecundario);
+  static final linhaDaRosca = _base.copyWith(fontSize: 14);
 
   /// 14/700 — os valores dessas linhas.
   static final valorDaRosca = _base.copyWith(
@@ -260,78 +219,46 @@ abstract final class Tipos {
   static final itemDeMenu = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
 
   /// 13/400 — o texto da celebração de quitação (`1t`).
-  static final avisoDeQuitacao = _base.copyWith(
-    fontSize: 13,
-    height: 1.45,
-    color: Cores.textoSecundario,
-  );
+  static final avisoDeQuitacao = _base.copyWith(fontSize: 13, height: 1.45);
 
   /// 15/600 — o rótulo "Quando?" (`1i`).
-  static final rotuloDeQuando = _base.copyWith(
-    fontSize: 15,
-    fontWeight: FontWeight.w600,
-    color: Cores.textoSecundario,
-  );
+  static final rotuloDeQuando = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
 
   /// 16/700 — a data escolhida em "Quando?" (`1i`).
   static final dataDeQuando = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
 
   /// 13/700 — "Abater de:" (`7c`).
-  static final rotuloDeAbater = _base.copyWith(
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
-    color: Cores.textoSecundario,
-  );
+  static final rotuloDeAbater = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 15/800 no vermelho destrutivo — "Isso apaga tudo, pra sempre" (`9c`).
-  static final avisoDaExclusao = _base.copyWith(
-    fontSize: 15,
-    fontWeight: FontWeight.w800,
-    color: Cores.destrutiva,
-  );
+  static final avisoDaExclusao = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
 
   /// 13/1,55 no mesmo vermelho — cada perda listada dentro do bloco (`9c`).
-  static final itemDaExclusao = _base.copyWith(fontSize: 13, height: 1.55, color: Cores.destrutiva);
+  static final itemDaExclusao = _base.copyWith(fontSize: 13, height: 1.55);
 
   /// 13/700 — a pílula "Permitir" / "Abrir ajustes" da barra sem microfone (`12c`).
   static final pilulaDoMicrofone = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 13/600 cinza — o rótulo acima do campo nas telas de conta (`9a`, `9c`).
-  static final rotuloDeCampoDeConta = _base.copyWith(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: Cores.textoSecundario,
-  );
+  static final rotuloDeCampoDeConta = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
 
   /// 16/600 — as linhas de Ajustes (`1l`).
   static final linhaDeAjuste = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
 
   /// 16/800 — a inicial no avatar do perfil (`1l`).
-  static final inicialDoPerfil = _base.copyWith(
-    fontSize: 16,
-    fontWeight: FontWeight.w800,
-    color: Cores.acaoEscura,
-  );
+  static final inicialDoPerfil = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w800);
 
   /// 17/800 — "Me Deve Pro" (`1l`).
-  static final tituloDoPro = _base.copyWith(
-    fontSize: 17,
-    fontWeight: FontWeight.w800,
-    color: Cores.acaoEscura,
-  );
+  static final tituloDoPro = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
 
   /// 12/800 — o selo "1º MÊS GRÁTIS" (`1l`, `2a`).
   static final selo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w800);
 
   /// 13/400 — a lista de benefícios do card do Pro (`1l`).
-  static final descricaoDoPro = _base.copyWith(fontSize: 13, height: 1.5, color: Cores.acaoEscura);
+  static final descricaoDoPro = _base.copyWith(fontSize: 13, height: 1.5);
 
   /// 16/700 — o botão do card do Pro (`1l`).
-  static final botaoDoPro = _base.copyWith(
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
-    color: Cores.branco,
-  );
+  static final botaoDoPro = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
 
   /// 18/800 — título do sheet de compartilhar (`11f`).
   static final tituloDoSheet = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w800);
@@ -340,17 +267,9 @@ abstract final class Tipos {
   static final tituloDeEstado = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
 
   /// 12/700 — rótulo da aba ativa; 12/600 na inativa (`5a`).
-  static final abaAtiva = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    color: Cores.acao,
-  );
+  static final abaAtiva = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
-  static final abaInativa = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w600,
-    color: Cores.dica,
-  );
+  static final abaInativa = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
 
   /// 18/800 — valor à direita do card (`5b`).
   static final valorCard = _base.copyWith(
@@ -370,11 +289,7 @@ abstract final class Tipos {
   static final botao = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
 
   /// 16/700 — "Cobrar pelo WhatsApp" (`1h`), no verde próprio dele.
-  static final botaoWhatsApp = _base.copyWith(
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
-    color: Cores.whatsapp,
-  );
+  static final botaoWhatsApp = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
 
   /// 16/400 — corpo.
   static final corpo = _base.copyWith(fontSize: 16, height: 1.45);
@@ -383,38 +298,22 @@ abstract final class Tipos {
   static final botaoSecundario = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
   /// 14/600 — o chip em repouso (`1i`, `7c`, `1u`).
-  static final chip = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: Cores.textoSecundario,
-  );
+  static final chip = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
 
   /// 14/700 verde escuro — o chip em ênfase ou escolhido (`1u`).
-  static final chipEmDestaque = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w700,
-    color: Cores.acaoEscura,
-  );
+  static final chipEmDestaque = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
   /// 15/400 — corpo em texto longo.
-  static final corpoLongo = _base.copyWith(fontSize: 15, height: 1.5, color: Cores.textoSecundario);
+  static final corpoLongo = _base.copyWith(fontSize: 15, height: 1.5);
 
   /// 14/700 — botão de texto e ação de toast.
-  static final acaoTexto = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w700,
-    color: Cores.acao,
-  );
+  static final acaoTexto = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
   /// 14/400 — apoio e descrição do card.
-  static final apoio = _base.copyWith(fontSize: 14, color: Cores.textoSecundario);
+  static final apoio = _base.copyWith(fontSize: 14);
 
   /// 13/700 — mensagem de erro embaixo do campo (`11b`).
-  static final erroDeCampo = _base.copyWith(
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
-    color: Cores.erro,
-  );
+  static final erroDeCampo = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 13/700 — rótulo de campo.
   static final rotulo = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
@@ -423,16 +322,12 @@ abstract final class Tipos {
   static final rotuloDoAa = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
 
   /// 13/400 — status abaixo do valor no card.
-  static final status = _base.copyWith(fontSize: 13, color: Cores.textoSecundario);
+  static final status = _base.copyWith(fontSize: 13);
 
   /// 12 — mínimo absoluto: rótulo de aba, legenda de gráfico, nota de rodapé.
-  static final minimo = _base.copyWith(fontSize: 12, color: Cores.dica);
+  static final minimo = _base.copyWith(fontSize: 12);
 
-  static final minimoForte = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    color: Cores.dica,
-  );
+  static final minimoForte = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 30/800 — a manchete do plano (`2a`), maior título fora do herói de dinheiro.
   static final manchete = _base.copyWith(fontSize: 30, fontWeight: FontWeight.w800, height: 1.15);
@@ -441,21 +336,13 @@ abstract final class Tipos {
   static final tituloDeBeneficio = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
   /// 12/400 — descrição do card de benefício (`2a`).
-  static final descricaoDeBeneficio = _base.copyWith(
-    fontSize: 12,
-    height: 1.4,
-    color: Cores.textoSecundario,
-  );
+  static final descricaoDeBeneficio = _base.copyWith(fontSize: 12, height: 1.4);
 
   /// 24/800 — o preço (`2a`).
   static final precoDoPro = _base.copyWith(fontSize: 24, fontWeight: FontWeight.w800);
 
   /// 14/600 — o "/mês" ao lado do preço (`2a`).
-  static final periodoDoPreco = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    color: Cores.textoSecundario,
-  );
+  static final periodoDoPreco = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
 
   /// 16/700 — o botão contornado de `12b`.
 
@@ -463,34 +350,22 @@ abstract final class Tipos {
   static final beneficioAtivo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
 
   /// 22/800 — "Você é Pro, Marina" (`12b`).
-  static final tituloDaAssinatura = _base.copyWith(
-    fontSize: 22,
-    fontWeight: FontWeight.w800,
-    color: Cores.acaoEscura,
-  );
+  static final tituloDaAssinatura = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
 
   /// 13/400 — a linha de datas e valor da assinatura (`12b`).
-  static final detalheDaAssinatura = _base.copyWith(
-    fontSize: 13,
-    height: 1.5,
-    color: Cores.acaoEscura,
-  );
+  static final detalheDaAssinatura = _base.copyWith(fontSize: 13, height: 1.5);
 
   /// 15/400 — o texto dentro do balão da conversa (`3b`).
   static final balao = _base.copyWith(fontSize: 15, height: 1.45);
 
   /// 15/400 branco — o balão da pessoa (`3b`).
-  static final balaoDaPessoa = _base.copyWith(fontSize: 15, height: 1.4, color: Cores.branco);
+  static final balaoDaPessoa = _base.copyWith(fontSize: 15, height: 1.4);
 
   /// 17/800 — "Téo" no cabeçalho da conversa (`3b`).
   static final nomeDoTeo = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
 
   /// 12/700 verde — "incluído no Pro" e o contador de `12c`.
-  static final situacaoDoTeo = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    color: Cores.acao,
-  );
+  static final situacaoDoTeo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 14/700 — o nome no card do devedor dentro da conversa (`3b`).
   static final nomeNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
@@ -508,20 +383,15 @@ abstract final class Tipos {
   static final chipDaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
   /// 14/700 — o título do card verde de ação feita (`4c`).
-  static final tituloDoFeito = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w700,
-    color: Cores.acaoEscura,
-  );
+  static final tituloDoFeito = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
   /// 12/400 — a segunda linha do card de ação feita (`4c`).
-  static final detalheDoFeito = _base.copyWith(fontSize: 12, color: Cores.acaoEscura);
+  static final detalheDoFeito = _base.copyWith(fontSize: 12);
 
   /// 14/800 sublinhado — "Desfazer" dentro do card verde (`3b`, `4c`).
   static final acaoDoFeito = _base.copyWith(
     fontSize: 14,
     fontWeight: FontWeight.w800,
-    color: Cores.acaoEscura,
     decoration: TextDecoration.underline,
   );
 
@@ -529,30 +399,21 @@ abstract final class Tipos {
   static final nomeDaProposta = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
   /// 13/400 — o rótulo de um campo da proposta (`4b`).
-  static final rotuloDaProposta = _base.copyWith(fontSize: 13, color: Cores.textoSecundario);
+  static final rotuloDaProposta = _base.copyWith(fontSize: 13);
 
   /// 13/700 — o valor de um campo da proposta (`4b`).
   static final valorDaProposta = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 14/800 vermelho — "Tem certeza?" dentro da conversa (`4c`).
-  static final tituloDaConfirmacao = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w800,
-    color: Cores.erro,
-  );
+  static final tituloDaConfirmacao = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
 
   /// 13/400 — o aviso da confirmação na conversa (`4c`).
-  static final avisoDaConfirmacao = _base.copyWith(
-    fontSize: 13,
-    height: 1.45,
-    color: Cores.destrutiva,
-  );
+  static final avisoDaConfirmacao = _base.copyWith(fontSize: 13, height: 1.45);
 
   /// 13/700 verde com espaçamento — "TÉO ESTÁ OUVINDO…" (`3c`).
   static final estadoDeEscuta = _base.copyWith(
     fontSize: 13,
     fontWeight: FontWeight.w700,
-    color: Cores.acao,
     letterSpacing: 0.5,
   );
 
@@ -571,9 +432,5 @@ abstract final class Tipos {
   );
 
   /// 14/400 — a explicação do convite (`4f`).
-  static final corpoDoConvite = _base.copyWith(
-    fontSize: 14,
-    height: 1.5,
-    color: Cores.textoSecundario,
-  );
+  static final corpoDoConvite = _base.copyWith(fontSize: 14, height: 1.5);
 }

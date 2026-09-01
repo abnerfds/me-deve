@@ -183,7 +183,7 @@ class _TelaEntrarState extends State<TelaEntrar> {
                         TextSpan(
                           text: 'Criar conta',
                           style: Tipos.apoio.copyWith(
-                            color: Cores.acao,
+                            color: context.cores.acao,
                             fontWeight: FontWeight.w700,
                           ),
                         ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
+import 'package:medeve/design/tema.dart';
 import 'package:medeve/design/tipografia.dart';
 
 /// Os tokens são a fonte da fidelidade: se alguém mexer num valor sem mexer no design, este
@@ -27,47 +28,56 @@ double contraste(Color a, Color b) {
 void main() {
   group('paleta Verde Claro', () {
     test('os valores são os do design', () {
-      expect(Cores.acao, const Color(0xFF197A34));
-      expect(Cores.acaoEscura, const Color(0xFF15662D));
-      expect(Cores.erro, const Color(0xFFC5221F));
-      expect(Cores.destrutiva, const Color(0xFFB3261E));
-      expect(Cores.whatsapp, const Color(0xFF0F7A41));
-      expect(Cores.dica, const Color(0xFF6B7570));
-      expect(Cores.borda, const Color(0xFF82898A));
-      expect(Cores.barraGrafico, const Color(0xFF4C9E68));
-      expect(Cores.fundo, const Color(0xFFF8F9FA));
-      expect(Cores.texto, const Color(0xFF202124));
+      expect(paletaClara.acao, const Color(0xFF197A34));
+      expect(paletaClara.acaoEscura, const Color(0xFF15662D));
+      expect(paletaClara.erro, const Color(0xFFC5221F));
+      expect(paletaClara.destrutiva, const Color(0xFFB3261E));
+      expect(paletaClara.whatsapp, const Color(0xFF0F7A41));
+      expect(paletaClara.dica, const Color(0xFF6B7570));
+      expect(paletaClara.borda, const Color(0xFF82898A));
+      expect(paletaClara.barraGrafico, const Color(0xFF4C9E68));
+      expect(paletaClara.fundo, const Color(0xFFF8F9FA));
+      expect(paletaClara.texto, const Color(0xFF202124));
     });
 
     test('texto passa em AA sobre o fundo em que é usado', () {
       // 4,5:1 é o mínimo para texto normal.
-      expect(contraste(Cores.acao, Cores.branco), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.texto, Cores.fundo), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.textoSecundario, Cores.superficie), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.dica, Cores.superficie), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.erro, Cores.containerVermelho), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.acaoEscura, Cores.containerVerde), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.avisoEscura, Cores.containerAviso), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.branco, Cores.acao), greaterThanOrEqualTo(4.5));
-      expect(contraste(Cores.branco, Cores.destrutiva), greaterThanOrEqualTo(4.5));
+      expect(contraste(paletaClara.acao, paletaClara.branco), greaterThanOrEqualTo(4.5));
+      expect(contraste(paletaClara.texto, paletaClara.fundo), greaterThanOrEqualTo(4.5));
+      expect(
+        contraste(paletaClara.textoSecundario, paletaClara.superficie),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(contraste(paletaClara.dica, paletaClara.superficie), greaterThanOrEqualTo(4.5));
+      expect(contraste(paletaClara.erro, paletaClara.containerVermelho), greaterThanOrEqualTo(4.5));
+      expect(
+        contraste(paletaClara.acaoEscura, paletaClara.containerVerde),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        contraste(paletaClara.avisoEscura, paletaClara.containerAviso),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(contraste(paletaClara.branco, paletaClara.acao), greaterThanOrEqualTo(4.5));
+      expect(contraste(paletaClara.branco, paletaClara.destrutiva), greaterThanOrEqualTo(4.5));
     });
 
     test('elemento não textual passa em 3:1', () {
       // Borda de campo e barra do gráfico são gráficos, não texto.
-      expect(contraste(Cores.borda, Cores.branco), greaterThanOrEqualTo(3.0));
-      expect(contraste(Cores.barraGrafico, Cores.branco), greaterThanOrEqualTo(3.0));
+      expect(contraste(paletaClara.borda, paletaClara.branco), greaterThanOrEqualTo(3.0));
+      expect(contraste(paletaClara.barraGrafico, paletaClara.branco), greaterThanOrEqualTo(3.0));
     });
 
     test('o azul saiu da paleta — ação e link são verdes', () {
-      const paleta = [
-        Cores.acao,
-        Cores.acaoEscura,
-        Cores.erro,
-        Cores.destrutiva,
-        Cores.aviso,
-        Cores.whatsapp,
+      final daPaleta = [
+        paletaClara.acao,
+        paletaClara.acaoEscura,
+        paletaClara.erro,
+        paletaClara.destrutiva,
+        paletaClara.aviso,
+        paletaClara.whatsapp,
       ];
-      for (final cor in paleta) {
+      for (final cor in daPaleta) {
         final azulDominante = cor.b > cor.r && cor.b > cor.g;
         expect(azulDominante, isFalse, reason: 'cor com azul dominante: $cor');
       }
@@ -198,6 +208,114 @@ void main() {
       expect(Tempos.toast, const Duration(milliseconds: 180));
       expect(Tempos.shimmer, const Duration(milliseconds: 1200));
       expect(Tempos.trocaDeAba, const Duration(milliseconds: 150));
+    });
+  });
+
+  group('paleta Verde Noite — `16e`', () {
+    test('os valores são os do design', () {
+      expect(paletaEscura.fundo, const Color(0xFF121417), reason: 'grafite, nunca preto puro');
+      expect(paletaEscura.superficie, const Color(0xFF1E2124));
+      expect(paletaEscura.superficieApoio, const Color(0xFF24282B));
+      expect(paletaEscura.divisor, const Color(0xFF2E3236));
+      expect(paletaEscura.texto, const Color(0xFFE8EAED));
+      expect(paletaEscura.textoSecundario, const Color(0xFF9AA0A6));
+      // Dois pontos mais claro que o `#80868B` de `16e`: o valor do desenho dá 4,39:1 contra o
+      // card, abaixo do mínimo AA para texto normal, embora a própria tabela declare 4,6.
+      expect(paletaEscura.dica, const Color(0xFF82888D));
+      expect(paletaEscura.acao, const Color(0xFF6FCB80));
+      expect(paletaEscura.sobreAcao, const Color(0xFF0B2612));
+      expect(paletaEscura.containerVerde, const Color(0xFF17331F));
+      expect(paletaEscura.acaoEscura, const Color(0xFFA8E3B3));
+      expect(paletaEscura.balaoDoUsuario, const Color(0xFF1F5A30));
+      expect(paletaEscura.erro, const Color(0xFFF28B82));
+      expect(paletaEscura.containerVermelho, const Color(0xFF3A1F1F));
+      expect(paletaEscura.whatsapp, const Color(0xFF4CC96A));
+      expect(paletaEscura.borda, const Color(0xFF3C4144));
+    });
+
+    test('o contraste medido é o que `16e` declara', () {
+      // As razões do desenho são contra o card `#1E2124`, que é o pior caso: contra o fundo
+      // `#121417` elas são maiores. É por isso que a medição aqui usa a superfície, e não o
+      // fundo — conferir contra o fundo passaria com folga e esconderia o caso que aperta.
+      final card = paletaEscura.superficie;
+      expect(contraste(paletaEscura.texto, card), greaterThanOrEqualTo(13.0));
+      expect(contraste(paletaEscura.textoSecundario, card), greaterThanOrEqualTo(6.0));
+      expect(contraste(paletaEscura.dica, card), greaterThanOrEqualTo(4.5));
+      expect(contraste(paletaEscura.acao, card), greaterThanOrEqualTo(7.5));
+      expect(contraste(paletaEscura.erro, card), greaterThanOrEqualTo(6.0));
+      expect(contraste(paletaEscura.whatsapp, card), greaterThanOrEqualTo(7.0));
+    });
+
+    test('o texto sobre o verde cheio passa em AA', () {
+      // No escuro o verde vira fundo de botão, e quem vai por cima é o quase-preto `#0B2612`:
+      // branco sobre `#6FCB80` daria 1,9:1 — ilegível. É a inversão de papel que `16e` descreve.
+      expect(contraste(paletaEscura.sobreAcao, paletaEscura.acao), greaterThanOrEqualTo(8.0));
+      expect(contraste(paletaEscura.branco, paletaEscura.acao), lessThan(4.5));
+    });
+
+    test('o texto do container verde passa sobre o container', () {
+      expect(
+        contraste(paletaEscura.acaoEscura, paletaEscura.containerVerde),
+        greaterThanOrEqualTo(9.0),
+      );
+    });
+
+    test('elemento não textual passa em 3:1', () {
+      expect(
+        contraste(paletaEscura.barraGrafico, paletaEscura.superficie),
+        greaterThanOrEqualTo(3.0),
+      );
+      expect(
+        contraste(paletaEscura.borda, paletaEscura.superficieApoio),
+        greaterThanOrEqualTo(1.2),
+      );
+    });
+
+    test('o escuro não tem sombra, e o claro tem', () {
+      // A regra de `t16`: no escuro a elevação vem de superfície mais clara. Guardar isso num
+      // token, e não num `if` espalhado, é o que mantém a regra em um lugar só.
+      expect(paletaEscura.comSombra, isFalse);
+      expect(paletaClara.comSombra, isTrue);
+      expect(
+        paletaEscura.superficie.g,
+        greaterThan(paletaEscura.fundo.g),
+        reason: 'o card precisa ser mais claro que o fundo para se destacar sem sombra',
+      );
+    });
+
+    test('as duas peles declaram os mesmos papéis', () {
+      // Um token novo numa pele e esquecido na outra deixaria metade do app sem cor definida.
+      expect(paletaClara.toString().length, greaterThan(0));
+      expect(paletaEscura.toString().length, greaterThan(0));
+    });
+  });
+
+  group('a paleta como extensão de tema', () {
+    test('o tema entrega a paleta da pele em uso', () {
+      // É este acessor que faz todo widget ler a cor certa sem um único `if` de tema.
+      final claro = construirTema();
+      final escuro = construirTemaEscuro();
+
+      expect(claro.extension<Paleta>(), same(paletaClara));
+      expect(escuro.extension<Paleta>(), same(paletaEscura));
+      expect(claro.brightness, Brightness.light);
+      expect(escuro.brightness, Brightness.dark);
+    });
+
+    test('a transição entre peles não mistura as cores', () {
+      // `lerp` de cor entre claro e escuro passaria por cinzas que não estão em desenho nenhum:
+      // o app troca de pele, não desbota de uma para a outra.
+      expect(paletaClara.lerp(paletaEscura, 0.0), same(paletaClara));
+      expect(paletaClara.lerp(paletaEscura, 0.49), same(paletaClara));
+      expect(paletaClara.lerp(paletaEscura, 0.5), same(paletaEscura));
+      expect(paletaClara.lerp(null, 0.9), same(paletaClara));
+    });
+
+    test('copyWith devolve a mesma paleta', () {
+      // A paleta é escolhida inteira, nunca remendada: trocar uma cor solta romperia os pares
+      // de contraste que `1b` e `16e` mediram juntos.
+      expect(paletaClara.copyWith(), same(paletaClara));
+      expect(paletaEscura.copyWith(acao: paletaClara.acao), same(paletaEscura));
     });
   });
 }

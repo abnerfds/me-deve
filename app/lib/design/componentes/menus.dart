@@ -63,8 +63,8 @@ class MenuDoDevedor extends StatelessWidget {
       children: [
         Container(
           padding: const EdgeInsets.only(bottom: Medidas.espaco12),
-          decoration: const BoxDecoration(
-            border: Border(bottom: BorderSide(color: Cores.superficieApoio)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: context.cores.superficieApoio)),
           ),
           child: Row(
             children: [
@@ -80,7 +80,10 @@ class MenuDoDevedor extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    Text(resumo, style: Tipos.minimo.copyWith(color: Cores.textoSecundario)),
+                    Text(
+                      resumo,
+                      style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+                    ),
                   ],
                 ),
               ),
@@ -107,15 +110,15 @@ class _LinhaDeMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final corDaCaixa = item.destrutivo
-        ? Cores.containerVermelho
+        ? context.cores.containerVermelho
         : item.neutro
-        ? Cores.superficieApoio
-        : Cores.containerVerde;
+        ? context.cores.superficieApoio
+        : context.cores.containerVerde;
     final corDoIcone = item.destrutivo
-        ? Cores.erro
+        ? context.cores.erro
         : item.neutro
-        ? Cores.textoSecundario
-        : Cores.acao;
+        ? context.cores.textoSecundario
+        : context.cores.acao;
 
     return Semantics(
       container: true,
@@ -133,8 +136,8 @@ class _LinhaDeMenu extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 15),
             decoration: comLinhaAcima
-                ? const BoxDecoration(
-                    border: Border(top: BorderSide(color: Cores.fundo)),
+                ? BoxDecoration(
+                    border: Border(top: BorderSide(color: context.cores.fundo)),
                   )
                 : null,
             child: Row(
@@ -158,7 +161,7 @@ class _LinhaDeMenu extends StatelessWidget {
                         item.titulo,
                         style: item.destrutivo
                             ? Tipos.itemDeMenu.copyWith(
-                                color: Cores.erro,
+                                color: context.cores.erro,
                                 fontWeight: FontWeight.w700,
                               )
                             : Tipos.itemDeMenu,
@@ -167,7 +170,7 @@ class _LinhaDeMenu extends StatelessWidget {
                       ),
                       Text(
                         item.descricao,
-                        style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                        style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -221,7 +224,11 @@ class ConfirmacaoDestrutiva extends StatelessWidget {
         BotaoMeDeve.destrutivo(rotulo: rotuloDaAcao, carregando: enviando, aoTocar: aoConfirmar),
         const SizedBox(height: Medidas.espaco8),
         Center(
-          child: BotaoDeTexto(rotulo: 'Cancelar', cor: Cores.textoSecundario, aoTocar: aoCancelar),
+          child: BotaoDeTexto(
+            rotulo: 'Cancelar',
+            cor: context.cores.textoSecundario,
+            aoTocar: aoCancelar,
+          ),
         ),
       ],
     );

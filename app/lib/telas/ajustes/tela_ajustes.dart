@@ -19,6 +19,8 @@ import '../inicio/tela_inicio.dart';
 class TelaAjustes extends StatelessWidget {
   const TelaAjustes({
     required this.estado,
+    required this.aparencia,
+    required this.aoEscolherAparencia,
     required this.aoMudarLembreteDeAtraso,
     required this.aoMudarLembreteDiario,
     required this.aoAlterarSenha,
@@ -52,6 +54,10 @@ class TelaAjustes extends StatelessWidget {
   /// Levam o perfil junto: quem chama precisa dele e a tela já o tem em mãos aqui — sem isso o
   /// fluxo carregaria uma guarda de nulo que nenhum teste alcança, porque o interruptor só existe
   /// depois que o perfil chegou.
+  /// `16d` — qual pele o app veste, e como trocá-la.
+  final ThemeMode aparencia;
+  final ValueChanged<ThemeMode> aoEscolherAparencia;
+
   final void Function(Perfil perfil, bool valor) aoMudarLembreteDeAtraso;
   final void Function(Perfil perfil, bool valor) aoMudarLembreteDiario;
   final void Function(Perfil perfil) aoAlterarSenha;
@@ -88,7 +94,7 @@ class TelaAjustes extends StatelessWidget {
 
     final aviso = avisoDeFalha;
     return Scaffold(
-      backgroundColor: Cores.fundo,
+      backgroundColor: context.cores.fundo,
       body: SafeArea(
         bottom: false,
         child: Stack(
@@ -104,7 +110,7 @@ class TelaAjustes extends StatelessWidget {
                 // leitura intercalava as abas com os links do rodapé — que ficam na mesma faixa
                 // vertical — e o teclado voltava a uma aba já visitada em vez de seguir para o
                 // link seguinte.
-                Expanded(child: FocusTraversalGroup(child: _miolo())),
+                Expanded(child: FocusTraversalGroup(child: _miolo(context))),
                 BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba),
               ],
             ),
@@ -127,7 +133,7 @@ class TelaAjustes extends StatelessWidget {
     );
   }
 
-  Widget _miolo() {
+  Widget _miolo(BuildContext context) {
     final dados = perfil;
     if (estado == EstadoDoInicio.carregando || dados == null) {
       return ListView(
@@ -143,6 +149,9 @@ class TelaAjustes extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
+        // `16d` põe a aparência no topo, antes dos lembretes.
+        EscolhaDeAparencia(escolhido: aparencia, aoEscolher: aoEscolherAparencia),
+        const SizedBox(height: Medidas.espaco12),
         GrupoDeAjustes(
           linhas: [
             LinhaComToggle(
@@ -176,12 +185,12 @@ class TelaAjustes extends StatelessWidget {
         else
           CardDoPro(aoAssinar: aoAbrirPro, preco: precoDoPro),
         const SizedBox(height: Medidas.espaco12),
-        _rodape(),
+        _rodape(context),
       ],
     );
   }
 
-  Widget _rodape() {
+  Widget _rodape(BuildContext context) {
     return Column(
       children: [
         // Wrap, não Row: com fonte grande do sistema os dois links quebram em duas
@@ -194,7 +203,7 @@ class TelaAjustes extends StatelessWidget {
             Text(
               ' · ',
               style: Tipos.minimo.copyWith(
-                color: Cores.textoSecundario,
+                color: context.cores.textoSecundario,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -202,7 +211,7 @@ class TelaAjustes extends StatelessWidget {
             Text(
               ' · ',
               style: Tipos.minimo.copyWith(
-                color: Cores.textoSecundario,
+                color: context.cores.textoSecundario,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -258,7 +267,7 @@ class _LinkDoRodape extends StatelessWidget {
                   rotulo,
                   // `1l` — o rodapé é 12/600, um degrau abaixo dos rótulos fortes.
                   style: Tipos.minimo.copyWith(
-                    color: Cores.textoSecundario,
+                    color: context.cores.textoSecundario,
                     fontWeight: FontWeight.w600,
                     decoration: TextDecoration.underline,
                   ),

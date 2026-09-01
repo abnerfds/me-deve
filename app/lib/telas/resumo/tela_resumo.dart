@@ -63,7 +63,7 @@ class TelaResumo extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: Cores.fundo,
+      backgroundColor: context.cores.fundo,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -73,7 +73,7 @@ class TelaResumo extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
               child: Text('Resumo', style: Tipos.tituloTela),
             ),
-            Expanded(child: _miolo()),
+            Expanded(child: _miolo(context)),
             if (mostrarAnuncio && estado == EstadoDoInicio.comDados && !_semDados)
               BannerDeAnuncio(criativo: anuncio),
             BarraDeAbas(ativa: Aba.resumo, aoTrocar: aoTrocarAba),
@@ -83,7 +83,7 @@ class TelaResumo extends StatelessWidget {
     );
   }
 
-  Widget _miolo() {
+  Widget _miolo(BuildContext context) {
     if (estado == EstadoDoInicio.carregando) {
       return ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
@@ -95,15 +95,15 @@ class TelaResumo extends StatelessWidget {
       );
     }
 
-    if (_semDados) return _vazio();
+    if (_semDados) return _vazio(context);
     final dados = resumo!;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
       children: [
-        _cartoesDoTopo(dados),
+        _cartoesDoTopo(context, dados),
         const SizedBox(height: Medidas.espaco12),
-        _rosca(dados),
+        _rosca(context, dados),
         const SizedBox(height: Medidas.espaco12),
         GraficoDeMeses(
           meses: [
@@ -118,23 +118,23 @@ class TelaResumo extends StatelessWidget {
         ),
         if (dados.atrasados.isNotEmpty) ...[
           const SizedBox(height: Medidas.espaco12),
-          _atrasados(dados),
+          _atrasados(context, dados),
         ],
       ],
     );
   }
 
-  Widget _vazio() {
+  Widget _vazio(BuildContext context) {
     return EstadoIlustrado(
       titulo: 'Ainda não há números',
       descricao: 'Assim que você anotar o primeiro empréstimo, o resumo do mês aparece aqui.',
       icone: Icones.resumo.desenho,
-      corDoCirculo: Cores.containerVerde,
-      corDaForma: Cores.acao,
+      corDoCirculo: context.cores.containerVerde,
+      corDaForma: context.cores.acao,
     );
   }
 
-  Widget _cartoesDoTopo(api.Resumo dados) {
+  Widget _cartoesDoTopo(BuildContext context, api.Resumo dados) {
     final atrasados = dados.devedoresAtrasados;
     // `IntrinsicHeight` para os dois cartões ficarem da mesma altura mesmo quando um deles
     // não tem rodapé. Dentro de uma lista, `stretch` sozinho pediria altura infinita.
@@ -148,8 +148,8 @@ class TelaResumo extends StatelessWidget {
               numero: dados.recebidoNoMesFormatado,
               rodape: dados.melhorMes ? 'melhor mês' : '',
               comMarcaDeAlta: dados.melhorMes,
-              corDoNumero: Cores.acao,
-              corDoRodape: Cores.acao,
+              corDoNumero: context.cores.acao,
+              corDoRodape: context.cores.acao,
             ),
           ),
           const SizedBox(width: Medidas.espaco8),
@@ -162,8 +162,8 @@ class TelaResumo extends StatelessWidget {
                   : atrasados == 1
                   ? '1 atrasado'
                   : '$atrasados atrasados',
-              corDoNumero: Cores.texto,
-              corDoRodape: Cores.erro,
+              corDoNumero: context.cores.texto,
+              corDoRodape: context.cores.erro,
             ),
           ),
         ],
@@ -171,11 +171,11 @@ class TelaResumo extends StatelessWidget {
     );
   }
 
-  Widget _rosca(api.Resumo dados) {
+  Widget _rosca(BuildContext context, api.Resumo dados) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       child: Row(
@@ -189,14 +189,14 @@ class TelaResumo extends StatelessWidget {
                 const SizedBox(height: Medidas.espaco8),
                 _LinhaDaRosca(
                   rotulo: 'Recebi',
-                  ponto: const PontoDaLegenda(cor: Cores.acao),
+                  ponto: PontoDaLegenda(cor: context.cores.acao),
                   valor: dados.totalRecebidoFormatado,
-                  cor: Cores.acao,
+                  cor: context.cores.acao,
                 ),
                 const SizedBox(height: Medidas.espaco8),
                 _LinhaDaRosca(
                   rotulo: 'Em aberto',
-                  ponto: const PontoDaLegenda(cor: Cores.textoSecundario, cheio: false),
+                  ponto: PontoDaLegenda(cor: context.cores.textoSecundario, cheio: false),
                   valor: dados.totalAbertoFormatado,
                 ),
               ],
@@ -207,11 +207,11 @@ class TelaResumo extends StatelessWidget {
     );
   }
 
-  Widget _atrasados(api.Resumo dados) {
+  Widget _atrasados(BuildContext context, api.Resumo dados) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       child: Column(
@@ -224,7 +224,7 @@ class TelaResumo extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Quem está atrasado',
-                  style: Tipos.tituloDaLista.copyWith(color: Cores.erro),
+                  style: Tipos.tituloDaLista.copyWith(color: context.cores.erro),
                   maxLines: 1,
                 ),
               ),
@@ -236,7 +236,7 @@ class TelaResumo extends StatelessWidget {
                 child: Text(
                   '${_compacto(dados.totalAtrasadoCentavos, dados.atrasados)} · '
                   '${dados.percentualAtrasadoDoAberto}% do aberto',
-                  style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                  style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
@@ -312,7 +312,7 @@ class _LinhaDaRosca extends StatelessWidget {
               Flexible(
                 child: Text(
                   rotulo,
-                  style: Tipos.linhaDaRosca.copyWith(color: cor ?? Cores.textoSecundario),
+                  style: Tipos.linhaDaRosca.copyWith(color: cor ?? context.cores.textoSecundario),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -324,7 +324,7 @@ class _LinhaDaRosca extends StatelessWidget {
         Flexible(
           child: Text(
             valor,
-            style: Tipos.valorDaRosca.copyWith(color: cor ?? Cores.texto),
+            style: Tipos.valorDaRosca.copyWith(color: cor ?? context.cores.texto),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

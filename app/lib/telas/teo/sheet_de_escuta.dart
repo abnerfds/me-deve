@@ -48,7 +48,7 @@ class SheetDeEscuta extends StatelessWidget {
             child: transcricao.isEmpty
                 ? Text(
                     'Pode falar…',
-                    style: Tipos.transcricao.copyWith(color: Cores.dica),
+                    style: Tipos.transcricao.copyWith(color: context.cores.dica),
                     textAlign: TextAlign.center,
                   )
                 : Text.rich(
@@ -60,7 +60,7 @@ class SheetDeEscuta extends StatelessWidget {
                         for (final pedaco in pedacosDeDinheiro(transcricao))
                           TextSpan(
                             text: pedaco.texto,
-                            style: pedaco.valor ? const TextStyle(color: Cores.acao) : null,
+                            style: pedaco.valor ? TextStyle(color: context.cores.acao) : null,
                           ),
                         const TextSpan(text: '"'),
                       ],
@@ -76,7 +76,7 @@ class SheetDeEscuta extends StatelessWidget {
             _BotaoRedondo(
               rotulo: 'Cancelar',
               aoTocar: aoCancelar,
-              child: Icon(Icones.fechar.desenho, size: 20, color: Cores.textoSecundario),
+              child: Icon(Icones.fechar.desenho, size: 20, color: context.cores.textoSecundario),
             ),
             const SizedBox(width: Medidas.espaco24),
             _BotaoDeEnviarPorVoz(aoTocar: aoEnviar),
@@ -85,7 +85,10 @@ class SheetDeEscuta extends StatelessWidget {
               rotulo: Icones.teclado.nome,
               aoTocar: aoDigitar,
               // `3c` — o "Aa" é 15/800.
-              child: Text('Aa', style: Tipos.rotuloDoAa.copyWith(color: Cores.textoSecundario)),
+              child: Text(
+                'Aa',
+                style: Tipos.rotuloDoAa.copyWith(color: context.cores.textoSecundario),
+              ),
             ),
           ],
         ),
@@ -99,12 +102,12 @@ class SheetDeEscuta extends StatelessWidget {
                 WidgetSpan(
                   alignment: PlaceholderAlignment.middle,
                   // O ✕ herda a cor da linha: ele é parte da frase, não um ícone à parte.
-                  child: Icon(Icones.fechar.desenho, size: 13, color: Cores.dica),
+                  child: Icon(Icones.fechar.desenho, size: 13, color: context.cores.dica),
                 ),
                 const TextSpan(text: ' cancela · "Aa" muda pra teclado'),
               ],
             ),
-            style: Tipos.status.copyWith(color: Cores.dica),
+            style: Tipos.status.copyWith(color: context.cores.dica),
             textAlign: TextAlign.center,
           ),
         ),
@@ -140,7 +143,7 @@ class _BotaoRedondo extends StatelessWidget {
           child: Container(
             width: 52,
             height: 52,
-            decoration: const BoxDecoration(color: Cores.superficieApoio, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.cores.superficieApoio, shape: BoxShape.circle),
             alignment: Alignment.center,
             child: child,
           ),
@@ -169,10 +172,10 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
       child: Container(
         // O anel de 12 é sombra, não padding: no desenho ele fica **fora** do layout, e a
         // fileira de botões mede 240. Como container, empurrava tudo para 264.
-        decoration: const BoxDecoration(
-          color: Cores.acao,
+        decoration: BoxDecoration(
+          color: context.cores.acao,
           shape: BoxShape.circle,
-          boxShadow: [BoxShadow(color: Cores.containerVerde, spreadRadius: 12)],
+          boxShadow: [BoxShadow(color: context.cores.containerVerde, spreadRadius: 12)],
         ),
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -183,9 +186,9 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
             child: Container(
               width: 88,
               height: 88,
-              decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: context.cores.acao, shape: BoxShape.circle),
               alignment: Alignment.center,
-              child: Icon(Icones.microfone.desenho, size: 40, color: Cores.branco),
+              child: Icon(Icones.microfone.desenho, size: 40, color: context.cores.branco),
             ),
           ),
         ),
@@ -273,7 +276,7 @@ class _AcaoDaPermissao extends StatelessWidget {
       // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoTocar,
       child: Material(
-        color: Cores.acao,
+        color: context.cores.acao,
         borderRadius: Medidas.raioPillBorda,
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -285,7 +288,7 @@ class _AcaoDaPermissao extends StatelessWidget {
               height: Medidas.alturaBotaoPrimario,
               width: double.infinity,
               alignment: Alignment.center,
-              child: Text(rotulo, style: Tipos.botao.copyWith(color: Cores.branco)),
+              child: Text(rotulo, style: Tipos.botao.copyWith(color: context.cores.branco)),
             ),
           ),
         ),

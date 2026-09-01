@@ -24,11 +24,11 @@ Future<void> main() async {
   // A barra de status fica sobre o cabeçalho claro de todas as telas, então os ícones dela
   // precisam ser escuros. Sem isto o Android deixa os ícones claros e eles somem no branco.
   SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
+    SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.dark,
       statusBarBrightness: Brightness.light,
-      systemNavigationBarColor: Cores.superficie,
+      systemNavigationBarColor: paletaClara.superficie,
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );

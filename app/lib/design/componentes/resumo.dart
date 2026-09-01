@@ -37,8 +37,8 @@ class CartaoDeNumero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: Medidas.raioCampoBorda,
       ),
       child: Column(
@@ -91,13 +91,20 @@ class RoscaDoResumo extends StatelessWidget {
         width: lado,
         height: lado,
         child: CustomPaint(
-          painter: _PintorDaRosca(percentual: percentual),
+          painter: _PintorDaRosca(
+            percentual: percentual,
+            corDaTrilha: context.cores.divisor,
+            corDoArco: context.cores.acao,
+          ),
           child: Center(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('$percentual%', style: Tipos.percentualDaRosca),
-                Text('recebido', style: Tipos.minimo.copyWith(color: Cores.textoSecundario)),
+                Text(
+                  'recebido',
+                  style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+                ),
               ],
             ),
           ),
@@ -116,9 +123,17 @@ double varreduraDoArco(int percentual) =>
     percentual <= 0 ? 0 : 2 * math.pi * (percentual.clamp(0, 100) / 100);
 
 class _PintorDaRosca extends CustomPainter {
-  const _PintorDaRosca({required this.percentual});
+  const _PintorDaRosca({
+    required this.percentual,
+    required this.corDaTrilha,
+    required this.corDoArco,
+  });
 
   final int percentual;
+
+  /// As cores vêm prontas: um `CustomPainter` não tem `context`, e a paleta depende do tema.
+  final Color corDaTrilha;
+  final Color corDoArco;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -130,7 +145,7 @@ class _PintorDaRosca extends CustomPainter {
     final trilha = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = traco
-      ..color = Cores.divisor;
+      ..color = corDaTrilha;
     canvas.drawCircle(centro, raio, trilha);
 
     final varredura = varreduraDoArco(percentual);
@@ -140,7 +155,7 @@ class _PintorDaRosca extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = traco
       ..strokeCap = StrokeCap.round
-      ..color = Cores.acao;
+      ..color = corDoArco;
     canvas.drawArc(
       Rect.fromCircle(center: centro, radius: raio),
       -math.pi / 2,
@@ -151,7 +166,10 @@ class _PintorDaRosca extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorDaRosca anterior) => anterior.percentual != percentual;
+  bool shouldRepaint(_PintorDaRosca anterior) =>
+      anterior.percentual != percentual ||
+      anterior.corDaTrilha != corDaTrilha ||
+      anterior.corDoArco != corDoArco;
 }
 
 /// Uma barra do gráfico "Recebi por mês" (`1k`).
@@ -195,10 +213,10 @@ class GraficoDeMeses extends StatelessWidget {
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 14)
           : const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Cores.superficie,
+        color: context.cores.superficie,
         borderRadius: BorderRadius.circular(compacto ? Medidas.espaco16 : Medidas.raioCardGrande),
         // Na conversa o card branco fica sobre outro branco: sem a borda ele some.
-        border: compacto ? Border.all(color: Cores.divisor) : null,
+        border: compacto ? Border.all(color: context.cores.divisor) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,7 +256,7 @@ class _Barra extends StatelessWidget {
   Widget build(BuildContext context) {
     // Mês sem recebimento ainda aparece no eixo, com um traço mínimo (RN-134).
     final fracao = maior == 0 ? 0.0 : mes.centavos / maior;
-    final cor = mes.corrente ? Cores.acao : Cores.barraGrafico;
+    final cor = mes.corrente ? context.cores.acao : context.cores.barraGrafico;
 
     return Semantics(
       container: true,
@@ -277,8 +295,8 @@ class _Barra extends StatelessWidget {
           Text(
             mes.rotulo,
             style: mes.corrente
-                ? Tipos.minimoForte.copyWith(color: Cores.acao)
-                : Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                ? Tipos.minimoForte.copyWith(color: context.cores.acao)
+                : Tipos.minimo.copyWith(color: context.cores.textoSecundario),
           ),
         ],
       ),
@@ -327,13 +345,16 @@ class LinhaDeAtrasado extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
-                    color: Cores.containerVermelho,
+                  decoration: BoxDecoration(
+                    color: context.cores.containerVermelho,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   // Avatar de 40, não o de 46 do card: a inicial acompanha e sai em 16/700.
-                  child: Text(inicial, style: Tipos.inicialMenor.copyWith(color: Cores.erro)),
+                  child: Text(
+                    inicial,
+                    style: Tipos.inicialMenor.copyWith(color: context.cores.erro),
+                  ),
                 ),
                 const SizedBox(width: Medidas.espaco12),
                 Expanded(
@@ -348,7 +369,7 @@ class LinhaDeAtrasado extends StatelessWidget {
                       ),
                       Text(
                         detalhe,
-                        style: Tipos.minimo.copyWith(color: Cores.textoSecundario),
+                        style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

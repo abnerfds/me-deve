@@ -20,7 +20,7 @@ class LosangoDoTeo extends StatelessWidget {
     return Container(
       width: lado,
       height: lado,
-      decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Transform.rotate(
         angle: 0.7853981633974483, // 45°
@@ -29,7 +29,7 @@ class LosangoDoTeo extends StatelessWidget {
           width: lado * 0.35,
           height: lado * 0.35,
           decoration: BoxDecoration(
-            color: Cores.acao,
+            color: context.cores.acao,
             borderRadius: BorderRadius.circular(lado * 0.1),
           ),
         ),
@@ -64,8 +64,8 @@ class CabecalhoDoTeo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Cores.superficieApoio)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.cores.superficieApoio)),
       ),
       child: Row(
         children: [
@@ -86,12 +86,12 @@ class CabecalhoDoTeo extends StatelessWidget {
                 child: Container(
                   width: Medidas.alvoMinimo,
                   height: Medidas.alvoMinimo,
-                  decoration: const BoxDecoration(
-                    color: Cores.superficieApoio,
+                  decoration: BoxDecoration(
+                    color: context.cores.superficieApoio,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
+                  child: Icon(Icones.voltar.desenho, size: 20, color: context.cores.texto),
                 ),
               ),
             ),
@@ -163,13 +163,16 @@ class _PilhaDeAssinar extends StatelessWidget {
                 widthFactor: 1,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
-                  decoration: const BoxDecoration(
-                    color: Cores.acao,
+                  decoration: BoxDecoration(
+                    color: context.cores.acao,
                     borderRadius: Medidas.raioPillBorda,
                   ),
                   child: Text(
                     'Assinar Pro',
-                    style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
+                    style: Tipos.selo.copyWith(
+                      color: context.cores.branco,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -198,8 +201,8 @@ class BalaoDaPessoa extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: limites.maxWidth * 0.78),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Cores.acao,
+            decoration: BoxDecoration(
+              color: context.cores.acao,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(20),
                 topRight: Radius.circular(20),
@@ -233,8 +236,8 @@ class BalaoDoTeo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Cores.fundo,
+      decoration: BoxDecoration(
+        color: context.cores.fundo,
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(20),
           topRight: Radius.circular(20),
@@ -252,7 +255,7 @@ class BalaoDoTeo extends StatelessWidget {
                 style: pedaco.valor
                     ? Tipos.balao.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: valorEmDestaque ? Cores.acao : null,
+                        color: valorEmDestaque ? context.cores.acao : null,
                       )
                     : null,
               ),
@@ -298,8 +301,8 @@ class ChipDaConversa extends StatelessWidget {
   const ChipDaConversa({
     required this.rotulo,
     required this.aoTocar,
-    this.cor = Cores.textoSecundario,
-    this.corDaBorda = Cores.borda,
+    this.cor,
+    this.corDaBorda,
     this.preenchido = false,
     this.folgaLateral = 18,
     super.key,
@@ -312,11 +315,11 @@ class ChipDaConversa extends StatelessWidget {
   final VoidCallback? aoTocar;
 
   /// A cor do texto — ou do fundo, quando preenchido.
-  final Color cor;
+  final Color? cor;
 
   /// A borda do chip contornado. No desenho ela é o cinza `#82898A` em quase todos: só o
   /// "Cobrar no WhatsApp" tem a borda na cor do texto.
-  final Color corDaBorda;
+  final Color? corDaBorda;
 
   /// O chip da ação principal (`Criar dívida`, `Apagar dívida`) é chapado.
   final bool preenchido;
@@ -327,6 +330,8 @@ class ChipDaConversa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final corDoChip = cor ?? context.cores.textoSecundario;
+    final corDoContorno = corDaBorda ?? context.cores.borda;
     return Semantics(
       container: true,
       button: true,
@@ -352,17 +357,19 @@ class ChipDaConversa extends StatelessWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: folgaLateral, vertical: 11),
                 decoration: BoxDecoration(
-                  color: preenchido ? cor : null,
+                  color: preenchido ? corDoChip : null,
                   borderRadius: Medidas.raioPillBorda,
                   border: preenchido
                       ? null
-                      : Border.all(color: corDaBorda, width: Medidas.bordaCampoRepouso),
+                      : Border.all(color: corDoContorno, width: Medidas.bordaCampoRepouso),
                 ),
                 child: Center(
                   widthFactor: 1,
                   child: Text(
                     rotulo,
-                    style: Tipos.chipDaConversa.copyWith(color: preenchido ? Cores.branco : cor),
+                    style: Tipos.chipDaConversa.copyWith(
+                      color: preenchido ? context.cores.branco : cor,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -409,8 +416,8 @@ class DevedorNaConversa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = atrasado ? Cores.erro : Cores.acao;
-    final fundoDoAvatar = atrasado ? Cores.containerVermelho : Cores.containerVerde;
+    final cor = atrasado ? context.cores.erro : context.cores.acao;
+    final fundoDoAvatar = atrasado ? context.cores.containerVermelho : context.cores.containerVerde;
 
     return Semantics(
       container: true,
@@ -419,8 +426,8 @@ class DevedorNaConversa extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Cores.superficie,
-          border: Border.all(color: Cores.divisor),
+          color: context.cores.superficie,
+          border: Border.all(color: context.cores.divisor),
           borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCampo)),
         ),
         child: Row(
@@ -452,7 +459,7 @@ class DevedorNaConversa extends StatelessWidget {
                       value: percentualPago / 100,
                       minHeight: 6,
                       backgroundColor: fundoDoAvatar,
-                      valueColor: const AlwaysStoppedAnimation(Cores.acao),
+                      valueColor: AlwaysStoppedAnimation(context.cores.acao),
                     ),
                   ),
                 ],
@@ -493,14 +500,14 @@ class FeitoNaConversa extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: const BoxDecoration(
-          color: Cores.containerVerde,
+        decoration: BoxDecoration(
+          color: context.cores.containerVerde,
           borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCampo)),
         ),
         child: Row(
           children: [
             // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
-            Icon(Icones.confirmado.desenho, size: 18, color: Cores.acao),
+            Icon(Icones.confirmado.desenho, size: 18, color: context.cores.acao),
             const SizedBox(width: Medidas.espaco8),
             Expanded(
               child: Column(
@@ -612,8 +619,8 @@ class PropostaNaConversa extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
       decoration: BoxDecoration(
-        color: Cores.superficie,
-        border: Border.all(color: Cores.acao, width: Medidas.bordaCampoRepouso),
+        color: context.cores.superficie,
+        border: Border.all(color: context.cores.acao, width: Medidas.bordaCampoRepouso),
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCard)),
       ),
       child: Column(
@@ -624,12 +631,15 @@ class PropostaNaConversa extends StatelessWidget {
               Container(
                 width: 36,
                 height: 36,
-                decoration: const BoxDecoration(
-                  color: Cores.containerVerde,
+                decoration: BoxDecoration(
+                  color: context.cores.containerVerde,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Text(inicial, style: Tipos.nomeDaProposta.copyWith(color: Cores.acao)),
+                child: Text(
+                  inicial,
+                  style: Tipos.nomeDaProposta.copyWith(color: context.cores.acao),
+                ),
               ),
               const SizedBox(width: Medidas.espaco8),
               Expanded(
@@ -685,8 +695,8 @@ class ConfirmacaoNaConversa extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
-        decoration: const BoxDecoration(
-          color: Cores.containerVermelho,
+        decoration: BoxDecoration(
+          color: context.cores.containerVermelho,
           borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCard)),
         ),
         child: Column(
@@ -742,9 +752,9 @@ class CampoDaConversa extends StatelessWidget {
         height: Medidas.alturaCampo,
         padding: const EdgeInsets.only(left: Medidas.espaco16, right: Medidas.espaco8),
         decoration: BoxDecoration(
-          color: Cores.fundo,
+          color: context.cores.fundo,
           borderRadius: Medidas.raioPillBorda,
-          border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+          border: Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
         ),
         child: Row(
           children: [
@@ -757,7 +767,7 @@ class CampoDaConversa extends StatelessWidget {
                   controller: controlador,
                   onSubmitted: (_) => aoEnviar(),
                   textInputAction: TextInputAction.send,
-                  style: Tipos.dicaDoTeo.copyWith(color: Cores.texto),
+                  style: Tipos.dicaDoTeo.copyWith(color: context.cores.texto),
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
@@ -825,18 +835,18 @@ class _BotaoDeVoz extends StatelessWidget {
               child: Container(
                 width: Medidas.ladoMic,
                 height: Medidas.ladoMic,
-                decoration: const BoxDecoration(color: Cores.acao, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: context.cores.acao, shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: enviando
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.4,
-                          valueColor: AlwaysStoppedAnimation(Cores.branco),
+                          valueColor: AlwaysStoppedAnimation(context.cores.branco),
                         ),
                       )
-                    : Icon(icone.desenho, size: 22, color: Cores.branco),
+                    : Icon(icone.desenho, size: 22, color: context.cores.branco),
               ),
             ),
           ),
@@ -929,14 +939,14 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
           label: widget.mensagem,
           // O toast flutua sobre a tela, às vezes fora de um Scaffold: o Material é dele.
           child: Material(
-            color: Cores.containerVerde,
+            color: context.cores.containerVerde,
             borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCampo)),
             child: Container(
               padding: const EdgeInsets.only(left: 14, right: 4),
               child: Row(
                 children: [
                   // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
-                  Icon(Icones.confirmado.desenho, size: 18, color: Cores.acao),
+                  Icon(Icones.confirmado.desenho, size: 18, color: context.cores.acao),
                   const SizedBox(width: Medidas.espaco8),
                   Expanded(
                     child: Padding(

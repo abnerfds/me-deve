@@ -911,10 +911,14 @@ void main() {
       // mentiria em outro país ou depois de um reajuste.
       expect(find.text(r'depois R$ 7,99/mês · cancele pelo Google Play'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
 
       // Abriu `2a`; o segundo toque é o da tela do plano.
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
 
@@ -948,7 +952,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -959,6 +967,8 @@ void main() {
 
       // Reabrir `2a` tenta de novo, sem cobrar nada de novo.
       await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -981,7 +991,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -1011,6 +1025,8 @@ void main() {
       expect(find.text('Não conseguimos cobrar — atualize o pagamento no Play'), findsOneWidget);
 
       // E é por ele que se chega em `12b`, com o atalho para o Play.
+      await tester.ensureVisible(find.text('Me Deve Pro'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Me Deve Pro'));
       await tester.pumpAndSettle();
       expect(find.text('Você é Pro, Marina'), findsOneWidget);
@@ -1880,7 +1896,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -2021,7 +2041,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -2501,6 +2525,8 @@ void main() {
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -2996,11 +3022,8 @@ void main() {
 
       // `12b` mostra desde quando a pessoa assina. Remontar o perfil sem esse campo trocava a
       // data por "—" no primeiro toque em qualquer interruptor.
-      await tester.scrollUntilVisible(
-        find.text('Gerenciar assinatura'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(find.text('Gerenciar assinatura'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
 
@@ -3108,11 +3131,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Gerenciar assinatura'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(find.text('Gerenciar assinatura'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
 
@@ -3312,7 +3332,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();

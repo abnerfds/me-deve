@@ -38,7 +38,7 @@ class TelaAssinaturaAtiva extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.fundo,
+      backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -55,9 +55,9 @@ class TelaAssinaturaAtiva extends StatelessWidget {
                       FaixaDeCarencia(aoAtualizarPagamento: aoGerenciarNoPlay),
                       const SizedBox(height: Medidas.espaco12),
                     ],
-                    _cartaoDaAssinatura(),
+                    _cartaoDaAssinatura(context),
                     const SizedBox(height: Medidas.espaco12),
-                    _beneficios(),
+                    _beneficios(context),
                   ],
                 ),
               ),
@@ -82,7 +82,7 @@ class TelaAssinaturaAtiva extends StatelessWidget {
     );
   }
 
-  Widget _cartaoDaAssinatura() {
+  Widget _cartaoDaAssinatura(BuildContext context) {
     final linha = emCarencia
         ? 'Assinante desde $assinanteDesde · tentaremos cobrar de novo · $preco'
         : 'Assinante desde $assinanteDesde · próxima cobrança $proximaCobranca · $preco';
@@ -95,8 +95,8 @@ class TelaAssinaturaAtiva extends StatelessWidget {
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: const BoxDecoration(
-          color: Cores.containerVerde,
+        decoration: BoxDecoration(
+          color: context.cores.containerVerde,
           borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
         ),
         child: Column(
@@ -104,7 +104,7 @@ class TelaAssinaturaAtiva extends StatelessWidget {
           children: [
             // O selo continua "ATIVA" na carência: os benefícios seguem valendo por até 7
             // dias (RN-143), e quem avisa da cobrança é a faixa âmbar acima do card.
-            const SeloDoPro(rotulo: 'ATIVA', fundo: Cores.acao, cor: Cores.branco),
+            SeloDoPro(rotulo: 'ATIVA', fundo: context.cores.acao, cor: context.cores.branco),
             const SizedBox(height: Medidas.espaco8),
             Text('Você é Pro, $nome', style: Tipos.tituloDaAssinatura),
             const SizedBox(height: Medidas.espaco8),
@@ -115,11 +115,11 @@ class TelaAssinaturaAtiva extends StatelessWidget {
     );
   }
 
-  Widget _beneficios() {
+  Widget _beneficios(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       child: const Column(

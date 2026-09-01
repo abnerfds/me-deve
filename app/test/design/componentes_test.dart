@@ -1,10 +1,11 @@
-import 'dart:ui' show ImageByteFormat;
+import 'dart:ui' show ImageByteFormat, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
+import 'package:medeve/design/componentes/ajustes.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -95,16 +96,16 @@ void main() {
       // Ênfase: fundo verde, sem borda — no desenho de `1i` ele já está assim com o campo
       // zerado, ou seja, sem nada escolhido.
       final enfase = decoracaoDe(find.byKey(const Key('enfase')));
-      expect(enfase.color, Cores.containerVerde);
+      expect(enfase.color, paletaClara.containerVerde);
       expect(enfase.border!.top.color, Colors.transparent);
 
       final repouso = decoracaoDe(find.byKey(const Key('repouso')));
-      expect(repouso.color, Cores.superficieApoio);
+      expect(repouso.color, paletaClara.superficieApoio);
 
       // Escolha: a borda verde, que é o que `1u` usa para marcar seleção.
       final escolhido = decoracaoDe(find.byKey(const Key('escolhido')));
-      expect(escolhido.color, Cores.containerVerde);
-      expect(escolhido.border!.top.color, Cores.acao);
+      expect(escolhido.color, paletaClara.containerVerde);
+      expect(escolhido.border!.top.color, paletaClara.acao);
     });
   });
 
@@ -144,7 +145,7 @@ void main() {
           .widgetList<ModalBarrier>(find.byType(ModalBarrier))
           .where((b) => b.color != null)
           .toList();
-      expect(veus.single.color, Cores.veuDoSheet);
+      expect(veus.single.color, paletaClara.veuDoSheet);
     });
 
     testWidgets('7c — com o teclado aberto, o botão de confirmar continua alcançável', (
@@ -228,9 +229,9 @@ void main() {
   group('marcas que a Figtree não desenha', () {
     testWidgets('o ▲ é triângulo pintado, e repinta quando a cor muda', (tester) async {
       await tester.pumpWidget(
-        const Directionality(
+        Directionality(
           textDirection: TextDirection.ltr,
-          child: Center(child: MarcaDeAlta(cor: Cores.acao)),
+          child: Center(child: MarcaDeAlta(cor: paletaClara.acao)),
         ),
       );
       expect(find.byType(MarcaDeAlta), findsOneWidget);
@@ -248,18 +249,18 @@ void main() {
       // `shouldRepaint`, e é ele que precisa ser perguntado: repintar sempre gastaria quadro à
       // toa em cada card da lista, e nunca repintar deixaria o ▲ verde numa dívida atrasada.
       await tester.pumpWidget(
-        const Directionality(
+        Directionality(
           textDirection: TextDirection.ltr,
-          child: Center(child: MarcaDeAlta(cor: Cores.erro)),
+          child: Center(child: MarcaDeAlta(cor: paletaClara.erro)),
         ),
       );
       final vermelho = pintorAtual();
       expect(vermelho.shouldRepaint(verde), isTrue);
 
       await tester.pumpWidget(
-        const Directionality(
+        Directionality(
           textDirection: TextDirection.ltr,
-          child: Center(child: MarcaDeAlta(cor: Cores.erro)),
+          child: Center(child: MarcaDeAlta(cor: paletaClara.erro)),
         ),
       );
       expect(pintorAtual().shouldRepaint(vermelho), isFalse);
@@ -276,8 +277,8 @@ void main() {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                PontoDaLegenda(cor: Cores.acao),
-                PontoDaLegenda(cor: Cores.textoSecundario, cheio: false),
+                PontoDaLegenda(cor: paletaClara.acao),
+                PontoDaLegenda(cor: paletaClara.textoSecundario, cheio: false),
               ],
             ),
           ),
@@ -292,7 +293,7 @@ void main() {
       final cheio = pontos.first.decoration! as BoxDecoration;
       final vazado = pontos.last.decoration! as BoxDecoration;
 
-      expect(cheio.color, Cores.acao);
+      expect(cheio.color, paletaClara.acao);
       expect(cheio.border, isNull);
       expect(vazado.color, isNull);
       expect(vazado.border, isNotNull);
@@ -326,7 +327,7 @@ void main() {
       final material = tester.widget<Material>(
         find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
       );
-      expect(material.color, Cores.destrutiva);
+      expect(material.color, paletaClara.destrutiva);
       expect(find.text('Apagar dívida'), findsOneWidget);
     });
 
@@ -340,8 +341,8 @@ void main() {
       final material = tester.widget<Material>(
         find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
       );
-      expect(material.color, Cores.divisor);
-      expect(tester.widget<Text>(find.text('Continuar')).style?.color, Cores.dica);
+      expect(material.color, paletaClara.divisor);
+      expect(tester.widget<Text>(find.text('Continuar')).style?.color, paletaClara.dica);
     });
 
     testWidgets('11b — enviando, o botão é o mesmo verde a 85%', (tester) async {
@@ -353,8 +354,8 @@ void main() {
         find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
       );
       // Continua sendo o botão verde — só um pouco recuado, como no desenho.
-      expect(material.color, Cores.acao.withValues(alpha: 0.85));
-      expect(tester.widget<Text>(find.text('Criar conta')).style?.color, Cores.branco);
+      expect(material.color, paletaClara.acao.withValues(alpha: 0.85));
+      expect(tester.widget<Text>(find.text('Criar conta')).style?.color, paletaClara.branco);
     });
 
     testWidgets('11b — o rótulo do envio troca quando a tela pede', (tester) async {
@@ -378,7 +379,7 @@ void main() {
         montar(const BotaoMeDeve.contornado(rotulo: 'Gerenciar', aoTocar: null)),
       );
 
-      expect(tester.widget<Text>(find.text('Gerenciar')).style?.color, Cores.dica);
+      expect(tester.widget<Text>(find.text('Gerenciar')).style?.color, paletaClara.dica);
     });
 
     testWidgets('carregando mostra spinner e bloqueia o toque', (tester) async {
@@ -429,7 +430,7 @@ void main() {
                   focado: true,
                   raio: 0,
                   child: ColoredBox(
-                    color: Cores.acao,
+                    color: paletaClara.acao,
                     child: SizedBox(width: lado - margem * 2, height: lado - margem * 2),
                   ),
                 ),
@@ -454,10 +455,10 @@ void main() {
 
       const meio = lado ~/ 2;
       // O miolo continua sendo o componente: o anel não pinta um pixel dentro dele.
-      expect(cor(meio, meio), Cores.acao, reason: 'o anel cobriu o componente');
+      expect(cor(meio, meio), paletaClara.acao, reason: 'o anel cobriu o componente');
       // `0 0 0 3px #fff, 0 0 0 6px #197A34`: branco colado na borda, verde nos 3dp seguintes.
-      expect(cor(margem.toInt() - 2, meio), Cores.branco);
-      expect(cor(margem.toInt() - 5, meio), Cores.acao);
+      expect(cor(margem.toInt() - 2, meio), paletaClara.branco);
+      expect(cor(margem.toInt() - 5, meio), paletaClara.acao);
       // E nada além de 6dp: o vizinho não é invadido.
       expect(cor(margem.toInt() - 8, meio), const Color(0xFF000000));
     });
@@ -605,9 +606,12 @@ void main() {
         find.descendant(of: find.byType(BotaoWhatsApp), matching: find.byType(Container)).first,
       );
       final decoracao = caixa.decoration! as BoxDecoration;
-      expect(decoracao.border!.top.color, Cores.whatsapp);
+      expect(decoracao.border!.top.color, paletaClara.whatsapp);
       expect(tester.getSize(find.byType(InkWell).first).height, 54);
-      expect(tester.widget<Text>(find.text('Cobrar pelo WhatsApp')).style?.color, Cores.whatsapp);
+      expect(
+        tester.widget<Text>(find.text('Cobrar pelo WhatsApp')).style?.color,
+        paletaClara.whatsapp,
+      );
 
       await tester.tap(find.text('Cobrar pelo WhatsApp'));
       expect(tocou, isTrue);
@@ -748,12 +752,12 @@ void main() {
 
       await tester.pumpWidget(montar(CampoMeDeve(rotulo: 'Quanto?', controlador: controlador)));
       expect(find.text('Quanto?'), findsOneWidget);
-      expect(bordaDoCampo().top.color, Cores.borda);
+      expect(bordaDoCampo().top.color, paletaClara.borda);
       expect(bordaDoCampo().top.width, Medidas.bordaCampoRepouso);
 
       await tester.tap(find.byType(TextField));
       await tester.pump();
-      expect(bordaDoCampo().top.color, Cores.acao);
+      expect(bordaDoCampo().top.color, paletaClara.acao);
       expect(bordaDoCampo().top.width, Medidas.bordaCampoFoco);
 
       await tester.pumpWidget(
@@ -767,7 +771,7 @@ void main() {
       );
       expect(find.text('Digite um valor maior que zero'), findsOneWidget);
       // Com foco **e** erro, quem manda é o erro.
-      expect(bordaDoCampo().top.color, Cores.erro);
+      expect(bordaDoCampo().top.color, paletaClara.erro);
       expect(bordaDoCampo().top.width, Medidas.bordaCampoFoco);
     });
 
@@ -945,19 +949,19 @@ void main() {
     testWidgets('em dia — valor em preto', (tester) async {
       await tester.pumpWidget(card(StatusVisual.emDia));
       final texto = tester.widget<Text>(find.text('R\$ 450,00'));
-      expect(texto.style?.color, Cores.texto);
+      expect(texto.style?.color, paletaClara.texto);
       expect(find.text('em dia'), findsOneWidget);
     });
 
     testWidgets('atrasado — valor em vermelho', (tester) async {
       await tester.pumpWidget(card(StatusVisual.atrasada));
-      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, Cores.erro);
+      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, paletaClara.erro);
       expect(find.text('12 dias de atraso'), findsOneWidget);
     });
 
     testWidgets('quitado — valor em verde e ✓ desenhado no avatar', (tester) async {
       await tester.pumpWidget(card(StatusVisual.quitada));
-      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, Cores.acao);
+      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, paletaClara.acao);
       // O ✓ é ícone, não texto: a Figtree não tem o glifo (ver `marcas.dart`).
       expect(find.text('C'), findsNothing);
       expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
@@ -1032,9 +1036,9 @@ void main() {
             .toList();
       }
 
-      expect(coresDa(0), [Cores.containerVermelho, Cores.acao]);
-      expect(coresDa(1), [Cores.divisor, Cores.acao]);
-      expect(coresDa(2), [Cores.divisor, Cores.acao]);
+      expect(coresDa(0), [paletaClara.containerVermelho, paletaClara.acao]);
+      expect(coresDa(1), [paletaClara.divisor, paletaClara.acao]);
+      expect(coresDa(2), [paletaClara.divisor, paletaClara.acao]);
     });
 
     testWidgets('percentual fora da faixa é cortado nas pontas', (tester) async {
@@ -1127,7 +1131,7 @@ void main() {
         montar(
           CardDeBeneficio(
             marca: MarcaDeBeneficio(
-              fundo: Cores.containerVermelho,
+              fundo: paletaClara.containerVermelho,
               miolo: SizedBox(width: 14, height: 14),
             ),
             titulo: 'Zero anúncios',
@@ -1167,7 +1171,7 @@ void main() {
           )
           .map((c) => (c.decoration as BoxDecoration).border as Border?);
 
-      expect(bordasDa(0).first?.bottom.color, Cores.superficieApoio);
+      expect(bordasDa(0).first?.bottom.color, paletaClara.superficieApoio);
       // A última não tem caixa decorada nenhuma: o divisor é o que separa, e embaixo dela não há
       // o que separar.
       expect(bordasDa(1), isEmpty);
@@ -1208,6 +1212,69 @@ void main() {
       expect(statusDoTexto('em_dia'), StatusVisual.emDia);
       // Valor desconhecido cai no estado neutro em vez de quebrar a tela.
       expect(statusDoTexto('qualquer-coisa'), StatusVisual.emDia);
+    });
+  });
+
+  group('aparência — 16d', () {
+    Widget aparencia(
+      ThemeMode escolhido,
+      ValueChanged<ThemeMode> aoEscolher, {
+      bool escuro = false,
+    }) {
+      return MaterialApp(
+        theme: escuro ? construirTemaEscuro() : construirTema(),
+        home: Scaffold(
+          body: EscolhaDeAparencia(escolhido: escolhido, aoEscolher: aoEscolher),
+        ),
+      );
+    }
+
+    testWidgets('as três opções do desenho, com a escolhida marcada', (tester) async {
+      await tester.pumpWidget(aparencia(ThemeMode.system, (_) {}));
+
+      expect(find.text('Claro'), findsOneWidget);
+      expect(find.text('Escuro'), findsOneWidget);
+      expect(find.text('Sistema'), findsOneWidget);
+      final marcada = tester.getSemantics(find.bySemanticsLabel('Sistema'));
+      expect(marcada.flagsCollection.isSelected, Tristate.isTrue);
+    });
+
+    testWidgets('seguindo o sistema, a linha diz o que está valendo agora', (tester) async {
+      // "Sistema" sozinho não responde a dúvida de quem escolheu seguir o sistema e não lembra o
+      // que o sistema está fazendo. É por isso que o desenho põe a segunda linha.
+      await tester.pumpWidget(aparencia(ThemeMode.system, (_) {}));
+      expect(find.text('Seguindo o sistema: claro agora'), findsOneWidget);
+
+      await tester.pumpWidget(aparencia(ThemeMode.system, (_) {}, escuro: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Seguindo o sistema: escuro agora'), findsOneWidget);
+    });
+
+    testWidgets('escolha manual diz que é sempre', (tester) async {
+      await tester.pumpWidget(aparencia(ThemeMode.light, (_) {}));
+      expect(find.text('Sempre claro'), findsOneWidget);
+
+      await tester.pumpWidget(aparencia(ThemeMode.dark, (_) {}, escuro: true));
+      expect(find.text('Sempre escuro'), findsOneWidget);
+    });
+
+    testWidgets('tocar numa opção escolhe aquela', (tester) async {
+      final escolhidos = <ThemeMode>[];
+      await tester.pumpWidget(aparencia(ThemeMode.system, escolhidos.add));
+
+      await tester.tap(find.text('Escuro'));
+      await tester.tap(find.text('Claro'));
+
+      expect(escolhidos, [ThemeMode.dark, ThemeMode.light]);
+    });
+
+    testWidgets('a opção escolhida tem o verde cheio com texto legível por cima', (tester) async {
+      // No escuro o verde vira fundo e o texto fica quase preto: branco sobre `#6FCB80` daria
+      // 1,9:1. É a inversão de papel de `16e`, e ela precisa valer aqui também.
+      await tester.pumpWidget(aparencia(ThemeMode.dark, (_) {}, escuro: true));
+
+      final texto = tester.widget<Text>(find.text('Escuro'));
+      expect(texto.style?.color, paletaEscura.sobreAcao);
     });
   });
 }

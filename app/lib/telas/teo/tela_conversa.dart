@@ -134,7 +134,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     }
 
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Column(
           children: [
@@ -286,8 +286,8 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
         chips: [
           ChipDaConversa(
             rotulo: 'Cobrar no WhatsApp',
-            cor: Cores.whatsapp,
-            corDaBorda: Cores.whatsapp,
+            cor: context.cores.whatsapp,
+            corDaBorda: context.cores.whatsapp,
             aoTocar: () => widget.aoCobrarNoWhatsApp(devedor),
           ),
           ChipDaConversa(rotulo: 'Ver detalhe', aoTocar: () => widget.aoVerDetalhe(devedor)),
@@ -345,7 +345,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
           ChipDaConversa(rotulo: 'Corrigir', aoTocar: () => widget.aoCancelarProposta(id)),
           ChipDaConversa(
             rotulo: bloco.rotuloDaAcao ?? 'Confirmar',
-            cor: Cores.acao,
+            cor: context.cores.acao,
             preenchido: true,
             aoTocar: _umToqueSo(id),
           ),
@@ -365,13 +365,13 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
           // `4c` — o "Cancelar" ao lado do destrutivo é o único com o texto em preto.
           ChipDaConversa(
             rotulo: 'Cancelar',
-            cor: Cores.texto,
+            cor: context.cores.texto,
             folgaLateral: 20,
             aoTocar: () => widget.aoCancelarProposta(id),
           ),
           ChipDaConversa(
             rotulo: bloco.rotuloDaAcao ?? 'Apagar',
-            cor: Cores.destrutiva,
+            cor: context.cores.destrutiva,
             preenchido: true,
             folgaLateral: 20,
             aoTocar: _umToqueSo(id),

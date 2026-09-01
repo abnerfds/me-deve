@@ -141,10 +141,10 @@ class MolduraDeCampo extends StatelessWidget {
             borderRadius: Medidas.raioCampoBorda,
             border: Border.all(
               color: temErro
-                  ? Cores.erro
+                  ? context.cores.erro
                   : focado
-                  ? Cores.acao
-                  : Cores.borda,
+                  ? context.cores.acao
+                  : context.cores.borda,
               width: temErro || focado ? Medidas.bordaCampoFoco : Medidas.bordaCampoRepouso,
             ),
           ),
@@ -234,10 +234,10 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
         textCapitalization: widget.capitalizacao,
         maxLength: widget.maximoDeCaracteres,
         style: estilo,
-        cursorColor: Cores.acao,
+        cursorColor: context.cores.acao,
         decoration: InputDecoration(
           hintText: widget.dica,
-          hintStyle: estilo.copyWith(color: Cores.dica),
+          hintStyle: estilo.copyWith(color: context.cores.dica),
           border: InputBorder.none,
           isDense: true,
           counterText: '',
@@ -372,7 +372,7 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
             // Em `11d` o valor é uma linha só, sem os centavos rebaixados de `1g`.
             style: widget.paraEditar
                 ? _estiloDoValor
-                : _estiloDoValor.copyWith(color: Cores.dica, fontWeight: FontWeight.w600),
+                : _estiloDoValor.copyWith(color: context.cores.dica, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -465,7 +465,7 @@ class CampoDeData extends StatelessWidget {
                 child: Text(
                   texto,
                   style: (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).copyWith(
-                    color: vazio ? Cores.dica : Cores.texto,
+                    color: vazio ? context.cores.dica : context.cores.texto,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -496,7 +496,7 @@ class BotaoDeContatos extends StatelessWidget {
       // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoTocar,
       child: Material(
-        color: Cores.containerVerde,
+        color: context.cores.containerVerde,
         borderRadius: Medidas.raioCampoBorda,
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -516,9 +516,9 @@ class BotaoDeContatos extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icones.contatos.desenho, size: 18, color: Cores.acao),
+                    Icon(Icones.contatos.desenho, size: 18, color: context.cores.acao),
                     const SizedBox(height: 3),
-                    Text('Contatos', style: Tipos.minimoForte.copyWith(color: Cores.acao)),
+                    Text('Contatos', style: Tipos.minimoForte.copyWith(color: context.cores.acao)),
                   ],
                 ),
               ),
@@ -544,8 +544,8 @@ class AvisoAmbar extends StatelessWidget {
     final partes = destaque == null ? [texto] : texto.split(destaque!);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: const BoxDecoration(
-        color: Cores.containerAviso,
+      decoration: BoxDecoration(
+        color: context.cores.containerAviso,
         borderRadius: Medidas.raioCampoBorda,
       ),
       child: Row(
@@ -555,7 +555,10 @@ class AvisoAmbar extends StatelessWidget {
             child: Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(color: Cores.aviso, borderRadius: BorderRadius.circular(2)),
+              decoration: BoxDecoration(
+                color: context.cores.aviso,
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
           const SizedBox(width: Medidas.espaco8),
@@ -623,11 +626,11 @@ class CabecalhoDeTela extends StatelessWidget {
                 width: Medidas.alvoMinimo,
                 height: Medidas.alvoMinimo,
                 decoration: BoxDecoration(
-                  color: circuloBranco ? Cores.superficie : Cores.superficieApoio,
+                  color: circuloBranco ? context.cores.superficie : context.cores.superficieApoio,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(Icones.voltar.desenho, size: 20, color: Cores.texto),
+                child: Icon(Icones.voltar.desenho, size: 20, color: context.cores.texto),
               ),
             ),
           ),

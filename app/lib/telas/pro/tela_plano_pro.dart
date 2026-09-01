@@ -38,7 +38,7 @@ class TelaPlanoPro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -53,9 +53,9 @@ class TelaPlanoPro extends StatelessWidget {
                   // `2a` — 18 entre o título e o primeiro card de benefício (gap 12 do container mais os
                   // 6 do bloco).
                   children: [
-                    _cabecalho(),
+                    _cabecalho(context),
                     const SizedBox(height: 18),
-                    _beneficios(),
+                    _beneficios(context),
                     const SizedBox(height: Medidas.espaco12),
                     // Exigência do Play: renovação, cobrança e cancelamento ditos na própria
                     // tela. Fica **dentro** da lista, e não no rodapé fixo: com a fonte grande
@@ -94,18 +94,18 @@ class TelaPlanoPro extends StatelessWidget {
     );
   }
 
-  Widget _cabecalho() {
+  Widget _cabecalho(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const _MarcaDoTeo(lado: 34, raio: Medidas.raioApoio, fundo: Cores.acao),
+            _MarcaDoTeo(lado: 34, raio: Medidas.raioApoio, fundo: context.cores.acao),
             const SizedBox(width: Medidas.espaco8),
-            const SeloDoPro(
+            SeloDoPro(
               rotulo: 'ME DEVE PRO',
-              fundo: Cores.containerVerde,
-              cor: Cores.acaoEscura,
+              fundo: context.cores.containerVerde,
+              cor: context.cores.acaoEscura,
             ),
           ],
         ),
@@ -115,13 +115,13 @@ class TelaPlanoPro extends StatelessWidget {
     );
   }
 
-  Widget _beneficios() {
+  Widget _beneficios(BuildContext context) {
     return Column(
       children: [
-        const CardDeBeneficio(
+        CardDeBeneficio(
           marca: MarcaDeBeneficio(
-            fundo: Cores.acao,
-            miolo: _MarcaDoTeo(lado: 38, raio: 19, fundo: Cores.acao, comArco: true),
+            fundo: context.cores.acao,
+            miolo: _MarcaDoTeo(lado: 38, raio: 19, fundo: context.cores.acao, comArco: true),
           ),
           titulo: 'Téo, o assistente de voz',
           descricao:
@@ -130,19 +130,19 @@ class TelaPlanoPro extends StatelessWidget {
           destaque: true,
         ),
         const SizedBox(height: Medidas.espaco8),
-        const CardDeBeneficio(
+        CardDeBeneficio(
           marca: MarcaDeBeneficio(
-            fundo: Cores.containerVermelho,
-            miolo: _Pastilha(cor: Cores.erro, lado: 14),
+            fundo: context.cores.containerVermelho,
+            miolo: _Pastilha(cor: context.cores.erro, lado: 14),
           ),
           titulo: 'Zero anúncios',
           descricao: 'Banner e intersticial somem na hora',
         ),
         const SizedBox(height: Medidas.espaco8),
-        const CardDeBeneficio(
+        CardDeBeneficio(
           marca: MarcaDeBeneficio(
-            fundo: Cores.containerAviso,
-            miolo: _Pastilha(cor: Cores.aviso, lado: 13, girada: true),
+            fundo: context.cores.containerAviso,
+            miolo: _Pastilha(cor: context.cores.aviso, lado: 13, girada: true),
           ),
           titulo: 'CSV e PDF ilimitados',
           descricao: 'Exporte e compartilhe relatórios sem limite',
@@ -175,7 +175,7 @@ class _MarcaDoTeo extends StatelessWidget {
       width: 9,
       height: 14,
       decoration: BoxDecoration(
-        color: Cores.branco,
+        color: context.cores.branco,
         borderRadius: BorderRadius.all(Radius.circular(comArco ? 4 : 5)),
       ),
     );
@@ -196,10 +196,10 @@ class _MarcaDoTeo extends StatelessWidget {
                 // O arco encosta na cápsula: no desenho ele sobe 4 sobre ela.
                 Transform.translate(
                   offset: const Offset(0, -3),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 14,
                     height: 6,
-                    child: CustomPaint(painter: _ArcoDoMicrofone()),
+                    child: CustomPaint(painter: _ArcoDoMicrofone(context.cores.sobreAcao)),
                   ),
                 ),
               ],
@@ -211,12 +211,15 @@ class _MarcaDoTeo extends StatelessWidget {
 
 /// O suporte em U do microfone: meia elipse de traço 2, aberta para cima (`2a`).
 class _ArcoDoMicrofone extends CustomPainter {
-  const _ArcoDoMicrofone();
+  const _ArcoDoMicrofone(this.cor);
+
+  /// Recebida pronta: `CustomPainter` não tem `context`.
+  final Color cor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final traco = Paint()
-      ..color = Cores.branco
+      ..color = cor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final caixa = Rect.fromLTWH(1, size.height - 11, size.width - 2, 10);

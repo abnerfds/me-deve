@@ -63,6 +63,7 @@ Future<void> retratar(
   String nome, {
   bool animado = false,
   Future<void> Function(WidgetTester)? antes,
+  Paleta paleta = paletaClara,
 }) async {
   tester.view.physicalSize = const Size(412, 880);
   tester.view.devicePixelRatio = 1.0;
@@ -73,7 +74,7 @@ Future<void> retratar(
 
   await tester.pumpWidget(
     MaterialApp(
-      theme: construirTema(),
+      theme: construirTema(paleta: paleta),
       // A faixa de "debug" não faz parte do desenho.
       debugShowCheckedModeBanner: false,
       home: tela,
@@ -159,7 +160,7 @@ void main() {
     await retratar(
       tester,
       Scaffold(
-        backgroundColor: Cores.fundo,
+        backgroundColor: paletaClara.fundo,
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -353,6 +354,8 @@ void main() {
     await retratar(
       tester,
       TelaAjustes(
+        aparencia: ThemeMode.system,
+        aoEscolherAparencia: (_) {},
         versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
@@ -543,7 +546,7 @@ void main() {
     await retratar(
       tester,
       Scaffold(
-        backgroundColor: Cores.superficie,
+        backgroundColor: paletaClara.superficie,
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -554,14 +557,14 @@ void main() {
               // que é a razão de `12d` existir.
               Text(
                 'BOTÃO DESABILITADO (até o campo obrigatório ser preenchido)',
-                style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario),
+                style: Tipos.minimoForte.copyWith(color: paletaClara.textoSecundario),
               ),
               const SizedBox(height: Medidas.espaco8),
               BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null),
               const SizedBox(height: Medidas.espaco24),
               Text(
                 'FOCO VISÍVEL (teclado / TalkBack) — anel de 3dp em tudo',
-                style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario),
+                style: Tipos.minimoForte.copyWith(color: paletaClara.textoSecundario),
               ),
               // O anel sai do foco de verdade: `antes` põe o teclado no mesmo nó que o TAB
               // alcança, e o que a imagem guarda é o caminho que a pessoa percorre.
@@ -570,7 +573,7 @@ void main() {
               const SizedBox(height: Medidas.espaco24),
               Text(
                 'ERRO DE VALOR — pagamento maior que a dívida (1i / 7c)',
-                style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario),
+                style: Tipos.minimoForte.copyWith(color: paletaClara.textoSecundario),
               ),
               const SizedBox(height: Medidas.espaco8),
               // O campo de valor é o de `1i`/`7c` — R$ 500 em 30/800 com os centavos cinza —,
@@ -597,6 +600,105 @@ void main() {
         no.requestFocus();
         await tester.pumpAndSettle();
       },
+    );
+  });
+
+  // ---------------------------------------------------------------------------
+  // `t16` — "Verde Noite". As mesmas telas do claro, na outra pele: layout, medidas e raios são
+  // idênticos, e é justamente por isso que o retrato vale — o que muda tem que ser só a cor.
+  // ---------------------------------------------------------------------------
+
+  testWidgets('16a — Início no escuro', (tester) async {
+    await retratar(
+      tester,
+      TelaInicio(
+        estado: EstadoDoInicio.comDados,
+        nome: 'Marina',
+        pagina: inicio.retrato,
+        aoAbrirDevedor: (_) {},
+        aoNovaDivida: () {},
+        aoAbrirQuitados: () {},
+        aoAbrirTeo: () {},
+        aoFalarComTeo: () {},
+        aoTrocarAba: (_) {},
+        aoTentarDeNovo: () {},
+      ),
+      '16a-inicio-escuro',
+      paleta: paletaEscura,
+    );
+  });
+
+  testWidgets('16b — detalhe no escuro', (tester) async {
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: carlosComDuasDividas,
+        hoje: DateTime(2026, 8, 27),
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+      ),
+      '16b-detalhe-escuro',
+      paleta: paletaEscura,
+    );
+  });
+
+  testWidgets('16c — conversa com o Téo no escuro', (tester) async {
+    await retratar(
+      tester,
+      TelaDaConversa(
+        estado: EstadoDoInicio.comDados,
+        pro: true,
+        mensagens: [
+          daPessoa('Quanto o Carlos ainda me deve?'),
+          doTeo(
+            r'O Carlos ainda deve R$ 450,00 — e está 12 dias atrasado.',
+            blocos: [BlocoDaConversa(tipo: 'devedor', devedor: inicio.retrato.devedores.first)],
+          ),
+        ],
+        aoEnviar: (_) {},
+        aoFalar: () {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        aoDesfazer: (_) {},
+        aoConfirmarProposta: (_) {},
+        aoCancelarProposta: (_) {},
+        aoCobrarNoWhatsApp: (_) {},
+        aoVerDetalhe: (_) {},
+        aoVerResumo: () {},
+        aoCompartilharMes: (_) {},
+      ),
+      '16c-teo-escuro',
+      paleta: paletaEscura,
+    );
+  });
+
+  testWidgets('16d — Ajustes no escuro, com a escolha de aparência', (tester) async {
+    await retratar(
+      tester,
+      TelaAjustes(
+        aparencia: ThemeMode.system,
+        aoEscolherAparencia: (_) {},
+        versao: '1.0.0',
+        estado: EstadoDoInicio.comDados,
+        perfil: perfil(),
+        precoDoPro: r'R$ 7,99',
+        aoMudarLembreteDeAtraso: (_, __) {},
+        aoMudarLembreteDiario: (_, __) {},
+        aoAlterarSenha: (_) {},
+        aoSair: () {},
+        aoExcluirConta: () {},
+        aoAbrirPro: () {},
+        aoAbrirTermos: () {},
+        aoAbrirPrivacidade: () {},
+        aoAbrirExclusaoNaWeb: () {},
+        aoTrocarAba: (_) {},
+        aoTentarDeNovo: () {},
+      ),
+      '16d-ajustes-escuro',
+      paleta: paletaEscura,
     );
   });
 }

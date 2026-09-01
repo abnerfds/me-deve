@@ -263,13 +263,13 @@ class _FaixaDeAtraso extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: const BoxDecoration(
-        color: Cores.containerVermelho,
+      decoration: BoxDecoration(
+        color: context.cores.containerVermelho,
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
       child: Text(
         '$tempo · faltam $faltamFormatado',
-        style: Tipos.statusDoCard.copyWith(color: Cores.erro),
+        style: Tipos.statusDoCard.copyWith(color: context.cores.erro),
       ),
     );
   }
@@ -307,9 +307,9 @@ class SheetDeQuitacao extends StatelessWidget {
           child: Container(
             width: 64,
             height: 64,
-            decoration: const BoxDecoration(color: Cores.containerVerde, shape: BoxShape.circle),
+            decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: Icon(Icones.confirmado.desenho, size: 34, color: Cores.acao),
+            child: Icon(Icones.confirmado.desenho, size: 34, color: context.cores.acao),
           ),
         ),
         const SizedBox(height: Medidas.espaco12),
@@ -338,7 +338,7 @@ class BotaoDeAgradecimento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Cores.superficie,
+      color: context.cores.superficie,
       borderRadius: Medidas.raioPillBorda,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
@@ -352,7 +352,7 @@ class BotaoDeAgradecimento extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
             decoration: BoxDecoration(
               borderRadius: Medidas.raioPillBorda,
-              border: Border.all(color: Cores.whatsapp, width: Medidas.bordaCampoFoco),
+              border: Border.all(color: context.cores.whatsapp, width: Medidas.bordaCampoFoco),
             ),
             alignment: Alignment.center,
             child: Text(

@@ -1,71 +1,215 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
-/// Paleta "Verde Claro" (cores Google), transcrita de `1b` no design doc.
+/// A paleta do app, nas duas peles: "Verde Claro" (`1b`) e "Verde Noite" (`16e`).
 ///
-/// Regra de uso: a cor-base vale sobre branco; o par escuro vale sobre o container tonal.
-/// Âmbar é só aviso de verdade (`7a`); observação usa superfície neutra e erro usa o vermelho.
-/// Link e ação são verde — o azul saiu da paleta.
+/// O modo escuro **não é inversão** — é a mesma hierarquia em outro material. Três regras do
+/// desenho valem mais que a lista de cores, e explicam por que os valores não são simétricos:
 ///
-/// Os valores passaram por auditoria de contraste WCAG AA: todo par texto/fundo aqui atinge
-/// 4,5:1 (texto normal) ou 3:1 (texto grande e gráfico não textual).
-abstract final class Cores {
-  /// Ação e recebido. 5,42:1 sobre branco.
-  static const acao = Color(0xFF197A34);
+/// * o fundo é cinza-grafite, nunca preto puro: o preto causa *smearing* em OLED e halo nas
+///   bordas dos cards;
+/// * a elevação vem de **superfície mais clara**, não de sombra — no escuro a sombra some no
+///   fundo, então o FAB, a barra do Téo e os sheets se destacam por serem mais claros e perdem
+///   a sombra;
+/// * o verde troca de papel: `#6FCB80` para texto, ícone e botão cheio, com texto **escuro** por
+///   cima, e o `#197A34` sai de cena.
+///
+/// Todo par texto/fundo aqui passou por medição de contraste WCAG AA, e no escuro a medição é
+/// contra o card `#1E2124`, que é o pior caso — contra o fundo as razões são maiores.
+@immutable
+class Paleta extends ThemeExtension<Paleta> {
+  const Paleta({
+    required this.acao,
+    required this.acaoEscura,
+    required this.sobreAcao,
+    required this.erro,
+    required this.destrutiva,
+    required this.aviso,
+    required this.avisoEscura,
+    required this.whatsapp,
+    required this.whatsappIcone,
+    required this.fundo,
+    required this.superficie,
+    required this.texto,
+    required this.textoSecundario,
+    required this.dica,
+    required this.borda,
+    required this.divisor,
+    required this.superficieApoio,
+    required this.containerVerde,
+    required this.containerVermelho,
+    required this.bordaDoAtrasado,
+    required this.containerAviso,
+    required this.barraGrafico,
+    required this.pontoInativo,
+    required this.veuDoSheet,
+    required this.balaoDoUsuario,
+    required this.branco,
+    required this.comSombra,
+  });
+
+  /// Ação e recebido.
+  final Color acao;
 
   /// Par escuro de [acao], para uso sobre [containerVerde].
-  static const acaoEscura = Color(0xFF15662D);
+  final Color acaoEscura;
 
-  /// Atrasado e erro. 4,92:1 sobre [containerVermelho].
-  static const erro = Color(0xFFC5221F);
+  /// O texto que vai **em cima** do verde cheio: branco no claro, quase preto no escuro.
+  final Color sobreAcao;
+
+  /// Atrasado e erro.
+  final Color erro;
 
   /// Par destrutivo — o botão de "Apagar" e "Excluir" (`9c`, `4c`).
-  static const destrutiva = Color(0xFFB3261E);
+  final Color destrutiva;
 
   /// Aviso de verdade, nunca decoração (`7a`).
-  static const aviso = Color(0xFFF9AB00);
-
-  /// Par escuro do aviso, sobre [containerAviso].
-  static const avisoEscura = Color(0xFF7A5900);
+  final Color aviso;
+  final Color avisoEscura;
 
   /// Botão "Cobrar pelo WhatsApp" (`1h`).
-  static const whatsapp = Color(0xFF0F7A41);
+  final Color whatsapp;
 
   /// Ícone do WhatsApp — só dentro do botão dele.
-  static const whatsappIcone = Color(0xFF25D366);
+  final Color whatsappIcone;
 
-  static const fundo = Color(0xFFF8F9FA);
-  static const superficie = Color(0xFFFFFFFF);
-
-  static const texto = Color(0xFF202124);
-  static const textoSecundario = Color(0xFF5F6368);
+  final Color fundo;
+  final Color superficie;
+  final Color texto;
+  final Color textoSecundario;
 
   /// Dica e legenda. Mínimo 12px — abaixo disso o contraste deixa de valer.
-  static const dica = Color(0xFF6B7570);
+  final Color dica;
 
-  /// Borda de campo em repouso. 3:1 sobre branco, o mínimo para elemento não textual.
-  static const borda = Color(0xFF82898A);
+  /// Borda de campo em repouso, e trilho do toggle desligado.
+  final Color borda;
 
   /// Divisor e trilha de barra de progresso.
-  static const divisor = Color(0xFFE8EAED);
+  final Color divisor;
 
-  /// Superfície de apoio e chip em repouso.
-  static const superficieApoio = Color(0xFFF1F3F4);
+  /// Superfície de apoio, chip em repouso e campo.
+  final Color superficieApoio;
 
-  static const containerVerde = Color(0xFFE6F4EA);
-  static const containerVermelho = Color(0xFFFCE8E6);
+  final Color containerVerde;
+  final Color containerVermelho;
 
   /// A borda do card atrasado (`5b`) — o aviso que o card dá antes de alguém ler o valor.
-  static const bordaDoAtrasado = Color(0xFFFADAD7);
-  static const containerAviso = Color(0xFFFFF8E1);
+  final Color bordaDoAtrasado;
+  final Color containerAviso;
 
-  /// Barras do gráfico do Resumo (`1k`). 3,3:1 — passa como gráfico não textual.
-  static const barraGrafico = Color(0xFF4C9E68);
+  /// Barras do gráfico do Resumo (`1k`).
+  final Color barraGrafico;
 
   /// Ponto inativo do indicador de passo do onboarding (`1b`).
-  static const pontoInativo = Color(0xFFDADCE0);
+  final Color pontoInativo;
 
-  /// Véu atrás do bottom sheet (`1i`): o cinza de texto a 55%.
-  static const veuDoSheet = Color(0x8C202124);
+  /// Véu atrás do bottom sheet (`1i`): 55% no claro, 60% no escuro.
+  final Color veuDoSheet;
 
-  static const branco = Color(0xFFFFFFFF);
+  /// O balão da pessoa na conversa do Téo (`3b`).
+  final Color balaoDoUsuario;
+
+  /// Branco de verdade — o que **não** muda com o tema: o ícone dentro do botão do WhatsApp,
+  /// o spinner sobre o verde cheio no claro.
+  final Color branco;
+
+  /// Se as sombras existem nesta pele.
+  ///
+  /// No escuro elas somem no fundo, e o desenho troca sombra por superfície mais clara. Guardar
+  /// isso aqui, junto das cores, evita `if (escuro)` espalhado pelos componentes.
+  final bool comSombra;
+
+  @override
+  Paleta copyWith({Color? acao}) => this;
+
+  @override
+  Paleta lerp(covariant Paleta? outra, double t) => t < 0.5 ? this : (outra ?? this);
+}
+
+/// "Verde Claro" (cores Google), transcrita de `1b`.
+const paletaClara = Paleta(
+  acao: Color(0xFF197A34),
+  acaoEscura: Color(0xFF15662D),
+  sobreAcao: Color(0xFFFFFFFF),
+  erro: Color(0xFFC5221F),
+  destrutiva: Color(0xFFB3261E),
+  aviso: Color(0xFFF9AB00),
+  avisoEscura: Color(0xFF7A5900),
+  whatsapp: Color(0xFF0F7A41),
+  whatsappIcone: Color(0xFF25D366),
+  fundo: Color(0xFFF8F9FA),
+  superficie: Color(0xFFFFFFFF),
+  texto: Color(0xFF202124),
+  textoSecundario: Color(0xFF5F6368),
+  dica: Color(0xFF6B7570),
+  borda: Color(0xFF82898A),
+  divisor: Color(0xFFE8EAED),
+  superficieApoio: Color(0xFFF1F3F4),
+  containerVerde: Color(0xFFE6F4EA),
+  containerVermelho: Color(0xFFFCE8E6),
+  bordaDoAtrasado: Color(0xFFFADAD7),
+  containerAviso: Color(0xFFFFF8E1),
+  barraGrafico: Color(0xFF4C9E68),
+  pontoInativo: Color(0xFFDADCE0),
+  veuDoSheet: Color(0x8C202124),
+  balaoDoUsuario: Color(0xFF197A34),
+  branco: Color(0xFFFFFFFF),
+  comSombra: true,
+);
+
+/// "Verde Noite", transcrita de `16e`. As razões de contraste anotadas são as do desenho,
+/// medidas contra o card `#1E2124`.
+const paletaEscura = Paleta(
+  // 8,1:1 — e é ele que vira botão cheio, com texto escuro por cima.
+  acao: Color(0xFF6FCB80),
+  // O texto sobre o container verde escuro: a linha "Verde container — texto" de `16e`.
+  acaoEscura: Color(0xFFA8E3B3),
+  // 8,4:1 sobre o verde cheio.
+  sobreAcao: Color(0xFF0B2612),
+  // 6,5:1 — o saturado do claro vibra no escuro, então suaviza.
+  erro: Color(0xFFF28B82),
+  destrutiva: Color(0xFFF28B82),
+  aviso: Color(0xFFF9AB00),
+  avisoEscura: Color(0xFFFFD98A),
+  // 7,6:1 — o contorno do botão do WhatsApp.
+  whatsapp: Color(0xFF4CC96A),
+  whatsappIcone: Color(0xFF25D366),
+  // Cinza-grafite, nunca preto puro.
+  fundo: Color(0xFF121417),
+  superficie: Color(0xFF1E2124),
+  // 13,6:1.
+  texto: Color(0xFFE8EAED),
+  // 6,4:1.
+  textoSecundario: Color(0xFF9AA0A6),
+  // `16e` declara 4,6:1 e traz `#80868B`. Medido contra o card `#1E2124`, que é a referência
+  // que o próprio `16e` diz usar, esse valor dá **4,39:1** — abaixo do mínimo AA para texto
+  // normal. Dois pontos mais claro chega a 4,51 e honra o número declarado. É a única cor do
+  // "Verde Noite" que não foi transcrita literalmente, e a divergência está registrada em
+  // `docs/decisoes.md`.
+  dica: Color(0xFF82888D),
+  // Também o trilho do toggle desligado.
+  borda: Color(0xFF3C4144),
+  divisor: Color(0xFF2E3236),
+  // Campo e barra do Téo.
+  superficieApoio: Color(0xFF24282B),
+  // 9,2:1 com o texto `acaoEscura` por cima.
+  containerVerde: Color(0xFF17331F),
+  containerVermelho: Color(0xFF3A1F1F),
+  bordaDoAtrasado: Color(0xFF5A2E2A),
+  containerAviso: Color(0xFF3A3020),
+  barraGrafico: Color(0xFF6FCB80),
+  pontoInativo: Color(0xFF3C4144),
+  // O scrim sobe de 55% para 60% no escuro.
+  veuDoSheet: Color(0x99000000),
+  // 6,2:1.
+  balaoDoUsuario: Color(0xFF1F5A30),
+  branco: Color(0xFFFFFFFF),
+  comSombra: false,
+);
+
+/// A paleta desta tela.
+///
+/// `context.cores.fundo` no lugar de `Cores.fundo`: a cor passa a depender do tema, e o mesmo
+/// widget serve às duas peles sem `if` nenhum.
+extension CoresDoTema on BuildContext {
+  Paleta get cores => Theme.of(this).extension<Paleta>() ?? paletaClara;
 }

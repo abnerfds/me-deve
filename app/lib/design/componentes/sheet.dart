@@ -28,8 +28,8 @@ class SheetMeDeve extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: padding ?? const EdgeInsets.fromLTRB(24, 14, 24, 28),
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
         borderRadius: Medidas.raioSheetBorda,
       ),
       // O teclado empurra o sheet para cima em vez de cobri-lo. Sem isto, o campo de `1i` e os
@@ -72,7 +72,7 @@ class AlcaDoSheet extends StatelessWidget {
           width: 40,
           height: 4,
           decoration: BoxDecoration(
-            color: Cores.pontoInativo,
+            color: context.cores.pontoInativo,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -100,7 +100,7 @@ Future<T?> abrirSheet<T>(BuildContext context, WidgetBuilder construtor) {
     // que o desenho mostra.
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Cores.veuDoSheet,
+    barrierColor: context.cores.veuDoSheet,
     sheetAnimationStyle: const AnimationStyle(
       duration: Tempos.sheet,
       reverseDuration: Tempos.sheet,
@@ -136,7 +136,7 @@ class ValorDoSheet extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(Medidas.raioCard),
             border: Border.all(
-              color: temErro ? Cores.erro : Cores.acao,
+              color: temErro ? context.cores.erro : context.cores.acao,
               width: Medidas.bordaCampoFoco,
             ),
           ),
@@ -160,7 +160,7 @@ class ValorDoSheet extends StatelessWidget {
                         TextSpan(
                           text: texto.substring(virgula),
                           style: Tipos.valorDoSheet.copyWith(
-                            color: Cores.dica,
+                            color: context.cores.dica,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -236,7 +236,7 @@ class LinhaDeQuando extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
               borderRadius: Medidas.raioCampoBorda,
-              border: Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+              border: Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,

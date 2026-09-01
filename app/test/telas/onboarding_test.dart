@@ -103,11 +103,11 @@ void main() {
       Material caixaDoBotao() => tester.widget<Material>(
         find.ancestor(of: find.text('Continuar'), matching: find.byType(Material)).first,
       );
-      expect(caixaDoBotao().color, Cores.divisor);
+      expect(caixaDoBotao().color, paletaClara.divisor);
 
       await tester.enterText(find.byType(TextField), 'M');
       await tester.pump();
-      expect(caixaDoBotao().color, Cores.acao);
+      expect(caixaDoBotao().color, paletaClara.acao);
     });
   });
 

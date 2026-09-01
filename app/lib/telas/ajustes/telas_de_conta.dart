@@ -111,7 +111,7 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
                           alignment: Alignment.centerRight,
                           child: Text(
                             'Esqueci minha senha',
-                            style: Tipos.rotulo.copyWith(color: Cores.acao),
+                            style: Tipos.rotulo.copyWith(color: context.cores.acao),
                           ),
                         ),
                       ),
@@ -253,7 +253,7 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
         Center(
           child: BotaoDeTexto(
             rotulo: 'Cancelar',
-            cor: Cores.textoSecundario,
+            cor: context.cores.textoSecundario,
             aoTocar: widget.aoCancelar,
           ),
         ),
@@ -297,8 +297,8 @@ class _TelaExcluirContaState extends State<TelaExcluirConta> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Cores.containerVermelho,
+      decoration: BoxDecoration(
+        color: context.cores.containerVermelho,
         borderRadius: BorderRadius.all(Radius.circular(18)),
       ),
       child: Column(

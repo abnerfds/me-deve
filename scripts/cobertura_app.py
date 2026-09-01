@@ -31,7 +31,8 @@ EXCLUIDOS = (
 #: em vez de sair da medição por causa do nome do arquivo. Os valores em si são verificados em
 #: `test/design/tokens_test.dart`.
 SO_CONSTANTES = (
-    "lib/design/cores.dart",
+    # `cores.dart` saiu daqui quando a paleta virou `ThemeExtension` (`16e`): ela passou a ter
+    # `lerp` e `copyWith`, que são código e têm teste como qualquer outro.
     "lib/design/medidas.dart",
 )
 

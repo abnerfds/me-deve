@@ -105,11 +105,11 @@ void main() {
           '"Téo, anota que o Carlos pagou 100" — fale e o app faz. Incluso na mensalidade.',
         ),
       );
-      expect(descricao.style?.color, Cores.acaoEscura.withValues(alpha: 0.85));
+      expect(descricao.style?.color, paletaClara.acaoEscura.withValues(alpha: 0.85));
 
       // Nos cards sem destaque, o cinza de sempre: o recuo só existe dentro do bloco verde.
       final semDestaque = tester.widget<Text>(find.text('Banner e intersticial somem na hora'));
-      expect(semDestaque.style?.color, isNot(Cores.acaoEscura.withValues(alpha: 0.85)));
+      expect(semDestaque.style?.color, isNot(paletaClara.acaoEscura.withValues(alpha: 0.85)));
     });
 
     testWidgets('a faixa de preço traz oferta, valor e período', (tester) async {

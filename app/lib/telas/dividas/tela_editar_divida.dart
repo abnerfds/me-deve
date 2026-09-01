@@ -120,7 +120,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Cores.superficie,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -179,7 +179,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
               Center(
                 child: BotaoDeTexto(
                   rotulo: 'Apagar esta dívida',
-                  cor: Cores.erro,
+                  cor: context.cores.erro,
                   aoTocar: widget.aoApagar,
                 ),
               ),
@@ -194,7 +194,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
   Widget _pessoaFixa() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: const BoxDecoration(color: Cores.fundo, borderRadius: Medidas.raioCampoBorda),
+      decoration: BoxDecoration(color: context.cores.fundo, borderRadius: Medidas.raioCampoBorda),
       child: Row(
         children: [
           Avatar(

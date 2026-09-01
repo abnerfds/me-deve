@@ -532,6 +532,8 @@ void main() {
     await conferirAlvos(
       tester,
       TelaAjustes(
+        aparencia: ThemeMode.system,
+        aoEscolherAparencia: (_) {},
         versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
@@ -556,6 +558,8 @@ void main() {
     await conferirAlvos(
       tester,
       TelaAjustes(
+        aparencia: ThemeMode.system,
+        aoEscolherAparencia: (_) {},
         versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
