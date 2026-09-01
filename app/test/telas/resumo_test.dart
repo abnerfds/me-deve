@@ -9,6 +9,7 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/resumo/tela_resumo.dart';
 import 'package:medeve_api/api.dart' as api;
+import '../flutter_test_config.dart';
 
 /// O Resumo é mais alto que a tela. Rola até o alvo aparecer — o `ListView` só constrói o que
 /// está visível, então sem isto o teste mediria a dobra, não o conteúdo.
@@ -340,6 +341,9 @@ void main() {
   group('rosca', () {
     testWidgets('repinta quando o percentual muda', (tester) async {
       usarFrameDoDesign(tester);
+      // A rosca só é repintada porque o arco caminha até o valor novo. Com o movimento desligado
+      // ela salta direto, e o repintar — que é o que este teste afirma — nunca acontece.
+      comMovimento(tester);
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: RoscaDoResumo(percentual: 10))),
       );
@@ -350,6 +354,22 @@ void main() {
       );
       await tester.pump();
       expect(find.text('55%'), findsOneWidget);
+    });
+
+    testWidgets('repinta quando só a pele muda', (tester) async {
+      usarFrameDoDesign(tester);
+      for (final tema in [construirTema(), construirTemaEscuro()]) {
+        // O mesmo número nas duas peles: se a rosca só olhasse o percentual, ela ficaria com as
+        // cores do tema anterior ao trocar para o escuro.
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: tema,
+            home: const Scaffold(body: RoscaDoResumo(percentual: 38)),
+          ),
+        );
+        await tester.pump();
+        expect(find.text('38%'), findsOneWidget);
+      }
     });
 
     testWidgets('0% não desenha arco, 100% desenha inteiro', (tester) async {

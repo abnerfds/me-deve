@@ -18,12 +18,14 @@ import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/orbe_do_teo.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/telas/casca.dart';
 
 import '../apoio/fixtures.dart';
+import '../flutter_test_config.dart';
 import 'package:medeve/design/componentes/campos.dart';
 
 /// Uma API roteirizada por método e caminho, que também guarda os corpos enviados.
@@ -3712,6 +3714,164 @@ void main() {
 
       expect(find.text('Registrar pagamento'), findsOneWidget);
       expect(api.chamadas.where((c) => c.contains('quitar')), isEmpty);
+    });
+  });
+
+  group('t15 — o Téo em movimento', () {
+    Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
+      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
+      );
+      await tester.pumpAndSettle();
+      if (find.text('Usar comando grátis').evaluate().isNotEmpty) {
+        await tester.tap(find.text('Usar comando grátis'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    /// Em que momento o Téo está, lido do orbe que está na tela.
+    EstadoDoTeo momento(WidgetTester tester) =>
+        tester.widget<OrbeDoTeo>(find.byType(OrbeDoTeo).first).estado;
+
+    testWidgets('`15b` — o Téo entra quando a barra aparece, não antes', (tester) async {
+      usarFrameDoDesign(tester);
+      comMovimento(tester);
+
+      await tester.pumpWidget(montar(apiComInicio()).arvore);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // A entrada só se gasta no quadro em que a barra existe: marcá-la durante `11a`, que não
+      // tem barra do Téo, faria o Téo aparecer já em repouso, sem ninguém o ver chegar.
+      expect(momento(tester), EstadoDoTeo.chegando);
+
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(momento(tester), EstadoDoTeo.repouso, reason: 'a entrada termina no repouso');
+    });
+
+    testWidgets('`15b` — a entrada é uma vez por sessão, não a cada volta de aba', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio();
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+
+      // A primeira montagem já consumiu a chegada — o que a tela mostra agora é o repouso.
+      expect(momento(tester), EstadoDoTeo.repouso);
+
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Início'));
+      await tester.pumpAndSettle();
+
+      expect(momento(tester), EstadoDoTeo.repouso, reason: 'voltar de aba não é chegar');
+    });
+
+    testWidgets('`15k` — enquanto a lista rola, o Téo para', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(montar(apiComInicio()).arvore);
+      await tester.pumpAndSettle();
+
+      final gesto = await tester.startGesture(tester.getCenter(find.byType(ListView).first));
+      await gesto.moveBy(const Offset(0, -60));
+      await tester.pump();
+      expect(momento(tester), EstadoDoTeo.repouso);
+
+      await gesto.up();
+      await tester.pumpAndSettle();
+      expect(momento(tester), EstadoDoTeo.repouso);
+    });
+
+    testWidgets('`15i` — falar sem ser entendido dá a tremida e o "pode repetir?"', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
+
+      // O reconhecimento devolveu vazio: a pessoa falou, o aparelho não pegou nada.
+      await abrirTeo(tester, api, escuta: EscutaDeTeste(texto: ''));
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Enviar o que eu falei'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Não peguei o que você falou. Pode repetir?'), findsOneWidget);
+      // Nada foi mandado ao servidor: não havia o que mandar.
+      expect(api.chamadas, isNot(contains('POST /teo/mensagens')));
+    });
+
+    testWidgets('cancelar a escuta não é falha — o Téo não tremba', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
+
+      await abrirTeo(tester, api, escuta: EscutaDeTeste(texto: ''));
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Não peguei o que você falou. Pode repetir?'), findsNothing);
+      expect(momento(tester), EstadoDoTeo.repouso);
+    });
+
+    /// Confirma uma proposta e para o relógio logo depois, com o saldo que o servidor devolve.
+    Future<void> confirmarProposta(WidgetTester tester, int saldoDepois) async {
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo())
+        ..responder(
+          'POST /teo/mensagens',
+          200,
+          respostaDoTeo([
+            {'tipo': 'texto', 'texto': 'Entendi assim — confere?'},
+            {
+              'tipo': 'proposta',
+              'titulo': 'Entendi assim — confere?',
+              'detalhe': 'Carlos Silva',
+              'proposta_id': 'p-1',
+              'rotulo_da_acao': 'Registrar',
+              'campos': [
+                {'rotulo': 'Valor', 'valor': r'R$ 80,00', 'nota': null},
+              ],
+            },
+          ], restantes: 2),
+        )
+        ..responder(
+          'POST /teo/propostas/p-1/confirmar',
+          200,
+          respostaDoTeo([
+            {'tipo': 'texto', 'texto': 'Pronto.'},
+            {
+              'tipo': 'devedor',
+              'devedor': {...carlosNaLista, 'saldo_centavos': saldoDepois},
+            },
+          ], restantes: 2),
+        );
+
+      await abrirTeo(tester, api);
+      await tester.enterText(find.byType(TextField), 'Carlos pagou 80');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Enviar'));
+      await tester.pumpAndSettle();
+
+      // Daqui para a frente o movimento fica ligado: uma reação de 380ms que termina no mesmo
+      // quadro em que nasce não pode ser vista, e é justamente ela que estes testes afirmam.
+      comMovimento(tester);
+      await tester.pump();
+
+      await tester.tap(find.text('Registrar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+
+    testWidgets('`15g` — pagamento anotado encolhe e vira ✓, sem comemorar', (tester) async {
+      usarFrameDoDesign(tester);
+      await confirmarProposta(tester, 37000);
+      expect(momento(tester), EstadoDoTeo.anotado, reason: 'ainda deve: `15g`, não `15h`');
+    });
+
+    testWidgets('`15h` — o pulo é só da dívida quitada por completo', (tester) async {
+      usarFrameDoDesign(tester);
+      await confirmarProposta(tester, 0);
+      expect(momento(tester), EstadoDoTeo.quitou);
     });
   });
 }

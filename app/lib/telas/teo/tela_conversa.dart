@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../design/componentes/orbe_do_teo.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/resumo.dart' as componentes;
@@ -36,6 +37,11 @@ class TelaDaConversa extends StatefulWidget {
     this.microfoneDisponivel = true,
     this.semInternet = false,
     this.falhasSeguidas = 0,
+    this.estadoDoTeo = EstadoDoTeo.repouso,
+    this.aoTerminarAReacao,
+    this.falaQueChega,
+    this.aoTerminarDeFalar,
+    this.aoFicarQuieto,
     this.aoFalarComSuporte,
     super.key,
   });
@@ -75,6 +81,21 @@ class TelaDaConversa extends StatefulWidget {
   final bool microfoneDisponivel;
   final bool semInternet;
   final int falhasSeguidas;
+
+  /// `t15` — o momento do Téo, desenhado no orbe do cabeçalho.
+  final EstadoDoTeo estadoDoTeo;
+
+  /// Uma reação de evento acabou (`15g`, `15h`, `15i`).
+  final VoidCallback? aoTerminarAReacao;
+
+  /// `15f` — o id da fala que acabou de chegar e ainda aparece palavra por palavra.
+  final String? falaQueChega;
+
+  /// Essa fala terminou de aparecer.
+  final VoidCallback? aoTerminarDeFalar;
+
+  /// `15k` — o usuário está digitando ou rolando, e o Téo deve parar.
+  final ValueChanged<bool>? aoFicarQuieto;
   final VoidCallback? aoFalarComSuporte;
 
   @override
@@ -143,19 +164,42 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
               situacaoNeutra: !widget.pro && widget.comandosGratisRestantes != null,
               aoVoltar: widget.aoVoltar,
               aoAssinar: widget.pro ? null : widget.aoAssinar,
+              estadoDoTeo: widget.estadoDoTeo,
+              aoTerminarAReacao: widget.aoTerminarAReacao,
             ),
-            Expanded(child: _miolo()),
-            CampoDaConversa(
-              controlador: _texto,
-              aoEnviar: _enviar,
-              aoFalar: widget.aoFalar,
-              microfoneDisponivel: widget.microfoneDisponivel,
-              enviando: widget.enviando,
+            // `15k` — o Téo não se move enquanto o usuário digita ou rola: movimento periférico
+            // atrapalha a leitura, e é durante a rolagem que se leem os valores.
+            Expanded(
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _aoRolar,
+                child: _miolo(),
+              ),
+            ),
+            // O campo com foco quer dizer teclado aberto e olhos na escrita: o Téo para
+            // (`15k`). `skipTraversal` mantém a travessia de TAB como estava — isto observa
+            // o foco dos filhos, não é uma parada a mais.
+            Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              onFocusChange: (temFoco) => widget.aoFicarQuieto?.call(temFoco),
+              child: CampoDaConversa(
+                controlador: _texto,
+                aoEnviar: _enviar,
+                aoFalar: widget.aoFalar,
+                microfoneDisponivel: widget.microfoneDisponivel,
+                enviando: widget.enviando,
+              ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  bool _aoRolar(ScrollNotification aviso) {
+    if (aviso is ScrollStartNotification) widget.aoFicarQuieto?.call(true);
+    if (aviso is ScrollEndNotification) widget.aoFicarQuieto?.call(false);
+    return false;
   }
 
   Widget _miolo() {
@@ -212,7 +256,12 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     return RespostaDoTeoNaConversa(
       filhos: [
         if (mensagem.texto.isNotEmpty)
-          BalaoDoTeo(texto: mensagem.texto, valorEmDestaque: comResumo),
+          BalaoDoTeo(
+            texto: mensagem.texto,
+            valorEmDestaque: comResumo,
+            chegando: mensagem.id == widget.falaQueChega,
+            aoTerminar: widget.aoTerminarDeFalar,
+          ),
         for (final bloco in mensagem.blocos) ..._bloco(bloco),
       ],
     );

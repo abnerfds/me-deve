@@ -331,3 +331,33 @@ desenho declara.
 razão é acessibilidade: o desenho pediu 4,6 e o valor não entregava. Se a intenção era o valor
 exato e não a razão, é só dizer que eu volto — mas aí o gate de contraste passa a reprovar, e
 convém baixar o mínimo dessa cor no teste de propósito, com o motivo escrito.
+
+## O orbe entra no lugar do losango
+
+`12e` dizia que o losango verde era a marca do Téo. `t13g` escolheu o orbe como o conceito, e
+`t15` desenhou os dez momentos dele. Onde havia losango — barra do Início, cabeçalho da conversa,
+convite e pedido de microfone — agora há o orbe. A regra que `12e` protegia continua de pé: a
+marca do Téo é uma forma abstrata, nunca um ícone de robô.
+
+## O orbe da conversa continua a 40dp
+
+`15k` descreve a transição da barra para o chat como "o mesmo orbe cresce de 40 pra 96dp subindo
+pro topo". O cabeçalho de `3b`, porém, é desenhado com a marca a 40dp e não tem espaço para 96 sem
+refazer a tela. Ficou a 40, com o `Hero` que `15k` pede — a parte da regra que muda o que a pessoa
+vê é "é o mesmo elemento, sem fade", e essa está honrada. Se o crescimento a 96 for para valer, ele
+pede um estado novo de `3b` (conversa vazia), que o desenho ainda não tem.
+
+## A resposta do Téo aparece palavra por palavra
+
+`15f` descreve a cadência do orbe como acontecendo "enquanto o texto aparece palavra por palavra".
+A conversa mostrava a resposta inteira de uma vez, então o estado não teria quando acontecer. A
+revelação foi implementada junto: só a última fala, só acima de cinco palavras (`15f` diz que numa
+resposta curta ele nem começa), teto de 2,5s como todo movimento de `t15`, e o leitor de tela
+recebe a frase inteira desde o primeiro quadro — um texto que cresce seria anunciado em pedaços.
+
+## O movimento fica desligado na suíte de testes
+
+`test/flutter_test_config.dart` desliga as animações para todos os testes. Não é conveniência: o
+Téo respira em loop (`15a`), e um loop sem fim faz `pumpAndSettle` esperar para sempre. Desligado,
+cada teste vê o estado final — que é o que ele afirma — e os goldens ficam determinísticos. Os
+testes que medem o movimento em si ligam de volta com `comMovimento`.

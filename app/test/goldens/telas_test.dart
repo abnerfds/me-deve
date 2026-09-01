@@ -12,6 +12,7 @@ import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/componentes/erro.dart';
 import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/componentes/orbe_do_teo.dart';
 import 'package:medeve/design/tipografia.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
@@ -701,4 +702,53 @@ void main() {
       paleta: paletaEscura,
     );
   });
+
+  testWidgets('t15 — os dez momentos do Téo', (tester) async {
+    // Um retrato só, com os dez lado a lado: é assim que uma diferença de forma entre eles
+    // aparece — um por imagem esconderia justamente o que os separa.
+    await retratar(tester, const _MostruarioDoTeo(), 't15-momentos-do-teo');
+  });
+
+  testWidgets('`16f` — os mesmos momentos, recoloridos no escuro', (tester) async {
+    await retratar(
+      tester,
+      const _MostruarioDoTeo(),
+      't15-momentos-do-teo-escuro',
+      paleta: paletaEscura,
+    );
+  });
+}
+
+/// Os dez momentos do Téo numa grade, para o retrato de `t15`.
+class _MostruarioDoTeo extends StatelessWidget {
+  const _MostruarioDoTeo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: context.cores.fundo,
+      body: SafeArea(
+        child: Center(
+          child: Wrap(
+            spacing: 24,
+            runSpacing: 24,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final estado in EstadoDoTeo.values)
+                SizedBox(
+                  width: 110,
+                  child: Column(
+                    children: [
+                      OrbeDoTeo(estado: estado, lado: 88),
+                      const SizedBox(height: 8),
+                      Text(estado.name, style: Tipos.status, textAlign: TextAlign.center),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

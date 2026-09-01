@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../../design/componentes/orbe_do_teo.dart';
+import '../../estado/momento_do_teo.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
@@ -54,8 +57,18 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   bool _pro = false;
   bool _enviando = false;
   bool _semInternet = false;
+
+  /// `15f` — a fala do Téo que ainda está aparecendo. Nula quando nada está sendo dito.
+  String? _falaQueChega;
+  bool get _falando => _falaQueChega != null;
   int _falhasSeguidas = 0;
   bool _microfoneDisponivel = false;
+
+  /// `t15` — quem decide o gesto do Téo. A tela conta o que acontece; ele escolhe o movimento.
+  late final MomentoDoTeo _momento = MomentoDoTeo()
+    ..escutar(() {
+      if (mounted) setState(() {});
+    });
 
   @override
   void initState() {
@@ -65,6 +78,23 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     if (widget.jaOuvindo) {
       WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_falar()));
     }
+  }
+
+  @override
+  void dispose() {
+    _momento.dispose();
+    super.dispose();
+  }
+
+  /// Conta ao Téo o que está acontecendo agora. Chamado depois de cada mudança de sinal —
+  /// nunca durante o `build`, que é onde um aviso de mudança viraria erro.
+  void _contarAoTeo() {
+    _momento.sincronizar(
+      ouvindo: _ouvindo,
+      pensando: _enviando,
+      falando: _falando,
+      semConexao: _semInternet,
+    );
   }
 
   Future<void> _conferirMicrofone() async {
@@ -87,6 +117,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
         _falhasSeguidas = 0;
         _estado = EstadoDoInicio.comDados;
       });
+      _contarAoTeo();
 
       // `4f` — quem ainda não assina começa pelo convite, que explica o Téo e mostra quantos
       // comandos grátis restam. Não é bloqueio: "Usar comando grátis" entra na conversa.
@@ -102,6 +133,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
         _falhasSeguidas++;
         _estado = EstadoDoInicio.erro;
       });
+      _contarAoTeo();
     }
   }
 
@@ -123,7 +155,10 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       _restantes = resposta.comandosGratisRestantes;
       _porDia = resposta.comandosGratisPorDia;
       _pro = resposta.pro;
+      // `15f` — é esta fala que aparece palavra por palavra, e só ela.
+      _falaQueChega = texto.isEmpty ? null : resposta.mensagemId;
     });
+    _contarAoTeo();
   }
 
   Future<void> _enviar(String texto) async {
@@ -133,6 +168,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       );
       _enviando = true;
     });
+    _contarAoTeo();
 
     var acabaramOsComandos = false;
     try {
@@ -155,7 +191,10 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
         _guardarFalaDoTeo(falha.mensagem);
       }
     } finally {
-      if (mounted) setState(() => _enviando = false);
+      if (mounted) {
+        setState(() => _enviando = false);
+        _contarAoTeo();
+      }
     }
 
     // O convite abre com o envio já encerrado: um sheet sobre um botão que ainda gira dá a
@@ -188,17 +227,39 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
 
   Future<void> _confirmar(String propostaId) async {
     setState(() => _enviando = true);
+    _contarAoTeo();
     try {
       final resposta = await chamarApi(ref, () => ref.read(teoApiProvider).confirmar(propostaId));
       if (!mounted) return;
-      if (resposta != null) _guardarResposta(resposta);
+      if (resposta != null) {
+        _guardarResposta(resposta);
+        _momento.reagir(_reacaoDe(resposta));
+      }
       _tirarCard(propostaId);
     } catch (bruto) {
       if (!mounted) return;
       _guardarFalaDoTeo(FalhaNaTela.de(bruto).mensagem);
     } finally {
-      if (mounted) setState(() => _enviando = false);
+      if (mounted) {
+        setState(() => _enviando = false);
+        _contarAoTeo();
+      }
     }
+  }
+
+  /// A fala terminou de aparecer (`15f`): o Téo para a cadência e volta ao repouso.
+  void _pararDeFalar() {
+    setState(() => _falaQueChega = null);
+    _contarAoTeo();
+  }
+
+  /// `15g` e `15h` — o gesto que a confirmação merece.
+  ///
+  /// O pulo é a única comemoração do app, e fica reservado para a dívida quitada por completo:
+  /// se ele aparecesse a cada pagamento anotado, deixaria de dizer alguma coisa.
+  EstadoDoTeo _reacaoDe(RespostaDoTeo resposta) {
+    final quitou = resposta.blocos.any((b) => b.devedor?.saldoCentavos == 0);
+    return quitou ? EstadoDoTeo.quitou : EstadoDoTeo.anotado;
   }
 
   /// Proposta usada ou descartada some da conversa: um card que não vale mais não fica na tela.
@@ -271,13 +332,24 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     if (!mounted) return;
 
     _ouvindo = true;
+    _contarAoTeo();
     final dito = await abrirSheet<String>(
       context,
       (contexto) => _SheetDeEscutaAoVivo(escuta: escuta),
     );
     _ouvindo = false;
+    _contarAoTeo();
     final texto = dito?.trim() ?? '';
-    if (texto.isEmpty || !mounted) return;
+    if (!mounted) return;
+    // `15i` — enviou sem que nada fosse reconhecido. Cancelar (que volta nulo) não é falha:
+    // quem desistiu não precisa que o Téo tremba de não ter entendido.
+    if (texto.isEmpty) {
+      if (dito != null) {
+        _momento.reagir(EstadoDoTeo.naoEntendi);
+        _guardarFalaDoTeo('Não peguei o que você falou. Pode repetir?');
+      }
+      return;
+    }
     await _enviar(texto);
   }
 
@@ -302,6 +374,11 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     return TelaDaConversa(
       estado: _estado,
       mensagens: _mensagens,
+      estadoDoTeo: _momento.estado,
+      aoTerminarAReacao: _momento.terminouAReacao,
+      falaQueChega: _falaQueChega,
+      aoTerminarDeFalar: _pararDeFalar,
+      aoFicarQuieto: (quieto) => _momento.ficarQuieto(quieto: quieto),
       pro: _pro,
       comandosGratisRestantes: _restantes,
       comandosGratisPorDia: _porDia,

@@ -185,8 +185,19 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   @override
   Widget build(BuildContext context) {
     final perfil = ref.watch(perfilProvider);
+    // Lido antes de marcar: quem chegou agora ainda vê a entrada; a próxima volta de aba não.
+    // Só conta como chegada o quadro em que a barra existe: `11a` não tem barra do Téo, e marcar
+    // durante o carregamento gastaria a entrada sem ninguém ter visto o Téo chegar.
+    final jaChegou = ref.read(teoJaChegouProvider);
+    if (!jaChegou && _estado != EstadoDoInicio.carregando) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(teoJaChegouProvider.notifier).state = true;
+      });
+    }
+
     return TelaInicio(
       estado: _estado,
+      teoJaChegou: jaChegou,
       nome: perfil?.nome ?? '',
       pagina: _pagina,
       // RN-152 — assinante Pro não vê nenhum anúncio; é o delta de `12a` para `5a`.

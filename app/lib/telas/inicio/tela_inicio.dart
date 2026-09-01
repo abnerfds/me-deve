@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../estado/momento_do_teo.dart';
 import 'package:medeve_api/api.dart';
 
 import '../../dados/dinheiro.dart';
@@ -17,7 +19,7 @@ enum EstadoDoInicio { carregando, vazio, comDados, erro }
 ///
 /// `12a` é esta mesma tela sem a faixa de anúncio: assinante Pro não vê nenhum (RN-152), e o FAB
 /// e a barra do Téo descem 50dp, cabendo mais um card na dobra.
-class TelaInicio extends StatelessWidget {
+class TelaInicio extends StatefulWidget {
   const TelaInicio({
     required this.estado,
     required this.nome,
@@ -38,6 +40,7 @@ class TelaInicio extends StatelessWidget {
     this.carregandoMais = false,
     this.falhouAoCarregarMais = false,
     this.microfone = EstadoDoMicrofone.disponivel,
+    this.teoJaChegou = true,
     this.aoPedirMicrofone,
     super.key,
   });
@@ -87,18 +90,45 @@ class TelaInicio extends StatelessWidget {
 
   final VoidCallback? aoPedirMicrofone;
 
+  /// `15b` — a entrada com overshoot é uma vez por sessão. Volta de aba não é chegada.
+  final bool teoJaChegou;
+
+  @override
+  State<TelaInicio> createState() => _TelaInicioState();
+}
+
+class _TelaInicioState extends State<TelaInicio> {
+  late final MomentoDoTeo _momento = MomentoDoTeo(jaChegou: widget.teoJaChegou)
+    ..escutar(() {
+      if (mounted) setState(() {});
+    });
+
+  @override
+  void dispose() {
+    _momento.dispose();
+    super.dispose();
+  }
+
+  /// `15k` — enquanto a lista rola, o Téo para. Movimento na periferia atrapalha quem está
+  /// lendo valores, e é exatamente o que a pessoa faz ao rolar a lista de quem deve.
+  bool _aoRolar(ScrollNotification aviso) {
+    if (aviso is ScrollStartNotification) _momento.ficarQuieto(quieto: true);
+    if (aviso is ScrollEndNotification) _momento.ficarQuieto(quieto: false);
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (estado == EstadoDoInicio.erro) {
+    if (widget.estado == EstadoDoInicio.erro) {
       return TelaDeErro(
-        semInternet: semInternet,
-        falhasSeguidas: falhasSeguidas,
-        aoTentarDeNovo: aoTentarDeNovo,
-        aoFalarComSuporte: aoFalarComSuporte,
+        semInternet: widget.semInternet,
+        falhasSeguidas: widget.falhasSeguidas,
+        aoTentarDeNovo: widget.aoTentarDeNovo,
+        aoFalarComSuporte: widget.aoFalarComSuporte,
       );
     }
 
-    final comAnuncio = mostrarAnuncio && estado == EstadoDoInicio.comDados;
+    final comAnuncio = widget.mostrarAnuncio && widget.estado == EstadoDoInicio.comDados;
 
     return Scaffold(
       backgroundColor: context.cores.fundo,
@@ -106,40 +136,45 @@ class TelaInicio extends StatelessWidget {
       // fim do corpo, ou seja, **em cima** da barra de abas. O desenho o põe acima das barras.
       body: SafeArea(
         bottom: false,
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                _topo(),
-                Expanded(child: _miolo(context)),
-                // `11a` não tem a barra do Téo: sem lista não há nada sobre o que perguntar.
-                if (estado != EstadoDoInicio.carregando)
-                  BarraDoTeo(
-                    dica: estado == EstadoDoInicio.vazio
-                        ? 'Fala: "O João me deve 50 do almoço"'
-                        : 'Pergunte pro Téo: "Carlos pagou 100"',
-                    aoTocar: aoAbrirTeo,
-                    aoFalar: aoFalarComTeo,
-                    microfone: microfone,
-                    aoPedirMicrofone: aoPedirMicrofone,
-                  ),
-                // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
-                // monetizar e o primeiro uso precisa ser limpo (RN-150).
-                if (comAnuncio) BannerDeAnuncio(criativo: anuncio),
-                BarraDeAbas(ativa: Aba.inicio, aoTrocar: aoTrocarAba),
-              ],
-            ),
-            // `11a` não tem FAB: não há o que anotar enquanto a lista não chegou.
-            if (estado != EstadoDoInicio.carregando)
-              Positioned(
-                right: 20,
-                bottom:
-                    _alturaDasBarras(comAnuncio) +
-                    Medidas.folgaDoFab +
-                    MediaQuery.viewPaddingOf(context).bottom,
-                child: BotaoNovaDivida(aoTocar: aoNovaDivida),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _aoRolar,
+          child: Stack(
+            children: [
+              Column(
+                children: [
+                  _topo(),
+                  Expanded(child: _miolo(context)),
+                  // `11a` não tem a barra do Téo: sem lista não há nada sobre o que perguntar.
+                  if (widget.estado != EstadoDoInicio.carregando)
+                    BarraDoTeo(
+                      estadoDoTeo: _momento.estado,
+                      aoTerminarAReacao: _momento.terminouAReacao,
+                      dica: widget.estado == EstadoDoInicio.vazio
+                          ? 'Fala: "O João me deve 50 do almoço"'
+                          : 'Pergunte pro Téo: "Carlos pagou 100"',
+                      aoTocar: widget.aoAbrirTeo,
+                      aoFalar: widget.aoFalarComTeo,
+                      microfone: widget.microfone,
+                      aoPedirMicrofone: widget.aoPedirMicrofone,
+                    ),
+                  // Anúncios só em Início e Resumo — e nunca no widget.estado vazio, onde não há o que
+                  // monetizar e o primeiro uso precisa ser limpo (RN-150).
+                  if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
+                  BarraDeAbas(ativa: Aba.inicio, aoTrocar: widget.aoTrocarAba),
+                ],
               ),
-          ],
+              // `11a` não tem FAB: não há o que anotar enquanto a lista não chegou.
+              if (widget.estado != EstadoDoInicio.carregando)
+                Positioned(
+                  right: 20,
+                  bottom:
+                      _alturaDasBarras(comAnuncio) +
+                      Medidas.folgaDoFab +
+                      MediaQuery.viewPaddingOf(context).bottom,
+                  child: BotaoNovaDivida(aoTocar: widget.aoNovaDivida),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -156,13 +191,13 @@ class TelaInicio extends StatelessWidget {
       Medidas.alturaBarraDeAbas;
 
   Widget _topo() {
-    if (estado == EstadoDoInicio.carregando) return const TopoDoInicioCarregando();
-    final dados = pagina;
-    if (estado != EstadoDoInicio.comDados || dados == null) {
-      return TopoDoInicio(nome: nome, totalFormatado: 'R\$ 0,00');
+    if (widget.estado == EstadoDoInicio.carregando) return const TopoDoInicioCarregando();
+    final dados = widget.pagina;
+    if (widget.estado != EstadoDoInicio.comDados || dados == null) {
+      return TopoDoInicio(nome: widget.nome, totalFormatado: 'R\$ 0,00');
     }
     return TopoDoInicio(
-      nome: nome,
+      nome: widget.nome,
       totalFormatado: dados.totalAbertoFormatado,
       recebidoFormatado: _compacto(dados.totalRecebidoFormatado),
       emAbertoFormatado: _compacto(dados.totalAbertoFormatado),
@@ -178,8 +213,8 @@ class TelaInicio extends StatelessWidget {
   /// O erro não passa por aqui: `build` devolve `_erro()` antes de montar a moldura, porque
   /// `1m` toma a tela inteira — sem abas, sem barra do Téo.
   Widget _miolo(BuildContext context) {
-    if (estado == EstadoDoInicio.carregando) return const _Carregando();
-    if (estado == EstadoDoInicio.vazio) return _vazio(context);
+    if (widget.estado == EstadoDoInicio.carregando) return const _Carregando();
+    if (widget.estado == EstadoDoInicio.vazio) return _vazio(context);
     return _lista();
   }
 
@@ -196,7 +231,7 @@ class TelaInicio extends StatelessWidget {
   }
 
   Widget _lista() {
-    final dados = pagina!;
+    final dados = widget.pagina!;
     final proximo = dados.proximoCursor;
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
@@ -211,7 +246,7 @@ class TelaInicio extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 0),
             child: TituloDaLista(
               quantidadeQuitados: dados.quantidadeQuitados,
-              aoAbrirQuitados: aoAbrirQuitados,
+              aoAbrirQuitados: widget.aoAbrirQuitados,
             ),
           );
         }
@@ -225,7 +260,7 @@ class TelaInicio extends StatelessWidget {
           pagoFormatado: devedor.totalPagoFormatado,
           percentual: devedor.percentualPago,
           status: statusDoTexto(devedor.status),
-          aoTocar: () => aoAbrirDevedor(devedor),
+          aoTocar: () => widget.aoAbrirDevedor(devedor),
         );
       },
     );
@@ -236,8 +271,8 @@ class TelaInicio extends StatelessWidget {
   /// Ele só é construído quando a rolagem chega até aqui, e é isso que dispara a próxima levada —
   /// sem controlador de rolagem e sem limiar em pixels, que dependeriam da altura da tela.
   Widget _rodapeDaPaginacao(BuildContext context, PaginaDeDevedores atual, String cursor) {
-    final pedir = aoChegarNoFim;
-    if (falhouAoCarregarMais) {
+    final pedir = widget.aoChegarNoFim;
+    if (widget.falhouAoCarregarMais) {
       return Center(
         child: BotaoDeTexto(
           rotulo: 'Tentar de novo',
@@ -274,7 +309,7 @@ class TelaInicio extends StatelessWidget {
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
 }
 
-/// `11a` — o skeleton do Início. Toda tela com dado da nuvem tem este estado.
+/// `11a` — o skeleton do Início. Toda tela com dado da nuvem tem este widget.estado.
 class _Carregando extends StatelessWidget {
   const _Carregando();
 

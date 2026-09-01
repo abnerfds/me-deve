@@ -129,3 +129,7 @@ class RascunhoDaConta {
 }
 
 final rascunhoProvider = StateProvider<RascunhoDaConta>((ref) => const RascunhoDaConta());
+
+/// `15b` — o Téo entra com overshoot uma vez por sessão. Vive fora da tela do Início porque ela
+/// é montada de novo a cada volta de aba, e a segunda volta não é uma chegada.
+final teoJaChegouProvider = StateProvider<bool>((ref) => false);

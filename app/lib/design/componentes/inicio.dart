@@ -6,6 +6,7 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'botoes.dart';
+import 'orbe_do_teo.dart';
 import 'rolagem.dart';
 import 'cartoes.dart';
 import '../icones.dart';
@@ -327,6 +328,8 @@ class BarraDoTeo extends StatelessWidget {
     required this.aoTocar,
     required this.aoFalar,
     this.microfone = EstadoDoMicrofone.disponivel,
+    this.estadoDoTeo = EstadoDoTeo.repouso,
+    this.aoTerminarAReacao,
     this.aoPedirMicrofone,
     this.rotuloDaAcao,
     super.key,
@@ -340,6 +343,12 @@ class BarraDoTeo extends StatelessWidget {
 
   /// `12c` — o que a barra oferece agora.
   final EstadoDoMicrofone microfone;
+
+  /// `t15` — em que momento o Téo está. Repouso respira; o resto conta o que ele faz.
+  final EstadoDoTeo estadoDoTeo;
+
+  /// A reação de evento acabou (`15g`, `15h`, `15i`).
+  final VoidCallback? aoTerminarAReacao;
 
   /// O toque na pílula de `12c`: pedir a permissão ou abrir os Ajustes.
   final VoidCallback? aoPedirMicrofone;
@@ -382,7 +391,15 @@ class BarraDoTeo extends StatelessWidget {
                   // Sem permissão a barra vira um convite de texto: o losango sai para o aviso
                   // caber numa linha só, como no desenho de `12c`.
                   if (microfone == EstadoDoMicrofone.disponivel) ...[
-                    const _LosangoDoTeo(),
+                    // `15k` — o mesmo elemento sobe para o cabeçalho da conversa, sem fade.
+                    Hero(
+                      tag: 'orbe-do-teo',
+                      child: OrbeDoTeo(
+                        estado: estadoDoTeo,
+                        lado: 40,
+                        aoTerminar: aoTerminarAReacao,
+                      ),
+                    ),
                     const SizedBox(width: Medidas.espaco12),
                   ],
                   Expanded(
@@ -444,32 +461,6 @@ class BarraDoTeo extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// O losango verde é a marca do Téo (`12e`).
-class _LosangoDoTeo extends StatelessWidget {
-  const _LosangoDoTeo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
-      alignment: Alignment.center,
-      child: Transform.rotate(
-        angle: 0.7853981633974483, // 45°
-        child: Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            color: context.cores.acao,
-            borderRadius: BorderRadius.circular(3),
           ),
         ),
       ),

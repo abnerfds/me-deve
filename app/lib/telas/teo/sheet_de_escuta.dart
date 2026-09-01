@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../dados/dinheiro.dart';
+import '../../design/componentes/orbe_do_teo.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/sheet.dart';
-import '../../design/componentes/teo.dart';
 import '../../design/cores.dart';
 import '../../design/icones.dart';
 import '../../design/medidas.dart';
@@ -218,7 +218,7 @@ class SheetDePermissaoDeMicrofone extends StatelessWidget {
   Widget build(BuildContext context) {
     return SheetMeDeve(
       children: [
-        const Center(child: LosangoDoTeo(lado: 72)),
+        const Center(child: OrbeDoTeo(estado: EstadoDoTeo.repouso, lado: 72)),
         const SizedBox(height: Medidas.espaco16),
         Text(
           negadaDeVez ? 'Ative o microfone nos Ajustes do Android' : 'Deixa o Téo ouvir você?',

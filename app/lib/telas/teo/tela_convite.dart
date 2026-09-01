@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../design/componentes/orbe_do_teo.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/sheet.dart';
-import '../../design/componentes/teo.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
@@ -33,7 +33,7 @@ class ConviteDoTeo extends StatelessWidget {
   Widget build(BuildContext context) {
     return SheetMeDeve(
       children: [
-        const Center(child: LosangoDoTeo(lado: 72)),
+        const Center(child: OrbeDoTeo(estado: EstadoDoTeo.repouso, lado: 72)),
         const SizedBox(height: Medidas.espaco16),
         Text(
           'Esse é o Téo. Diga: "Anota que o Carlos pagou 100"',

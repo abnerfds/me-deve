@@ -132,6 +132,10 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
           viewPadding: aparelho.areasDoSistema,
           padding: aparelho.areasDoSistema,
           textScaler: TextScaler.linear(aparelho.escala),
+          // Este `MediaQuery` substitui o da suíte inteira, e com ele iria embora o desligamento
+          // de movimento — aí o respirar do Téo (`15a`) deixaria `pumpAndSettle` esperando para
+          // sempre. A varredura mede geometria, não animação.
+          disableAnimations: true,
         ),
         child: MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
       ),

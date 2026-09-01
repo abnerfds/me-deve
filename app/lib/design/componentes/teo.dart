@@ -4,39 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../../dados/dinheiro.dart';
 import 'botoes.dart';
+import 'orbe_do_teo.dart';
 import '../cores.dart';
 import '../icones.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
-
-/// O losango verde é a marca do Téo (`12e`) — nunca um ícone de robô.
-class LosangoDoTeo extends StatelessWidget {
-  const LosangoDoTeo({this.lado = 30, super.key});
-
-  final double lado;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: lado,
-      height: lado,
-      decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
-      alignment: Alignment.center,
-      child: Transform.rotate(
-        angle: 0.7853981633974483, // 45°
-        child: Container(
-          // 14 dentro do círculo de 40, como no cabeçalho de `3b`.
-          width: lado * 0.35,
-          height: lado * 0.35,
-          decoration: BoxDecoration(
-            color: context.cores.acao,
-            borderRadius: BorderRadius.circular(lado * 0.1),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// O cabeçalho da conversa (`3b`).
 ///
@@ -48,6 +20,8 @@ class CabecalhoDoTeo extends StatelessWidget {
     required this.aoVoltar,
     this.aoAssinar,
     this.situacaoNeutra = false,
+    this.estadoDoTeo = EstadoDoTeo.repouso,
+    this.aoTerminarAReacao,
     super.key,
   });
 
@@ -59,6 +33,12 @@ class CabecalhoDoTeo extends StatelessWidget {
 
   /// Nulo em quem é Pro: não há nada a vender.
   final VoidCallback? aoAssinar;
+
+  /// `t15` — o momento do Téo. É aqui que o ciclo inteiro se vê: ouvindo, pensando, falando.
+  final EstadoDoTeo estadoDoTeo;
+
+  /// Uma reação de evento acabou; quem escuta volta o Téo ao repouso.
+  final VoidCallback? aoTerminarAReacao;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +77,11 @@ class CabecalhoDoTeo extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Medidas.espaco12),
-          const LosangoDoTeo(lado: 40),
+          // `15k` — o mesmo orbe que estava na barra do Início, não um segundo desenho.
+          Hero(
+            tag: 'orbe-do-teo',
+            child: OrbeDoTeo(estado: estadoDoTeo, lado: 40, aoTerminar: aoTerminarAReacao),
+          ),
           const SizedBox(width: Medidas.espaco12),
           Expanded(
             child: Semantics(
@@ -223,17 +207,107 @@ class BalaoDaPessoa extends StatelessWidget {
 /// Os valores saem em negrito: quem lê a resposta procura o número antes da frase. O verde é só
 /// da resposta do resumo do mês (`4d`), onde o valor é o assunto; em `3b` o negrito é preto,
 /// como no desenho. O destaque é decisão de tela — o servidor manda texto, não marcação.
-class BalaoDoTeo extends StatelessWidget {
-  const BalaoDoTeo({required this.texto, this.valorEmDestaque = false, super.key});
+class BalaoDoTeo extends StatefulWidget {
+  const BalaoDoTeo({
+    required this.texto,
+    this.valorEmDestaque = false,
+    this.chegando = false,
+    this.aoTerminar,
+    super.key,
+  });
 
   final String texto;
+
+  /// `15f` — a resposta acabou de chegar e aparece palavra por palavra. Só a última: uma
+  /// conversa inteira se reescrevendo a cada quadro seria ilegível.
+  final bool chegando;
+
+  /// O texto terminou de aparecer — o Téo pode parar a cadência.
+  final VoidCallback? aoTerminar;
 
   /// `4d` — a resposta do resumo do mês pinta o valor de verde, porque ele **é** a resposta.
   /// Em `3b` o mesmo negrito sai em preto: ali o número é parte da frase, não o assunto dela.
   final bool valorEmDestaque;
 
   @override
+  State<BalaoDoTeo> createState() => _BalaoDoTeoState();
+}
+
+/// Abaixo disto a resposta aparece inteira: `15f` diz que numa resposta curta o Téo nem começa a
+/// cadência, e revelar três palavras uma a uma só atrasa a leitura.
+const _minimoDePalavrasParaRevelar = 5;
+
+/// Cada palavra leva isto para aparecer, até o teto de `t15` para qualquer movimento.
+const _porPalavra = Duration(milliseconds: 55);
+const _tetoDaRevelacao = Duration(milliseconds: 2500);
+
+class _BalaoDoTeoState extends State<BalaoDoTeo> with SingleTickerProviderStateMixin {
+  late final List<String> _palavras = widget.texto.split(' ');
+  AnimationController? _controle;
+  bool _decidido = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_decidido) return;
+    _decidido = true;
+
+    if (!widget.chegando) return;
+
+    // Resposta curta não tem cadência (`15f`), e com o movimento desligado nenhuma tem. Nos dois
+    // casos o texto já está inteiro na tela — mas quem espera o fim da fala precisa ser avisado
+    // assim mesmo, senão o Téo ficaria falando para sempre.
+    if (_palavras.length < _minimoDePalavrasParaRevelar ||
+        MediaQuery.disableAnimationsOf(context)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.aoTerminar?.call();
+      });
+      return;
+    }
+
+    final quanto = _porPalavra * _palavras.length;
+    _controle =
+        AnimationController(
+            vsync: this,
+            duration: quanto > _tetoDaRevelacao ? _tetoDaRevelacao : quanto,
+          )
+          ..addStatusListener((status) {
+            if (status == AnimationStatus.completed) widget.aoTerminar?.call();
+          })
+          ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controle?.dispose();
+    super.dispose();
+  }
+
+  /// O texto até onde a revelação chegou. Sem revelação — ou com o movimento desligado — é o
+  /// texto inteiro desde o primeiro quadro.
+  String _ate(double avanco) {
+    if (avanco >= 1) return widget.texto;
+    final quantas = (_palavras.length * avanco).ceil().clamp(1, _palavras.length);
+    return _palavras.take(quantas).join(' ');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controle = _controle;
+    if (controle == null) return _balao(context, widget.texto);
+    return AnimatedBuilder(
+      animation: controle,
+      // O leitor de tela recebe a resposta inteira de uma vez: um texto que cresce seria
+      // anunciado em pedaços.
+      builder: (context, _) => Semantics(
+        label: widget.texto,
+        excludeSemantics: true,
+        child: _balao(context, _ate(controle.value)),
+      ),
+    );
+  }
+
+  Widget _balao(BuildContext context, String texto) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 12),
       decoration: BoxDecoration(
@@ -255,7 +329,7 @@ class BalaoDoTeo extends StatelessWidget {
                 style: pedaco.valor
                     ? Tipos.balao.copyWith(
                         fontWeight: FontWeight.w700,
-                        color: valorEmDestaque ? context.cores.acao : null,
+                        color: widget.valorEmDestaque ? context.cores.acao : null,
                       )
                     : null,
               ),

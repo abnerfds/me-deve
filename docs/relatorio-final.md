@@ -56,7 +56,7 @@ sobe tudo numa máquina limpa.
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
 | API | **600** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **649** verdes | **100,00%** (4 801/4 801 linhas · 1 407/1 407 ramos) | analyze limpo | — |
+| App | **649** verdes | **100,00%** (5 191/5 191 linhas · 1 427/1 427 ramos) | analyze limpo | — |
 
 - Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`, sem falha.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.

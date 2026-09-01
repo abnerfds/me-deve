@@ -167,9 +167,8 @@ class _PintorDaRosca extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorDaRosca anterior) =>
-      anterior.percentual != percentual ||
-      anterior.corDaTrilha != corDaTrilha ||
-      anterior.corDoArco != corDoArco;
+      (anterior.percentual, anterior.corDaTrilha, anterior.corDoArco) !=
+      (percentual, corDaTrilha, corDoArco);
 }
 
 /// Uma barra do gráfico "Recebi por mês" (`1k`).
