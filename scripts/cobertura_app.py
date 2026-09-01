@@ -74,6 +74,34 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: executa.
 TETO_DE_DISPENSAS = 210
 
+#: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
+#:
+#: Essa é a **terceira** saída do gate de 100%, e era a única sem número: o `package:coverage`
+#: apaga a linha ignorada antes de escrever o lcov, então nada aqui a via passar. Um bloco a mais
+#: engolia código não testado sem mexer em nenhum contador. A forma já exige um parágrafo
+#: `// Fora da cobertura:` acima (`api/tests/qualidade/test_exclusoes.py`); o tamanho é este teto,
+#: que se sobe no mesmo commit, sob revisão.
+TETO_DE_LINHAS_IGNORADAS = 245
+
+
+def _linhas_ignoradas() -> list[tuple[str, int]]:
+    """As linhas de código dentro de blocos ignorados, por arquivo do `lib/`."""
+    contagem: list[tuple[str, int]] = []
+    for arquivo in sorted((RAIZ / "app" / "lib").rglob("*.dart")):
+        dentro = False
+        linhas = 0
+        for linha in arquivo.read_text(encoding="utf-8").splitlines():
+            texto = linha.strip()
+            if texto == "// coverage:ignore-start":
+                dentro = True
+            elif texto == "// coverage:ignore-end":
+                dentro = False
+            elif dentro and texto and not texto.startswith("//"):
+                linhas += 1
+        if linhas:
+            contagem.append((str(arquivo.relative_to(RAIZ)), linhas))
+    return contagem
+
 
 def _excluido(caminho: str) -> bool:
     return any(fnmatch.fnmatch(caminho, padrao) for padrao in EXCLUIDOS)
@@ -199,6 +227,20 @@ def main() -> int:
                 ramos_cobertos += 1
             else:
                 ramos_descobertos.setdefault(arquivo_atual, []).append(int(numero))
+
+    ignoradas = _linhas_ignoradas()
+    total_ignorado = sum(linhas for _, linhas in ignoradas)
+    if total_ignorado > TETO_DE_LINHAS_IGNORADAS:
+        print(
+            f"\n{total_ignorado} linhas de código estão dentro de blocos "
+            f"`// coverage:ignore-start`, e o teto é {TETO_DE_LINHAS_IGNORADAS}. Cada bloco "
+            "precisa do parágrafo `// Fora da cobertura:` acima — e o teto sobe no mesmo commit "
+            "que o justifica:",
+            file=sys.stderr,
+        )
+        for caminho, linhas in ignoradas:
+            print(f"  {caminho}: {linhas}", file=sys.stderr)
+        return 1
 
     if len(dispensadas) > TETO_DE_DISPENSAS:
         print(

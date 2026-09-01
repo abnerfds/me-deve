@@ -47,9 +47,6 @@ services:
       # Vazio na máquina de quem desenvolve — nada na frente da API. Na VM tem terminador TLS, e
       # sem esta variável o `X-Forwarded-For` é ignorado: o balde de RN-165 passa a ser um só
       # para o mundo inteiro, e dez senhas erradas de qualquer pessoa trancam o login do app.
-      # Vazio na máquina de quem desenvolve — nada na frente da API. Na VM tem terminador TLS, e
-      # sem esta variável o `X-Forwarded-For` é ignorado: o balde de RN-165 passa a ser um só
-      # para o mundo inteiro, e dez senhas erradas de qualquer pessoa trancam o login do app.
       PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}

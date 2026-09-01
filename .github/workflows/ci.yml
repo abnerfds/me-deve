@@ -59,6 +59,23 @@ jobs:
           uv run python -m pytest tests -p randomly --randomly-seed=1 -q
           uv run python -m pytest tests -p randomly --randomly-seed=2 -q
         working-directory: api
+      # O smoke do deploy, executado em **todo** PR. Ele já rodou só depois do merge, e nesse
+      # arranjo uma inversão na condição da documentação passava por todos os gates: o que
+      # segurava o PR era uma asserção de substring. São menos de dez segundos contra a API em
+      # container, sem `MEDEVE_DOCS` — como a VM roda.
+      - name: Subir a API e rodar o smoke do deploy
+        run: |
+          docker compose up -d --build
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:8000/saude && break
+            sleep 2
+          done
+          ../scripts/smoke.sh http://localhost:8000
+        working-directory: api
+      - name: Derrubar a API
+        if: always()
+        run: docker compose down
+        working-directory: api
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -201,11 +218,9 @@ jobs:
           done
           docker compose -f api/docker-compose.yml logs api
           exit 1
-      # O smoke do deploy, executado. Ele não era rodado por job nenhum — só pelo `deploy.yml`,
-      # que espera um segredo de VM que ainda não existe —, e por isso uma inversão na condição
-      # da documentação passava por todos os gates. Aqui ele roda sem `MEDEVE_DOCS`, que é como
-      # a VM roda: além de criar conta, dívida, pagamento e resumo de verdade, cobra a
-      # documentação fechada.
+      # O mesmo smoke do job `api`, agora contra a API que as jornadas vão usar: aqui ele também
+      # prova que a instância com token curto (`MINUTOS_DO_TOKEN_DE_ACESSO: 1`) está de pé antes
+      # de o emulador subir, que é caro.
       - name: O smoke do deploy, contra a API que acabou de subir
         run: ./scripts/smoke.sh http://localhost:8000
       - run: flutter pub get

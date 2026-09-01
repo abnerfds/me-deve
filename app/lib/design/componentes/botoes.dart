@@ -321,7 +321,12 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
           // este `Material`. Os dois juntos somavam os halos e o foco saía com 12dp em vez
           // dos 3 brancos e 3 verdes do desenho.
           child: InkWell(
-            onTap: _bloqueado ? null : widget.aoTocar,
+            // Enviando, o botão **continua** focável: só ignora o toque. Com `onTap: null` o
+            // `InkWell` sai da travessia, o foco cai no escopo da rota e não volta quando o
+            // envio termina — quem navega por teclado perdia o anel de `12d` no meio da ação e
+            // recomeçava do topo da tela. Desabilitado de verdade (sem `aoTocar`) continua fora
+            // da travessia, que é o que `12d` desenha: cinza e sem toque.
+            onTap: _desabilitado ? null : () => widget.carregando ? null : widget.aoTocar!(),
             borderRadius: Medidas.raioPillBorda,
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: widget.paddingLateral),

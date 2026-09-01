@@ -8,7 +8,7 @@ O que foi construído, como verificar, e o que ficou de fora e por quê.
 
 Um app Android em português brasileiro para anotar dívidas de amigos e família, com backend
 próprio. Do zero ao estado atual: 51 módulos Python na API, 64 arquivos Dart no app, 30
-operações no contrato, 85 regras de negócio formalizadas e 1 190 testes.
+operações no contrato, 85 regras de negócio formalizadas e 1 208 testes.
 
 ### Backend — `api/`
 
@@ -47,7 +47,7 @@ de foco de `12d` e 48dp de lado nos dois eixos — e há uma varredura que repro
 
 `docs/regras-de-negocio.md` (85 regras `RN-xxx`, cada uma citada por ao menos um teste),
 `docs/decisoes.md` (o que foi decidido sem perguntar, e por quê), `docs/plano.md` (o checklist),
-`docs/revisao-adversarial.md` (as sete rodadas de revisão, achado a achado) e o `README.md` que
+`docs/revisao-adversarial.md` (as rodadas de revisão, achado a achado) e o `README.md` que
 sobe tudo numa máquina limpa.
 
 ---
@@ -56,8 +56,8 @@ sobe tudo numa máquina limpa.
 
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
-| API | **570** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **620** verdes | **100,00%** (4 761/4 761 linhas · 1 399/1 399 ramos) | analyze limpo | — |
+| API | **581** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
+| App | **627** verdes | **100,00%** (4 774/4 774 linhas · 1 403/1 403 ramos) | analyze limpo | — |
 
 - Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.
@@ -72,8 +72,8 @@ do Téo contra o modelo real — roda de madrugada e não reprova ninguém.
 
 ## 3. Revisão adversarial
 
-Sete rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
-conformidade de testes, caça a bugs e completude. **372 achados**, todos fechados, registrados um
+Oito rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
+conformidade de testes, caça a bugs e completude. **396 achados**, todos fechados, registrados um
 a um em `docs/revisao-adversarial.md`.
 
 O que as últimas rodadas ensinaram, e que vale mais que a lista: os defeitos que sobreviveram
@@ -87,6 +87,15 @@ ligava a documentação justamente quando a variável não existe, que é o caso
 Cada um desses virou gate: teste que lê os pixels do anel, contagem de paradas de travessia por
 tela, teste do `lifespan` e teste do que o `docker compose config` entrega.
 
+A sétima rodada acrescentou a lição mais dura: **três correções da rodada anterior estavam
+escritas, revisadas e inertes**. O anel de foco trocava a forma da árvore ao acender e matava o
+`FocusNode` que acabara de receber o foco; uma variável declarada dentro do `try` era lida no
+`catch` e estourava antes de encerrar a sessão; uma configuração de segurança não chegava ao
+container. Os três tinham teste — testes que conferiam a *forma* da correção (a string está lá,
+o campo existe), não que ela *acontece*. Os gates foram refeitos para exercitar o
+comportamento: o teclado percorre a tela de verdade, o JavaScript servido é executado, e o
+`environment:` do compose é conferido contra os campos que precisam vir do ambiente.
+
 ---
 
 ## 4. Como rodar
@@ -95,8 +104,10 @@ Do zero, numa máquina limpa, o `README.md` tem o passo a passo. O resumo:
 
 ```bash
 # subir tudo
-cd api && cp .env.exemplo .env && docker compose up -d
-../scripts/smoke.sh http://localhost:8000
+cd api && cp .env.exemplo .env && docker compose up -d --build
+# `SMOKE_DOCS_ABERTA=1` porque o `.env.exemplo` liga a documentação para desenvolver; contra a VM
+# o smoke roda sem ela e cobra a documentação fechada.
+SMOKE_DOCS_ABERTA=1 ../scripts/smoke.sh http://localhost:8000
 
 # o app apontando para a API local
 cd ../app && flutter run --dart-define=MEDEVE_API=http://10.0.2.2:8000

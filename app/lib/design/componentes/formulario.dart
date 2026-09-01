@@ -339,7 +339,11 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 style: _estiloDoValor.copyWith(color: Colors.transparent),
-                cursorColor: Cores.acao,
+                // Sem cursor, como no campo de valor do sheet (`1i`/`7c`): o campo guarda os
+                // dígitos crus (`45000`) e quem aparece é o texto formatado (`R$ 450,00`), de
+                // largura diferente — o caret pousava no meio do número. `1g` e `11d` desenham
+                // este campo sem caret nenhum; o traço verde é dos campos de texto comuns.
+                showCursor: false,
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   isDense: true,

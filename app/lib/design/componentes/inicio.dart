@@ -506,33 +506,39 @@ class BarraDeAbas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: Medidas.alturaBarraDeAbas,
-      decoration: const BoxDecoration(
-        color: Cores.superficie,
-        border: Border(top: BorderSide(color: Cores.divisor)),
-      ),
-      child: Row(
-        children: [
-          _ItemDeAba(
-            rotulo: Icones.inicio.nome,
-            icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
-            ativa: ativa == Aba.inicio,
-            aoTocar: () => aoTrocar(Aba.inicio),
-          ),
-          _ItemDeAba(
-            rotulo: Icones.resumo.nome,
-            icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
-            ativa: ativa == Aba.resumo,
-            aoTocar: () => aoTrocar(Aba.resumo),
-          ),
-          _ItemDeAba(
-            rotulo: Icones.ajustes.nome,
-            icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
-            ativa: ativa == Aba.ajustes,
-            aoTocar: () => aoTrocar(Aba.ajustes),
-          ),
-        ],
+    // Grupo de travessia próprio: a barra é percorrida como um bloco, na posição dela. Sem isso
+    // a política de ordem de leitura intercalava as três abas com o rodapé do conteúdo, que cai
+    // na mesma faixa vertical — em `1l`, o TAB parava três vezes em "Início" e deixava "Resumo"
+    // e "Ajustes" para trás.
+    return FocusTraversalGroup(
+      child: Container(
+        height: Medidas.alturaBarraDeAbas,
+        decoration: const BoxDecoration(
+          color: Cores.superficie,
+          border: Border(top: BorderSide(color: Cores.divisor)),
+        ),
+        child: Row(
+          children: [
+            _ItemDeAba(
+              rotulo: Icones.inicio.nome,
+              icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
+              ativa: ativa == Aba.inicio,
+              aoTocar: () => aoTrocar(Aba.inicio),
+            ),
+            _ItemDeAba(
+              rotulo: Icones.resumo.nome,
+              icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
+              ativa: ativa == Aba.resumo,
+              aoTocar: () => aoTrocar(Aba.resumo),
+            ),
+            _ItemDeAba(
+              rotulo: Icones.ajustes.nome,
+              icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
+              ativa: ativa == Aba.ajustes,
+              aoTocar: () => aoTrocar(Aba.ajustes),
+            ),
+          ],
+        ),
       ),
     );
   }

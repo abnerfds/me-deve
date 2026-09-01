@@ -95,7 +95,9 @@ class _TelaEntrarState extends State<TelaEntrar> {
           rotuloSemantico: 'Seu e-mail',
           erro: erroDoEmail,
           compacto: true,
-          autoFoco: false,
+          // O foco começa aqui, no primeiro campo, como `9a` faz. Estava no campo de senha: numa
+          // tela recém-aberta e vazia, as primeiras teclas de quem chega iam para a senha.
+          autoFoco: true,
           tipoDeTeclado: TextInputType.emailAddress,
           formatadores: [FilteringTextInputFormatter.deny(RegExp(r'\s'))],
         ),
@@ -108,6 +110,7 @@ class _TelaEntrarState extends State<TelaEntrar> {
           aoTocarNaSaidaDoErro: widget.aoEsquecerSenha,
           oculto: true,
           compacto: true,
+          autoFoco: false,
           aoEnviar: _enviar,
         ),
         Align(

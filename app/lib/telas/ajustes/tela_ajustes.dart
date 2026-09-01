@@ -100,7 +100,11 @@ class TelaAjustes extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
                   child: Text('Ajustes', style: Tipos.tituloTela),
                 ),
-                Expanded(child: _miolo()),
+                // O conteúdo é um bloco de travessia, a barra é outro. Sem separar, a ordem de
+                // leitura intercalava as abas com os links do rodapé — que ficam na mesma faixa
+                // vertical — e o teclado voltava a uma aba já visitada em vez de seguir para o
+                // link seguinte.
+                Expanded(child: FocusTraversalGroup(child: _miolo())),
                 BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba),
               ],
             ),

@@ -1,4 +1,4 @@
-"""A página de exclusão é executada, não lida por substring (`12f`, RN-092).
+"""As páginas que a API serve são executadas, não lidas por substring (`11e`, `12f`, RN-092).
 
 O teste anterior conferia que a string `encerrarSessao` aparecia no `catch`. Aparecia — e não
 rodava: `const sessao` estava declarada dentro do `try`, e `const` é escopado ao bloco, então a
@@ -49,7 +49,7 @@ function elemento(id) {
   return elementos[id];
 }
 globalThis.document = { getElementById: elemento };
-globalThis.location = { hash: '', pathname: '/excluir-conta' };
+globalThis.location = { hash: HASH, pathname: CAMINHO };
 globalThis.history = { replaceState() {} };
 """
 
@@ -64,10 +64,22 @@ console.log(JSON.stringify({
 """
 
 
-def _rodar(pagina: str, roteiro: list[dict[str, object]]) -> dict[str, object]:
+def _rodar(
+    pagina: str,
+    roteiro: list[dict[str, object]],
+    *,
+    caminho: str = "/excluir-conta",
+    hash_da_url: str = "",
+) -> dict[str, object]:
     """Executa o script da página com o roteiro de rede pedido e devolve o que sobrou na tela."""
     script = pagina.split("<script>", 1)[1].split("</script>", 1)[0]
-    fonte = BANCADA.replace("ROTEIRO", json.dumps(roteiro)) + script + RELATO
+    fonte = (
+        BANCADA.replace("ROTEIRO", json.dumps(roteiro))
+        .replace("HASH", json.dumps(hash_da_url))
+        .replace("CAMINHO", json.dumps(caminho))
+        + script
+        + RELATO
+    )
     assert NODE is not None
     saida = subprocess.run(
         [NODE, "--input-type=module", "-e", fonte], capture_output=True, text=True, timeout=30
@@ -123,4 +135,57 @@ async def test_a_exclusao_recusada_tambem_encerra_a_sessao(cliente: AsyncClient)
 
     assert tela["chamadas"] == ["/auth/login", "/auth/conta/excluir", "/auth/sair"]
     assert tela["aviso"] == "Senha incorreta."
+    assert tela["travado"] is False
+
+
+# ---------------------------------------------------------------------------
+# `11e` — a página de nova senha, a irmã desta. Mesma bancada, mesma razão: o teste que ela tinha
+# contava chaves e procurava a substring `fetch('/auth/redefinir', {`, e é exatamente essa forma
+# de conferência que deixou passar o `ReferenceError` da página de exclusão. `POST /auth/redefinir`
+# só é alcançável por aqui: travar este botão é deixar a pessoa sem caminho para trocar a senha.
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
+async def test_a_nova_senha_e_salva_com_o_token_do_fragmento(cliente: AsyncClient) -> None:
+    """O token vem do `#`, e não da query: RN-164 — não pode entrar no histórico nem em log."""
+    pagina = (await cliente.get("/nova-senha")).text
+    tela = _rodar(
+        pagina,
+        [{"status": 200}],
+        caminho="/nova-senha",
+        hash_da_url="#t=token-do-email",
+    )
+
+    assert tela["chamadas"] == ["/auth/redefinir"]
+    assert tela["aviso"] == "Senha alterada. Agora é só entrar no aplicativo."
+
+
+@pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
+async def test_a_nova_senha_recusada_libera_o_botao(cliente: AsyncClient) -> None:
+    """Token expirado (RN-105): a mensagem do servidor aparece e dá para tentar de novo."""
+    pagina = (await cliente.get("/nova-senha")).text
+    tela = _rodar(
+        pagina,
+        [{"status": 422, "corpo": {"mensagem": "Esse link expirou."}}],
+        caminho="/nova-senha",
+        hash_da_url="#t=token-velho",
+    )
+
+    assert tela["aviso"] == "Esse link expirou."
+    assert tela["travado"] is False
+
+
+@pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
+async def test_a_nova_senha_sem_rede_libera_o_botao(cliente: AsyncClient) -> None:
+    """E o ramo que travava a página irmã: sem conexão, o botão volta a responder."""
+    pagina = (await cliente.get("/nova-senha")).text
+    tela = _rodar(
+        pagina,
+        [{"erro": "Failed to fetch"}],
+        caminho="/nova-senha",
+        hash_da_url="#t=token-do-email",
+    )
+
+    assert tela["aviso"] == "Sem conexão. Tente de novo."
     assert tela["travado"] is False

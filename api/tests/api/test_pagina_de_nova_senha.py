@@ -90,19 +90,14 @@ async def test_o_html_servido_nao_tem_chave_escapada(cliente: AsyncClient) -> No
     assert "}}" not in pagina
 
 
-async def test_o_javascript_da_pagina_tem_sintaxe_valida(cliente: AsyncClient) -> None:
-    """Um `SyntaxError` no script não aparece em teste nenhum que só procure texto.
+async def test_o_css_da_pagina_chega_inteiro(cliente: AsyncClient) -> None:
+    """O CSS servido fecha as chaves — a página já foi ao ar com elas dobradas, sem estilo.
 
-    Sem `node` na máquina, a verificação é estrutural: as chaves e os parênteses do script
-    fecham, e o `fetch` da redefinição está lá inteiro. É o suficiente para pegar a classe de
-    erro que já aconteceu — o script servido com chaves dobradas não fecha.
+    O **script** não é conferido aqui: contar chaves e procurar substring é a forma de asserção
+    que deixou passar um `ReferenceError` na página irmã. Quem o executa de verdade, com `fetch`
+    roteirizado, é `test_paginas_executadas.py`.
     """
     pagina = (await cliente.get("/nova-senha")).text
-    script = _entre(pagina, "<script>", "</script>")
-
-    assert script.count("{") == script.count("}")
-    assert script.count("(") == script.count(")")
-    assert "fetch('/auth/redefinir', {" in script
 
     estilo = _entre(pagina, "<style>", "</style>")
     assert estilo.count("{") == estilo.count("}")

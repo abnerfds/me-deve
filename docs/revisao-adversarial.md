@@ -801,3 +801,45 @@ lá, o campo existe) não prova que ela *acontece*.
 - [x] W14 [BAIXA] O teste que varria o lcov era tautológico (a condição do `if` era a própria
   asserção) e pulava sem cobertura gerada. O que ele deveria provar já mora em dois lugares que
   rodam sempre: a forma de cada dispensa, congelada, e o tamanho, no teto do gate do app.
+
+## Bloco X — oitava rodada: gate que não pega regressão
+
+Dez achados. Nenhum é funcionalidade faltando; quase todos são **gate que passaria verde com o
+defeito de volta**. Foi a rodada em que os revisores começaram a provar isso do jeito certo:
+reintroduzindo a regressão e mostrando a suíte verde.
+
+- [x] X01 [ALTA] `/nova-senha` (`11e`) tinha a doença W05 intacta: o único teste do `<script>`
+  contava chaves e procurava a substring `fetch('/auth/redefinir', {`. `POST /auth/redefinir` só é
+  alcançável por essa página — travar o botão é deixar a pessoa sem caminho para trocar a senha.
+  A bancada de execução em Node passou a cobrir as duas páginas, nos três caminhos de cada uma.
+- [x] X02 [MÉDIA] O TAB não percorria a tela: em `1l` havia 12 paradas e o teclado alcançava 10 —
+  parava três vezes em "Início" e deixava "Resumo" e "Ajustes" para trás. A barra de abas e os
+  links de rodapé caem na mesma faixa vertical, e a ordem de leitura os intercala. A barra virou
+  um grupo de travessia e o conteúdo outro. O gate passou a exigir **paradas distintas**: em N
+  TABs, N nós diferentes.
+- [x] X03 [MÉDIA] O gate da trava do banco reaproveitado era inerte no caminho do CI: a asserção
+  que distingue "soltou a trava cedo demais" só rodava com `BANCO_DE_TESTE_URL`, que workflow
+  nenhum define. Agora a conferência roda com uma trava própria e exige que a conexão continue
+  segurando o cadeado — a regressão foi reintroduzida e o teste falhou, como tem que falhar.
+- [x] X04 [MÉDIA] O gate de configurações errava dos dois lados: o critério `default == ""` não
+  alcançava campo obrigatório — que é justamente o estilo prescrito para segredo — nem
+  `default=None`; e conferia só a **chave** no `environment:`, de modo que
+  `PROXIES_CONFIAVEIS: ${PROXY_CONFIAVEL:-}` passava, renderizando vazio para sempre. Os dois
+  buracos foram fechados e provados com o defeito de volta.
+- [x] X05 [MÉDIA] `// coverage:ignore-line` era a **terceira** saída do gate de 100%, sem forma
+  exigida, sem teto e sem teste: o `package:coverage` apaga a linha antes de escrever o lcov, e
+  nada aqui a via passar. Hoje são 236 linhas dentro de blocos ignorados, mais que o teto das
+  outras duas dispensas somadas, e não havia número nenhum. Teto declarado no gate do app.
+- [x] X06 [MÉDIA] O smoke só era executado depois do merge (`if: github.event_name !=
+  'pull_request'`), então o defeito que W08 corrigiu passaria por qualquer PR — o que segurava o
+  PR era a asserção de substring. O job `api` agora sobe a API e roda o smoke em todo push.
+- [x] X07 [MÉDIA] `1g` e `11d` — o cursor caía dentro do número no campo de valor do formulário: a
+  correção W11 tinha sido aplicada só no campo do sheet. O desenho mostra os dois sem caret.
+- [x] X08 [MÉDIA] `8c` abria com o foco no campo de **senha**, com o e-mail vazio: as primeiras
+  teclas de quem chega iam para o campo errado. `9a` sempre fez o certo — primeiro campo com
+  `autoFoco`, segundo sem.
+- [x] X09 [MÉDIA] `12d`/`11b` — enviando, o botão saía da travessia (`onTap: null`), o anel
+  apagava, o foco caía no escopo da rota e não voltava quando o envio terminava: o próximo TAB
+  recomeçava do topo da tela. Agora o botão segue focável e apenas ignora o toque; desabilitado
+  de verdade continua fora da travessia, como `12d` desenha.
+- [x] X10 [BAIXA] O comentário de `PROXIES_CONFIAVEIS` no compose estava duplicado literalmente.

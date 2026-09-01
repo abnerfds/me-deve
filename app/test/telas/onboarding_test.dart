@@ -438,4 +438,22 @@ void main() {
       expect(find.byType(TextField), findsNothing);
     });
   });
+
+  group('8c — o foco começa no primeiro campo', () {
+    testWidgets('quem abre a tela digita o e-mail, não a senha', (tester) async {
+      // Estava o contrário: numa tela vazia, o foco nascia no campo de senha e as primeiras
+      // teclas de quem chega iam para lá. `9a` sempre fez do jeito certo — o primeiro campo com
+      // `autoFoco`, o segundo sem.
+      await tester.pumpWidget(
+        montar(TelaEntrar(aoEntrar: (_, __) {}, aoCriarConta: () {}, aoEsquecerSenha: () {})),
+      );
+      await tester.pumpAndSettle();
+
+      final campos = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      expect(campos, hasLength(2));
+      expect(campos[0].obscureText, isFalse, reason: 'o primeiro campo é o e-mail');
+      expect(campos[0].focusNode?.hasPrimaryFocus, isTrue);
+      expect(campos[1].focusNode?.hasPrimaryFocus, isFalse);
+    });
+  });
 }

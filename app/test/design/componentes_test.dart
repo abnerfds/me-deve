@@ -444,6 +444,57 @@ void main() {
       expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isFalse);
     });
 
+    testWidgets('enviando, o botão continua com o foco e com o anel', (tester) async {
+      // `11b` — enviando é "o mesmo botão, com um spinner ao lado", não um botão que some da
+      // travessia. Com `onTap: null` o `InkWell` deixava de ser focável no meio da ação: o anel
+      // apagava, o foco caía no escopo da rota e não voltava quando o envio terminava — o
+      // próximo TAB recomeçava do topo da tela.
+      Widget botao({required bool carregando}) => montar(
+        BotaoMeDeve.primario(
+          rotulo: 'Entrar',
+          rotuloNoEnvio: 'Entrando…',
+          carregando: carregando,
+          aoTocar: () {},
+        ),
+      );
+
+      await tester.pumpWidget(botao(carregando: false));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isTrue);
+
+      // O spinner gira para sempre: aqui um quadro basta.
+      await tester.pumpWidget(botao(carregando: true));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isTrue);
+
+      await tester.pumpWidget(botao(carregando: false));
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isTrue);
+    });
+
+    testWidgets('enviando, o segundo toque não reenvia', (tester) async {
+      // O botão segue focável, mas continua sem responder: `11b` diz que ninguém espera um
+      // segundo envio.
+      var toques = 0;
+      await tester.pumpWidget(
+        montar(BotaoMeDeve.primario(rotulo: 'Entrar', carregando: true, aoTocar: () => toques++)),
+      );
+
+      await tester.tap(find.byType(BotaoMeDeve));
+      await tester.pump();
+      expect(toques, 0);
+    });
+
+    testWidgets('12d — desabilitado fica fora da travessia', (tester) async {
+      // O outro lado: sem ação, o botão é cinza e não recebe foco.
+      await tester.pumpWidget(montar(BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null)));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isFalse);
+    });
+
     testWidgets('o anel não empurra o layout quando o foco chega', (tester) async {
       Widget comFoco(bool focado) => montar(
         AnelDeFoco(
@@ -528,6 +579,29 @@ void main() {
         montar(const AnelDeFoco(focado: false, raio: 16, child: SizedBox(width: 10, height: 10))),
       );
       expect(find.byType(Container), findsNothing);
+    });
+  });
+
+  group('campo de valor — 1g, 11d, 1i, 7c', () {
+    testWidgets('o campo de dinheiro não pinta cursor sobre o número', (tester) async {
+      // O campo guarda os dígitos crus e quem aparece é o texto formatado, de outra largura: o
+      // caret pousava no meio do valor. `1g` e `11d` desenham este campo sem caret — o traço
+      // verde é dos campos de texto comuns (`8a`, `8b`, `8c`, `11e`, `1c`).
+      final controlador = ControladorDeDinheiro(centavos: 45000);
+      addTearDown(controlador.dispose);
+      await tester.pumpWidget(montar(CampoDeDinheiro(controlador: controlador, rotulo: 'Quanto?')));
+
+      expect(tester.widget<TextField>(find.byType(TextField)).showCursor, isFalse);
+    });
+
+    testWidgets('o campo de valor do sheet também não', (tester) async {
+      final controlador = TextEditingController(text: '50000');
+      addTearDown(controlador.dispose);
+      await tester.pumpWidget(
+        montar(ValorDoSheet(controlador: controlador, formatar: () => r'R$ 500,00')),
+      );
+
+      expect(tester.widget<TextField>(find.byType(TextField)).showCursor, isFalse);
     });
   });
 

@@ -79,13 +79,24 @@ def test_toda_configuracao_chega_ao_container() -> None:
     from app.configuracoes import Configuracoes
 
     bloco = COMPOSE.read_text().split("\n  api:\n", 1)[1]
-    entregues = set(re.findall(r"^\s{6}([A-Z][A-Z0-9_]*):", bloco, re.MULTILINE))
+    # Chave **e** valor: conferir só a chave deixava passar
+    # `PROXIES_CONFIAVEIS: ${PROXY_CONFIAVEL:-}`, que renderiza vazio para sempre — o mesmo
+    # efeito de não estar lá.
+    entregues = {
+        chave
+        for chave, valor in re.findall(r"^\s{6}([A-Z][A-Z0-9_]*):\s*(.+)$", bloco, re.MULTILINE)
+        if f"${{{chave}" in valor or not valor.startswith("$")
+    }
 
-    # Os campos que **precisam** vir do ambiente são os que nascem vazios: segredo, chave de
-    # fornecedor, endereço de proxy. Os outros têm padrão de produto no código — dias de
-    # carência, comandos grátis por dia — e não mudam por máquina.
+    # Os campos que **precisam** vir do ambiente: os que nascem vazios, os opcionais e os
+    # obrigatórios. Ficam de fora só os que têm padrão de produto no código — dias de carência,
+    # comandos grátis por dia —, que não mudam por máquina. O critério anterior olhava apenas
+    # `default == ""`, e um segredo obrigatório (o estilo que `configuracoes.py` prescreve, por
+    # não haver padrão utilizável) passava sem chegar ao container.
     do_ambiente = {
-        nome.upper() for nome, campo in Configuracoes.model_fields.items() if campo.default == ""
+        nome.upper()
+        for nome, campo in Configuracoes.model_fields.items()
+        if campo.is_required() or campo.default in ("", None)
     }
     faltando = do_ambiente - entregues
     assert not faltando, f"o compose não passa estas configurações ao container: {sorted(faltando)}"

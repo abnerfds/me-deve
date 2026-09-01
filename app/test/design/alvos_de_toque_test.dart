@@ -98,6 +98,11 @@ Future<void> _percorrerComTab(WidgetTester tester, {required bool assentar}) asy
       .length;
   if (acionaveis == 0) return;
 
+  // Os nós já visitados: em `acionaveis` TABs o teclado tem que alcançar **todos**. Sem isto o
+  // gate aceitava voltar ao mesmo botão três vezes e deixar dois para trás — foi o que a barra
+  // de abas fazia em `1l`, intercalada com os links de rodapé pela ordem de leitura.
+  final visitados = <FocusNode>{};
+
   for (var passo = 0; passo < acionaveis; passo++) {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     if (assentar) {
@@ -115,11 +120,21 @@ Future<void> _percorrerComTab(WidgetTester tester, {required bool assentar}) asy
       reason: 'TAB ${passo + 1}: o foco caiu num escopo em vez de pousar num componente',
     );
 
+    visitados.add(onde!);
+
     // E acende um anel só: dois acesos ao mesmo tempo querem dizer que um deles não foi avisado
     // de que perdeu o foco.
     final acesos = find.byWidgetPredicate((w) => w is AnelDeFoco && w.focado).evaluate().length;
     expect(acesos, lessThanOrEqualTo(1), reason: 'TAB ${passo + 1}: $acesos anéis acesos');
   }
+
+  expect(
+    visitados,
+    hasLength(acionaveis),
+    reason:
+        'em $acionaveis TABs o teclado alcançou ${visitados.length} paradas — o foco voltou '
+        'a alguma que já tinha visitado e deixou outra para trás',
+  );
 }
 
 /// As três verificações, num quadro qualquer da tela.

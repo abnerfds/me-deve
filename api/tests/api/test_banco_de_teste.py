@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from tests import conftest
 from tests.conftest import _TRAVA, _conferir_o_banco_externo
 
 
@@ -51,3 +52,32 @@ async def test_a_trava_e_solta_quando_a_conexao_morre(engine: AsyncEngine) -> No
     async with engine.connect() as segunda:
         assert await segunda.scalar(text(f"SELECT pg_try_advisory_lock({outra_trava})"))
         await segunda.scalar(text(f"SELECT pg_advisory_unlock({outra_trava})"))
+
+
+async def test_a_trava_e_segurada_ate_a_suite_terminar(
+    engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A regressão que importa não é a recusa: é soltar a trava cedo demais.
+
+    A versão anterior tomava a trava dentro de um `async with motor.begin()`, e a conexão morria
+    no fim do bloco — cadeado aberto antes do primeiro teste rodar. O teste que existia aqui
+    tomava a trava sozinho e provava só a recusa sob contenção, então a versão quebrada passava
+    verde. A `assert not tomei` acima só cobre isso quando a suíte roda com `BANCO_DE_TESTE_URL`,
+    que não é como o CI roda.
+
+    Aqui a conferência é chamada com uma trava própria — livre nos dois caminhos — e o que se
+    exige é que a conexão devolvida **continue** segurando o cadeado, e o solte ao fechar.
+    """
+    monkeypatch.setattr(conftest, "_TRAVA", _TRAVA + 2)
+
+    travada = await _conferir_o_banco_externo(engine)
+    try:
+        async with engine.connect() as outra:
+            livre = await outra.scalar(text(f"SELECT pg_try_advisory_lock({_TRAVA + 2})"))
+            assert not livre, "a trava foi solta antes de a suíte terminar"
+    finally:
+        await travada.close()
+
+    async with engine.connect() as depois:
+        assert await depois.scalar(text(f"SELECT pg_try_advisory_lock({_TRAVA + 2})"))
+        await depois.scalar(text(f"SELECT pg_advisory_unlock({_TRAVA + 2})"))
