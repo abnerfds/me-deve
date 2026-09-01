@@ -49,7 +49,13 @@ uv run alembic upgrade head   # cria o schema `medeve`
 uv run uvicorn app.principal:app --reload
 ```
 
-A documentação interativa fica em <http://localhost:8000/docs>.
+A documentação interativa é **fechada por padrão** — configuração de segurança que falha aberta
+chega aberta em produção. Para desenvolver, ligue-a e ela aparece em
+<http://localhost:8000/docs>:
+
+```bash
+MEDEVE_DOCS=1 uv run uvicorn app.principal:app --reload
+```
 
 ### Rodar o app apontando para a API local
 
@@ -72,6 +78,13 @@ cd api
 uv run ruff check . && uv run ruff format --check .
 uv run mypy .
 uv run python -m pytest tests --cov --cov-branch      # exige 100%
+
+# Iterando? `BANCO_DE_TESTE_URL` aponta a suíte para um Postgres já de pé, em vez de subir um
+# container por execução. Precisa ser o mesmo minor da imagem do CI — a suíte confere na subida,
+# e apaga o que tiver ficado de uma execução anterior.
+#   docker run -d -p 55433:5432 -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test \
+#     -e POSTGRES_DB=test postgres:18.3-alpine3.23
+# BANCO_DE_TESTE_URL=postgresql+asyncpg://test:test@localhost:55433/test uv run pytest tests
 
 # a suíte precisa passar em qualquer ordem
 uv run python -m pytest tests -p randomly --randomly-seed=1
