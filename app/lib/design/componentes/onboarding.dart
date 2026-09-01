@@ -364,14 +364,19 @@ class BotaoVoltar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       label: Icones.voltar.nome,
       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
       // duplo-toque não chama nada.
       onTap: aoTocar,
-      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      // `excludeSemantics`: sem ele o `InkResponse` publica um segundo nó tocável dentro deste,
+      // e o TalkBack lê o mesmo botão duas vezes — um deles mudo.
+      excludeSemantics: true,
+      // `12d` — o anel de foco vale para todo componente que recebe foco, com o raio do próprio
+      // componente: a seta mora num alvo redondo de 48.
       child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.espaco8,
+        raio: Medidas.alvoMinimo / 2,
         child: InkResponse(
           onTap: aoTocar,
           radius: Medidas.alvoMinimo / 2,

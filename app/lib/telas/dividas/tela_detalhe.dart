@@ -157,27 +157,32 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         Text('Pagamentos', style: Tipos.tituloDaLista),
         const SizedBox(height: Medidas.espaco8),
         Expanded(
-          child: pagamentos.isEmpty
-              ? Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: Cores.dica))
-              : ListView.separated(
-                  padding: EdgeInsets.zero,
-                  itemCount: pagamentos.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco8),
-                  itemBuilder: (context, indice) {
-                    final pagamento = pagamentos[indice];
-                    return LinhaDePagamento(
-                      valorFormatado: pagamento.valorFormatado,
-                      detalhe:
-                          '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
-                          '${_compacto(pagamento.saldoAposFormatado)}',
-                    );
-                  },
-                ),
+          // A observação anda **com** a lista, não depois dela: fora do `ListView`, o `Expanded`
+          // comia toda a folga e empurrava a caixa para a base da tela — em `1h` sobravam uns
+          // 200dp entre o último pagamento e "Obs.:". O desenho a põe 10 abaixo do último
+          // pagamento, com o vazio embaixo.
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              if (pagamentos.isEmpty)
+                Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: Cores.dica))
+              else
+                for (final (indice, pagamento) in pagamentos.indexed) ...[
+                  if (indice > 0) const SizedBox(height: Medidas.espaco8),
+                  LinhaDePagamento(
+                    valorFormatado: pagamento.valorFormatado,
+                    detalhe:
+                        '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
+                        '${_compacto(pagamento.saldoAposFormatado)}',
+                  ),
+                ],
+              if (divida.descricao != null && divida.descricao!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                CaixaDeObservacao(texto: divida.descricao!),
+              ],
+            ],
+          ),
         ),
-        if (divida.descricao != null && divida.descricao!.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          CaixaDeObservacao(texto: divida.descricao!),
-        ],
       ],
     );
   }

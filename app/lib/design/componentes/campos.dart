@@ -186,12 +186,16 @@ class ChipMeDeve extends StatelessWidget {
   Widget build(BuildContext context) {
     final verde = selecionado || enfase;
     return Semantics(
+      container: true,
       button: true,
       selected: selecionado,
       label: rotulo,
       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
       // duplo-toque não chama nada.
       onTap: aoTocar,
+      // `excludeSemantics`: sem ele o `InkWell` publica um segundo nó tocável dentro deste, e o
+      // TalkBack lê o mesmo chip duas vezes — um deles mudo.
+      excludeSemantics: true,
       // `12d` — o anel de foco vale para o chip como vale para o botão.
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.raioPill,
@@ -253,11 +257,16 @@ class LinhaComToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final desabilitado = aoMudar == null;
     return Semantics(
+      container: true,
       toggled: ligado,
       label: '$titulo. $descricao',
       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
       // duplo-toque não chama nada.
       onTap: desabilitado ? null : () => aoMudar!(!ligado),
+      // `excludeSemantics`: sem ele o `InkWell` publica um segundo nó tocável dentro deste, e o
+      // TalkBack lê a mesma linha duas vezes — uma delas sem o estado do toggle. O trilho é
+      // pintura, não um `Switch`: nada de semântica se perde ao excluir o que está abaixo.
+      excludeSemantics: true,
       // `12d` — o anel vale para todo componente que recebe foco, não só para o botão.
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.espaco8,

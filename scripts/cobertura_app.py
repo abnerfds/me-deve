@@ -63,6 +63,18 @@ CONSTRUTOR_CONST = re.compile(r"^const ([A-Z][A-Za-z0-9_]*)(?:\.[a-z][A-Za-z0-9_
 _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)")
 
 
+#: Quantas linhas e ramos podem sair da conta pelas duas formas dispensadas.
+#:
+#: O teto existe porque as duas dispensas são a única saída do gate de 100%, e uma saída sem
+#: número é uma porta: dá para levar código não testado para dentro de uma delas aos poucos, sem
+#: que nada acuse. Crescer é permitido — no mesmo commit que sobe este número, sob revisão.
+#:
+#: O teste que congela a **forma** de cada dispensa mora em `api/tests/qualidade/test_exclusoes.py`
+#: e roda sempre; este teto é a metade que precisa do lcov, e por isso vive aqui, onde o CI o
+#: executa.
+TETO_DE_DISPENSAS = 210
+
+
 def _excluido(caminho: str) -> bool:
     return any(fnmatch.fnmatch(caminho, padrao) for padrao in EXCLUIDOS)
 
@@ -138,6 +150,13 @@ def main() -> int:
     ramos_cobertos = 0
     ramos_dispensados = 0
     construtores_dispensados = 0
+    # Cada dispensa é anotada para ser conferida no fim contra as duas formas congeladas. Essa
+    # conferência existia só num teste do pytest da API, que pulava quando `app/coverage` não
+    # estava lá — e no CI ele nunca estava, porque o job da API não roda `flutter test`. A única
+    # saída do gate de 100% ficava sem prova justamente no lugar que decide o merge.
+    # Conjunto, não lista: a mesma linha aparece como `DA:` e como um ou mais `BRDA:`, e contar
+    # a repetição faria o teto medir o formato do lcov em vez do tamanho da dispensa.
+    dispensadas: set[tuple[str, int, str]] = set()
     descobertos: dict[str, list[int]] = {}
     ramos_descobertos: dict[str, list[int]] = {}
 
@@ -153,6 +172,9 @@ def main() -> int:
             numero, execucoes = linha[3:].split(",")[:2]
             if _construtor_const(arquivo_atual, int(numero)):
                 construtores_dispensados += 1
+                dispensadas.add(
+                    (arquivo_atual, int(numero), _linhas_de(arquivo_atual)[int(numero) - 1].strip())
+                )
                 continue
             linhas_totais += 1
             if int(execucoes) > 0:
@@ -168,12 +190,26 @@ def main() -> int:
                 arquivo_atual, int(numero)
             ):
                 ramos_dispensados += 1
+                dispensadas.add(
+                    (arquivo_atual, int(numero), _linhas_de(arquivo_atual)[int(numero) - 1].strip())
+                )
                 continue
             ramos_totais += 1
             if execucoes != "-" and int(execucoes) > 0:
                 ramos_cobertos += 1
             else:
                 ramos_descobertos.setdefault(arquivo_atual, []).append(int(numero))
+
+    if len(dispensadas) > TETO_DE_DISPENSAS:
+        print(
+            f"\n{len(dispensadas)} linhas e ramos saíram da conta, e o teto é "
+            f"{TETO_DE_DISPENSAS}. Confira a lista e, se cada uma for mesmo uma das duas formas "
+            "dispensadas, suba o teto no mesmo commit:",
+            file=sys.stderr,
+        )
+        for caminho, dispensada, texto in sorted(dispensadas):
+            print(f"  {caminho}:{dispensada} — {texto}", file=sys.stderr)
+        return 1
 
     if constantes_com_codigo:
         print(
@@ -200,9 +236,7 @@ def main() -> int:
 
     if ramos_totais:
         ramo_percentual = ramos_cobertos * 100 / ramos_totais
-        dispensa = (
-            f" · {ramos_dispensados} guardas de `mounted` e construtores `const` dispensados"
-        )
+        dispensa = f" · {ramos_dispensados} guardas de `mounted` e construtores `const` dispensados"
         print(
             f"ramos do app: {ramo_percentual:.2f}% "
             f"({ramos_cobertos}/{ramos_totais} ramos){dispensa}"

@@ -604,7 +604,7 @@ class CabecalhoDeTela extends StatelessWidget {
           onTap: aoVoltar,
           // `12d` — o anel de foco vale para todo componente que recebe foco.
           child: AnelDeFoco.aoRedorDe(
-            raio: Medidas.espaco8,
+            raio: Medidas.alvoMinimo / 2,
             child: InkResponse(
               onTap: aoVoltar,
               radius: Medidas.alvoMinimo / 2,

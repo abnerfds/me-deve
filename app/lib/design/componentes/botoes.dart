@@ -4,13 +4,18 @@ import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 
-/// Anel de foco de `12d`: duplo — **branco colado no botão, verde por fora** — para ficar
+/// Anel de foco de `12d`: duplo — **branco colado no componente, verde por fora** — para ficar
 /// visível sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
 ///
 /// O desenho é `box-shadow: 0 0 0 3px #fff, 0 0 0 6px #197A34`: em CSS a primeira sombra é a de
-/// dentro. Duas bordas aninhadas diriam o contrário — a de fora envolve a de dentro — e ainda
-/// empurrariam o layout 12dp cada vez que o foco chegasse. Sombra com `spreadRadius` reproduz o
-/// desenho e, como sombra, não ocupa espaço: os vizinhos não se mexem.
+/// dentro, e nenhuma das duas cobre o componente — elas só existem para fora da borda.
+///
+/// Por isso o anel é pintado como **contorno à frente** e não como sombra atrás. `BoxShadow` fica
+/// atrás do filho, e o filho só esconde a sombra se ele mesmo pintar: dentro de um `Material`
+/// colorido — que é onde 13 destes anéis moram — a cor está *acima* do anel e o filho é
+/// transparente, então o branco de 3dp cobria o botão inteiro. Ao receber foco, o primário ficava
+/// branco vazio, sem rótulo. `CustomPaint` desenha os dois traços fora dos limites do filho, sem
+/// tocar no miolo e sem empurrar o layout: vizinho nenhum se mexe.
 class AnelDeFoco extends StatelessWidget {
   const AnelDeFoco({required this.focado, required this.raio, required this.child, super.key});
 
@@ -18,6 +23,9 @@ class AnelDeFoco extends StatelessWidget {
   ///
   /// `12d` pede o anel em **tudo** que recebe foco, não só nos botões: quem navega por teclado
   /// ou por controle precisa ver onde está.
+  ///
+  /// O `raio` é o do componente envolvido — um anel de canto 8 em volta de um botão redondo de
+  /// 48 desenharia um quadrado arredondado em volta de um círculo.
   static Widget aoRedorDe({required double raio, required Widget child}) =>
       _ComAnelDeFoco(raio: raio, child: child);
 
@@ -28,19 +36,38 @@ class AnelDeFoco extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!focado) return child;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(raio),
-        // Pintadas na ordem da lista: o verde maior sai primeiro, o branco menor cobre o miolo
-        // dele e sobra o anel verde de 3 a 6.
-        boxShadow: const [
-          BoxShadow(color: Cores.acao, spreadRadius: Medidas.anelDeFoco * 2),
-          BoxShadow(color: Cores.branco, spreadRadius: Medidas.anelDeFoco),
-        ],
-      ),
-      child: child,
+    return CustomPaint(foregroundPainter: _PintorDoAnel(raio), child: child);
+  }
+}
+
+/// Os dois traços de `12d`, desenhados para **fora** da borda do componente.
+class _PintorDoAnel extends CustomPainter {
+  const _PintorDoAnel(this.raio);
+
+  final double raio;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // O traço de `Stroke` é centrado na linha, então cada anel é desenhado no meio da sua faixa:
+    // o branco ocupa de 0 a 3 fora da borda (centro em 1,5), o verde de 3 a 6 (centro em 4,5).
+    const largura = Medidas.anelDeFoco;
+    _anel(canvas, size, Cores.branco, largura / 2);
+    _anel(canvas, size, Cores.acao, largura + largura / 2);
+  }
+
+  void _anel(Canvas canvas, Size size, Color cor, double afastamento) {
+    final caixa = Rect.fromLTWH(0, 0, size.width, size.height).inflate(afastamento);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(caixa, Radius.circular(raio + afastamento)),
+      Paint()
+        ..color = cor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = Medidas.anelDeFoco,
     );
   }
+
+  @override
+  bool shouldRepaint(_PintorDoAnel antigo) => antigo.raio != raio;
 }
 
 /// O anel de `12d` com o `Focus` junto, para quem não tem estado próprio.
@@ -59,7 +86,14 @@ class _ComAnelDeFocoState extends State<_ComAnelDeFoco> {
 
   @override
   Widget build(BuildContext context) {
+    // `canRequestFocus: false` e `skipTraversal: true`: este `Focus` **escuta** o foco do
+    // descendente tocável, não é um destino. Sem os dois, cada anel virava uma parada morta na
+    // travessia — três TABs por botão, dois deles sem nada para acionar, e em `8c` o teclado
+    // não chegava ao "Entrar". `hasFocus` continua verdadeiro quando o filho recebe o foco, que
+    // é tudo de que o anel precisa.
     return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
       onFocusChange: (tem) => setState(() => _focado = tem),
       child: AnelDeFoco(focado: _focado, raio: widget.raio, child: widget.child),
     );
@@ -84,14 +118,19 @@ class AlvoDeToque extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       label: rotuloSemantico,
       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
       // duplo-toque não chama nada.
       onTap: aoTocar,
-      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      // `excludeSemantics`: sem ele o `InkResponse` publica um segundo nó tocável dentro deste,
+      // e o TalkBack lê o mesmo botão duas vezes — uma delas muda.
+      excludeSemantics: true,
+      // `12d` — o anel de foco vale para todo componente que recebe foco. O alvo é redondo, e o
+      // anel acompanha: raio 8 desenharia um quadrado arredondado em volta de um círculo.
       child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.espaco8,
+        raio: lado / 2,
         child: InkResponse(
           onTap: aoTocar,
           radius: lado / 2,
@@ -199,8 +238,6 @@ class BotaoMeDeve extends StatefulWidget {
 }
 
 class _BotaoMeDeveState extends State<BotaoMeDeve> {
-  bool _focado = false;
-
   /// Sem ação: o repouso esmaecido de `12d`, cinza e sem toque.
   bool get _desabilitado => widget.aoTocar == null;
 
@@ -235,79 +272,75 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
       _ => Tipos.botao,
     }.copyWith(color: corDoTexto, fontSize: widget.rotuloMenor ? 16 : null);
 
-    return Focus(
-      onFocusChange: (tem) => setState(() => _focado = tem),
-      child: AnelDeFoco(
-        focado: _focado,
-        raio: Medidas.raioPill,
-        child: Semantics(
-          enabled: !_bloqueado,
-          // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
-          // duplo-toque não chama nada.
-          onTap: _bloqueado ? null : widget.aoTocar,
-          child: Material(
-            // `11b` — enviando, o botão perde um pouco de cor: continua sendo o mesmo botão,
-            // mas ninguém espera que ele responda a um segundo toque.
-            color: widget.carregando ? fundo.withValues(alpha: 0.85) : fundo,
+    // O anel escuta o foco do `InkWell` lá de baixo, sem virar um destino de travessia próprio:
+    // um `Focus` focável aqui em cima daria duas paradas por botão, e na primeira o Enter não
+    // acionaria nada.
+    return AnelDeFoco.aoRedorDe(
+      raio: Medidas.raioPill,
+      child: Semantics(
+        enabled: !_bloqueado,
+        // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
+        // duplo-toque não chama nada.
+        onTap: _bloqueado ? null : widget.aoTocar,
+        child: Material(
+          // `11b` — enviando, o botão perde um pouco de cor: continua sendo o mesmo botão,
+          // mas ninguém espera que ele responda a um segundo toque.
+          color: widget.carregando ? fundo.withValues(alpha: 0.85) : fundo,
+          borderRadius: Medidas.raioPillBorda,
+          // Sem `AnelDeFoco.aoRedorDe` aqui: o anel de `12d` já está lá em cima, envolvendo
+          // este `Material`. Os dois juntos somavam os halos e o foco saía com 12dp em vez
+          // dos 3 brancos e 3 verdes do desenho.
+          child: InkWell(
+            onTap: _bloqueado ? null : widget.aoTocar,
             borderRadius: Medidas.raioPillBorda,
-            // `12d` — o anel de foco vale para todo componente que recebe foco.
-            child: AnelDeFoco.aoRedorDe(
-              raio: Medidas.raioPill,
-              child: InkWell(
-                onTap: _bloqueado ? null : widget.aoTocar,
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: widget.paddingLateral),
+              height: altura,
+              decoration: BoxDecoration(
                 borderRadius: Medidas.raioPillBorda,
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: widget.paddingLateral),
-                  height: altura,
-                  decoration: BoxDecoration(
-                    borderRadius: Medidas.raioPillBorda,
-                    border: comBorda
-                        ? Border.all(
-                            color: _desabilitado ? Cores.divisor : Cores.borda,
-                            width: Medidas.bordaCampoRepouso,
-                          )
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (widget.icone != null) ...[
-                        Icon(widget.icone, size: 20, color: corDoTexto),
-                        const SizedBox(width: Medidas.espaco8),
-                      ],
-                      // `11b` — o spinner vem antes do rótulo, com a mesma folga do ícone.
-                      if (widget.carregando) ...[
-                        SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            valueColor: AlwaysStoppedAnimation(corDoTexto),
-                            // `11b` — a trilha existe: o anel é branco a 35% e só o topo é sólido.
-                            // Sem ela o spinner some no verde e vira um risco girando.
-                            backgroundColor: corDoTexto.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        const SizedBox(width: Medidas.espaco8),
-                      ],
-                      // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
-                      // estourar a linha numa tela estreita.
-                      Flexible(
-                        child: Text(
-                          widget.carregando
-                              ? (widget.rotuloNoEnvio ?? widget.rotulo)
-                              : widget.rotulo,
-                          style: estilo,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                        ),
+                border: comBorda
+                    ? Border.all(
+                        color: _desabilitado ? Cores.divisor : Cores.borda,
+                        width: Medidas.bordaCampoRepouso,
+                      )
+                    : null,
+              ),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.icone != null) ...[
+                    Icon(widget.icone, size: 20, color: corDoTexto),
+                    const SizedBox(width: Medidas.espaco8),
+                  ],
+                  // `11b` — o spinner vem antes do rótulo, com a mesma folga do ícone.
+                  if (widget.carregando) ...[
+                    SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        valueColor: AlwaysStoppedAnimation(corDoTexto),
+                        // `11b` — a trilha existe: o anel é branco a 35% e só o topo é sólido.
+                        // Sem ela o spinner some no verde e vira um risco girando.
+                        backgroundColor: corDoTexto.withValues(alpha: 0.35),
                       ),
-                    ],
+                    ),
+                    const SizedBox(width: Medidas.espaco8),
+                  ],
+                  // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
+                  // estourar a linha numa tela estreita.
+                  Flexible(
+                    child: Text(
+                      widget.carregando ? (widget.rotuloNoEnvio ?? widget.rotulo) : widget.rotulo,
+                      style: estilo,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

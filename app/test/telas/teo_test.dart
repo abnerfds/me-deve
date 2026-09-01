@@ -476,7 +476,7 @@ void main() {
           rotuloDaAcao: 'Criar dívida',
           campos: [
             CampoDaProposta(rotulo: 'Valor', valor: r'R$ 80,00'),
-            CampoDaProposta(rotulo: 'Emprestado em', valor: '26/08'),
+            CampoDaProposta(rotulo: 'Emprestado em', valor: '26/08', nota: 'ontem'),
             CampoDaProposta(rotulo: 'Pagar até', valor: '15/09'),
           ],
         ),
@@ -493,7 +493,9 @@ void main() {
       expect(find.text('Valor'), findsOneWidget);
       expect(find.text(r'R$ 80,00'), findsOneWidget);
       expect(find.text('Emprestado em'), findsOneWidget);
-      expect(find.text('26/08'), findsOneWidget);
+      // `4b` desenha "**ontem, 26/08**": a nota que o servidor manda com a data entra na linha.
+      // Sem ela, conferir a proposta virava conta de calendário.
+      expect(find.text('ontem, 26/08'), findsOneWidget);
       expect(find.text('Pagar até'), findsOneWidget);
       expect(find.text('15/09'), findsOneWidget);
     });

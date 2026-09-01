@@ -122,6 +122,26 @@ async def test_url_sem_rota_nao_vira_serie_propria(
     assert "dd0f9c1e" not in json.dumps(evento)
 
 
+async def test_o_429_do_limite_sai_com_a_rota_que_foi_barrada(
+    cliente: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """RN-165 — o 429 volta antes do roteamento, e caía no log como "(desconhecida)".
+
+    Com isso, força bruta contra o login ia para o mesmo balde das URLs inventadas por scanner, e
+    a taxa de erro por endpoint ficava cega justamente no caminho de segurança.
+    """
+    with caplog.at_level("INFO", logger="medeve"):
+        for _ in range(12):
+            resposta = await cliente.post(
+                "/auth/login", json={"email": "ninguem@medeve.app", "senha": "errada12"}
+            )
+
+    assert resposta.status_code == 429
+    evento = _eventos(caplog, "requisicao")[-1]
+    assert evento["rota"] == "/auth/login"
+    assert evento["status"] == 429
+
+
 async def test_a_latencia_do_loop_do_teo_e_registrada(
     cliente: AsyncClient,
     marina: Conta,

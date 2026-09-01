@@ -101,3 +101,36 @@ def test_esquecer_zera_a_chave() -> None:
 
     limitador.esquecer("login|1.2.3.4")
     assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is True
+
+
+def test_a_memoria_tem_teto_mesmo_com_as_chaves_todas_vivas() -> None:
+    """A poda por tempo não basta: quem enche a memória manda tráfego, não espera.
+
+    Dentro da janela nada é liberado, então sem teto de chaves basta manter o ritmo. Cheio, o
+    balde descarta a contagem mais antiga — a de quem menos recentemente tentou.
+    """
+    from app.infra.limite import _CHAVES_MAXIMAS
+
+    limitador = Limitador()
+    for i in range(_CHAVES_MAXIMAS + 500):
+        limitador.permitir(f"login|10.0.{i // 256}.{i % 256}", TRES_POR_MINUTO, 0.0)
+
+    assert limitador.quantas_chaves() == _CHAVES_MAXIMAS
+
+
+def test_quem_esta_martelando_agora_continua_contado() -> None:
+    """Descartar por antiguidade não pode abrir vaga para quem está no meio do ataque."""
+    from app.infra.limite import _CHAVES_MAXIMAS
+
+    limitador = Limitador()
+    for _ in range(3):
+        limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0)
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 1.0) is False
+
+    # Enchendo o balde com outras origens, mas o atacante segue tentando no meio.
+    for i in range(_CHAVES_MAXIMAS + 500):
+        limitador.permitir(f"login|10.0.{i // 256}.{i % 256}", TRES_POR_MINUTO, 1.0)
+        if i % 100 == 0:
+            assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 1.0) is False
+
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 1.0) is False

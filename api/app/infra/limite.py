@@ -10,7 +10,7 @@ compartilhada (Redis) — e o formato da chave e da janela continua valendo.
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 
 
@@ -26,6 +26,14 @@ class Teto:
 #: próprio limite; deixar de varrer é o vazamento.
 _A_CADA = 256
 
+#: Quantas origens cabem na memória ao mesmo tempo.
+#:
+#: A poda por tempo não basta: dentro da janela nada é liberado, e quem quer encher a memória
+#: manda tráfego, não espera. Cheio, o balde descarta a contagem mais antiga — que é a de quem
+#: menos recentemente tentou, e portanto a menos útil. Quem está martelando agora continua
+#: contado, que é o que o teto precisa garantir.
+_CHAVES_MAXIMAS = 10_000
+
 #: A maior janela em uso hoje (5 minutos, de "esqueci minha senha" e da redefinição). A poda
 #: nunca descarta contagem mais nova que isto, mesmo quando chamada por uma rota de janela curta.
 _JANELA_MAXIMA = 300.0
@@ -38,7 +46,7 @@ class Limitador:
     O instante vem de fora: quem chama passa um relógio monotônico, e o teste passa o seu.
     """
 
-    _quando: dict[str, deque[float]] = field(default_factory=lambda: defaultdict(deque))
+    _quando: OrderedDict[str, deque[float]] = field(default_factory=OrderedDict)
     _desde_a_poda: int = 0
 
     def permitir(self, chave: str, teto: Teto, agora: float) -> bool:
@@ -51,10 +59,17 @@ class Limitador:
         """
         self._podar(teto, agora)
 
-        marcas = self._quando[chave]
+        marcas = self._quando.setdefault(chave, deque())
         limite = agora - teto.janela_em_segundos
         while marcas and marcas[0] <= limite:
             marcas.popleft()
+
+        # A chave vai para o fim da fila em toda visita, inclusive na recusada: quem está
+        # martelando agora é o último que pode ser descartado por antiguidade — descartá-lo
+        # abriria vaga no meio do ataque.
+        self._quando.move_to_end(chave)
+        while len(self._quando) > _CHAVES_MAXIMAS:
+            self._quando.popitem(last=False)
 
         if len(marcas) >= teto.tentativas:
             # A tentativa recusada **não** entra na fila: senão quem insiste sem parar nunca

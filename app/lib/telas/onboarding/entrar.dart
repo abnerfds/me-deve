@@ -113,11 +113,15 @@ class _TelaEntrarState extends State<TelaEntrar> {
         Align(
           alignment: Alignment.centerRight,
           child: Semantics(
+            container: true,
             button: true,
             label: 'Esqueci minha senha',
             // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
             // duplo-toque não chama nada.
             onTap: widget.aoEsquecerSenha,
+            // `excludeSemantics`: sem ele o `InkWell` publica um segundo nó tocável dentro deste,
+            // e `8c` anunciava "Esqueci minha senha" duas vezes.
+            excludeSemantics: true,
             // `12d` — o anel de foco vale para todo componente que recebe foco.
             child: AnelDeFoco.aoRedorDe(
               raio: Medidas.espaco8,

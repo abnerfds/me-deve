@@ -204,18 +204,23 @@ class BotaoNovaDivida extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      container: true,
       button: true,
       label: Icones.novaDivida.nome,
       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
       // duplo-toque não chama nada.
       onTap: aoTocar,
+      // `excludeSemantics`: sem ele o `InkWell` publica um segundo nó tocável dentro deste, e o
+      // TalkBack lê o mesmo botão duas vezes — uma delas muda.
+      excludeSemantics: true,
       child: Material(
         color: Cores.acao,
         borderRadius: BorderRadius.circular(Medidas.raioFab),
         elevation: 0,
-        // `12d` — o anel de foco vale para todo componente que recebe foco.
+        // `12d` — o anel de foco vale para todo componente que recebe foco, com o raio do
+        // próprio componente.
         child: AnelDeFoco.aoRedorDe(
-          raio: Medidas.espaco8,
+          raio: Medidas.raioFab,
           child: InkWell(
             onTap: aoTocar,
             borderRadius: BorderRadius.circular(Medidas.raioFab),
@@ -276,22 +281,31 @@ class _PilulaDoMicrofone extends StatelessWidget {
         child: InkWell(
           onTap: aoTocar,
           borderRadius: Medidas.raioPillBorda,
-          child: Container(
-            // `1u` — 48 de alvo; o desenho da pílula continua o mesmo.
-            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: verde ? Cores.containerVerde : Colors.transparent,
-              borderRadius: Medidas.raioPillBorda,
-              border: verde
-                  ? null
-                  : Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
-            ),
-            child: Text(
-              rotulo,
-              style: Tipos.pilulaDoMicrofone.copyWith(
-                color: verde ? Cores.acaoEscura : Cores.texto,
+          // `1u` — "o desenho pode ser menor; a área de toque não". O 48 é do `SizedBox` de
+          // fora; o `Container` pintado mantém o tamanho desenhado (padding 12/16 sobre 13px,
+          // uns 40dp). Com o `minHeight` no mesmo `Container` que pinta, a pílula crescia para
+          // 53 e encostava na borda da barra de 56.
+          child: SizedBox(
+            height: Medidas.alvoMinimo,
+            child: Center(
+              widthFactor: 1,
+              child: Container(
+                // Sem `alignment` aqui: um `Container` alinhado cresce até as constraints, e
+                // voltaria a ocupar os 48 do alvo. Quem centraliza é o `Center` de fora.
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: verde ? Cores.containerVerde : Colors.transparent,
+                  borderRadius: Medidas.raioPillBorda,
+                  border: verde
+                      ? null
+                      : Border.all(color: Cores.borda, width: Medidas.bordaCampoRepouso),
+                ),
+                child: Text(
+                  rotulo,
+                  style: Tipos.pilulaDoMicrofone.copyWith(
+                    color: verde ? Cores.acaoEscura : Cores.texto,
+                  ),
+                ),
               ),
             ),
           ),
@@ -385,14 +399,19 @@ class BarraDoTeo extends StatelessWidget {
                   const SizedBox(width: Medidas.espaco12),
                   if (microfone == EstadoDoMicrofone.disponivel)
                     Semantics(
+                      container: true,
                       button: true,
                       label: rotuloDaAcao ?? Icones.microfone.nome,
                       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
                       // duplo-toque não chama nada.
                       onTap: aoFalar,
-                      // `12d` — o anel de foco vale para todo componente que recebe foco.
+                      // `excludeSemantics`: sem ele o `InkResponse` publica um segundo nó tocável
+                      // dentro deste, e o TalkBack lê o mesmo botão duas vezes — um deles mudo.
+                      excludeSemantics: true,
+                      // `12d` — o anel de foco vale para todo componente que recebe foco, com o
+                      // raio do próprio componente: o mic é redondo.
                       child: AnelDeFoco.aoRedorDe(
-                        raio: Medidas.espaco8,
+                        raio: Medidas.ladoMic / 2,
                         child: InkResponse(
                           onTap: aoFalar,
                           radius: Medidas.ladoMic / 2,

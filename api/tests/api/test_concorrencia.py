@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import AsyncIterator
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
@@ -25,14 +25,16 @@ from app.dependencias import (
     obter_provedor,
     obter_relogio,
     obter_sessao,
+    obter_verificador_do_play,
 )
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, seguranca, tabelas
 from app.infra.email import CorreioSilencioso
+from app.infra.play import CompraDoPlay
 from app.principal import criar_app
 from app.servicos import devedores as servico
-from tests.api.conftest import SEGREDO_DE_TESTE
+from tests.api.conftest import SEGREDO_DE_TESTE, VerificadorRoteirizado
 from tests.dominio import cenario
 from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar
 
@@ -67,6 +69,7 @@ async def clientes(
     configuracoes: Configuracoes,
     correio: CorreioSilencioso,
     provedor: ProvedorRoteirizado,
+    play: VerificadorRoteirizado,
 ) -> AsyncIterator[tuple[AsyncClient, AsyncClient]]:
     """Dois clientes HTTP, cada um na sua conexão — a corrida acontece pela porta da frente.
 
@@ -85,6 +88,7 @@ async def clientes(
         app.dependency_overrides[obter_configuracoes] = lambda: configuracoes
         app.dependency_overrides[obter_correio_configurado] = lambda: correio
         app.dependency_overrides[obter_provedor] = lambda: provedor
+        app.dependency_overrides[obter_verificador_do_play] = lambda: play
         return AsyncClient(transport=ASGITransport(app=app), base_url="http://teste")
 
     primeira, segunda = duas_sessoes
@@ -115,6 +119,14 @@ def _regra(resposta: Response) -> str:
 
 
 _SENHA = "senha-boa"
+
+#: A compra que o Play confirma nos dois lados da corrida.
+_COMPRA = CompraDoPlay(
+    produto="pro_mensal",
+    expira_em=datetime(2026, 9, 27, 3, 0, tzinfo=UTC),
+    em_carencia=False,
+    cancelada=False,
+)
 
 
 async def _encerrar(sessoes: tuple[AsyncSession, AsyncSession]) -> None:
@@ -410,3 +422,44 @@ async def test_o_mesmo_link_de_redefinicao_nao_troca_a_senha_duas_vezes(
     finally:
         await _encerrar(duas_sessoes)
         await _limpar(duas_sessoes, usuario_id)
+
+
+async def test_o_mesmo_token_de_compra_nao_da_pro_a_duas_contas(
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    play: VerificadorRoteirizado,
+) -> None:
+    """RN-140 — uma assinatura paga é de uma conta só, mesmo sob corrida.
+
+    A conferência de dono acontecia antes da inserção; quem perdia a corrida do índice único
+    relia a linha da **outra** conta e escrevia por cima dela. Bastava compartilhar o token e
+    disparar junto para o Pro valer nas duas — e a segunda ficava com um Pro invisível para
+    RN-142 e RN-143, porque `assinatura_atual` já era da primeira.
+    """
+    um, outro = clientes
+    dono, cabecalho_do_dono, _ = await _conta(um)
+    intruso, cabecalho_do_intruso, _ = await _conta(outro)
+    play.responder_com(_COMPRA)
+    corpo = {"token_de_compra": "token-do-play", "produto": "pro_mensal"}
+    try:
+        respostas = await asyncio.gather(
+            um.post("/assinatura/validar", json=corpo, headers=cabecalho_do_dono),
+            outro.post("/assinatura/validar", json=corpo, headers=cabecalho_do_intruso),
+        )
+
+        # Uma vira Pro; a outra ouve que a compra já é de outra conta.
+        assert sorted(r.status_code for r in respostas) == [200, 422]
+        assert {_regra(r) for r in respostas} == {"ok", "RN-140"}
+
+        proativos = 0
+        for usuario_id in (dono, intruso):
+            conta = await sessao.get(tabelas.Usuario, usuario_id)
+            assert conta is not None
+            if conta.pro_ate is not None:
+                proativos += 1
+        assert proativos == 1
+    finally:
+        await _encerrar(duas_sessoes)
+        await _limpar(duas_sessoes, dono)
+        await _limpar(duas_sessoes, intruso)

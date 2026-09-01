@@ -21,11 +21,12 @@ campo() { grep -o "\"$1\":\"[^\"]*\"" <<<"$2" | head -1 | sed 's/.*://; s/"//g';
 saude=$(curl -sS --max-time 10 "$BASE/saude")
 [[ "$saude" == '{"status":"ok"}' ]] || { echo "saúde respondeu: $saude" >&2; exit 1; }
 
-# 2. O contrato está publicado e traz as rotas que o app usa.
-esquema=$(curl -sS --max-time 10 "$BASE/openapi.json")
-for rota in /auth/login /devedores /resumo /teo/mensagens; do
-  grep -q "\"$rota\"" <<<"$esquema" || { echo "rota ausente no contrato: $rota" >&2; exit 1; }
-done
+# 2. A documentação não está publicada. Este passo já exigiu o contrário — exigia
+#    `/openapi.json` aberto —, e por isso fechar a documentação reprovava todo deploy: o smoke
+#    obrigava a API a publicar o próprio mapa em produção. As rotas que o app usa são provadas
+#    no passo 4, usando-as.
+codigo=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$BASE/openapi.json")
+[[ "$codigo" == "404" ]] || { echo "/openapi.json respondeu $codigo — a documentação está aberta" >&2; exit 1; }
 
 # 3. O banco responde: um login com credencial inválida precisa consultar o usuário para
 #    devolver 401. Um 500 aqui é banco fora, e é o que este passo existe para pegar.

@@ -1,4 +1,7 @@
+import 'dart:ui' show ImageByteFormat;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
@@ -10,6 +13,7 @@ import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/pro.dart';
 import 'package:medeve/design/componentes/sheet.dart';
+import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
@@ -345,37 +349,85 @@ void main() {
       expect(find.byIcon(Icons.add), findsOneWidget);
     });
 
-    testWidgets('o foco desenha o anel duplo de 12d', (tester) async {
+    testWidgets('o foco desenha o anel duplo de 12d, e por fora do componente', (tester) async {
+      // Este teste lê pixels porque a versão que lia `BoxShadow` deixou passar o pior defeito
+      // que o anel já teve: as sombras ficam **atrás** do filho, e dentro de um `Material`
+      // colorido — que é onde a maioria destes anéis mora — o filho é transparente. O branco de
+      // 3dp cobria o botão inteiro, e o primário focado ficava branco vazio, sem rótulo. Só a
+      // imagem final acusa isso.
+      const lado = 120.0;
+      const margem = 20.0;
+      // A raiz recebe as medidas da janela, não as do `SizedBox`: sem fixar a view aqui, a
+      // imagem sai do tamanho da tela padrão e as coordenadas lidas caem noutro lugar.
+      tester.view.physicalSize = const Size(lado, lado);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        montar(
-          const AnelDeFoco(
-            focado: true,
-            raio: Medidas.raioPill,
-            child: SizedBox(width: 100, height: 56),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: RepaintBoundary(
+            child: ColoredBox(
+              color: const Color(0xFF000000),
+              child: Center(
+                child: AnelDeFoco(
+                  focado: true,
+                  raio: 0,
+                  child: ColoredBox(
+                    color: Cores.acao,
+                    child: SizedBox(width: lado - margem * 2, height: lado - margem * 2),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );
 
-      // `0 0 0 3px #fff, 0 0 0 6px #197A34`: branco colado no botão, verde por fora — assim ele
-      // aparece sobre qualquer fundo, inclusive sobre o próprio verde do botão primário.
-      final decoracao =
-          tester
-                  .widget<DecoratedBox>(
-                    find.descendant(
-                      of: find.byType(AnelDeFoco),
-                      matching: find.byType(DecoratedBox),
-                    ),
-                  )
-                  .decoration
-              as BoxDecoration;
+      final limite =
+          find.byType(RepaintBoundary).evaluate().first.renderObject! as RenderRepaintBoundary;
+      final pixels = (await tester.runAsync(() async {
+        final imagem = await limite.toImage();
+        return imagem.toByteData(format: ImageByteFormat.rawRgba);
+      }))!;
+      Color cor(int x, int y) => Color(
+        (pixels.getUint8((y * lado.toInt() + x) * 4 + 3) << 24) |
+            (pixels.getUint8((y * lado.toInt() + x) * 4) << 16) |
+            (pixels.getUint8((y * lado.toInt() + x) * 4 + 1) << 8) |
+            pixels.getUint8((y * lado.toInt() + x) * 4 + 2),
+      );
 
-      final sombras = decoracao.boxShadow!;
-      expect(sombras, hasLength(2));
-      // A última pintada fica por cima: é a de dentro.
-      expect(sombras.last.color, Cores.branco);
-      expect(sombras.last.spreadRadius, Medidas.anelDeFoco);
-      expect(sombras.first.color, Cores.acao);
-      expect(sombras.first.spreadRadius, Medidas.anelDeFoco * 2);
+      const meio = lado ~/ 2;
+      // O miolo continua sendo o componente: o anel não pinta um pixel dentro dele.
+      expect(cor(meio, meio), Cores.acao, reason: 'o anel cobriu o componente');
+      // `0 0 0 3px #fff, 0 0 0 6px #197A34`: branco colado na borda, verde nos 3dp seguintes.
+      expect(cor(margem.toInt() - 2, meio), Cores.branco);
+      expect(cor(margem.toInt() - 5, meio), Cores.acao);
+      // E nada além de 6dp: o vizinho não é invadido.
+      expect(cor(margem.toInt() - 8, meio), const Color(0xFF000000));
+    });
+
+    testWidgets('mudar o raio redesenha o anel', (tester) async {
+      // O pintor só repinta quando o raio muda — é o que o `shouldRepaint` diz. Sem este teste,
+      // trocar a condição por `false` passaria despercebido e o anel ficaria com a forma do
+      // componente anterior: o de um botão redondo em volta de um retângulo, por exemplo.
+      Widget comRaio(double raio) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: AnelDeFoco(focado: true, raio: raio, child: const SizedBox(width: 80, height: 48)),
+        ),
+      );
+
+      await tester.pumpWidget(comRaio(8));
+      final antes = tester.widget<CustomPaint>(
+        find.descendant(of: find.byType(AnelDeFoco), matching: find.byType(CustomPaint)),
+      );
+      await tester.pumpWidget(comRaio(24));
+      final depois = tester.widget<CustomPaint>(
+        find.descendant(of: find.byType(AnelDeFoco), matching: find.byType(CustomPaint)),
+      );
+
+      expect(depois.foregroundPainter!.shouldRepaint(antes.foregroundPainter!), isTrue);
+      expect(depois.foregroundPainter!.shouldRepaint(depois.foregroundPainter!), isFalse);
     });
 
     testWidgets('o anel não empurra o layout quando o foco chega', (tester) async {
@@ -462,6 +514,49 @@ void main() {
         montar(const AnelDeFoco(focado: false, raio: 16, child: SizedBox(width: 10, height: 10))),
       );
       expect(find.byType(Container), findsNothing);
+    });
+  });
+
+  group('alvo × desenho — 1u', () {
+    // "O desenho pode ser menor; a área de toque não." As duas pílulas abaixo tinham o
+    // `minHeight: 48` no mesmo widget que pinta o fundo, e aí o desenho crescia junto: a do
+    // microfone ia a 53dp e encostava na borda da barra de 56, e o selo "Assinar Pro" ia a 48.
+    double alturaPintadaDe(WidgetTester tester, String rotulo) => tester
+        .getSize(find.ancestor(of: find.text(rotulo), matching: find.byType(Container)).first)
+        .height;
+
+    testWidgets('12c — a pílula do microfone tem 48 de alvo e 40 de desenho', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          BarraDoTeo(
+            dica: 'Pergunte pro Téo',
+            microfone: EstadoDoMicrofone.podePedir,
+            aoTocar: () {},
+            aoFalar: () {},
+            aoPedirMicrofone: () {},
+          ),
+        ),
+      );
+
+      final alvo = tester.getSize(
+        find.ancestor(of: find.text('Permitir'), matching: find.byType(InkWell)).first,
+      );
+      expect(alvo.height, Medidas.alvoMinimo);
+      expect(alturaPintadaDe(tester, 'Permitir'), lessThan(44));
+    });
+
+    testWidgets('4f — o selo "Assinar Pro" tem 48 de alvo e o desenho de 36', (tester) async {
+      await tester.pumpWidget(
+        montar(
+          CabecalhoDoTeo(situacao: '2 de 3 comandos grátis', aoVoltar: () {}, aoAssinar: () {}),
+        ),
+      );
+
+      final alvo = tester.getSize(
+        find.ancestor(of: find.text('Assinar Pro'), matching: find.byType(InkWell)).first,
+      );
+      expect(alvo.height, Medidas.alvoMinimo);
+      expect(alturaPintadaDe(tester, 'Assinar Pro'), lessThan(40));
     });
   });
 

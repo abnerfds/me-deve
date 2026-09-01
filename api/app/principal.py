@@ -35,6 +35,9 @@ from app.rotas import autenticacao, devedores, pagina, paginas, teo
 #: O login é o alvo de força bruta; "esqueci minha senha" é o de enxurrada de e-mail (e de
 #: enumeração, se alguém cronometrar as respostas). Os tetos são folgados para o uso normal —
 #: quem erra a senha cinco vezes seguidas ainda tem cinco chances no mesmo minuto.
+#: Um endereço IPv6 completo cabe em 45 caracteres; o resto é lixo de quem quer encher memória.
+_TAMANHO_DA_ORIGEM = 45
+
 _TETOS = {
     "/auth/login": Teto(tentativas=10, janela_em_segundos=60),
     "/auth/esqueci-senha": Teto(tentativas=5, janela_em_segundos=300),
@@ -67,18 +70,24 @@ def _documentacao_aberta() -> bool:
     return os.environ.get("MEDEVE_DOCS") == "1"
 
 
-def _origem(pedido: Request) -> str:
+def _origem(pedido: Request, proxies: frozenset[str]) -> str:
     """De quem veio a requisição, para efeito de teto (RN-165).
 
     Atrás de um proxy, `client.host` é o do proxy — e o teto passaria a valer para todo mundo
-    junto. O primeiro endereço de `X-Forwarded-For` é o do cliente; o cabeçalho é falsificável,
-    mas quem o falsifica só consegue **liberar a si mesmo**, e não trancar os outros: cada valor
-    forjado vira uma chave própria.
+    junto. O primeiro endereço de `X-Forwarded-For` resolve isso, mas **só** quando quem está
+    falando é um proxy declarado em `PROXIES_CONFIAVEIS`: aceitar o cabeçalho de qualquer um
+    apaga o limite, porque quem quer força bruta manda um endereço diferente por tentativa e
+    nunca é barrado. "Liberar a si mesmo" é a própria força bruta.
+
+    O valor sai truncado: a chave do balde é essa string, e um cabeçalho de 3 KB por requisição
+    vira memória do processo escolhida por quem chama.
     """
-    encaminhado = pedido.headers.get("x-forwarded-for", "")
-    if encaminhado:
-        return encaminhado.split(",")[0].strip()
-    return pedido.client.host if pedido.client else "desconhecida"
+    conhecido = pedido.client.host if pedido.client else "desconhecida"
+    if conhecido in proxies:
+        encaminhado = pedido.headers.get("x-forwarded-for", "")
+        if encaminhado:
+            return encaminhado.split(",")[0].strip()[:_TAMANHO_DA_ORIGEM]
+    return conhecido[:_TAMANHO_DA_ORIGEM]
 
 
 def _corpo(mensagem: str, campo: str | None = None, regra: str | None = None) -> dict[str, Any]:
@@ -178,9 +187,17 @@ def criar_app() -> FastAPI:
         if teto is None or pedido.method != "POST":
             return await seguir(pedido)
 
-        origem = _origem(pedido)
+        # As configurações vêm pelo mesmo caminho das rotas: o `dependency_overrides` é o que o
+        # teste usa para trocar a lista de proxies sem mexer no ambiente do processo.
+        ler = app.dependency_overrides.get(obter_configuracoes, obter_configuracoes)
+        origem = _origem(pedido, ler().proxies)
         limitador: Limitador = app.state.limitador
         if not limitador.permitir(f"{pedido.url.path}|{origem}", teto, time.monotonic()):
+            # O 429 volta daqui, antes do roteamento, e por isso `scope["route"]` fica vazio: no
+            # log, toda força bruta contra o login caía em "(desconhecida)", no mesmo balde das
+            # URLs inventadas por scanner. O caminho é literal e está na tabela de tetos — não
+            # tem id dentro (RN-164), então pode ir para o log como está.
+            pedido.scope["rota_do_limite"] = pedido.url.path
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 content=_corpo(
@@ -216,12 +233,13 @@ def criar_app() -> FastAPI:
             # `finally` porque a exceção não tratada é justamente o evento que importa: sem ele,
             # a taxa de erro por endpoint enxergava 2xx e 4xx e ficava cega para os 5xx.
             rota = pedido.scope.get("route")
+            do_limite = pedido.scope.get("rota_do_limite")
             registrar(
                 "requisicao",
                 metodo=pedido.method,
                 # Sem rota casada, o caminho concreto viraria uma série por URL inventada — e um
                 # id de recurso entraria no log quando o cliente errasse o endereço (RN-164).
-                rota=getattr(rota, "path", "(desconhecida)"),
+                rota=do_limite or getattr(rota, "path", "(desconhecida)"),
                 status=status,
                 duracao_ms=round((time.monotonic() - comeco) * 1000, 1),
             )

@@ -79,7 +79,7 @@ class CabecalhoDoTeo extends StatelessWidget {
             onTap: aoVoltar,
             // `12d` — o anel de foco vale para todo componente que recebe foco.
             child: AnelDeFoco.aoRedorDe(
-              raio: Medidas.espaco8,
+              raio: Medidas.alvoMinimo / 2,
               child: InkResponse(
                 onTap: aoVoltar,
                 radius: Medidas.alvoMinimo / 2,
@@ -145,8 +145,11 @@ class _PilhaDeAssinar extends StatelessWidget {
       // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
       // anuncia o botão e o duplo-toque não chama nada.
       onTap: aoTocar,
+      // O `Material` é transparente e quem pinta é o `Container` de dentro: com a cor aqui em
+      // cima, o verde tomava os 48dp do alvo e o selo desenhado (padding 10/16 sobre 12px, uns
+      // 36dp) crescia junto. `1u` — "o desenho pode ser menor; a área de toque não".
       child: Material(
-        color: Cores.acao,
+        color: Colors.transparent,
         borderRadius: Medidas.raioPillBorda,
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
@@ -154,12 +157,16 @@ class _PilhaDeAssinar extends StatelessWidget {
           child: InkWell(
             onTap: aoTocar,
             borderRadius: Medidas.raioPillBorda,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
-                child: Center(
-                  widthFactor: 1,
+            child: SizedBox(
+              height: Medidas.alvoMinimo,
+              child: Center(
+                widthFactor: 1,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
+                  decoration: const BoxDecoration(
+                    color: Cores.acao,
+                    borderRadius: Medidas.raioPillBorda,
+                  ),
                   child: Text(
                     'Assinar Pro',
                     style: Tipos.selo.copyWith(color: Cores.branco, fontWeight: FontWeight.w700),
@@ -539,10 +546,15 @@ class FeitoNaConversa extends StatelessWidget {
 
 /// Uma linha "rótulo · valor" do card de proposta (`4b`).
 class LinhaDaProposta extends StatelessWidget {
-  const LinhaDaProposta({required this.rotulo, required this.valor, super.key});
+  const LinhaDaProposta({required this.rotulo, required this.valor, this.nota, super.key});
 
   final String rotulo;
   final String valor;
+
+  /// A leitura em palavras que o servidor manda junto da data: `4b` desenha "**ontem, 26/08**",
+  /// não "26/08". É ela que deixa a pessoa conferir o que o Téo entendeu sem fazer conta de
+  /// calendário — e por isso a proposta existe.
+  final String? nota;
 
   @override
   Widget build(BuildContext context) {
@@ -552,7 +564,7 @@ class LinhaDaProposta extends StatelessWidget {
         const Spacer(),
         Flexible(
           child: Text(
-            valor,
+            nota == null ? valor : '$nota, $valor',
             style: Tipos.valorDaProposta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -793,7 +805,7 @@ class _BotaoDeVoz extends StatelessWidget {
           onTap: enviando ? null : (tem ? aoEnviar : aoFalar),
           // `12d` — o anel de foco vale para todo componente que recebe foco.
           child: AnelDeFoco.aoRedorDe(
-            raio: Medidas.espaco8,
+            raio: Medidas.ladoMic / 2,
             child: InkResponse(
               onTap: enviando ? null : (tem ? aoEnviar : aoFalar),
               radius: Medidas.ladoMic / 2,

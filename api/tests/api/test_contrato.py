@@ -148,12 +148,16 @@ async def test_a_aplicacao_recusa_subir_sem_segredo(monkeypatch: pytest.MonkeyPa
         Configuracoes, "model_config", {**Configuracoes.model_config, "env_file": None}
     )
 
-    app = criar_app()
-    with pytest.raises(ValidationError):
-        async with app.router.lifespan_context(app):
-            pass  # pragma: no cover -- o `lifespan` estoura antes de entrar no corpo
-
-    obter_configuracoes.cache_clear()
+    # `try/finally`: falhando a asserção do meio, o cache global ficava com o segredo vazio e o
+    # banco falso, e com `pytest-randomly` o próximo teste herdava isso — o vermelho passava a
+    # apontar para o lugar errado.
+    try:
+        app = criar_app()
+        with pytest.raises(ValidationError):
+            async with app.router.lifespan_context(app):
+                pass  # pragma: no cover -- o `lifespan` estoura antes de entrar no corpo
+    finally:
+        obter_configuracoes.cache_clear()
 
 
 async def test_a_aplicacao_sobe_com_a_configuracao_completa(
@@ -164,11 +168,12 @@ async def test_a_aplicacao_sobe_com_a_configuracao_completa(
     monkeypatch.setenv("BANCO_URL", "postgresql+asyncpg://nao-usado/nao-usado")
     obter_configuracoes.cache_clear()
 
-    app = criar_app()
-    async with app.router.lifespan_context(app):
-        pass
-
-    obter_configuracoes.cache_clear()
+    try:
+        app = criar_app()
+        async with app.router.lifespan_context(app):
+            pass
+    finally:
+        obter_configuracoes.cache_clear()
 
 
 async def test_a_documentacao_interativa_e_fechada_por_padrao(

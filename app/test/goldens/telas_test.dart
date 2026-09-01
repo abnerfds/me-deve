@@ -7,11 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/botoes.dart';
-import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/componentes/erro.dart';
+import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/tipografia.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
 import 'package:medeve/telas/ajustes/telas_de_conta.dart';
@@ -56,7 +57,13 @@ Future<void> carregarFontes() async {
 /// `animado` é para as telas que nunca assentam — o esqueleto de `11a` pulsa para sempre, e
 /// `pumpAndSettle` ali só devolveria um timeout. Nelas o retrato é tirado num instante fixo da
 /// animação, o que mantém o golden determinístico.
-Future<void> retratar(WidgetTester tester, Widget tela, String nome, {bool animado = false}) async {
+Future<void> retratar(
+  WidgetTester tester,
+  Widget tela,
+  String nome, {
+  bool animado = false,
+  Future<void> Function(WidgetTester)? antes,
+}) async {
   tester.view.physicalSize = const Size(412, 880);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -72,6 +79,7 @@ Future<void> retratar(WidgetTester tester, Widget tela, String nome, {bool anima
       home: tela,
     ),
   );
+  if (antes != null) await antes(tester);
   if (animado) {
     await tester.pump(const Duration(milliseconds: 300));
   } else {
@@ -348,6 +356,10 @@ void main() {
         versao: '1.0.0',
         estado: EstadoDoInicio.comDados,
         perfil: perfil(),
+        // O desenho escreve "depois R$ 7,99/mês · cancele pelo Google Play". Sem preço, o card
+        // cai no texto de reserva — o ramo de quando a loja não respondeu — e o único retrato
+        // de `1l` deixava de guardar a linha desenhada.
+        precoDoPro: r'R$ 7,99',
         aoMudarLembreteDeAtraso: (_, __) {},
         aoMudarLembreteDiario: (_, __) {},
         aoAlterarSenha: (_) {},
@@ -415,7 +427,14 @@ void main() {
   });
 
   testWidgets('8a — o passo do e-mail', (tester) async {
-    await retratar(tester, TelaEmail(valorInicial: '', aoContinuar: (_) {}), '8a-onboarding-email');
+    // `8a` desenha o campo **digitado** — "marina@gmail.com" em 20/600 — e o "Continuar" verde.
+    // Com o campo vazio, o retrato guardava o botão cinza e nenhuma das duas coisas que o
+    // desenho mostra.
+    await retratar(
+      tester,
+      TelaEmail(valorInicial: 'marina@gmail.com', aoContinuar: (_) {}),
+      '8a-onboarding-email',
+    );
   });
 
   testWidgets('8b — o passo da senha', (tester) async {
@@ -423,6 +442,8 @@ void main() {
       tester,
       TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {}),
       '8b-onboarding-senha',
+      // `8b` desenha 7 pontos e o "Criar conta" verde: o retrato precisa da senha digitada.
+      antes: (tester) async => tester.enterText(find.byType(TextField), 'senha12'),
     );
   });
 
@@ -508,9 +529,7 @@ void main() {
     );
   });
 
-  testWidgets('12d — os quatro estados do botão e do campo', (tester) async {
-    final controlador = TextEditingController(text: '');
-    addTearDown(controlador.dispose);
+  testWidgets('12d — desabilitado, foco visível e erro de valor', (tester) async {
     final comValor = TextEditingController(text: '50000');
     addTearDown(comValor.dispose);
 
@@ -523,25 +542,37 @@ void main() {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Desabilitado — até o campo obrigatório ser preenchido.
-              BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null),
-              const SizedBox(height: Medidas.espaco16),
-              // Repouso.
-              BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {}),
-              const SizedBox(height: Medidas.espaco16),
-              // Enviando — spinner antes do rótulo, botão a 85%.
-              BotaoMeDeve.primario(
-                rotulo: 'Entrar',
-                rotuloNoEnvio: 'Entrando…',
-                carregando: true,
-                aoTocar: () {},
+              // Os três blocos que `12d` desenha, na ordem do desenho. O retrato anterior
+              // trazia repouso e envio — que são de `11b` — e deixava de fora o foco visível,
+              // que é a razão de `12d` existir.
+              Text(
+                'BOTÃO DESABILITADO (até o campo obrigatório ser preenchido)',
+                style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario),
               ),
+              const SizedBox(height: Medidas.espaco8),
+              BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: null),
               const SizedBox(height: Medidas.espaco24),
-              CampoMeDeve(rotulo: 'Quanto?', controlador: comValor),
-              const SizedBox(height: Medidas.espaco16),
-              CampoMeDeve(
-                rotulo: 'Quanto?',
-                controlador: controlador,
+              Text(
+                'FOCO VISÍVEL (teclado / TalkBack) — anel de 3dp em tudo',
+                style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario),
+              ),
+              // O anel sai do foco de verdade: `antes` põe o teclado no mesmo nó que o TAB
+              // alcança, e o que a imagem guarda é o caminho que a pessoa percorre.
+              const SizedBox(height: Medidas.espaco12),
+              BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {}),
+              const SizedBox(height: Medidas.espaco24),
+              Text(
+                'ERRO DE VALOR — pagamento maior que a dívida (1i / 7c)',
+                style: Tipos.minimoForte.copyWith(color: Cores.textoSecundario),
+              ),
+              const SizedBox(height: Medidas.espaco8),
+              // O campo de valor é o de `1i`/`7c` — R$ 500 em 30/800 com os centavos cinza —,
+              // não o campo de texto comum: é ele que o desenho mostra no erro.
+              ValorDoSheet(
+                controlador: comValor,
+                // Com os centavos: `ValorDoSheet` separa o que vem depois da vírgula para
+                // pintar em cinza, como `1i` desenha.
+                formatar: () => r'R$ 500,00',
                 erro: r'Maior que os R$ 450 em aberto — confere o valor?',
               ),
             ],
@@ -549,8 +580,16 @@ void main() {
         ),
       ),
       '12d-estados',
-      // O spinner do botão em envio gira para sempre: o retrato sai num instante fixo.
-      animado: true,
+      antes: (tester) async {
+        // O campo de valor de `1i` nasce com `autofocus`; o retrato de `12d` é sobre o botão,
+        // então o foco é movido para lá depois que a tela assentou. O nó escolhido é o primeiro
+        // que a travessia alcança — o do botão habilitado, já que o desabilitado não recebe foco.
+        final no = tester.binding.focusManager.rootScope.traversalDescendants.firstWhere(
+          (no) => no.context?.findAncestorWidgetOfExactType<BotaoMeDeve>() != null,
+        );
+        no.requestFocus();
+        await tester.pumpAndSettle();
+      },
     );
   });
 }

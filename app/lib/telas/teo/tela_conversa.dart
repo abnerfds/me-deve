@@ -337,7 +337,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
         nota: bloco.aviso,
         linhas: [
           for (final campo in bloco.campos)
-            LinhaDaProposta(rotulo: campo.rotulo, valor: campo.valor),
+            LinhaDaProposta(rotulo: campo.rotulo, valor: campo.valor, nota: campo.nota),
         ],
       ),
       AcoesDaConversa(

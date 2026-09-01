@@ -947,6 +947,7 @@
           "token_de_compra": {
             "maxLength": 2000,
             "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.\\-]+$",
             "title": "Token De Compra",
             "type": "string"
           }

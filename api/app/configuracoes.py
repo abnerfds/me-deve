@@ -34,6 +34,13 @@ class Configuracoes(BaseSettings):
     resend_remetente: str = "Me Deve <ola@medeve.app>"
     url_do_app: str = "https://medeve.app"
 
+    #: Os IPs dos proxies que podem falar por outra origem (RN-165).
+    #:
+    #: Vazio de propósito: sem proxy declarado, `X-Forwarded-For` é ignorado. Aceitá-lo de
+    #: qualquer um anula o teto — quem quiser força bruta manda um endereço diferente por
+    #: tentativa e nunca é barrado. Em produção, o IP do terminador TLS entra aqui.
+    proxies_confiaveis: str = ""
+
     comandos_gratis_do_teo_por_dia: int = 3
     dias_de_carencia_da_assinatura: int = 7
 
@@ -41,6 +48,11 @@ class Configuracoes(BaseSettings):
     #: a validação recusa — nunca concede Pro por omissão.
     play_pacote: str = "br.com.medeve.app"
     play_conta_de_servico: str = ""
+
+    @property
+    def proxies(self) -> frozenset[str]:
+        """Os endereços de `proxies_confiaveis`, um por vírgula."""
+        return frozenset(p.strip() for p in self.proxies_confiaveis.split(",") if p.strip())
 
     @property
     def conta_de_servico_do_play(self) -> dict[str, str]:

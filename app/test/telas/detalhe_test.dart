@@ -576,4 +576,17 @@ void main() {
       expect(find.text('Nenhum pagamento ainda.'), findsOneWidget);
     });
   });
+
+  group('1h — a observação segue o último pagamento', () {
+    testWidgets('a caixa não é jogada para a base da tela', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosComUmaDivida));
+
+      // O desenho põe a caixa `margin-top:10px` abaixo do último pagamento. Com ela fora da
+      // lista, o `Expanded` comia a folga e sobravam ~200dp de vazio no meio.
+      final ultimoPagamento = tester.getRect(find.byType(LinhaDePagamento).last);
+      final observacao = tester.getRect(find.byType(CaixaDeObservacao));
+      expect(observacao.top - ultimoPagamento.bottom, closeTo(10, 1));
+    });
+  });
 }

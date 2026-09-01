@@ -208,6 +208,10 @@ def test_o_gate_do_app_dispensa_so_as_duas_formas_conhecidas() -> None:
     gate = _gate_do_app()
     lcov = RAIZ / "app" / "coverage" / "lcov.info"
     if not lcov.exists():
+        # Este caminho pula sem cobertura gerada, e no CI ele **sempre** pularia: o job da API
+        # não roda `flutter test`. A mesma conferência mora agora dentro de
+        # `scripts/cobertura_app.py`, que é gate no job do app — aqui ela fica como atalho para
+        # quem já tem o lcov na máquina.
         pytest.skip("sem lcov: rode `flutter test --coverage --branch-coverage` antes")
 
     arquivo = ""
@@ -308,3 +312,43 @@ def test_a_exclusao_do_app_tambem_e_congelada() -> None:
         "lib/design/cores.dart",
         "lib/design/medidas.dart",
     }
+
+
+def test_o_gate_reprova_quando_a_dispensa_passa_do_teto(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A metade da prova que precisa do lcov, e por isso mora em `cobertura_app.py`.
+
+    A **forma** de cada dispensa é congelada acima e conferida sempre. O que faltava era o
+    tamanho: as duas dispensas são a única saída do gate de 100%, e uma saída sem número é uma
+    porta — dá para levar código não testado para dentro delas aos poucos. O teto reprova o
+    crescimento; subi-lo é um commit que alguém revisa.
+    """
+    gate = _gate_do_app()
+
+    fonte = tmp_path / "lib" / "falso.dart"
+    fonte.parent.mkdir()
+    fonte.write_text(
+        "class Falso extends StatelessWidget {\n"
+        "  const Falso({super.key});\n"
+        "  Future<void> salvar() async {\n"
+        "    if (!mounted) return;\n"
+        "  }\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    lcov = tmp_path / "lcov.info"
+    lcov.write_text(f"SF:{fonte}\nDA:2,0\nBRDA:4,0,0,-\nend_of_record\n", encoding="utf-8")
+
+    gate.ARQUIVO = lcov
+    gate.RAIZ = tmp_path
+    gate._cache.clear()
+
+    # Com teto zero, as duas dispensas — o construtor `const` da linha 2 e a guarda de `mounted`
+    # da linha 4 — passam do limite e o gate reprova nomeando cada uma.
+    gate.TETO_DE_DISPENSAS = 0
+    assert gate.main() == 1
+    erro = capsys.readouterr().err
+    assert "2 linhas e ramos saíram da conta" in erro
+    assert "const Falso({super.key});" in erro
+    assert "if (!mounted) return;" in erro

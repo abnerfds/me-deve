@@ -80,6 +80,12 @@ async def test_a_exclusao_que_falha_nao_deixa_sessao_de_pe(cliente: AsyncClient)
     corpo = pagina.split("if (resposta.status === 204)", 1)[1]
     assert corpo.index("encerrarSessao") < corpo.index("botao.disabled = false")
 
+    # E também no `catch`: caindo a rede depois do login, a sessão ficava viva por 60 dias num
+    # navegador que pode não ser o da pessoa. O ramo do erro de rede é o mais provável dos dois.
+    # O último `catch` da página é o do envio; o primeiro é o do próprio `encerrarSessao`.
+    rede = pagina.rsplit("} catch (erro) {", 1)[1]
+    assert "encerrarSessao" in rede.split("});", 1)[0]
+
 
 async def test_a_exclusao_pela_web_apaga_a_conta(cliente: AsyncClient, marina: Conta) -> None:
     """O caminho inteiro que a página percorre, na ordem em que ela o percorre (RN-092)."""

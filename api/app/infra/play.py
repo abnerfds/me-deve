@@ -11,6 +11,7 @@ import time
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Protocol
+from urllib.parse import quote
 
 import httpx
 import jwt
@@ -68,9 +69,11 @@ class VerificadorDoGooglePlay:
     async def consultar(self, token_de_compra: str) -> CompraDoPlay:
         async with httpx.AsyncClient(timeout=15.0) as cliente:
             acesso = await self._token_de_acesso(cliente)
+            # `quote` com `safe=""` fecha a segunda porta: o esquema já recusa o que não é
+            # base64url, e aqui nem um `/` que passasse por outro caminho vira outro endpoint.
             url = (
                 f"{URL_DO_PLAY}/{self._configuracoes.play_pacote}"
-                f"/purchases/subscriptionsv2/tokens/{token_de_compra}"
+                f"/purchases/subscriptionsv2/tokens/{quote(token_de_compra, safe='')}"
             )
             try:
                 resposta = await cliente.get(url, headers={"Authorization": f"Bearer {acesso}"})

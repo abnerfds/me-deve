@@ -271,6 +271,10 @@ _EXCLUIR = _pagina(
     } catch (erro) {
       aviso.className = 'erro';
       aviso.textContent = 'Sem conexão. Tente de novo.';
+      // A sessão que esta página criou para conferir a senha morre aqui também: caindo a rede
+      // depois do login, ela ficava de pé por 60 dias — um token vivo num navegador que pode
+      // não ser o da pessoa.
+      await encerrarSessao(sessao.sessao.token_de_acesso);
       botao.disabled = false;
     }
   });

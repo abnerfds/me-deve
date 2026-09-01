@@ -133,7 +133,7 @@ class _BotaoRedondo extends StatelessWidget {
       onTap: aoTocar,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.espaco8,
+        raio: 26,
         child: InkResponse(
           onTap: aoTocar,
           radius: 26,
@@ -176,7 +176,7 @@ class _BotaoDeEnviarPorVoz extends StatelessWidget {
         ),
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
-          raio: Medidas.espaco8,
+          raio: 44,
           child: InkResponse(
             onTap: aoTocar,
             radius: 44,

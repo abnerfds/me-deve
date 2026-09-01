@@ -44,6 +44,27 @@ async def estado(sessao: AsyncSession, usuario_id: uuid.UUID) -> tuple[bool, dat
     return atual.em_carencia, atual.inicia_em
 
 
+async def _assinatura_do_token(
+    sessao: AsyncSession, usuario: tabelas.Usuario, token: str
+) -> tabelas.Assinatura | None:
+    """A assinatura desse token — e a recusa quando ela é de outra conta (RN-140).
+
+    A conferência mora aqui porque acontece **duas vezes**: antes de tentar inserir e depois de
+    perder a corrida do índice único. Só na primeira, o perdedor escrevia por cima da linha
+    alheia.
+    """
+    linha = await sessao.scalar(
+        select(tabelas.Assinatura).where(tabelas.Assinatura.token_de_compra == token)
+    )
+    if linha is not None and linha.usuario_id != usuario.id:
+        raise ErroDeRegra(
+            "RN-140",
+            "Essa compra já está ligada a outra conta.",
+            "token_de_compra",
+        )
+    return linha
+
+
 async def validar(
     sessao: AsyncSession,
     usuario: tabelas.Usuario,
@@ -65,18 +86,7 @@ async def validar(
         raise ServicoIndisponivel from erro
 
     agora = relogio.agora()
-    existente = await sessao.scalar(
-        select(tabelas.Assinatura).where(
-            tabelas.Assinatura.token_de_compra == pedido.token_de_compra
-        )
-    )
-    if existente is not None and existente.usuario_id != usuario.id:
-        # O mesmo token em duas contas seria uma assinatura dando Pro para duas pessoas.
-        raise ErroDeRegra(
-            "RN-140",
-            "Essa compra já está ligada a outra conta.",
-            "token_de_compra",
-        )
+    existente = await _assinatura_do_token(sessao, usuario, pedido.token_de_compra)
 
     if existente is None:
         # Ler e inserir em passos separados numa coluna `UNIQUE` é corrida: o app revalida a
@@ -98,11 +108,11 @@ async def validar(
             .on_conflict_do_nothing(index_elements=[tabelas.Assinatura.token_de_compra])
         )
         await sessao.flush()
-        existente = await sessao.scalar(
-            select(tabelas.Assinatura).where(
-                tabelas.Assinatura.token_de_compra == pedido.token_de_compra
-            )
-        )
+        # A releitura confere o dono de novo. Quem perde a corrida do índice único encontra aqui
+        # a linha da **outra** conta: seguir daqui escreveria por cima dela, e a mesma compra
+        # daria Pro a duas pessoas — com a segunda invisível para RN-142 e RN-143, porque
+        # `assinatura_atual` já seria da primeira.
+        existente = await _assinatura_do_token(sessao, usuario, pedido.token_de_compra)
         assert existente is not None
 
     existente.produto = compra.produto or pedido.produto

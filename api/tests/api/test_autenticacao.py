@@ -14,6 +14,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.configuracoes import Configuracoes
 from app.dependencias import obter_correio_configurado, obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
@@ -260,26 +261,71 @@ async def test_o_429_diz_quanto_esperar(cliente: AsyncClient, marina: Conta) -> 
     assert resposta.headers["Retry-After"] == "60"
 
 
-async def test_o_teto_e_por_origem_e_o_proxy_nao_junta_todo_mundo(
+async def test_o_cabecalho_de_proxy_so_vale_de_um_proxy_declarado(
     cliente: AsyncClient, marina: Conta
 ) -> None:
-    """Atrás de um terminador TLS, `client.host` é o do proxy.
+    """RN-165 — `X-Forwarded-For` de qualquer um apaga o limite.
 
-    Sem olhar `X-Forwarded-For`, dez requisições de qualquer pessoa fechariam o login do app
-    inteiro — o limite deixaria de ser mitigação e viraria interruptor.
+    Quem quer força bruta manda um endereço diferente por tentativa e nunca é barrado: "liberar
+    a si mesmo" é exatamente o ataque. O cabeçalho só é lido quando **quem fala** é um proxy
+    declarado em `PROXIES_CONFIAVEIS` — e nesta suíte a lista está vazia, como em qualquer
+    instalação que não tenha declarado a sua.
     """
     corpo = {"email": marina.email, "senha": "chute"}
+    codigos = [
+        (
+            await cliente.post(
+                "/auth/login", json=corpo, headers={"X-Forwarded-For": f"10.0.0.{i}"}
+            )
+        ).status_code
+        for i in range(12)
+    ]
+
+    # O endereço rotativo não abre vaga nenhuma: o que conta é de quem a conexão veio.
+    assert codigos[:10] == [401] * 10
+    assert codigos[10:] == [429, 429]
+
+
+async def test_atras_de_um_proxy_declarado_o_teto_e_por_cliente(
+    cliente: AsyncClient, marina: Conta, configuracoes: Configuracoes
+) -> None:
+    """E com o proxy declarado, o teto volta a ser de cada um.
+
+    Sem isso, atrás de um terminador TLS o balde vira um só para o mundo inteiro, e dez
+    requisições de qualquer pessoa fechariam o login do app.
+    """
+    # O cliente do teste chega como `127.0.0.1`; é ele que declaramos como proxy.
+    configuracoes.proxies_confiaveis = "127.0.0.1"
+    corpo = {"email": marina.email, "senha": "chute"}
+
     for _ in range(11):
         esgotado = await cliente.post(
             "/auth/login", json=corpo, headers={"X-Forwarded-For": "203.0.113.7"}
         )
     assert esgotado.status_code == 429
 
-    # Outra origem, mesmo proxy: continua entrando.
     outra = await cliente.post(
         "/auth/login", json=corpo, headers={"X-Forwarded-For": "203.0.113.8"}
     )
     assert outra.status_code == 401
+
+
+async def test_proxy_declarado_sem_cabecalho_cai_no_ip_da_conexao(
+    cliente: AsyncClient, marina: Conta, configuracoes: Configuracoes
+) -> None:
+    """O proxy está na lista, mas a requisição chegou sem `X-Forwarded-For`.
+
+    Acontece em toda chamada feita direto ao container — health check, curl na VM — e não pode
+    virar chave vazia: o balde ficaria compartilhado justamente por quem não passou pelo proxy.
+    """
+    configuracoes.proxies_confiaveis = "127.0.0.1"
+    corpo = {"email": marina.email, "senha": "chute"}
+
+    for _ in range(11):
+        esgotado = await cliente.post("/auth/login", json=corpo)
+
+    # Contou por IP da conexão, como sem proxy nenhum: o teto de 10 fechou.
+    assert esgotado.status_code == 429
 
 
 async def test_quem_acerta_a_senha_zera_o_proprio_teto(cliente: AsyncClient, marina: Conta) -> None:

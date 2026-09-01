@@ -98,6 +98,28 @@ def postgres() -> Iterator[PostgresContainer | _BancoJaDePe]:
         yield container
 
 
+async def _conferir_o_banco_externo(motor: AsyncEngine) -> None:
+    """O que o container daria de graça e o banco reaproveitado não dá.
+
+    Com `BANCO_DE_TESTE_URL`, `alembic upgrade head` vira no-op sobre um schema já migrado e o
+    que os testes de concorrência commitam de verdade sobrevive à execução — foram medidas duas
+    contas e duas sessões vivas de uma execução anterior. Estado que atravessa execuções é o
+    ponto onde a suíte deixa de ser determinística sem que nada acuse, então aqui ele é apagado
+    e a versão do servidor é conferida contra a imagem que o CI e a VM usam: § 08 da estratégia
+    — "diferença de versão em teste é bug adiado".
+    """
+    esperada = IMAGEM_POSTGRES.split(":")[1].split("-")[0]
+    async with motor.begin() as conexao:
+        versao = str(await conexao.scalar(text("SHOW server_version")))
+        if not versao.startswith(esperada):
+            raise RuntimeError(
+                f"BANCO_DE_TESTE_URL aponta para o Postgres {versao}, e a suíte roda no "
+                f"{esperada} ({IMAGEM_POSTGRES}). Suba o banco certo ou tire a variável."
+            )
+        # `usuarios` é a raiz: devedores, dívidas, pagamentos, sessões e o resto caem com ela.
+        await conexao.execute(text(f'DELETE FROM "{SCHEMA}".usuarios'))
+
+
 def _subir_migrations(url: str) -> None:
     """Roda `alembic upgrade head`. Chamado numa thread: o env.py abre o próprio event loop."""
     configuracao = Config("alembic.ini")
@@ -113,6 +135,8 @@ async def engine(postgres: PostgresContainer) -> AsyncIterator[AsyncEngine]:
     async with motor.begin() as conexao:
         await conexao.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
     await asyncio.to_thread(_subir_migrations, url)
+    if isinstance(postgres, _BancoJaDePe):
+        await _conferir_o_banco_externo(motor)
     yield motor
     await motor.dispose()
 

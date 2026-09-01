@@ -657,3 +657,83 @@ Rodada sobre `241af5b`. Três revisores; o que veio dela, todo fechado:
 - [x] U18 [BAIXA] `Retry-After` no 429; `exclude_also` congelado; `expira_em` do desfazer virou
   instante completo; a exclusão pela web encerra a sessão que abriu quando falha; `/docs` fora
   do ar em produção; contagens do plano atualizadas.
+
+## Bloco V — sexta rodada: pixel, teclado e o que o compose entrega
+
+Rodada com os três revisores. Dois defeitos ALTA vieram das correções da quinta rodada — o anel
+de foco que ela espalhou por 46 pontos era, ele mesmo, o problema. Os achados que nenhuma
+verificação da suíte pegava saíram de ler **pixel** (a imagem final do anel) e de percorrer a
+**travessia de teclado**; e, do lado da API, de olhar o arquivo que o deploy usa em vez do padrão
+do código.
+
+- [x] V01 [ALTA] `AnelDeFoco` pintava as duas cores como `BoxShadow`, que fica **atrás** do
+  filho. Nos 13 anéis dentro de um `Material` colorido o filho é transparente — a cor mora no
+  `Material` acima —, então o branco de 3dp cobria o botão inteiro: o primário focado ficava
+  branco e sem rótulo, e "Assinar Pro", "Mandar no WhatsApp" e o FAB sumiam igual. Virou
+  `CustomPaint` com contorno à frente, desenhado só para fora da borda. O teste novo lê os
+  pixels da imagem: miolo intacto, branco de 0 a 3, verde de 3 a 6, nada além de 6.
+- [x] V02 [ALTA] `_ComAnelDeFoco` e `_BotaoMeDeveState` criavam um `Focus` focável cada, acima do
+  `Focus` que o próprio `InkWell` já tem: três paradas por botão, duas sem nada para acionar. Em
+  `8c`, 14 TABs sem alcançar "Entrar". Agora o `Focus` do anel é `canRequestFocus: false,
+  skipTraversal: true` e o botão não tem `Focus` próprio. Gate novo na varredura: nenhuma tela
+  pode ter mais paradas de travessia do que coisas para acionar.
+- [x] V03 [ALTA] `validar` conferia o dono do token de compra **antes** do insert; quem perdia a
+  corrida do índice único relia a linha da outra conta e escrevia por cima. O mesmo token dava
+  Pro a duas pessoas, e a segunda ficava invisível para RN-142 e RN-143.
+- [x] V04 [ALTA] `docker-compose.yml` tinha `MEDEVE_DOCS: ${MEDEVE_DOCS:-1}`: variável não
+  definida é exatamente o caso da VM, e era o caso em que o `:-1` entrava. O padrão da aplicação
+  é fechado e havia teste disso — só que ninguém testava o que o compose entrega.
+- [x] V05 [ALTA] `scripts/smoke.sh` exigia `/openapi.json` público, então fechar a documentação
+  reprovava todo deploy e o rollback devolvia a versão que a publicava. Agora o smoke confere que
+  ela está **fechada**; as rotas do app são provadas usando-as, no passo de escrita.
+- [x] V06 [ALTA] o teste que varre o lcov e prova que toda dispensa do gate do app cai numa das
+  duas formas congeladas pulava quando não havia cobertura gerada — e no CI nunca havia, porque o
+  job da API não roda `flutter test`. A parte que precisa do lcov virou um teto de dispensas
+  dentro de `scripts/cobertura_app.py`, que é gate no job do app.
+- [x] V07 [MÉDIA] anel duplo no `BotaoMeDeve`: halo de 12dp em vez dos 3 brancos e 3 verdes.
+- [x] V08 [MÉDIA] `Limitador` sem teto de chaves. A poda por tempo não basta: dentro da janela
+  nada é liberado, e quem enche a memória manda tráfego, não espera. Balde de 10 000 origens,
+  descartando a menos recente — e quem está martelando agora nunca é a menos recente.
+- [x] V09 [MÉDIA] oito pontos com `Semantics(onTap:)` sem `excludeSemantics`: o `InkWell`
+  publicava um segundo nó tocável dentro do primeiro. `8c` anunciava "Esqueci minha senha" duas
+  vezes; `7c` duplicava as três linhas de dívida; `1l`, os dois toggles.
+- [x] V10 [MÉDIA] `/excluir-conta` não encerrava a sessão no `catch` de rede — o ramo mais
+  provável dos dois. Um token de 60 dias ficava vivo num navegador que pode não ser o da pessoa.
+- [x] V11 [MÉDIA] todo 429 de RN-165 ia para o log como `rota: "(desconhecida)"`: o middleware
+  curto-circuita antes do roteamento. Força bruta contra o login caía no mesmo balde das URLs
+  inventadas por scanner.
+- [x] V12 [MÉDIA] a varredura de alvos cobria 21 telas e deixava de fora justamente as que têm
+  tocável que nenhuma outra renderiza: `3c`, `12b` com a faixa de carência, os blocos `4b`/`4c`/
+  `4d`, `1b`, `8a`, `8b` e os estados `1f`, `1m`, `11a`. São 30 agora — e ela rola a lista até o
+  fim, porque `find` não enxerga o que a viewport não montou.
+- [x] V13 [MÉDIA] o anel aceito pela varredura era o de qualquer ancestral, casado por
+  `contains('AnelDeFoco')` no nome do tipo: um segundo tocável dentro de um card já envolvido
+  passava sem anel próprio. Agora a subida para no primeiro tocável acima e o casamento é por
+  tipo.
+- [x] V14 [MÉDIA] duas pílulas cresciam o **desenho** junto com o alvo, porque o `minHeight: 48`
+  estava no mesmo widget que pinta o fundo: "Permitir" ia a 53dp e encostava na borda da barra de
+  56, e "Assinar Pro" a 48. O 48 é do `SizedBox` de fora; quem pinta mantém a medida desenhada.
+- [x] V15 [MÉDIA] `4b` jogava fora a `nota` do campo da proposta: o desenho escreve "**ontem,
+  26/08**" e a tela mostrava "26/08". É a nota que deixa conferir a data sem fazer conta de
+  calendário — a razão de a proposta existir.
+- [x] V16 [MÉDIA] `1h` punha a caixa de observação depois do `Expanded`, e ela flutuava na base da
+  tela com ~200dp de vazio no meio. Agora anda com a lista, 10 abaixo do último pagamento.
+- [x] V17 [MÉDIA] com `BANCO_DE_TESTE_URL`, o que os testes de concorrência commitam sobrevivia à
+  execução — duas contas e duas sessões medidas de uma execução anterior — e a versão do servidor
+  não era conferida contra a imagem do CI. As duas coisas agora acontecem na subida da sessão.
+- [x] V18 [MÉDIA] o golden de `12d` não retratava o foco visível, que é a razão de `12d` existir,
+  e montava o erro de valor com o campo de texto comum em vez do campo de `1i`/`7c`.
+- [x] V19 [BAIXA] `token_de_compra` cru no caminho da URL consultada no Google, com a credencial
+  da conta de serviço: um token com `/` ou `..` pedia outro endpoint. Forma fechada em base64url
+  no esquema, mais `quote(safe="")` na montagem.
+- [x] V20 [BAIXA] o anel não seguia a forma do componente: raio 8 em volta do "Voltar" redondo, do
+  FAB de raio 20 e do mic. São oito sítios, cada um com o raio do que envolve.
+- [x] V21 [BAIXA] a varredura media só a altura do alvo, com a justificativa de que largura
+  pequena é legítima — o desenho diz o contrário, nome por nome ("voltar, mic do chat, chips,
+  'Desfazer' e ✕ com alvo 48dp"). Mede os dois lados.
+- [x] V22 [BAIXA] goldens de `8a` e `8b` congelavam o campo vazio e o botão cinza; o desenho
+  mostra os dois preenchidos, com o botão verde. E `1l` guardava o texto de reserva do card Pro —
+  o ramo de quando a loja não respondeu — em vez de "depois R$ 7,99/mês".
+- [x] V23 [BAIXA] `obter_configuracoes.cache_clear()` como última linha em vez de `finally`: a
+  asserção do meio falhando deixava o cache global envenenado, e com `pytest-randomly` o vermelho
+  passava a apontar para o teste seguinte.

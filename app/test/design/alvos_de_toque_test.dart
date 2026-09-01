@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/icones.dart';
@@ -16,7 +17,9 @@ import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
+import 'package:medeve/telas/onboarding/boas_vindas.dart';
 import 'package:medeve/telas/onboarding/passos.dart';
+import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
@@ -36,7 +39,7 @@ import '../telas/teo_test.dart' show daPessoa, doTeo;
 /// A regra estava escrita nos componentes um a um, e cada tela nova podia esquecê-la sem que
 /// nada acusasse. `androidTapTargetGuideline` varre a árvore inteira e reprova o primeiro alvo
 /// menor que 48 — inclusive os que nascem pequenos por causa do texto, como os links de rodapé.
-Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
+Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = true}) async {
   tester.view.physicalSize = const Size(412, 880);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -48,8 +51,40 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
   await tester.pumpWidget(
     MaterialApp(theme: construirTema(), debugShowCheckedModeBanner: false, home: tela),
   );
-  await tester.pumpAndSettle();
+  // O estado de carregamento anima sem parar (`11a`), e aí `pumpAndSettle` nunca volta: nesses
+  // casos um quadro basta — a auditoria é sobre o que está na tela, não sobre a animação.
+  if (assentar) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump(const Duration(milliseconds: 300));
+  }
 
+  await _auditar(tester);
+
+  // `find` anda na árvore de elementos, e uma lista não monta o que está fora da viewport: sem
+  // rolar, a auditoria só cobre a primeira dobra. Toda tela com lista longa passaria por ela
+  // sem que os alvos de baixo fossem olhados uma vez.
+  final rolavel = find.byType(Scrollable);
+  if (rolavel.evaluate().isNotEmpty) {
+    final posicao = tester.widget<Scrollable>(rolavel.first).controller?.position;
+    var restante = posicao?.maxScrollExtent ?? 0;
+    while (restante > 0) {
+      await tester.drag(rolavel.first, const Offset(0, -400));
+      if (assentar) {
+        await tester.pumpAndSettle();
+      } else {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      await _auditar(tester);
+      restante -= 400;
+    }
+  }
+
+  handle.dispose();
+}
+
+/// As três verificações, num quadro qualquer da tela.
+Future<void> _auditar(WidgetTester tester) async {
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
   // Todo nó anunciado como botão precisa **fazer** alguma coisa. `Semantics(excludeSemantics:
@@ -83,7 +118,13 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
       in find.byWidgetPredicate((w) => w is InkWell || w is InkResponse).evaluate()) {
     var tem = false;
     elemento.visitAncestorElements((pai) {
-      if (pai.widget.runtimeType.toString().contains('AnelDeFoco')) {
+      // A subida para no primeiro tocável acima: o anel de um avô já envolvido — um card com
+      // `InkWell` que contém outro botão — não vale como anel deste. Antes valia, e o segundo
+      // tocável passava sem anel nenhum.
+      if (pai.widget is InkResponse) return false;
+      // Tipo, não nome: `contains('AnelDeFoco')` aceitava qualquer classe cujo nome contivesse
+      // a string.
+      if (pai.widget is AnelDeFoco) {
         tem = true;
         return false;
       }
@@ -92,6 +133,32 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
     if (!tem) semAnel.add(elemento.widget.runtimeType.toString());
   }
   expect(semAnel, isEmpty, reason: 'tocáveis sem anel de foco: $semAnel');
+
+  // `12d` — o anel não pode custar uma parada de foco. Cada `AnelDeFoco.aoRedorDe` embrulha o
+  // tocável num `Focus` para escutar `hasFocus`; com o padrão `canRequestFocus`, esse `Focus`
+  // virava destino de travessia e o teclado passava a gastar três TABs por botão, dois deles em
+  // pontos onde o Enter não fazia nada — em `8c`, 14 TABs sem alcançar "Entrar". A prova é a
+  // contagem: nenhuma tela pode ter mais paradas de foco do que coisas para acionar.
+  final paradas = tester.binding.focusManager.rootScope.traversalDescendants
+      // Escopos não são parada: eles agrupam, quem recebe o foco é o nó de dentro.
+      .where((no) => no is! FocusScopeNode && no.canRequestFocus && !no.skipTraversal)
+      .map((no) => no.context?.widget.runtimeType.toString() ?? 'sem contexto')
+      .toList();
+  // Uma lista rolável é destino legítimo de travessia: quem usa teclado precisa poder rolar.
+  // Ela só entra na conta depois que há o que rolar — daí a contagem ser feita aqui e não uma
+  // vez por tela.
+  final rolaveis = find.byType(Scrollable).evaluate().length;
+  final acionaveis = find
+      .byWidgetPredicate((w) => (w is InkResponse && w.onTap != null) || w is EditableText)
+      .evaluate()
+      .length;
+  expect(
+    paradas.length,
+    lessThanOrEqualTo(acionaveis + rolaveis),
+    reason:
+        'paradas de foco (${paradas.length}) a mais do que coisas para acionar '
+        '($acionaveis, mais $rolaveis roláveis): $paradas',
+  );
 
   // O guideline pula o que não declara `tap` — e `Semantics(excludeSemantics: true)` sobre um
   // `InkWell` apaga justamente essa ação, escondendo o alvo pequeno em vez de acusá-lo. Aqui a
@@ -103,15 +170,52 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela) async {
     final tamanho = tester.getSize(find.byWidget(elemento.widget));
     // `byType` casa tipo exato, e `InkWell` estende `InkResponse`: medir só o primeiro deixava
     // dez tocáveis crus de fora — inclusive o `AlvoDeToque`, cujo lado vem de quem o usa.
-    // Largura pequena é comum e legítima (o ✕ de um chip); o que não pode é a altura.
+    // Os dois lados: o desenho é explícito ("voltar, mic do chat, chips, 'Desfazer' e ✕ com
+    // alvo 48dp", "Chip — pill, 40dp visual (alvo 48)"). Medir só a altura deixava passar o
+    // alvo estreito, que é o mais fácil de errar.
     expect(
       tamanho.height,
       greaterThanOrEqualTo(Medidas.alvoMinimo),
       reason: 'alvo de ${tamanho.height}dp de altura em ${elemento.widget.runtimeType}',
     );
+    expect(
+      tamanho.width,
+      greaterThanOrEqualTo(Medidas.alvoMinimo),
+      reason: 'alvo de ${tamanho.width}dp de largura em ${elemento.widget.runtimeType}',
+    );
   }
-  handle.dispose();
 }
+
+/// O Início nos estados que não trazem a lista — cada um tem o seu tocável.
+Widget _inicio(EstadoDoInicio estado) => TelaInicio(
+  estado: estado,
+  nome: 'Marina',
+  pagina: estado == EstadoDoInicio.comDados ? inicio.retrato : null,
+  aoAbrirDevedor: (_) {},
+  aoNovaDivida: () {},
+  aoAbrirQuitados: () {},
+  aoAbrirTeo: () {},
+  aoFalarComTeo: () {},
+  aoTrocarAba: (_) {},
+  aoTentarDeNovo: () {},
+);
+
+Widget _conversa(List<MensagemDaConversa> mensagens) => TelaDaConversa(
+  estado: EstadoDoInicio.comDados,
+  pro: true,
+  mensagens: mensagens,
+  aoEnviar: (_) {},
+  aoFalar: () {},
+  aoVoltar: () {},
+  aoTentarDeNovo: () {},
+  aoDesfazer: (_) {},
+  aoConfirmarProposta: (_) {},
+  aoCancelarProposta: (_) {},
+  aoCobrarNoWhatsApp: (_) {},
+  aoVerDetalhe: (_) {},
+  aoVerResumo: () {},
+  aoCompartilharMes: (_) {},
+);
 
 void main() {
   final hoje = DateTime(2026, 8, 27);
@@ -379,6 +483,102 @@ void main() {
       Scaffold(
         body: ConviteDoTeo(usados: 1, aoAssinar: () {}, aoUsarComandoGratis: () {}),
       ),
+    );
+  });
+
+  // As telas abaixo entraram na varredura porque cada uma tem tocável que nenhuma das outras
+  // renderiza — e a auditoria promete "**todo** alvo de toque", não os das telas que eu lembrei.
+
+  testWidgets('1b — boas-vindas', (tester) async {
+    await conferirAlvos(tester, TelaBoasVindas(aoContinuar: () {}));
+  });
+
+  testWidgets('8a — e-mail', (tester) async {
+    await conferirAlvos(tester, TelaEmail(valorInicial: '', aoContinuar: (_) {}));
+  });
+
+  testWidgets('8b — senha', (tester) async {
+    await conferirAlvos(tester, TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {}));
+  });
+
+  testWidgets('1f — Início vazio', (tester) async {
+    await conferirAlvos(tester, _inicio(EstadoDoInicio.vazio));
+  });
+
+  testWidgets('11a — Início carregando', (tester) async {
+    await conferirAlvos(tester, _inicio(EstadoDoInicio.carregando), assentar: false);
+  });
+
+  testWidgets('1m — Início com erro', (tester) async {
+    await conferirAlvos(tester, _inicio(EstadoDoInicio.erro));
+  });
+
+  testWidgets('3c — o sheet de escuta', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: SheetDeEscuta(
+          transcricao: 'o Carlos me pagou cinquenta',
+          aoEnviar: () {},
+          aoCancelar: () {},
+          aoDigitar: () {},
+        ),
+      ),
+    );
+  });
+
+  testWidgets('12b — assinatura ativa em carência', (tester) async {
+    await conferirAlvos(
+      tester,
+      TelaAssinaturaAtiva(
+        nome: 'Marina',
+        assinanteDesde: '27/08',
+        proximaCobranca: '27/09',
+        // A carência traz a faixa de RN-143, que é tocável e não aparece em nenhuma outra tela.
+        emCarencia: true,
+        aoGerenciarNoPlay: () {},
+        aoVoltar: () {},
+      ),
+    );
+  });
+
+  testWidgets('4b, 4c e 4d — os blocos da conversa', (tester) async {
+    await conferirAlvos(
+      tester,
+      _conversa([
+        doTeo(
+          'Entendi assim — confere?',
+          blocos: [
+            BlocoDaConversa(
+              tipo: 'proposta',
+              titulo: 'Entendi assim — confere?',
+              detalhe: 'Bianca Ramos',
+              propostaId: 'p-1',
+              rotuloDaAcao: 'Criar dívida',
+              campos: [
+                CampoDaProposta(rotulo: 'Valor', valor: r'R$ 80,00'),
+                CampoDaProposta(rotulo: 'Emprestado em', valor: '26/08', nota: 'ontem'),
+              ],
+            ),
+          ],
+        ),
+        doTeo(
+          'Confirma?',
+          blocos: [
+            BlocoDaConversa(
+              tipo: 'confirmacao',
+              titulo: 'Tem certeza?',
+              aviso: 'Isso apaga a dívida e o histórico dela. Não dá pra desfazer.',
+              propostaId: 'p-9',
+              rotuloDaAcao: 'Apagar dívida',
+            ),
+          ],
+        ),
+        doTeo(
+          r'Você recebeu R$ 320 em agosto.',
+          blocos: [BlocoDaConversa(tipo: 'resumo', resumo: resumo.retrato)],
+        ),
+      ]),
     );
   });
 

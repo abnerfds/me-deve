@@ -39,9 +39,11 @@ services:
       JWT_SEGREDO: ${JWT_SEGREDO:-}
       # As jornadas em emulador precisam ver o token expirar dentro do tempo do teste.
       MINUTOS_DO_TOKEN_DE_ACESSO: ${MINUTOS_DO_TOKEN_DE_ACESSO:-15}
-      # A documentação interativa fica ligada para desenvolver. Em produção o `.env` da VM não
-      # define `MEDEVE_DOCS`, e aí ela some — o padrão da aplicação é fechado, de propósito.
-      MEDEVE_DOCS: ${MEDEVE_DOCS:-1}
+      # A documentação interativa segue o `.env`, e só ele: com `${MEDEVE_DOCS:-1}` o compose
+      # ligava `/docs`, `/redoc` e `/openapi.json` justamente no caso que a variável não
+      # definida representa — a VM de produção. Sem `:-`, o que não está no `.env` chega vazio,
+      # a aplicação lê "diferente de 1" e a documentação fica fechada.
+      MEDEVE_DOCS: ${MEDEVE_DOCS:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:-}
