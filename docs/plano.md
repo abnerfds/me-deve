@@ -12,7 +12,7 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
 | API | **100%** linha e ramo | 600 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 630 | analyze limpo | — |
+| App | **100%** linha e ramo | 649 | analyze limpo | — |
 
 Dez rodadas de revisão adversarial, 421 achados fechados. O relatório de entrega está em
 `docs/relatorio-final.md`.

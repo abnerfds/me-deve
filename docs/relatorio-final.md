@@ -56,11 +56,11 @@ sobe tudo numa máquina limpa.
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
 | API | **600** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **630** verdes | **100,00%** (4 801/4 801 linhas · 1 407/1 407 ramos) | analyze limpo | — |
+| App | **649** verdes | **100,00%** (4 801/4 801 linhas · 1 407/1 407 ramos) | analyze limpo | — |
 
 - Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`, sem falha.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.
-- Goldens: 25 telas, geradas no container com o Flutter fixado → *All tests passed*.
+- Goldens: 29 telas, geradas no container com o Flutter fixado → *All tests passed*.
 - Smoke contra a API real em container: cria conta, anota dívida, registra pagamento, lê o resumo
   e apaga tudo → *smoke ok*.
 - APK de debug construindo, e **instalado num Galaxy A25 de verdade**, com dados reais.
@@ -144,7 +144,7 @@ Estão todas em `docs/decisoes.md`, com o motivo. As que mais mudam o resto:
 | Postgres 18.3 | fixado na mesma imagem do CI, da VM e dos testes |
 | Escala de fonte do sistema até 1,3× | é o teto testado; acima disso o layout quebrava |
 | Só retrato | o desenho inteiro é retrato; paisagem seria inventar |
-| Tema escuro fora do v1 | decisão já registrada no próprio desenho (`12f`) |
+| Tema escuro **no** v1 | o desenho ganhou o "Verde Noite" (`t16`); a decisão anterior caiu |
 | AdMob e Play com IDs de teste | os reais dependem de conta que só o dono cria |
 
 ---
