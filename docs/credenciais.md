@@ -1,0 +1,163 @@
+# Credenciais e identificadores que faltam
+
+Tudo que hoje roda com valor de teste, vazio ou de exemplo — e o que acontece se ficar assim.
+
+Nada aqui é decisão de implementação pendente: o código dos dois lados está pronto e testado
+contra o ambiente de teste de cada fornecedor. O que falta é a chave, que só quem tem a conta
+cria.
+
+**Resumo:** são **17 valores** em quatro lugares — 3 no AdMob, 3 no Play, 5 na VM (`.env` da API),
+4 nos segredos do GitHub e 2 no Firebase (quando houver push). Sem nenhum deles o app funciona;
+cada um destrava uma parte.
+
+---
+
+## 1. AdMob — 3 identificadores
+
+Hoje o app usa os **IDs oficiais de teste do Google**, que mostram sempre o anúncio de teste. Isso
+é de propósito: publicar com ID real em build de desenvolvimento gera impressão inválida e pode
+custar a conta.
+
+| O que | Onde está hoje | Onde entra o real |
+|---|---|---|
+| **ID do app** | `ca-app-pub-3940256099942544~3347511713` | `app/android/app/src/main/AndroidManifest.xml`, na meta-data `com.google.android.gms.ads.APPLICATION_ID` (linha 48) |
+| **Unidade da faixa** (banner) | `ca-app-pub-3940256099942544/6300978111` | `--dart-define=MEDEVE_ADMOB_FAIXA=...` no build |
+| **Unidade do intersticial** | `ca-app-pub-3940256099942544/1033173712` | `--dart-define=MEDEVE_ADMOB_INTERSTICIAL=...` no build |
+
+O ID do app é o único que fica **dentro** do repositório, porque o Android o exige no manifesto —
+e ele não é segredo: aparece em qualquer APK. Os dois de unidade entram por `--dart-define`, então
+o mesmo código serve para teste e produção.
+
+**Como obter:** criar o app no [AdMob](https://admob.google.com) (Apps → Adicionar app → Android →
+já publicado ou não), depois duas unidades de anúncio: uma **Banner** e uma **Intersticial**.
+
+**Sem isso:** o app mostra o anúncio de teste do Google. Nada quebra, e nada rende.
+
+**Cuidado:** a faixa é pedida como `largura da tela × 50dp` (`12f`); se você criar a unidade como
+"adaptativa ancorada" no painel, tudo bem — o tamanho pedido é o do código, não o do painel.
+
+---
+
+## 2. Google Play — 3 coisas
+
+| O que | Hoje | Onde entra |
+|---|---|---|
+| **ID do produto** (assinatura) | `pro_mensal` | `--dart-define=MEDEVE_PRODUTO_PRO=...`, e o mesmo valor precisa existir no Play Console |
+| **Nome do pacote** | `br.com.medeve.app` | já fixado em `app/android/app/build.gradle.kts` e em `PLAY_PACOTE` na API |
+| **Conta de serviço** (JSON) | vazio | `PLAY_CONTA_DE_SERVICO` no `.env` da API — o JSON inteiro, numa linha |
+
+**Como obter a conta de serviço:** Play Console → Configurações → Acesso à API → vincular um
+projeto do Google Cloud → criar conta de serviço → conceder a permissão *Ver dados financeiros* e
+*Gerenciar pedidos e assinaturas* → baixar a chave JSON.
+
+**Sem isso:** a tela do plano abre e o botão leva ao Play, mas a validação da compra recusa — de
+propósito. O servidor **nunca** concede Pro por omissão (RN-140): sem credencial, ninguém vira
+assinante nem por engano.
+
+**Ordem importa:** o produto precisa existir no Play Console *antes* de a compra ser testável, e o
+app precisa estar publicado em ao menos uma faixa (interna serve) para o fluxo de compra rodar.
+
+---
+
+## 3. VM de produção — `.env` da API, 5 valores
+
+O arquivo vive **só na VM** e nunca entra no repositório. `api/.env.exemplo` é o modelo.
+
+| Variável | Hoje | O que destrava | Obrigatória? |
+|---|---|---|---|
+| `BANCO_URL` | exemplo local | o banco de verdade | **sim** — a API não sobe sem |
+| `JWT_SEGREDO` | texto de exemplo | assinatura dos tokens | **sim** — mínimo de 32 caracteres, e a API recusa subir sem |
+| `RESEND_API_KEY` | vazio | o e-mail de "esqueci minha senha" | não |
+| `GEMINI_API_KEY` | vazio | as respostas do Téo | não |
+| `PROXIES_CONFIAVEIS` | vazio | o limite de tentativas atrás do proxy | **na prática, sim** |
+
+Sobre as duas últimas linhas, que são as que mais dão problema se passarem batido:
+
+- **`JWT_SEGREDO`**: gere com `openssl rand -base64 48`. Um segredo versionado assina token que
+  qualquer pessoa com acesso ao código forja. A API se recusa a subir com ele vazio ou curto — e
+  isso é conferido no health check, não só na primeira requisição.
+- **`PROXIES_CONFIAVEIS`**: o IP do terminador TLS que fica na frente da API (nginx, Caddy,
+  Cloudflare). **Sem ele, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165 passa
+  a valer para o mundo inteiro junto**: dez senhas erradas de qualquer pessoa trancam o login do
+  app para todos. Com ele, o teto volta a ser por cliente.
+
+Também no `.env`, opcionais com padrão sensato: `MEDEVE_DOCS` (deixe **fora** do arquivo em
+produção — a documentação aberta entrega o mapa da API), `RESEND_REMETENTE`, `URL_DO_APP`,
+`GEMINI_MODELO`, `PLAY_PACOTE`.
+
+---
+
+## 4. GitHub — 4 segredos
+
+Em Settings → Secrets and variables → Actions:
+
+| Segredo | Para quê | Sem ele |
+|---|---|---|
+| `VM_HOST` | endereço da VM | o job de deploy não roda |
+| `VM_USUARIO` | usuário SSH | idem |
+| `VM_CHAVE_SSH` | chave privada do deploy | idem |
+| `MEDEVE_API_URL` | URL pública, para o smoke pós-deploy | idem |
+| `GEMINI_API_KEY` | avaliação noturna do Téo contra o modelo real | o job noturno pula |
+| `DUMP_ANONIMIZADO_URL` | dump para testar migration sobre dados reais | o job pula, com aviso |
+
+Os dois últimos são **sinal**, não gate: não bloqueiam merge nenhum.
+
+---
+
+## 5. Firebase — 2 arquivos, quando houver push
+
+Hoje o lembrete de cobrança é **local**, reagendado na abertura do app. Funciona, com uma
+limitação honesta: só reagenda quando alguém abre o app.
+
+Para push de verdade (o servidor avisando a qualquer hora quem está atrasado):
+
+1. Criar projeto no Firebase, adicionar app Android com o pacote `br.com.medeve.app`.
+2. Baixar `google-services.json` → `app/android/app/`.
+3. Chave do servidor (ou credencial do Admin SDK) → nova variável no `.env` da API.
+
+Isso é o único item da lista que ainda **pede código**: o envio pelo servidor não existe.
+
+---
+
+## 6. Assinatura do APK — 1 keystore
+
+`app/android/app/build.gradle.kts` assina o release com a chave de **debug**, para
+`flutter run --release` funcionar. O Play recusa APK assim.
+
+Antes de publicar: gerar keystore (`keytool -genkey -v -keystore medeve.jks -keyalg RSA -keysize
+2048 -validity 10000 -alias medeve`), guardar fora do repositório, e apontar o `signingConfig` de
+release para ela.
+
+**Guarde essa chave e a senha em lugar seguro.** Perder a keystore significa não conseguir mais
+atualizar o app publicado — não há recuperação.
+
+---
+
+## 7. Domínio `medeve.app` — o que já aponta para ele
+
+O app e o e-mail já usam estes endereços; eles precisam existir quando o app for publicado, porque
+o Play exige política de privacidade acessível:
+
+- `https://medeve.app/termos` e `/privacidade` — exigência do Play
+- `https://medeve.app/suporte`
+- `https://medeve.app/excluir-conta` — exigência do Play (exclusão de conta pela web)
+- `https://api.medeve.app` — o app aponta para cá por padrão
+
+**As quatro primeiras páginas já existem** e são servidas pela própria API (`app/rotas/paginas.py`)
+— basta que o domínio aponte para a VM. A quinta é a própria API.
+
+---
+
+## Ordem sugerida
+
+1. **JWT_SEGREDO e BANCO_URL** na VM — sem isso nada sobe.
+2. **PROXIES_CONFIAVEIS** junto, no mesmo momento em que o proxy for configurado.
+3. **Domínio** apontando para a VM — as páginas do Play passam a existir.
+4. **Keystore** e primeira publicação em faixa interna.
+5. **Play**: produto `pro_mensal` e conta de serviço — o Pro passa a funcionar.
+6. **AdMob**: os três IDs — os anúncios passam a render.
+7. **Resend e Gemini** — e-mail de recuperação e o Téo.
+8. **Firebase**, se e quando o push valer o trabalho.
+
+Os passos 1 a 4 são o caminho para o app existir publicado. Do 5 em diante, cada um destrava uma
+funcionalidade e nenhum bloqueia os outros.

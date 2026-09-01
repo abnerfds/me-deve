@@ -163,6 +163,9 @@ esperando a chave real:
 - Confirmar se o backup do Postgres cobre este banco.
 - Segredo de deploy na VM: o workflow está escrito e o smoke com volta atrás também.
 
+Cada um deles está listado em **`docs/credenciais.md`**, com onde entra, como obter e o que
+acontece enquanto não existe.
+
 ---
 
 ## 7. Onde continuar
