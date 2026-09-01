@@ -116,10 +116,19 @@ async def _pessoa(contexto: Contexto, argumentos: dict[str, Any]) -> tabelas.Dev
     # consulta, e sem isto era o único texto do Téo que chegava ao banco sem passar por
     # `exigir_nome` — um byte que o Postgres não guarda viraria 500.
     nome = validacoes.exigir_nome(_texto(argumentos.get("nome")))
-    linha = await repositorio.buscar_devedor_por_nome(contexto.sessao, contexto.usuario.id, nome)
-    if linha is None:
+
+    # Busca tolerante, e não a exata: quem fala com o Téo diz "meu tio clemilton" e "a Joelma",
+    # enquanto o cadastro tem "Ti Clemilton" e "Tia Joelma". Com a busca exata, as duas
+    # perguntas voltavam "não encontrei ninguém com esse nome" — com as duas pessoas na lista.
+    achados = await repositorio.procurar_devedores(contexto.sessao, contexto.usuario.id, nome)
+    if not achados:
         raise NaoEncontrado
-    return linha
+    if len(achados) > 1:
+        # Dois nomes igualmente prováveis: quem decide é a pessoa, não o modelo. Devolver o
+        # primeiro seria mexer no dinheiro de quem ela não citou.
+        quais = ", ".join(linha.nome for linha in achados)
+        raise ErroDeRegra("RN-170", f"Tem mais de uma pessoa assim: {quais}. Qual delas?", "nome")
+    return achados[0]
 
 
 # --------------------------------------------------------------------------------------------

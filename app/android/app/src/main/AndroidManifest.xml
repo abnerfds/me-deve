@@ -45,8 +45,8 @@
              aqui, não dá para passar por variável de build.
 
              Os identificadores das duas unidades — faixa e intersticial — não ficam no
-             repositório: entram por `--dart-define` (veja `scripts/build_app.sh`), para que a
-             mesma árvore sirva para teste e para produção. -->
+             repositório: entram por `dart-define` no build (veja `scripts/build_app.sh`), para
+             que a mesma árvore sirva para teste e para produção. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3678564207241079~4598785165"/>

@@ -48,6 +48,17 @@ services:
       # sem esta variável o `X-Forwarded-For` é ignorado: o balde de RN-165 passa a ser um só
       # para o mundo inteiro, e dez senhas erradas de qualquer pessoa trancam o login do app.
       PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-}
+      # Qual provedor atende o Téo, e a chave dele. A fronteira é a mesma para os dois
+      # (RN-170): trocar de modelo é esta variável, sem tocar em código.
+      # Vazio em produção: o app é Android e fala com a API direto. Preenchido só para rodar o
+      # app no navegador em desenvolvimento.
+      CORS_ORIGENS: ${CORS_ORIGENS:-}
+      # O padrão de cada uma mora no código; aqui elas só repassam o que o `.env` disser. Com
+      # `${VAR:-}`, uma variável não definida chega **vazia** e apaga o padrão — foi o que
+      # aconteceu com o modelo da OpenAI, que virou string vazia e derrubou a chamada.
+      TEO_PROVEDOR: ${TEO_PROVEDOR:-gemini}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODELO: ${OPENAI_MODELO:-gpt-5.6-luna}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:-}

@@ -14,6 +14,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request, Response, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
@@ -181,6 +182,25 @@ def criar_app() -> FastAPI:
             "(RN-020); os campos `*_formatado` vêm prontos para a tela."
         ),
     )
+
+    # CORS só quando alguém pede, e só para as origens pedidas.
+    #
+    # O app é Android e fala com a API direto, sem navegador no meio: em produção a lista fica
+    # vazia e o middleware nem entra. Ele existe para `flutter run -d chrome` em desenvolvimento.
+    # Aberto para qualquer origem, daria a qualquer página da internet o direito de chamar esta
+    # API com as credenciais de quem estivesse logado.
+    # Lido do ambiente direto, como `_documentacao_aberta()`: `criar_app()` monta a aplicação e
+    # não valida configuração — quem recusa subir sem segredo é o `lifespan`, e passar por
+    # `obter_configuracoes()` aqui antecipava esse erro para a montagem.
+    origens = [o.strip() for o in os.environ.get("CORS_ORIGENS", "").split(",") if o.strip()]
+    if origens:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origens,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
     app.state.limitador = Limitador()
 

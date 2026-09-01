@@ -6,6 +6,8 @@ o `usuario_id` junto — é assim que RN-091 deixa de depender de alguém lembra
 
 from __future__ import annotations
 
+import re
+import unicodedata
 import uuid
 
 from sqlalchemy import select
@@ -129,6 +131,61 @@ async def carregar_divida(
     sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID
 ) -> modelos.Divida:
     return _para_divida(await buscar_linha_da_divida(sessao, usuario_id, divida_id))
+
+
+async def procurar_devedores(
+    sessao: AsyncSession, usuario_id: uuid.UUID, termo: str
+) -> list[tabelas.Devedor]:
+    """Quem a pessoa quis dizer, falando como se fala (RN-170).
+
+    A busca exata logo abaixo existe para **não duplicar** devedor na criação, e para isso ela
+    tem que ser exata. Para o Téo, ela é errada: ninguém fala "Ti Clemilton", fala "meu tio
+    clemilton"; ninguém fala "Tia Joelma", fala "a Joelma". As duas perguntas voltaram com "não
+    encontrei ninguém com esse nome" enquanto as duas pessoas estavam lá.
+
+    Aqui o casamento é por palavra, ignorando acento: um nome é candidato quando compartilha ao
+    menos uma palavra de três letras com o que foi dito, e vence quem compartilha mais. Empate no
+    topo devolve todos — quem decide é a pessoa, com o Téo perguntando qual.
+    """
+    palavras = _palavras(termo)
+    if not palavras:
+        return []
+
+    linhas = (
+        (
+            await sessao.scalars(
+                select(tabelas.Devedor)
+                .where(tabelas.Devedor.usuario_id == usuario_id)
+                .execution_options(**_SEMPRE_FRESCO)
+            )
+        )
+        .unique()
+        .all()
+    )
+
+    pontuados: list[tuple[int, tabelas.Devedor]] = []
+    for linha in linhas:
+        do_nome = _palavras(linha.nome)
+        pontos = len(palavras & do_nome)
+        # Um nome inteiro dito de uma vez ("tia joelma") vale mais que uma palavra solta.
+        if pontos:
+            pontuados.append((pontos, linha))
+
+    if not pontuados:
+        return []
+    melhor = max(pontos for pontos, _ in pontuados)
+    return [linha for pontos, linha in pontuados if pontos == melhor]
+
+
+def _palavras(texto: str) -> frozenset[str]:
+    """As palavras de três letras ou mais, sem acento e em minúsculas.
+
+    Três letras porque é o que separa nome de conectivo: "de", "da", "do" e "e" aparecem em
+    qualquer frase e casariam com qualquer pessoa.
+    """
+    sem_acento = unicodedata.normalize("NFKD", texto.casefold())
+    limpo = "".join(c for c in sem_acento if not unicodedata.combining(c))
+    return frozenset(p for p in re.split(r"[^a-z0-9]+", limpo) if len(p) >= 3)
 
 
 async def buscar_devedor_por_nome(

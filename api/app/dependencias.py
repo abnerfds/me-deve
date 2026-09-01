@@ -17,6 +17,7 @@ from app.infra import seguranca, tabelas
 from app.infra.email import Correio, obter_correio
 from app.infra.play import VerificadorDePlay, obter_verificador
 from app.teo.provedor import ProvedorDeModelo, ProvedorGemini
+from app.teo.provedor_openai import ProvedorOpenAI
 
 _NAO_AUTENTICADO = HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
@@ -56,7 +57,13 @@ def obter_correio_configurado(configuracoes: Config) -> Correio:
 
 
 def obter_provedor(configuracoes: Config) -> ProvedorDeModelo:
-    """A chave do modelo fica aqui, no servidor, e só aqui (RN-170)."""
+    """A chave do modelo fica aqui, no servidor, e só aqui (RN-170).
+
+    Qual provedor atende é configuração, não código: o loop e as ferramentas falam com a mesma
+    fronteira, e trocar de modelo é uma linha no `.env`.
+    """
+    if configuracoes.teo_provedor == "openai":
+        return ProvedorOpenAI(configuracoes)
     return ProvedorGemini(configuracoes)
 
 

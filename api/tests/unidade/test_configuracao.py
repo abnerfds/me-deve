@@ -18,6 +18,7 @@ from app.infra.email import CorreioDoResend, CorreioSilencioso
 from app.infra.play import VerificadorIndisponivel
 from app.principal import criar_app
 from app.teo.provedor import ProvedorGemini
+from app.teo.provedor_openai import ProvedorOpenAI
 
 
 def test_schema_e_o_do_me_deve() -> None:
@@ -59,13 +60,23 @@ def test_correio_padrao_segue_a_configuracao() -> None:
     assert isinstance(obter_correio_configurado(com_chave), CorreioDoResend)
 
 
-def test_provedor_padrao_e_o_gemini() -> None:
-    """RN-170 — o provedor real só é montado aqui, no servidor; o teste usa o roteirizado."""
+@pytest.mark.parametrize(
+    ("escolhido", "esperado"),
+    [("gemini", ProvedorGemini), ("openai", ProvedorOpenAI), ("qualquer-outro", ProvedorGemini)],
+)
+def test_o_provedor_do_teo_e_escolhido_por_configuracao(escolhido: str, esperado: type) -> None:
+    """RN-170 — o provedor real só é montado aqui, no servidor; o teste usa o roteirizado.
+
+    O valor é declarado no teste, e não herdado do `.env`: a suíte não pode depender de qual
+    provedor a máquina de quem roda tem configurado. Nome desconhecido cai no Gemini, que é o
+    padrão — configuração errada não deixa o Téo sem provedor nenhum.
+    """
     configuracoes = Configuracoes(
         banco_url="postgresql+asyncpg://x/y",
         jwt_segredo="um-segredo-com-pelo-menos-32-caracteres",
+        teo_provedor=escolhido,
     )
-    assert isinstance(obter_provedor(configuracoes), ProvedorGemini)
+    assert isinstance(obter_provedor(configuracoes), esperado)
 
 
 def test_a_chave_do_modelo_nunca_sai_no_contrato() -> None:
