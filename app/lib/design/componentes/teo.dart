@@ -529,9 +529,18 @@ class FeitoNaConversa extends StatelessWidget {
                   raio: Medidas.espaco8,
                   child: InkWell(
                     onTap: aoTocarNaAcao,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-                      child: Text(rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                    // O `minHeight` é o que fecha os 48dp: só o padding dava 46, e este era o
+                    // último tocável do app abaixo do mínimo. Os irmãos deste arquivo — o toast
+                    // e as ações da conversa — já o tinham.
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(rotuloDaAcao!, style: Tipos.acaoDoFeito),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -558,11 +567,15 @@ class LinhaDaProposta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // `space-between` do desenho: rótulo à esquerda, valor colado na borda direita do card, os
+    // três valores formando uma coluna. Com `Spacer()` + `Flexible()` os dois dividiam a folga
+    // meio a meio — o `Flexible` encolhia até o texto e sobrava espaço à direita, deixando a
+    // borda serrilhada. `Expanded` com o texto alinhado à direita é o que `space-between` faz.
     return Row(
       children: [
         Text(rotulo, style: Tipos.rotuloDaProposta),
-        const Spacer(),
-        Flexible(
+        const SizedBox(width: Medidas.espaco8),
+        Expanded(
           child: Text(
             nota == null ? valor : '$nota, $valor',
             style: Tipos.valorDaProposta,

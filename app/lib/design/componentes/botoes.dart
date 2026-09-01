@@ -35,8 +35,13 @@ class AnelDeFoco extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!focado) return child;
-    return CustomPaint(foregroundPainter: _PintorDoAnel(raio), child: child);
+    // O `CustomPaint` está **sempre** na árvore, e o que muda é só o pintor. Trocar a forma da
+    // árvore quando o foco chega (`return child` sem foco, `CustomPaint` com foco) faz
+    // `Widget.canUpdate` falhar: o Flutter desmonta a subárvore inteira e reinfla, destruindo o
+    // `FocusNode` do `InkWell` que **acabou** de receber o foco. O foco caía de volta no escopo
+    // da rota, o `onFocusChange(false)` nunca chegava e os anéis ficavam acesos, acumulando —
+    // em `8c`, três acesos ao mesmo tempo, com o foco em nenhum deles.
+    return CustomPaint(foregroundPainter: focado ? _PintorDoAnel(raio) : null, child: child);
   }
 }
 
@@ -84,19 +89,44 @@ class _ComAnelDeFoco extends StatefulWidget {
 class _ComAnelDeFocoState extends State<_ComAnelDeFoco> {
   bool _focado = false;
 
+  /// O anel escuta o **foco primário**, e não o `hasFocus` de um `Focus` próprio.
+  ///
+  /// Duas razões, as duas medidas em tela. `hasFocus` é verdadeiro para a subárvore inteira: a
+  /// barra do Téo, que é tocável e contém o botão de microfone, ficava acesa junto com o mic —
+  /// e, pior, não era avisada quando o foco andava lá dentro, porque para ela nada mudou. E um
+  /// `Focus` a mais é um nó a mais na travessia, que foi o defeito que `12d` já teve.
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_reavaliar);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_reavaliar);
+    super.dispose();
+  }
+
+  void _reavaliar() {
+    if (!mounted) return;
+    final agora = _euSouODono();
+    if (agora != _focado) setState(() => _focado = agora);
+  }
+
+  /// O foco está no tocável **deste** anel, e não num aninhado mais abaixo nem num vizinho.
+  ///
+  /// O dono é o `_ComAnelDeFoco` mais próximo do nó focado: subindo a partir do contexto dele,
+  /// o primeiro que aparece. Assim o card não rouba o anel do botão que mora dentro dele.
+  bool _euSouODono() {
+    final contexto = FocusManager.instance.primaryFocus?.context;
+    final dono = contexto?.findAncestorStateOfType<_ComAnelDeFocoState>();
+    // `identical(null, this)` é falso, que é a resposta certa quando nada está com o foco.
+    return identical(dono, this);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // `canRequestFocus: false` e `skipTraversal: true`: este `Focus` **escuta** o foco do
-    // descendente tocável, não é um destino. Sem os dois, cada anel virava uma parada morta na
-    // travessia — três TABs por botão, dois deles sem nada para acionar, e em `8c` o teclado
-    // não chegava ao "Entrar". `hasFocus` continua verdadeiro quando o filho recebe o foco, que
-    // é tudo de que o anel precisa.
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onFocusChange: (tem) => setState(() => _focado = tem),
-      child: AnelDeFoco(focado: _focado, raio: widget.raio, child: widget.child),
-    );
+    return AnelDeFoco(focado: _focado, raio: widget.raio, child: widget.child);
   }
 }
 

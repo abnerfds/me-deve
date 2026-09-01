@@ -432,8 +432,15 @@ void main() {
     // desenho mostra.
     await retratar(
       tester,
-      TelaEmail(valorInicial: 'marina@gmail.com', aoContinuar: (_) {}),
+      TelaEmail(valorInicial: '', aoContinuar: (_) {}),
       '8a-onboarding-email',
+      // Digitado, e não `valorInicial`: o campo nasce com `autofocus`, e um controlador já
+      // preenchido sobe com a alça de seleção visível — o retrato guardava a gota verde
+      // pendurada abaixo do campo, que o desenho não tem.
+      antes: (tester) async {
+        await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+        await tester.pumpAndSettle();
+      },
     );
   });
 

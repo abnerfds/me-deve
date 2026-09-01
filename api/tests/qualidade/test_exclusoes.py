@@ -14,10 +14,10 @@ guarda o **contrato das exclusões**, que é o que impede o gate de 100% de vira
 from __future__ import annotations
 
 import importlib.util
-from typing import Any
 import re
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -199,32 +199,14 @@ def test_a_dispensa_de_construtor_const_exige_o_nome_da_classe() -> None:
     assert gate._construtor_const("fake.dart", 4) is False
 
 
-def test_o_gate_do_app_dispensa_so_as_duas_formas_conhecidas() -> None:
-    """Quantas linhas e ramos saem da conta hoje, e por qual das duas regras.
-
-    O número muda com o código; o que este teste guarda é que **toda** dispensa cai numa das
-    duas formas congeladas acima — nenhuma terceira regra entra sem passar por aqui.
-    """
-    gate = _gate_do_app()
-    lcov = RAIZ / "app" / "coverage" / "lcov.info"
-    if not lcov.exists():
-        # Este caminho pula sem cobertura gerada, e no CI ele **sempre** pularia: o job da API
-        # não roda `flutter test`. A mesma conferência mora agora dentro de
-        # `scripts/cobertura_app.py`, que é gate no job do app — aqui ela fica como atalho para
-        # quem já tem o lcov na máquina.
-        pytest.skip("sem lcov: rode `flutter test --coverage --branch-coverage` antes")
-
-    arquivo = ""
-    for linha in lcov.read_text(encoding="utf-8").splitlines():
-        if linha.startswith("SF:"):
-            arquivo = linha[3:].strip()
-        elif linha.startswith(("DA:", "BRDA:")):
-            numero = int(linha.split(":", 1)[1].split(",")[0])
-            if gate._dispensado(arquivo, numero) or gate._construtor_const(arquivo, numero):
-                fonte = gate._linhas_de(arquivo)[numero - 1].strip()
-                assert GUARDA_DE_CICLO_DE_VIDA.match(fonte) or DECLARACAO_DE_CONSTRUTOR_CONST.match(
-                    fonte
-                ), f"{arquivo}:{numero} saiu da conta e não é nenhuma das duas formas: {fonte!r}"
+# O teste que ficava aqui — varrer o lcov e conferir cada dispensa contra as duas formas — era
+# tautológico: a condição do `if` era a própria asserção, porque `_dispensado` **é**
+# `RAMO_DISPENSADO.match` e `_construtor_const` **é** `CONSTRUTOR_CONST.match`. Nenhuma entrada o
+# fazia falhar, e ainda pulava sem `app/coverage/lcov.info`, que no CI nunca existe no job que o
+# executava. O que ele deveria provar está partido em dois lugares que rodam sempre: a **forma**
+# de cada dispensa, congelada nos testes acima, e o **tamanho**, no `TETO_DE_DISPENSAS` de
+# `scripts/cobertura_app.py` — gate do job do app, com teste em
+# `test_o_gate_reprova_quando_a_dispensa_passa_do_teto`.
 
 
 @pytest.mark.parametrize(

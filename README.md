@@ -37,7 +37,9 @@ Com Docker, do jeito que ela roda em produção — a API sobe com um Postgres d
 ```bash
 cd api
 JWT_SEGREDO=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))") docker compose up -d
-../scripts/smoke.sh http://localhost:8000
+# `SMOKE_DOCS_ABERTA=1` porque o `.env.exemplo` liga a documentação para desenvolver; contra a
+# VM o smoke roda sem ela, e aí cobra a documentação fechada.
+SMOKE_DOCS_ABERTA=1 ../scripts/smoke.sh http://localhost:8000
 ```
 
 Ou direto na máquina, para iterar mais rápido:

@@ -25,8 +25,17 @@ saude=$(curl -sS --max-time 10 "$BASE/saude")
 #    `/openapi.json` aberto —, e por isso fechar a documentação reprovava todo deploy: o smoke
 #    obrigava a API a publicar o próprio mapa em produção. As rotas que o app usa são provadas
 #    no passo 4, usando-as.
+#
+#    Em desenvolvimento a documentação fica ligada de propósito (`MEDEVE_DOCS=1` no `.env`), e
+#    aí o smoke roda com `SMOKE_DOCS_ABERTA=1`. O padrão é o de produção: fechada. A escolha é
+#    explícita nos dois sentidos — quem roda contra a VM não passa a variável, e um deploy que
+#    publicasse o mapa reprovaria.
 codigo=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$BASE/openapi.json")
-[[ "$codigo" == "404" ]] || { echo "/openapi.json respondeu $codigo — a documentação está aberta" >&2; exit 1; }
+if [[ "${SMOKE_DOCS_ABERTA:-}" == "1" ]]; then
+  [[ "$codigo" == "200" ]] || { echo "esperava a documentação aberta e /openapi.json deu $codigo" >&2; exit 1; }
+else
+  [[ "$codigo" == "404" ]] || { echo "/openapi.json respondeu $codigo — a documentação está aberta" >&2; exit 1; }
+fi
 
 # 3. O banco responde: um login com credencial inválida precisa consultar o usuário para
 #    devolver 401. Um 500 aqui é banco fora, e é o que este passo existe para pegar.

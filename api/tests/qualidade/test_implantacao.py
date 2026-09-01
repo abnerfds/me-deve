@@ -58,4 +58,34 @@ def test_o_smoke_do_deploy_nao_exige_a_documentacao_publicada() -> None:
     """
     texto = SMOKE.read_text()
     assert "/openapi.json" in texto, "o smoke deixou de olhar a documentação"
-    assert 'a documentação está aberta' in texto
+    assert "a documentação está aberta" in texto
+    # A tolerância existe para desenvolvimento, onde o `.env` liga a documentação de propósito —
+    # e é explícita: sem a variável, o smoke cobra o comportamento de produção.
+    assert "SMOKE_DOCS_ABERTA:-" in texto
+
+
+def test_toda_configuracao_chega_ao_container() -> None:
+    """O `environment:` do compose lista as variáveis uma a uma — e esquecer uma é silencioso.
+
+    Foi o que aconteceu com `PROXIES_CONFIAVEIS`: o campo existia em `Configuracoes`, o código
+    que o lê existia e tinha teste, e a variável simplesmente não chegava ao container. O
+    `Dockerfile` não copia o `.env`, então o valor ficava vazio para sempre e `X-Forwarded-For`
+    era ignorado na VM — com terminador TLS na frente, o balde de RN-165 vira um só para o mundo
+    inteiro e dez senhas erradas de qualquer pessoa trancam o login do app.
+
+    Nenhum teste de comportamento pega isso, porque em teste a configuração é injetada. Só olhar
+    o arquivo que o deploy usa pega — a mesma lição de `MEDEVE_DOCS`.
+    """
+    from app.configuracoes import Configuracoes
+
+    bloco = COMPOSE.read_text().split("\n  api:\n", 1)[1]
+    entregues = set(re.findall(r"^\s{6}([A-Z][A-Z0-9_]*):", bloco, re.MULTILINE))
+
+    # Os campos que **precisam** vir do ambiente são os que nascem vazios: segredo, chave de
+    # fornecedor, endereço de proxy. Os outros têm padrão de produto no código — dias de
+    # carência, comandos grátis por dia — e não mudam por máquina.
+    do_ambiente = {
+        nome.upper() for nome, campo in Configuracoes.model_fields.items() if campo.default == ""
+    }
+    faltando = do_ambiente - entregues
+    assert not faltando, f"o compose não passa estas configurações ao container: {sorted(faltando)}"

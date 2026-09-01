@@ -98,7 +98,11 @@ def postgres() -> Iterator[PostgresContainer | _BancoJaDePe]:
         yield container
 
 
-async def _conferir_o_banco_externo(motor: AsyncEngine) -> None:
+#: Número arbitrário e fixo — só precisa ser o mesmo em toda execução da suíte.
+_TRAVA = 8_312_004
+
+
+async def _conferir_o_banco_externo(motor: AsyncEngine) -> AsyncConnection:
     """O que o container daria de graça e o banco reaproveitado não dá.
 
     Com `BANCO_DE_TESTE_URL`, `alembic upgrade head` vira no-op sobre um schema já migrado e o
@@ -109,7 +113,20 @@ async def _conferir_o_banco_externo(motor: AsyncEngine) -> None:
     — "diferença de versão em teste é bug adiado".
     """
     esperada = IMAGEM_POSTGRES.split(":")[1].split("-")[0]
-    async with motor.begin() as conexao:
+    # A conexão fica **aberta** e é devolvida: a trava do Postgres vive enquanto a conexão que a
+    # tomou viver, e um `async with` a soltaria no fim deste bloco — cadeado que não tranca nada.
+    conexao = await motor.connect()
+    try:
+        # Trava de sessão: o container é de uma execução só, mas o banco reaproveitado é de quem
+        # chegar. Duas execuções ao mesmo tempo apagam os dados uma da outra na subida, e o
+        # resultado é vermelho em teste que não tem defeito nenhum — foi o que aconteceu com dois
+        # revisores rodando junto. A trava é do Postgres e cai sozinha quando a conexão morre, o
+        # que evita deixar cadeado para trás quando a suíte é interrompida com Ctrl-C.
+        if not await conexao.scalar(text(f"SELECT pg_try_advisory_lock({_TRAVA})")):
+            raise RuntimeError(
+                "outra execução da suíte já está usando BANCO_DE_TESTE_URL. Espere ela "
+                "terminar, ou rode sem a variável para subir um container só seu."
+            )
         versao = str(await conexao.scalar(text("SHOW server_version")))
         if not versao.startswith(esperada):
             raise RuntimeError(
@@ -118,6 +135,11 @@ async def _conferir_o_banco_externo(motor: AsyncEngine) -> None:
             )
         # `usuarios` é a raiz: devedores, dívidas, pagamentos, sessões e o resto caem com ela.
         await conexao.execute(text(f'DELETE FROM "{SCHEMA}".usuarios'))
+        await conexao.commit()
+    except BaseException:
+        await conexao.close()
+        raise
+    return conexao
 
 
 def _subir_migrations(url: str) -> None:
@@ -135,9 +157,10 @@ async def engine(postgres: PostgresContainer) -> AsyncIterator[AsyncEngine]:
     async with motor.begin() as conexao:
         await conexao.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
     await asyncio.to_thread(_subir_migrations, url)
-    if isinstance(postgres, _BancoJaDePe):
-        await _conferir_o_banco_externo(motor)
+    travada = await _conferir_o_banco_externo(motor) if isinstance(postgres, _BancoJaDePe) else None
     yield motor
+    if travada is not None:
+        await travada.close()
     await motor.dispose()
 
 

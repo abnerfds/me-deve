@@ -229,6 +229,12 @@ _EXCLUIR = _pagina(
     aviso.className = '';
     aviso.textContent = 'Excluindo…';
 
+    // Declarado **fora** do `try`: `const` é escopado ao bloco, e a versão anterior desta página
+    // lia `sessao` no `catch`, onde ela não existe. A linha estourava `ReferenceError` antes de
+    // encerrar a sessão — e antes de reabilitar o botão, deixando a página travada até
+    // recarregar.
+    let sessao = null;
+
     const email = document.getElementById('email').value;
     const senha = document.getElementById('senha').value;
     try {
@@ -247,7 +253,7 @@ _EXCLUIR = _pagina(
         return;
       }
 
-      const sessao = await entrada.json();
+      sessao = await entrada.json();
       const resposta = await fetch('/auth/conta/excluir', {
         method: 'POST',
         headers: {
@@ -273,8 +279,9 @@ _EXCLUIR = _pagina(
       aviso.textContent = 'Sem conexão. Tente de novo.';
       // A sessão que esta página criou para conferir a senha morre aqui também: caindo a rede
       // depois do login, ela ficava de pé por 60 dias — um token vivo num navegador que pode
-      // não ser o da pessoa.
-      await encerrarSessao(sessao.sessao.token_de_acesso);
+      // não ser o da pessoa. A rede pode ter caído **antes** do login, e aí não há o que
+      // encerrar.
+      if (sessao) await encerrarSessao(sessao.sessao.token_de_acesso);
       botao.disabled = false;
     }
   });

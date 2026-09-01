@@ -169,7 +169,11 @@ class ValorDoSheet extends StatelessWidget {
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     textAlign: TextAlign.center,
                     style: Tipos.valorDoSheet.copyWith(color: Colors.transparent),
-                    cursorColor: Cores.acao,
+                    // Sem cursor: o campo guarda os dígitos crus (`50000`) e quem aparece é o
+                    // `Text.rich` formatado (`R$ 500,00`), de largura diferente. Os dois são
+                    // centrados, então o caret parava **dentro** do número — riscando o glifo.
+                    // O valor pintado é a interface; o campo aqui só captura as teclas.
+                    showCursor: false,
                     decoration: const InputDecoration(
                       border: InputBorder.none,
                       isDense: true,

@@ -737,3 +737,67 @@ do código.
 - [x] V23 [BAIXA] `obter_configuracoes.cache_clear()` como última linha em vez de `finally`: a
   asserção do meio falhando deixava o cache global envenenado, e com `pytest-randomly` o vermelho
   passava a apontar para o teste seguinte.
+
+## Bloco W — sétima rodada: a correção que não corrigia
+
+Rodada inteira sobre o bloco V. Três dos dez achados são correções da sexta rodada que estavam
+**inertes** — o código certo, escrito, revisado, e sem efeito nenhum. É o padrão que esta rodada
+deixa registrado: um teste que confere a *forma* da correção (a string está lá, o widget está
+lá, o campo existe) não prova que ela *acontece*.
+
+- [x] W01 [ALTA] `AnelDeFoco` trocava a forma da árvore ao acender — sem foco devolvia o filho,
+  com foco embrulhava num `CustomPaint`. `Widget.canUpdate` falha, o Flutter desmonta a subárvore
+  e reinfla, e o `FocusNode` do `InkWell` que **acabou** de receber o foco morre junto. Metade
+  dos TABs não pousava em nada, o Enter não acionava, e o anel ficava aceso sem foco. O
+  `CustomPaint` agora está sempre na árvore e só o pintor muda.
+- [x] W02 [ALTA] Com o anel aceso preso, os anéis acumulavam: três acesos ao mesmo tempo em `8c`.
+  E `hasFocus` é verdadeiro para a subárvore inteira — a barra do Téo, que é tocável e contém o
+  mic, acendia junto com ele e não era avisada quando o foco andava lá dentro. O `Focus` do anel
+  saiu: quem decide é o **foco primário**, e o dono é o `_ComAnelDeFoco` mais próximo do nó
+  focado.
+- [x] W03 [ALTA] O gate de travessia contava nós em repouso e nunca apertava TAB — por isso não
+  viu nada de W01. Agora percorre a tela inteira com TAB e exige, a cada parada, que o foco
+  pouse num componente (e não caia no escopo da rota) e que exatamente um anel esteja aceso.
+- [x] W04 [ALTA] O card `feito` da conversa (`4c`, RN-120) tinha 46dp — o último tocável do app
+  abaixo do mínimo. Nenhuma das 30 telas varridas o renderizava; o teste que dizia medi-lo media
+  o toast. O bloco entrou na varredura.
+- [x] W05 [ALTA] A correção V10 nunca rodou: `const sessao` era declarada dentro do `try` e lida
+  no `catch`, e `const` é escopado ao bloco. A linha estourava `ReferenceError` antes de encerrar
+  a sessão — o token de 60 dias continuava vivo, e o botão ficava travado até recarregar a
+  página. O teste conferia a substring `encerrarSessao` no `catch`, e ela estava lá. Agora o
+  `<script>` servido é **executado** no Node, com `fetch` roteirizado e DOM mínimo, nos três
+  caminhos: rede caindo antes do login, rede caindo depois, e exclusão recusada.
+- [x] W06 [MÉDIA] `PROXIES_CONFIAVEIS` não chegava ao container: o `environment:` do compose lista
+  as variáveis uma a uma, o `Dockerfile` não copia o `.env`, e o campo ficava vazio para sempre.
+  Atrás do terminador TLS da VM, `X-Forwarded-For` era ignorado e o balde de RN-165 virava um só
+  para o mundo inteiro — dez senhas erradas de qualquer pessoa trancavam o login do app. A
+  correção U11 era código morto em produção. Gate novo: toda configuração que nasce vazia — as
+  que **precisam** vir do ambiente — tem que aparecer no compose.
+- [x] W07 [MÉDIA] A margem `+ rolaveis` do gate de travessia era falsa: `Scrollable` não cria nó
+  de foco nenhum, e a conta ainda somava o `Scrollable` interno de cada campo de texto. Toda tela
+  com campo ganhava uma parada morta de graça, e `8c` ganhava três — a classe exata de V02, na
+  tela onde V02 foi diagnosticado. A margem saiu; a contagem passou a incluir o que está montado
+  fora da tela, que era a folga real.
+- [x] W08 [MÉDIA] `scripts/smoke.sh` não era executado por job nenhum — só pelo `deploy.yml`, que
+  espera um segredo de VM que ainda não existe. Uma inversão na condição da documentação passava
+  por todos os gates. Agora o job `jornadas` o roda contra a API que acabou de subir, sem
+  `MEDEVE_DOCS`, que é como a VM roda. Rodando isso de verdade apareceu outra coisa: o container
+  precisa ser reconstruído para a mudança valer — `up -d` sozinho reaproveita a imagem antiga.
+- [x] W09 [MÉDIA] O teste da trava do banco reaproveitado tomava a trava sozinho e provava só a
+  recusa sob contenção: soltá-la cedo demais — o defeito que ela existe para evitar — passava. O
+  `assert not tomei` no caminho externo é o que distingue.
+- [x] W10 [MÉDIA] `4b` — os valores da proposta não alinhavam à direita. `Spacer()` + `Flexible()`
+  dividem a folga meio a meio; o desenho é `space-between`, com os três valores numa coluna
+  colada à borda do card.
+- [x] W11 [MÉDIA] `1i`/`7c` — o cursor do campo de valor caía **dentro** do número. O campo
+  guarda os dígitos crus (`50000`) e quem aparece é o texto formatado (`R$ 500,00`); os dois são
+  centrados, de larguras diferentes. O valor pintado é a interface, o campo só captura teclas:
+  `showCursor: false`.
+- [x] W12 [BAIXA] Id de recurso no **corpo** ficava fora da varredura de isolamento, que só olha
+  id de caminho: `divida_id` em `POST /devedores/{id}/pagamentos` não tinha teste nenhum
+  cruzando devedores ou contas. O comportamento estava certo; o que faltava era a guarda.
+- [x] W13 [BAIXA] O golden de `8a` congelava a alça de seleção de texto — artefato de subir com
+  `autofocus` e o controlador já preenchido. O texto passou a ser digitado no retrato.
+- [x] W14 [BAIXA] O teste que varria o lcov era tautológico (a condição do `if` era a própria
+  asserção) e pulava sem cobertura gerada. O que ele deveria provar já mora em dois lugares que
+  rodam sempre: a forma de cada dispensa, congelada, e o tamanho, no teto do gate do app.

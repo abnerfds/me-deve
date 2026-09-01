@@ -430,6 +430,20 @@ void main() {
       expect(depois.foregroundPainter!.shouldRepaint(depois.foregroundPainter!), isFalse);
     });
 
+    testWidgets('tirar o foco da tela apaga o anel', (tester) async {
+      // O anel escuta o foco primário; quando não há nenhum, ninguém é o dono. Sem isto o anel
+      // ficava aceso depois de o teclado sair do componente — foi assim que os anéis
+      // acumulavam, três acesos ao mesmo tempo em `8c`.
+      await tester.pumpWidget(montar(BotaoMeDeve.primario(rotulo: 'Continuar', aoTocar: () {})));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isTrue);
+
+      tester.binding.focusManager.primaryFocus!.unfocus();
+      await tester.pumpAndSettle();
+      expect(tester.widget<AnelDeFoco>(find.byType(AnelDeFoco)).focado, isFalse);
+    });
+
     testWidgets('o anel não empurra o layout quando o foco chega', (tester) async {
       Widget comFoco(bool focado) => montar(
         AnelDeFoco(

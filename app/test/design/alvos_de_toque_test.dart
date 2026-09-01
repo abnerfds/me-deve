@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -60,6 +61,7 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
   }
 
   await _auditar(tester);
+  await _percorrerComTab(tester, assentar: assentar);
 
   // `find` anda na árvore de elementos, e uma lista não monta o que está fora da viewport: sem
   // rolar, a auditoria só cobre a primeira dobra. Toda tela com lista longa passaria por ela
@@ -81,6 +83,43 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
   }
 
   handle.dispose();
+}
+
+/// `12d` — o teclado percorre a tela inteira, e cada parada acende **um** anel.
+///
+/// Contar nós de foco em repouso não bastava: com o anel trocando a forma da árvore ao acender,
+/// o `FocusNode` do tocável era destruído no mesmo quadro em que recebia o foco. O TAB deixava
+/// de pousar em qualquer widget e os anéis ficavam acesos, acumulando — três de uma vez em `8c`.
+/// A contagem em repouso não via nada disso, porque nada disso existe antes do primeiro TAB.
+Future<void> _percorrerComTab(WidgetTester tester, {required bool assentar}) async {
+  final acionaveis = find
+      .byWidgetPredicate((w) => (w is InkResponse && w.onTap != null) || w is EditableText)
+      .evaluate()
+      .length;
+  if (acionaveis == 0) return;
+
+  for (var passo = 0; passo < acionaveis; passo++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    if (assentar) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+
+    // O foco pousou em alguma coisa — e não voltou para o escopo da rota, que é onde ele cai
+    // quando o widget focado é destruído embaixo dele.
+    final onde = tester.binding.focusManager.primaryFocus;
+    expect(
+      onde,
+      isNot(isA<FocusScopeNode>()),
+      reason: 'TAB ${passo + 1}: o foco caiu num escopo em vez de pousar num componente',
+    );
+
+    // E acende um anel só: dois acesos ao mesmo tempo querem dizer que um deles não foi avisado
+    // de que perdeu o foco.
+    final acesos = find.byWidgetPredicate((w) => w is AnelDeFoco && w.focado).evaluate().length;
+    expect(acesos, lessThanOrEqualTo(1), reason: 'TAB ${passo + 1}: $acesos anéis acesos');
+  }
 }
 
 /// As três verificações, num quadro qualquer da tela.
@@ -144,20 +183,27 @@ Future<void> _auditar(WidgetTester tester) async {
       .where((no) => no is! FocusScopeNode && no.canRequestFocus && !no.skipTraversal)
       .map((no) => no.context?.widget.runtimeType.toString() ?? 'sem contexto')
       .toList();
-  // Uma lista rolável é destino legítimo de travessia: quem usa teclado precisa poder rolar.
-  // Ela só entra na conta depois que há o que rolar — daí a contagem ser feita aqui e não uma
-  // vez por tela.
-  final rolaveis = find.byType(Scrollable).evaluate().length;
+  // `skipOffstage: false` porque a conta precisa bater com a dos nós de foco, e as duas listas
+  // discordavam: o que está no *cache extent* de uma lista continua montado, com nó de foco
+  // vivo, mas `find` o pula por estar fora da tela. A folga que sobrava disso estava sendo
+  // perdoada por uma margem — uma margem por `Scrollable`, com a justificativa de que rolar é
+  // parada de travessia. Não é: `Scrollable` não cria nó de foco nenhum, e a conta contava ainda
+  // o `Scrollable` interno de cada campo de texto. Na prática, toda tela com campo ganhava uma
+  // parada morta de graça — e `8c`, três: a mesma classe de defeito que o gate existe para pegar,
+  // na tela onde ela foi diagnosticada.
   final acionaveis = find
-      .byWidgetPredicate((w) => (w is InkResponse && w.onTap != null) || w is EditableText)
+      .byWidgetPredicate(
+        (w) => (w is InkResponse && w.onTap != null) || w is EditableText,
+        skipOffstage: false,
+      )
       .evaluate()
       .length;
   expect(
     paradas.length,
-    lessThanOrEqualTo(acionaveis + rolaveis),
+    lessThanOrEqualTo(acionaveis),
     reason:
         'paradas de foco (${paradas.length}) a mais do que coisas para acionar '
-        '($acionaveis, mais $rolaveis roláveis): $paradas',
+        '($acionaveis): $paradas',
   );
 
   // O guideline pula o que não declara `tap` — e `Semantics(excludeSemantics: true)` sobre um
@@ -577,6 +623,19 @@ void main() {
         doTeo(
           r'Você recebeu R$ 320 em agosto.',
           blocos: [BlocoDaConversa(tipo: 'resumo', resumo: resumo.retrato)],
+        ),
+        // O bloco `feito` (RN-120) tem a ação "Desfazer" à direita, e era o único tocável do
+        // app que nenhuma das telas varridas renderizava — ficou 46dp por isso.
+        doTeo(
+          'Anotei o pagamento.',
+          blocos: [
+            BlocoDaConversa(
+              tipo: 'feito',
+              titulo: r'R$ 50,00 de Carlos',
+              journalId: 'j-1',
+              rotuloDaAcao: 'Desfazer',
+            ),
+          ],
         ),
       ]),
     );

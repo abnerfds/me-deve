@@ -255,3 +255,72 @@ def test_toda_rota_com_id_de_recurso_esta_na_varredura(aplicacao: FastAPI) -> No
 
     sobrando = declaradas - registradas
     assert not sobrando, f"rotas na varredura que não existem mais: {sorted(sobrando)}"
+
+
+async def test_divida_de_outro_devedor_nao_recebe_o_pagamento(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-085 e RN-091 — o id de recurso também viaja no **corpo**, e a varredura não o vê.
+
+    `ROTAS_COM_RECURSO` cobre id de caminho, e o teste de completude o procura com uma expressão
+    sobre `rota.path`: um id no corpo nunca seria acusado. `divida_id` é um deles. O
+    comportamento está certo hoje — o casamento é contra as dívidas **daquele** devedor —, mas
+    trocá-lo por uma busca no escopo do usuário moveria dinheiro entre devedores da mesma conta
+    com a suíte inteira verde.
+    """
+    carlos = await _devedor_com_divida(cliente, marina, "Carlos Silva", 45000)
+    ana = await _devedor_com_divida(cliente, marina, "Ana Beatriz", 38000)
+
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 100, "pago_em": "2026-08-27", "divida_id": ana["divida_id"]},
+        headers=marina.cabecalho,
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-085"
+
+    # E o saldo do outro devedor não se mexeu.
+    depois = await cliente.get(f"/devedores/{ana['id']}", headers=marina.cabecalho)
+    assert depois.status_code == 200, depois.text
+    assert depois.json()["total_aberto_centavos"] == 38000
+
+
+async def test_divida_de_outra_conta_nao_recebe_o_pagamento(
+    cliente: AsyncClient, marina: Conta, bob: Conta
+) -> None:
+    """O mesmo pelo corpo, atravessando contas: o pior caso de RN-091."""
+    carlos = await _devedor_com_divida(cliente, marina, "Carlos Silva", 45000)
+    alheio = await _devedor_com_divida(cliente, bob, "Devedor do Bob", 20000)
+
+    resposta = await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 100, "pago_em": "2026-08-27", "divida_id": alheio["divida_id"]},
+        headers=marina.cabecalho,
+    )
+
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-085"
+
+    depois = await cliente.get(f"/devedores/{alheio['id']}", headers=bob.cabecalho)
+    assert depois.json()["total_aberto_centavos"] == 20000
+
+
+async def _devedor_com_divida(
+    cliente: AsyncClient, dono: Conta, nome: str, centavos: int
+) -> dict[str, str]:
+    """Um devedor com uma dívida aberta, e os dois ids que os testes acima cruzam."""
+    divida = await cliente.post(
+        "/dividas",
+        json={
+            "nome": nome,
+            "valor_centavos": centavos,
+            "emprestado_em": "2026-08-01",
+            "vence_em": "2026-08-15",
+        },
+        headers=dono.cabecalho,
+    )
+    assert divida.status_code == 201, divida.text
+    # `POST /dividas` devolve o detalhe do devedor (`7a`), não a dívida.
+    corpo = divida.json()
+    return {"id": corpo["id"], "divida_id": corpo["dividas"][0]["id"]}

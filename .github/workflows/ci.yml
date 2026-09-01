@@ -30,6 +30,13 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+      # A página de exclusão de conta (`12f`) é JavaScript servido pela API, e o teste dela
+      # **executa** o script — conferir por substring já deixou passar um `ReferenceError` que
+      # tornava a correção inerte. Sem Node aqui, esse teste pularia no CI, que é onde ele
+      # precisa rodar.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - run: uv sync --all-groups
         working-directory: api
       - run: uv run ruff check .
@@ -194,6 +201,13 @@ jobs:
           done
           docker compose -f api/docker-compose.yml logs api
           exit 1
+      # O smoke do deploy, executado. Ele não era rodado por job nenhum — só pelo `deploy.yml`,
+      # que espera um segredo de VM que ainda não existe —, e por isso uma inversão na condição
+      # da documentação passava por todos os gates. Aqui ele roda sem `MEDEVE_DOCS`, que é como
+      # a VM roda: além de criar conta, dívida, pagamento e resumo de verdade, cobra a
+      # documentação fechada.
+      - name: O smoke do deploy, contra a API que acabou de subir
+        run: ./scripts/smoke.sh http://localhost:8000
       - run: flutter pub get
         working-directory: app
       - name: Habilitar KVM
