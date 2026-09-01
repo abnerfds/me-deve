@@ -40,12 +40,16 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- AdMob (RN-150 a RN-152). O identificador aqui é o **de teste** do Google: o real
-             entra quando a conta do Play existir. Com o de teste, nenhuma build mostra anúncio
-             de verdade — impressão inválida derruba a conta. -->
+        <!-- AdMob (RN-150 a RN-152). Este é o identificador **real** do app, e ele não é
+             segredo: qualquer pessoa o lê descompactando o APK. O Android exige que ele esteja
+             aqui, não dá para passar por variável de build.
+
+             Os identificadores das duas unidades — faixa e intersticial — não ficam no
+             repositório: entram por `--dart-define` (veja `scripts/build_app.sh`), para que a
+             mesma árvore sirva para teste e para produção. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-3678564207241079~4598785165"/>
 
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

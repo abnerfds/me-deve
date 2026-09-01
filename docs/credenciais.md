@@ -10,9 +10,20 @@ cria.
 4 nos segredos do GitHub e 2 no Firebase (quando houver push). Sem nenhum deles o app funciona;
 cada um destrava uma parte.
 
+**Já resolvidos:** os 3 do AdMob e a `GEMINI_API_KEY` (o Téo responde de verdade).
+
 ---
 
-## 1. AdMob — 3 identificadores
+## 1. AdMob — 2 anúncios para criar, 3 identificadores no total
+
+**Você cria duas unidades de anúncio** — uma *Banner* e uma *Interstitial*. O terceiro
+identificador, o do app, o AdMob já entrega quando você registra o app lá: não se cria, só se
+copia.
+
+Os outros quatro formatos que o painel oferece não servem aqui: *rewarded* e *rewarded
+interstitial* exigem dar algo em troca de assistir (não há o quê); *native advanced* precisa de um
+layout próprio que o desenho não tem; e *app open* aparece na abertura, atrapalhando justamente
+quem abre o app para anotar uma dívida rápido.
 
 Hoje o app usa os **IDs oficiais de teste do Google**, que mostram sempre o anúncio de teste. Isso
 é de propósito: publicar com ID real em build de desenvolvimento gera impressão inválida e pode
@@ -20,18 +31,25 @@ custar a conta.
 
 | O que | Onde está hoje | Onde entra o real |
 |---|---|---|
-| **ID do app** | `ca-app-pub-3940256099942544~3347511713` | `app/android/app/src/main/AndroidManifest.xml`, na meta-data `com.google.android.gms.ads.APPLICATION_ID` (linha 48) |
-| **Unidade da faixa** (banner) | `ca-app-pub-3940256099942544/6300978111` | `--dart-define=MEDEVE_ADMOB_FAIXA=...` no build |
-| **Unidade do intersticial** | `ca-app-pub-3940256099942544/1033173712` | `--dart-define=MEDEVE_ADMOB_INTERSTICIAL=...` no build |
+| **ID do app** — não se cria | ✅ `ca-app-pub-3678564207241079~4598785165` | `app/android/app/src/main/AndroidManifest.xml` |
+| **Unidade Banner** — criar | ✅ `ca-app-pub-3678564207241079/3778808888` | `scripts/build_app.sh`, `MEDEVE_ADMOB_FAIXA` |
+| **Unidade Interstitial** — criar | ✅ `ca-app-pub-3678564207241079/9294754240` | `scripts/build_app.sh`, `MEDEVE_ADMOB_INTERSTICIAL` |
 
 O ID do app é o único que fica **dentro** do repositório, porque o Android o exige no manifesto —
-e ele não é segredo: aparece em qualquer APK. Os dois de unidade entram por `--dart-define`, então
-o mesmo código serve para teste e produção.
+e ele não é segredo: aparece em qualquer APK. Os dois de unidade entram por `--dart-define`, via
+`scripts/build_app.sh`, então o mesmo código serve para teste e produção: `flutter run` continua
+mostrando anúncio de teste, e só o build de produção mostra anúncio real. Isso protege de clicar
+no próprio anúncio sem querer, que o Google trata como clique inválido.
 
-**Como obter:** criar o app no [AdMob](https://admob.google.com) (Apps → Adicionar app → Android →
-já publicado ou não), depois duas unidades de anúncio: uma **Banner** e uma **Intersticial**.
+**Ao criar cada unidade:** deixe *Partner bidding* **desmarcado** (é para quem usa outra
+plataforma de mediação, e não dá para desfazer) e não configure limite de frequência no painel —
+o app já limita o intersticial a um a cada 3 minutos (RN-151), e os dois limites se somariam.
 
-**Sem isso:** o app mostra o anúncio de teste do Google. Nada quebra, e nada rende.
+**Depois de criar:** a unidade pode levar até uma hora para começar a servir anúncios. Espaço em
+branco no começo é isso, não o app.
+
+**Feito.** Os três identificadores estão no lugar; o AdMob não pede mais nada. O que falta para o
+anúncio render é o app publicado.
 
 **Cuidado:** a faixa é pedida como `largura da tela × 50dp` (`12f`); se você criar a unidade como
 "adaptativa ancorada" no painel, tudo bem — o tamanho pedido é o do código, não o do painel.

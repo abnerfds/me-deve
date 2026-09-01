@@ -29,7 +29,12 @@ class Configuracoes(BaseSettings):
     minutos_para_desfazer: int = 5
 
     gemini_api_key: str = ""
-    gemini_modelo: str = "gemini-2.0-flash"
+    #: `gemini-2.0-flash` saiu do ar em setembro de 2026 — a API responde 404 pedindo migração.
+    #:
+    #: `2.5-flash` e não `3.6-flash`, medindo os dois com a chave de verdade: o 3.6 devolveu 503
+    #: em 30s e recusa desligar o raciocínio (400), enquanto o 2.5 responde em 9s com ele
+    #: desligado. O Téo é conversa — latência é a diferença entre útil e abandonado.
+    gemini_modelo: str = "gemini-2.5-flash"
     resend_api_key: str = ""
     resend_remetente: str = "Me Deve <ola@medeve.app>"
     url_do_app: str = "https://medeve.app"

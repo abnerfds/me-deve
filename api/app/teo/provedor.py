@@ -76,7 +76,11 @@ class ProvedorGemini:
         corpo: dict[str, Any] = {
             "system_instruction": {"parts": [{"text": instrucao}]},
             "contents": [_conteudo(turno) for turno in turnos],
-            "generationConfig": {"temperature": 0.2},
+            # `thinkingBudget: 0` desliga o raciocínio interno do modelo. Medido com a chave de
+            # verdade: a mesma pergunta leva 23s com ele e 9s sem — e o Téo é conversa, onde a
+            # espera decide se a pessoa usa de novo. O que ele precisa decidir já está na
+            # instrução e nas ferramentas.
+            "generationConfig": {"temperature": 0.2, "thinkingConfig": {"thinkingBudget": 0}},
         }
         if ferramentas:
             corpo["tools"] = [{"function_declarations": list(ferramentas)}]
@@ -84,7 +88,10 @@ class ProvedorGemini:
         url = f"{URL_DO_GEMINI}/{self._configuracoes.gemini_modelo}:generateContent"
         cabecalhos = {"x-goog-api-key": self._configuracoes.gemini_api_key}
         try:
-            async with httpx.AsyncClient(timeout=20.0) as cliente:
+            # 30s, e não 20: o modelo responde em torno de 9s com o raciocínio desligado, mas a
+            # margem existe porque um 503 do Google no meio de uma conversa gasta o comando
+            # grátis da pessoa sem devolver nada.
+            async with httpx.AsyncClient(timeout=30.0) as cliente:
                 resposta = await cliente.post(url, json=corpo, headers=cabecalhos)
                 resposta.raise_for_status()
                 return _ler(resposta.json())
