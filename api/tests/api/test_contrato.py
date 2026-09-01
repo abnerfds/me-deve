@@ -11,9 +11,11 @@ import json
 import pytest
 from fastapi import FastAPI
 from httpx import AsyncClient
+from pydantic import ValidationError
 
+from app.configuracoes import Configuracoes, obter_configuracoes
 from app.principal import criar_app
-from tests.api.conftest import Conta
+from tests.api.conftest import SEGREDO_DE_TESTE, Conta
 
 #: Chaves obrigatórias de toda resposta de erro.
 FORMA_DO_ERRO = {"mensagem", "campo", "regra"}
@@ -131,3 +133,39 @@ def test_openapi_e_estavel_entre_montagens(aplicacao: FastAPI) -> None:
     # E, dentro da mesma aplicação, o esquema é memorizado: montar de novo a cada `/openapi.json`
     # custaria caro à toa numa rota que a documentação chama a todo instante.
     assert aplicacao.openapi() is primeiro
+
+
+async def test_a_aplicacao_recusa_subir_sem_segredo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A promessa de `configuracoes.py` vale na **subida**, não na primeira requisição.
+
+    Sem isto, um container sem `JWT_SEGREDO` subia, respondia `/saude` com 200 — e o health check
+    do deploy o dava por saudável — enquanto toda rota autenticada devolvia 500.
+    """
+    monkeypatch.setenv("JWT_SEGREDO", "")
+    monkeypatch.setenv("BANCO_URL", "postgresql+asyncpg://nao-usado/nao-usado")
+    obter_configuracoes.cache_clear()
+    monkeypatch.setattr(
+        Configuracoes, "model_config", {**Configuracoes.model_config, "env_file": None}
+    )
+
+    app = criar_app()
+    with pytest.raises(ValidationError):
+        async with app.router.lifespan_context(app):
+            pass  # pragma: no cover -- o `lifespan` estoura antes de entrar no corpo
+
+    obter_configuracoes.cache_clear()
+
+
+async def test_a_aplicacao_sobe_com_a_configuracao_completa(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """E o outro lado: com o segredo no lugar, o ciclo de vida abre e fecha sem reclamar."""
+    monkeypatch.setenv("JWT_SEGREDO", SEGREDO_DE_TESTE)
+    monkeypatch.setenv("BANCO_URL", "postgresql+asyncpg://nao-usado/nao-usado")
+    obter_configuracoes.cache_clear()
+
+    app = criar_app()
+    async with app.router.lifespan_context(app):
+        pass
+
+    obter_configuracoes.cache_clear()

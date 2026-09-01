@@ -30,10 +30,13 @@ services:
         condition: service_healthy
     environment:
       BANCO_URL: postgresql+asyncpg://medeve:medeve@banco:5432/medeve
-      # Sem padrão de propósito: um segredo versionado passa no `min_length=32` e faz a API
-      # subir assinando token com uma string pública, sem nada avisar. Faltando a variável, o
-      # compose recusa subir — que é o que `app/configuracoes.py` promete.
-      JWT_SEGREDO: ${JWT_SEGREDO:?defina JWT_SEGREDO com 32+ caracteres (veja api/.env.exemplo)}
+      # Sem padrão de propósito: um segredo versionado passa no `min_length=32` e faria a API
+      # subir assinando token com uma string pública, sem nada avisar. Vazio, quem recusa é a
+      # própria aplicação (`app/configuracoes.py`), com a mensagem dizendo o que falta.
+      #
+      # Vazio e não `:?` porque a forma obrigatória do compose quebra **todo** comando do
+      # arquivo — inclusive o `logs`, que é o que se chama justamente quando algo deu errado.
+      JWT_SEGREDO: ${JWT_SEGREDO:-}
       # As jornadas em emulador precisam ver o token expirar dentro do tempo do teste.
       MINUTOS_DO_TOKEN_DE_ACESSO: ${MINUTOS_DO_TOKEN_DE_ACESSO:-15}
       RESEND_API_KEY: ${RESEND_API_KEY:-}

@@ -7,7 +7,8 @@ Os erros do domínio viram respostas HTTP num lugar só. O formato é sempre o m
 from __future__ import annotations
 
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request, Response, status
@@ -15,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
+from app.configuracoes import obter_configuracoes
 from app.dominio.erros import (
     ErroDeRegra,
     ForaDoPrazo,
@@ -93,8 +95,22 @@ def _sem_corpo(resposta: dict[str, Any]) -> bool:
     return bool(conteudo.get("schema") == {})
 
 
+@asynccontextmanager
+async def _ciclo_de_vida(app: FastAPI) -> AsyncIterator[None]:
+    """Confere a configuração **na subida**, não na primeira requisição.
+
+    Sem isto, um container sem `JWT_SEGREDO` subia, respondia `/saude` com 200 — e o health check
+    do deploy o dava por saudável — enquanto toda rota autenticada devolvia 500. A promessa do
+    `configuracoes.py` ("faltando a variável, a aplicação não sobe") só vale se alguém a ler
+    antes de aceitar tráfego.
+    """
+    obter_configuracoes()
+    yield
+
+
 def criar_app() -> FastAPI:
     app = FastAPI(
+        lifespan=_ciclo_de_vida,
         generate_unique_id_function=_identificador_da_rota,
         title="Me Deve",
         version="1.0.0",

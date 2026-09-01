@@ -588,9 +588,24 @@ async def test_excluir_conta_apaga_tudo_em_cascata(
         )
         assert sobrou == 0, f"{tabela.__tablename__} ficou com linha órfã"
 
-    # Dívidas e pagamentos não têm `usuario_id`: a cascata chega neles pela cadeia (RN-090).
-    assert await sessao_da_api.scalar(select(func.count()).select_from(tabelas.Divida)) == 0
-    assert await sessao_da_api.scalar(select(func.count()).select_from(tabelas.Pagamento)) == 0
+    # Dívidas e pagamentos não têm `usuario_id`: a cascata chega neles pela cadeia (RN-090). A
+    # contagem segue a cadeia em vez de olhar a tabela inteira — o total global responderia por
+    # qualquer linha de qualquer outra conta que estivesse no banco.
+    dividas_do_dono = (
+        select(func.count())
+        .select_from(tabelas.Divida)
+        .join(tabelas.Devedor, tabelas.Devedor.id == tabelas.Divida.devedor_id)
+        .where(tabelas.Devedor.usuario_id == dono)
+    )
+    pagamentos_do_dono = (
+        select(func.count())
+        .select_from(tabelas.Pagamento)
+        .join(tabelas.Divida, tabelas.Divida.id == tabelas.Pagamento.divida_id)
+        .join(tabelas.Devedor, tabelas.Devedor.id == tabelas.Divida.devedor_id)
+        .where(tabelas.Devedor.usuario_id == dono)
+    )
+    assert await sessao_da_api.scalar(dividas_do_dono) == 0
+    assert await sessao_da_api.scalar(pagamentos_do_dono) == 0
 
 
 async def test_excluir_conta_com_pro_ativo_e_permitido(

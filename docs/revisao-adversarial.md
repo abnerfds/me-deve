@@ -595,3 +595,18 @@ Rodada sobre `bdb1aeb`, com J, K, L, M e N zerados.
 - [x] S06 [BAIXA] RN-080 citada num teste do seletor de data.
 - [x] S07 [BAIXA] RN-085 citada num teste do rótulo do chip.
 - [x] S08 [BAIXA] `fluxo_test` mantém cópia paralela dos fixtures, fora do `confereContrato`.
+
+### Fora das listas — o que a subida real do container mostrou
+
+Provar as correções num `docker compose up` de verdade rendeu dois achados que nenhuma das
+quatro rodadas tinha pego:
+
+- [x] T01 [ALTA] a API subia sem `JWT_SEGREDO` e respondia `/saude` com 200 — o health check do
+  deploy a dava por saudável — enquanto toda rota autenticada estourava 500. A configuração só
+  era lida na primeira requisição; agora é lida no ciclo de vida, e o container morre na subida,
+  que é o que `configuracoes.py` sempre prometeu.
+- [x] T02 [MÉDIA] a forma obrigatória do compose (`${JWT_SEGREDO:?...}`) quebrava **todo**
+  comando do arquivo, inclusive o `logs` — que é justamente o que se chama quando algo deu
+  errado. A variável volta a ser opcional no compose; quem recusa é a aplicação.
+- [x] T03 [BAIXA] o teste da cascata de RN-090 contava linhas da tabela inteira; passou a seguir
+  a cadeia até o dono, para não responder por dados de outra conta.
