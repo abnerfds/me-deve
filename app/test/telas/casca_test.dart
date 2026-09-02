@@ -3658,6 +3658,111 @@ void main() {
     });
   });
 
+  group('`3b` — a conversa fica ancorada no fim', () {
+    /// Onde a lista da conversa está, e até onde ela vai.
+    ({double onde, double fim}) rolagem(WidgetTester tester) {
+      // A conversa em si, e não o campo de escrever, que também rola quando o texto é longo.
+      final posicao = tester
+          .state<ScrollableState>(
+            find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+          )
+          .position;
+      return (onde: posicao.pixels, fim: posicao.maxScrollExtent);
+    }
+
+    /// Uma conversa comprida o bastante para não caber na tela.
+    Map<String, dynamic> conversaComprida() => conversaDoTeo(
+      restantes: null,
+      pro: true,
+      mensagens: [
+        for (var i = 0; i < 14; i++) ...[
+          {
+            'id': 'p-$i',
+            'papel': 'usuario',
+            'texto': 'Quanto o Carlos me deve?',
+            'blocos': <Map<String, dynamic>>[],
+          },
+          {
+            'id': 't-$i',
+            'papel': 'teo',
+            'texto': r'O Carlos ainda deve R$ 450,00 e está 12 dias atrasado.',
+            'blocos': <Map<String, dynamic>>[],
+          },
+        ],
+      ],
+    );
+
+    testWidgets('abrir a conversa mostra o fim dela, não o começo', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaComprida());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
+      await tester.pumpAndSettle();
+
+      final onde = rolagem(tester);
+      expect(onde.fim, greaterThan(0), reason: 'a conversa precisa ser maior que a tela');
+      expect(onde.onde, onde.fim, reason: 'entrar no Téo é entrar no fim da conversa');
+    });
+
+    testWidgets('quem rola para trás não é puxado de volta', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaComprida());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
+      await tester.pumpAndSettle();
+      expect(rolagem(tester).onde, rolagem(tester).fim);
+
+      // A pessoa arrasta para ver uma mensagem antiga, e o dedo continua na tela: o Téo não
+      // pode puxá-la de volta para o fim no meio da leitura.
+      final dedo = await tester.startGesture(tester.getCenter(find.byType(ListView)));
+      await dedo.moveBy(const Offset(0, 220));
+      await tester.pump();
+
+      expect(rolagem(tester).onde, lessThan(rolagem(tester).fim));
+
+      await dedo.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a resposta que chega não nasce fora da tela', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, conversaComprida())
+        ..responder(
+          'POST /teo/mensagens',
+          200,
+          respostaDoTeo([
+            {
+              'tipo': 'texto',
+              'texto':
+                  r'O Carlos ainda deve R$ 450,00 — e está 12 dias atrasado. '
+                  r'Ele já pagou R$ 150 dos R$ 600 que pegou em junho.',
+            },
+            {'tipo': 'devedor', 'devedor': carlosNaLista},
+          ], restantes: null),
+        );
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'Quanto o Carlos me deve?');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Enviar'));
+      await tester.pumpAndSettle();
+
+      // O card do devedor chega junto do texto e cresce depois do primeiro quadro: um pulo só
+      // pousava numa extensão que ainda ia aumentar.
+      final onde = rolagem(tester);
+      expect(onde.onde, onde.fim, reason: 'a resposta ficou abaixo da dobra');
+    });
+  });
+
   group('t15 — o Téo em movimento', () {
     Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);

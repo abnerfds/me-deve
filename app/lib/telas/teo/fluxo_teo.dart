@@ -365,7 +365,10 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   Widget build(BuildContext context) {
     return TelaDaConversa(
       estado: _estado,
-      mensagens: _mensagens,
+      // Uma cópia, e não a lista viva: entregando sempre o mesmo objeto, a tela comparava a
+      // contagem de mensagens consigo mesma e nunca via mensagem nova — foi assim que a
+      // conversa parou de rolar para a resposta.
+      mensagens: List.unmodifiable(_mensagens),
       estadoDoTeo: _momento.estado,
       aoTerminarAReacao: _momento.terminouAReacao,
       falaQueChega: _falaQueChega,

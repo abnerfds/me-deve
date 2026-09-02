@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:medeve_api/api.dart';
 
 import '../../design/componentes/orbe_do_teo.dart';
@@ -107,18 +108,71 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
   final _rolagem = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    // Quem abre a conversa quer ver o fim dela, não o começo.
+    _irParaOFim();
+  }
+
+  @override
   void didUpdateWidget(TelaDaConversa anterior) {
     super.didUpdateWidget(anterior);
     // `3b` — a conversa fica ancorada embaixo: a resposta nova nasce colada na barra de
     // escrever, e não fora da tela. Depois da dobra, sem isto ninguém via o que o Téo
     // respondeu sem rolar à mão.
-    if (widget.mensagens.length != anterior.mensagens.length) _irParaOFim();
+    //
+    // O histórico chegando conta tanto quanto uma resposta nova: entrar na conversa e cair no
+    // topo, na mensagem mais velha, é o mesmo defeito visto de outro ângulo.
+    //
+    // A contagem sozinha não bastava: o fluxo entregava sempre a **mesma** lista, então
+    // `anterior.mensagens` e `widget.mensagens` eram o mesmo objeto e os dois comprimentos
+    // nunca diferiam. Hoje ele entrega uma cópia a cada quadro, e a comparação volta a valer.
+    if (widget.mensagens.length != anterior.mensagens.length ||
+        widget.estado != anterior.estado ||
+        widget.falaQueChega != anterior.falaQueChega) {
+      _irParaOFim();
+    }
   }
 
-  void _irParaOFim() {
+  /// Quantos quadros o fim continua sendo perseguido depois que a mensagem entra.
+  ///
+  /// Um pulo só não bastava: no quadro em que a mensagem nasce a lista ainda não tem a altura
+  /// final — os cards do bloco chegam junto e a fala do Téo cresce palavra por palavra
+  /// (`15f`) por até 2,5s. O pulo pousava numa extensão que logo aumentava, e a resposta
+  /// terminava fora da tela.
+  static const _quadrosAtePararDePerseguir = 8;
+
+  /// Uma perseguição por vez: duas cadeias em paralelo brigariam pelo mesmo controlador.
+  bool _perseguindoOFim = false;
+
+  void _irParaOFim({int tentativa = 0}) {
+    if (tentativa == 0 && _perseguindoOFim) return;
+    _perseguindoOFim = true;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_rolagem.hasClients) return;
-      _rolagem.jumpTo(_rolagem.position.maxScrollExtent);
+      if (!mounted || !_rolagem.hasClients) {
+        _perseguindoOFim = false;
+        return;
+      }
+
+      // Se a pessoa começou a rolar, a vontade dela vence: ninguém quer ser puxado de volta
+      // para o fim no meio de uma leitura.
+      if (_rolagem.position.userScrollDirection != ScrollDirection.idle) {
+        _perseguindoOFim = false;
+        return;
+      }
+
+      final fim = _rolagem.position.maxScrollExtent;
+      if (_rolagem.position.pixels != fim) _rolagem.jumpTo(fim);
+
+      // Enquanto a fala aparece, o fim se move a cada quadro; depois dela, alguns quadros
+      // bastam para o layout assentar.
+      final crescendo = widget.falaQueChega != null;
+      if (crescendo || tentativa < _quadrosAtePararDePerseguir) {
+        _irParaOFim(tentativa: tentativa + 1);
+        return;
+      }
+      _perseguindoOFim = false;
     });
   }
 
