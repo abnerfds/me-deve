@@ -216,7 +216,9 @@ class BotaoNovaDivida extends StatelessWidget {
       // TalkBack lê o mesmo botão duas vezes — uma delas muda.
       excludeSemantics: true,
       child: Material(
-        color: context.cores.acao,
+        // `20a` — o "+" deixou de ser verde cheio quando o Téo chegou à barra: o verde sólido
+        // agora é só dele. Dois botões cheios na mesma altura disputariam a mesma atenção.
+        color: context.cores.superficie,
         borderRadius: BorderRadius.circular(Medidas.raioFab),
         elevation: 0,
         // `12d` — o anel de foco vale para todo componente que recebe foco, com o raio do
@@ -231,235 +233,10 @@ class BotaoNovaDivida extends StatelessWidget {
               height: Medidas.ladoFab,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Medidas.raioFab),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x66197A34), blurRadius: 16, offset: Offset(0, 6)),
-                ],
+                border: Border.all(color: context.cores.acao, width: 2),
               ),
               alignment: Alignment.center,
-              child: Icon(Icones.novaDivida.desenho, size: 30, color: context.cores.branco),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// O que a barra do Téo pode oferecer agora (`12c`).
-enum EstadoDoMicrofone {
-  /// Tem permissão: o botão redondo verde com o microfone.
-  disponivel,
-
-  /// Ainda dá para pedir ao sistema: a pílula "Permitir".
-  podePedir,
-
-  /// A pessoa já recusou e o pedido não reaparece: a pílula "Abrir ajustes".
-  soNosAjustes,
-}
-
-/// A pílula das duas barras sem microfone de `12c`.
-///
-/// "Permitir" é verde clara — é o caminho que a gente quer; "Abrir ajustes" é contornada, porque
-/// leva para fora do app.
-class _PilulaDoMicrofone extends StatelessWidget {
-  const _PilulaDoMicrofone({required this.rotulo, required this.verde, required this.aoTocar});
-
-  final String rotulo;
-  final bool verde;
-  final VoidCallback? aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: rotulo,
-      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-      // anuncia o botão e o duplo-toque não chama nada.
-      onTap: aoTocar,
-      excludeSemantics: true,
-      // `12d` — o anel de foco vale para todo componente que recebe foco.
-      child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.raioPill,
-        child: InkWell(
-          onTap: aoTocar,
-          borderRadius: Medidas.raioPillBorda,
-          // `1u` — "o desenho pode ser menor; a área de toque não". O 48 é do `SizedBox` de
-          // fora; o `Container` pintado mantém o tamanho desenhado (padding 12/16 sobre 13px,
-          // uns 40dp). Com o `minHeight` no mesmo `Container` que pinta, a pílula crescia para
-          // 53 e encostava na borda da barra de 56.
-          child: SizedBox(
-            height: Medidas.alvoMinimo,
-            child: Center(
-              widthFactor: 1,
-              child: Container(
-                // Sem `alignment` aqui: um `Container` alinhado cresce até as constraints, e
-                // voltaria a ocupar os 48 do alvo. Quem centraliza é o `Center` de fora.
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: verde ? context.cores.containerVerde : Colors.transparent,
-                  borderRadius: Medidas.raioPillBorda,
-                  border: verde
-                      ? null
-                      : Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
-                ),
-                child: Text(
-                  rotulo,
-                  style: Tipos.pilulaDoMicrofone.copyWith(
-                    color: verde ? context.cores.acaoEscura : context.cores.texto,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A barra do Téo na base do Início (`5a`, `1f`).
-///
-/// Dá para falar **ou** digitar. Sem permissão o botão de microfone dá lugar à pílula que
-/// resolve a permissão, e o texto explica o porquê (`12c`) — o Téo continua 100% funcional por
-/// texto.
-class BarraDoTeo extends StatelessWidget {
-  const BarraDoTeo({
-    required this.dica,
-    required this.aoTocar,
-    required this.aoFalar,
-    this.microfone = EstadoDoMicrofone.disponivel,
-    this.estadoDoTeo = EstadoDoTeo.repouso,
-    this.aoTerminarAReacao,
-    this.aoPedirMicrofone,
-    this.rotuloDaAcao,
-    super.key,
-  });
-
-  /// 'Pergunte pro Téo: "Carlos pagou 100"' no Início com dados; outra frase no vazio.
-  final String dica;
-
-  final VoidCallback aoTocar;
-  final VoidCallback aoFalar;
-
-  /// `12c` — o que a barra oferece agora.
-  final EstadoDoMicrofone microfone;
-
-  /// `t15` — em que momento o Téo está. Repouso respira; o resto conta o que ele faz.
-  final EstadoDoTeo estadoDoTeo;
-
-  /// A reação de evento acabou (`15g`, `15h`, `15i`).
-  final VoidCallback? aoTerminarAReacao;
-
-  /// O toque na pílula de `12c`: pedir a permissão ou abrir os Ajustes.
-  final VoidCallback? aoPedirMicrofone;
-
-  final String? rotuloDaAcao;
-
-  /// `12c` — sem microfone a barra explica o porquê no lugar da dica de fala.
-  String get _dicaDoEstado => switch (microfone) {
-    EstadoDoMicrofone.disponivel => dica,
-    EstadoDoMicrofone.podePedir => 'Digite pro Téo — o mic está sem permissão',
-    EstadoDoMicrofone.soNosAjustes => 'Ative o microfone nos Ajustes do Android',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: context.cores.fundo,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Material(
-        color: context.cores.superficie,
-        borderRadius: Medidas.raioPillBorda,
-        // `12d` — o anel de foco vale para todo componente que recebe foco.
-        child: AnelDeFoco.aoRedorDe(
-          raio: Medidas.raioPill,
-          child: InkWell(
-            onTap: aoTocar,
-            borderRadius: Medidas.raioPillBorda,
-            child: Container(
-              height: Medidas.alturaBarraDoTeo,
-              padding: const EdgeInsets.only(left: 14, right: 8),
-              decoration: BoxDecoration(
-                borderRadius: Medidas.raioPillBorda,
-                border: Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
-                boxShadow: const [
-                  BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4)),
-                ],
-              ),
-              child: Row(
-                children: [
-                  // Sem permissão a barra vira um convite de texto: o losango sai para o aviso
-                  // caber numa linha só, como no desenho de `12c`.
-                  if (microfone == EstadoDoMicrofone.disponivel) ...[
-                    // `15k` — o mesmo elemento sobe para o cabeçalho da conversa, sem fade.
-                    Hero(
-                      tag: 'orbe-do-teo',
-                      child: OrbeDoTeo(
-                        estado: estadoDoTeo,
-                        lado: 40,
-                        aoTerminar: aoTerminarAReacao,
-                      ),
-                    ),
-                    const SizedBox(width: Medidas.espaco12),
-                  ],
-                  Expanded(
-                    child: Text(
-                      _dicaDoEstado,
-                      // Sem microfone o texto explica uma pendência, e vem um degrau mais escuro
-                      // que a dica normal de `5a` (`12c`).
-                      style: microfone == EstadoDoMicrofone.disponivel
-                          ? Tipos.dicaDoTeo
-                          : Tipos.dicaDoTeo.copyWith(color: context.cores.textoSecundario),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: Medidas.espaco12),
-                  if (microfone == EstadoDoMicrofone.disponivel)
-                    Semantics(
-                      container: true,
-                      button: true,
-                      label: rotuloDaAcao ?? Icones.microfone.nome,
-                      // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
-                      // duplo-toque não chama nada.
-                      onTap: aoFalar,
-                      // `excludeSemantics`: sem ele o `InkResponse` publica um segundo nó tocável
-                      // dentro deste, e o TalkBack lê o mesmo botão duas vezes — um deles mudo.
-                      excludeSemantics: true,
-                      // `12d` — o anel de foco vale para todo componente que recebe foco, com o
-                      // raio do próprio componente: o mic é redondo.
-                      child: AnelDeFoco.aoRedorDe(
-                        raio: Medidas.ladoMic / 2,
-                        child: InkResponse(
-                          onTap: aoFalar,
-                          radius: Medidas.ladoMic / 2,
-                          child: Container(
-                            width: Medidas.ladoMic,
-                            height: Medidas.ladoMic,
-                            decoration: BoxDecoration(
-                              color: context.cores.acao,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              Icones.microfone.desenho,
-                              size: 22,
-                              color: context.cores.branco,
-                            ),
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    _PilulaDoMicrofone(
-                      rotulo: microfone == EstadoDoMicrofone.podePedir
-                          ? 'Permitir'
-                          : 'Abrir ajustes',
-                      verde: microfone == EstadoDoMicrofone.podePedir,
-                      aoTocar: aoPedirMicrofone,
-                    ),
-                ],
-              ),
+              child: Icon(Icones.novaDivida.desenho, size: 28, color: context.cores.acao),
             ),
           ),
         ),
@@ -503,10 +280,32 @@ class BannerDeAnuncio extends StatelessWidget {
 enum Aba { inicio, resumo, ajustes }
 
 class BarraDeAbas extends StatelessWidget {
-  const BarraDeAbas({required this.ativa, required this.aoTrocar, super.key});
+  const BarraDeAbas({
+    required this.ativa,
+    required this.aoTrocar,
+    this.aoAbrirTeo,
+    this.estadoDoTeo = EstadoDoTeo.repouso,
+    this.teoApressado = false,
+    this.aoTerminarAReacao,
+    super.key,
+  });
 
   final Aba ativa;
   final ValueChanged<Aba> aoTrocar;
+
+  /// `22a` — o Téo vive no meio da barra, entre Resumo e Ajustes. Nulo onde ele não cabe:
+  /// `11a` não tem lista, e sem lista não há nada sobre o que perguntar.
+  ///
+  /// O toque abre a conversa, não o microfone: quem ainda não assina precisa ver o convite de
+  /// `4f` antes, e o microfone tem o botão dele dentro de `3b`.
+  final VoidCallback? aoAbrirTeo;
+
+  final EstadoDoTeo estadoDoTeo;
+
+  /// `22b` — respiração acelerada porque alguém está atrasado.
+  final bool teoApressado;
+
+  final VoidCallback? aoTerminarAReacao;
 
   @override
   Widget build(BuildContext context) {
@@ -520,35 +319,142 @@ class BarraDeAbas extends StatelessWidget {
     // rótulos "Início", "Resumo" e "Ajustes" apareciam cortados pelos botões do Android. Os
     // goldens rodam numa janela sem áreas do sistema, então nada disso aparecia em teste.
     final sistema = MediaQuery.viewPaddingOf(context).bottom;
+    // `22a` — o disco do Téo sobe 26 acima da barra, e essa faixa faz parte do componente: o
+    // que fica fora da caixa do pai não recebe toque, e metade do botão seria só desenho.
+    final comTeo = aoAbrirTeo != null;
+    final subida = comTeo ? Medidas.subidaDoDisco : 0.0;
+
+    Widget slot(Widget aba) => Expanded(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        // A aba ocupa só os 64 de baixo: a faixa por onde o disco sobe é dele.
+        child: SizedBox(height: Medidas.alturaBarraDeAbas, child: aba),
+      ),
+    );
+
     return FocusTraversalGroup(
-      child: Container(
-        height: Medidas.alturaBarraDeAbas + sistema,
-        padding: EdgeInsets.only(bottom: sistema),
-        decoration: BoxDecoration(
-          color: context.cores.superficie,
-          border: Border(top: BorderSide(color: context.cores.divisor)),
-        ),
-        child: Row(
+      child: SizedBox(
+        height: Medidas.alturaBarraDeAbas + subida + sistema,
+        child: Stack(
           children: [
-            _ItemDeAba(
-              rotulo: Icones.inicio.nome,
-              icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
-              ativa: ativa == Aba.inicio,
-              aoTocar: () => aoTrocar(Aba.inicio),
+            // A barra desenhada continua com 64; a faixa de cima é transparente.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: Medidas.alturaBarraDeAbas + sistema,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.cores.superficie,
+                  border: Border(top: BorderSide(color: context.cores.divisor)),
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-            _ItemDeAba(
-              rotulo: Icones.resumo.nome,
-              icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
-              ativa: ativa == Aba.resumo,
-              aoTocar: () => aoTrocar(Aba.resumo),
-            ),
-            _ItemDeAba(
-              rotulo: Icones.ajustes.nome,
-              icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
-              ativa: ativa == Aba.ajustes,
-              aoTocar: () => aoTrocar(Aba.ajustes),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: sistema,
+              child: Row(
+                children: [
+                  slot(
+                    _ItemDeAba(
+                      rotulo: Icones.inicio.nome,
+                      icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
+                      ativa: ativa == Aba.inicio,
+                      aoTocar: () => aoTrocar(Aba.inicio),
+                    ),
+                  ),
+                  slot(
+                    _ItemDeAba(
+                      rotulo: Icones.resumo.nome,
+                      icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
+                      ativa: ativa == Aba.resumo,
+                      aoTocar: () => aoTrocar(Aba.resumo),
+                    ),
+                  ),
+                  if (comTeo)
+                    _DiscoDoTeo(
+                      estado: estadoDoTeo,
+                      apressado: teoApressado,
+                      aoTocar: aoAbrirTeo!,
+                      aoTerminarAReacao: aoTerminarAReacao,
+                    ),
+                  slot(
+                    _ItemDeAba(
+                      rotulo: Icones.ajustes.nome,
+                      icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
+                      ativa: ativa == Aba.ajustes,
+                      aoTocar: () => aoTrocar(Aba.ajustes),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O Téo no meio da barra de abas (`22a`).
+///
+/// Não é uma aba: é uma ação. Por isso não tem rótulo, não fica "ativo", e sobe para fora da
+/// barra — o disco do mesmo tom da superfície abre um buraco nela, e é isso que diz que o botão
+/// está numa camada acima das três abas.
+class _DiscoDoTeo extends StatelessWidget {
+  const _DiscoDoTeo({
+    required this.estado,
+    required this.apressado,
+    required this.aoTocar,
+    this.aoTerminarAReacao,
+  });
+
+  final EstadoDoTeo estado;
+  final bool apressado;
+  final VoidCallback aoTocar;
+  final VoidCallback? aoTerminarAReacao;
+
+  @override
+  Widget build(BuildContext context) {
+    // Largura fixa, e não um quarto da barra: o disco tem o tamanho que tem, e as três abas
+    // ficam com o resto. Com a fonte grande do sistema, um quarto não cabia "Ajustes" numa
+    // linha só, e o rótulo quebrava em duas.
+    return SizedBox(
+      width: Medidas.discoDoTeo,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: Semantics(
+          container: true,
+          button: true,
+          label: apressado ? 'Falar com o Téo — tem um aviso' : 'Falar com o Téo',
+          excludeSemantics: true,
+          onTap: aoTocar,
+          child: Material(
+            color: context.cores.superficie,
+            shape: const CircleBorder(),
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.discoDoTeo / 2,
+              child: InkWell(
+                onTap: aoTocar,
+                customBorder: const CircleBorder(),
+                child: SizedBox(
+                  width: Medidas.discoDoTeo,
+                  height: Medidas.discoDoTeo,
+                  child: Center(
+                    child: OrbeDoTeo(
+                      estado: estado,
+                      lado: 64,
+                      apressado: apressado,
+                      aoTerminar: aoTerminarAReacao,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -570,28 +476,33 @@ class _ItemDeAba extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        container: true,
-        button: true,
-        selected: ativa,
-        label: rotulo,
-        excludeSemantics: true,
-        // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-        // anuncia o botão e o duplo-toque não chama nada.
-        onTap: aoTocar,
-        child: AnelDeFoco.aoRedorDe(
-          raio: Medidas.espaco8,
-          child: InkWell(
-            onTap: aoTocar,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icone, size: 22, color: ativa ? context.cores.acao : context.cores.dica),
-                const SizedBox(height: Medidas.espaco4),
-                Text(rotulo, style: ativa ? Tipos.abaAtiva : Tipos.abaInativa),
-              ],
-            ),
+    return Semantics(
+      container: true,
+      button: true,
+      selected: ativa,
+      label: rotulo,
+      excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkWell(
+          onTap: aoTocar,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icone, size: 22, color: ativa ? context.cores.acao : context.cores.dica),
+              const SizedBox(height: Medidas.espaco4),
+              // Uma linha só: com o Téo no meio a aba ficou mais estreita, e na fonte grande
+              // do sistema "Ajustes" quebrava em duas — o que estourava a altura da barra.
+              Text(
+                rotulo,
+                style: ativa ? Tipos.abaAtiva : Tipos.abaInativa,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
         ),
       ),

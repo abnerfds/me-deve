@@ -68,6 +68,7 @@ Widget ajustes({
       aoAbrirPrivacidade: aoAbrirPrivacidade ?? () {},
       aoAbrirExclusaoNaWeb: aoAbrirExclusaoNaWeb ?? () {},
       aoTrocarAba: aoTrocarAba ?? (_) {},
+      aoAbrirTeo: () {},
       aoTentarDeNovo: aoTentarDeNovo ?? () {},
     ),
   );

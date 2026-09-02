@@ -21,6 +21,7 @@ class TelaResumo extends StatelessWidget {
     required this.estado,
     required this.aoCobrar,
     required this.aoTrocarAba,
+    required this.aoAbrirTeo,
     required this.aoTentarDeNovo,
     this.resumo,
     this.mostrarAnuncio = true,
@@ -38,6 +39,9 @@ class TelaResumo extends StatelessWidget {
 
   final ValueChanged<api.DevedorAtrasado> aoCobrar;
   final ValueChanged<Aba> aoTrocarAba;
+
+  /// `22a` — o Téo vive na barra de abas, e por isso está nas três telas que a têm.
+  final VoidCallback aoAbrirTeo;
   final VoidCallback aoTentarDeNovo;
 
   final bool mostrarAnuncio;
@@ -76,7 +80,7 @@ class TelaResumo extends StatelessWidget {
             Expanded(child: _miolo(context)),
             if (mostrarAnuncio && estado == EstadoDoInicio.comDados && !_semDados)
               BannerDeAnuncio(criativo: anuncio),
-            BarraDeAbas(ativa: Aba.resumo, aoTrocar: aoTrocarAba),
+            BarraDeAbas(ativa: Aba.resumo, aoTrocar: aoTrocarAba, aoAbrirTeo: aoAbrirTeo),
           ],
         ),
       ),

@@ -550,10 +550,9 @@ void main() {
 
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(find.bySemanticsLabel('Nova dívida'), findsOneWidget);
-      // Sem escuta, a barra do Téo mostra a pílula de `12c` no lugar do botão de microfone —
-      // e continua sendo o caminho para a conversa.
-      expect(find.text('Digite pro Téo — o mic está sem permissão'), findsOneWidget);
-      expect(find.bySemanticsLabel('Permitir'), findsOneWidget);
+      // `22a` — o Téo vive na barra de abas, e o disco aparece com ou sem microfone: a
+      // permissão é assunto da conversa, não do Início.
+      expect(find.bySemanticsLabel(RegExp('^Falar com o Téo')), findsOneWidget);
       expect(find.bySemanticsLabel('Quitados, 1'), findsOneWidget);
       expect(find.text('Resumo'), findsOneWidget);
       expect(tester.takeException(), isNull);

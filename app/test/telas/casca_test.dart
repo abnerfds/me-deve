@@ -17,7 +17,6 @@ import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
-import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/orbe_do_teo.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
@@ -224,8 +223,9 @@ class EscutaDeTeste implements Escuta {
 /// Abre a conversa do Téo pelo texto da barra do Início.
 ///
 /// O microfone da barra é outro caminho: ele abre `3c` já ouvindo (`5a`).
-Future<void> tocarNaBarraDoTeo(WidgetTester tester) async {
-  await tester.tap(find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first);
+/// `22a` — o caminho para o Téo é o disco no meio da barra de abas.
+Future<void> tocarNoTeo(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
   await tester.pumpAndSettle();
 }
 
@@ -1047,9 +1047,7 @@ void main() {
       await tester.pumpAndSettle();
       // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
       // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
-      await tester.tap(
-        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
-      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       await tester.pumpAndSettle();
 
       // Sem Pro e com a conversa vazia, o convite de `4f` abre antes; entrar nela é o primeiro
@@ -1138,7 +1136,7 @@ void main() {
       expect(find.text('Criar dívida'), findsNothing);
     });
 
-    testWidgets('5a — o microfone da barra abre a conversa já ouvindo', (tester) async {
+    testWidgets('`22a` — o disco abre a conversa, e falar é o botão de dentro', (tester) async {
       usarFrameDoDesign(tester);
       final escuta = EscutaDeTeste(texto: 'Carlos pagou cem');
       final api = apiComInicio()
@@ -1146,10 +1144,16 @@ void main() {
 
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       await tester.pumpAndSettle();
 
-      // O mic leva a `3c`, não à conversa parada em `3b`.
+      // O disco leva a `3b`, com o histórico — não direto ao microfone: quem ainda não assina
+      // precisa ver o convite de `4f` antes, e `12c` pede que o Téo funcione inteiro por texto.
+      expect(find.text('TÉO ESTÁ OUVINDO…'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
+      await tester.pumpAndSettle();
       expect(find.text('TÉO ESTÁ OUVINDO…'), findsOneWidget);
       expect(find.text('"Carlos pagou cem"'), findsOneWidget);
     });
@@ -1191,7 +1195,7 @@ void main() {
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       expect(find.text('PDF de agosto pronto'), findsOneWidget);
       await tester.tap(find.text('Compartilhar'));
@@ -1236,7 +1240,7 @@ void main() {
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       await tester.tap(find.text('Compartilhar'));
       await tester.pumpAndSettle();
@@ -1275,7 +1279,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       expect(find.text('Dívida criada'), findsOneWidget);
       expect(find.text('Carlos já aparece na sua lista'), findsOneWidget);
@@ -1369,7 +1373,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       expect(find.text('Seus comandos grátis de hoje acabaram'), findsOneWidget);
       expect(find.text('Assinar Pro · 1 mês grátis'), findsOneWidget);
@@ -1845,7 +1849,7 @@ void main() {
 
     testWidgets('Téo', (tester) async {
       final api = comFalhaEm('GET /teo/mensagens');
-      await conferirSuporte(tester, api, tocarNaBarraDoTeo);
+      await conferirSuporte(tester, api, tocarNoTeo);
     });
 
     testWidgets('detalhe da pessoa', (tester) async {
@@ -2068,7 +2072,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Sem convite em Ajustes, o caminho do assinante para `12b` é o cabeçalho do Téo.
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
       expect(find.text('incluído no Pro'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
@@ -2171,9 +2175,7 @@ void main() {
       await tester.pumpAndSettle();
       // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
       // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
-      await tester.tap(
-        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
-      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       await tester.pumpAndSettle();
 
       // Sem Pro e com a conversa vazia, o convite de `4f` abre antes; entrar nela é o primeiro
@@ -2258,9 +2260,7 @@ void main() {
       final montado = montar(api);
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
-      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       await tester.pumpAndSettle();
 
       final pdf = api.segurar('GET /exportacoes/mensal.pdf?ano=2026&mes=8');
@@ -2456,7 +2456,7 @@ void main() {
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       await tester.tap(find.text('Cobrar no WhatsApp'));
       await tester.pumpAndSettle();
@@ -2490,7 +2490,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       await tester.tap(find.text('Ver resumo completo'));
       await tester.pumpAndSettle();
@@ -2541,33 +2541,6 @@ void main() {
       );
       // E o token continua guardado: é o que dá a próxima chance.
       expect(await montado.cofre.ler('compra_a_validar'), 'token-do-play');
-    });
-
-    testWidgets('4f — o convite não sobe por cima do microfone já aberto', (tester) async {
-      usarFrameDoDesign(tester);
-      final escuta = EscutaDeTeste();
-      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaVazia());
-      api.segurar('GET /teo/mensagens');
-
-      // O microfone da barra do Início abre `3c` já ouvindo, enquanto o histórico ainda vem.
-      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      // Sem `pumpAndSettle`: o esqueleto da conversa pulsa para sempre enquanto o histórico não
-      // chega, e assentar nunca acontece.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byType(SheetDeEscuta), findsOneWidget);
-
-      // O histórico volta e diz que a pessoa não tem Pro: sem a guarda, `4f` cobria a tela com
-      // a gravação correndo por baixo.
-      api.soltar('GET /teo/mensagens');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-
-      expect(find.text('Assinar Pro · 1 mês grátis'), findsNothing);
-      expect(find.byType(SheetDeEscuta), findsOneWidget);
     });
 
     testWidgets('3c — fechar o sheet pelo véu desliga o microfone', (tester) async {
@@ -3167,7 +3140,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       // RN-144 — sem comando sobrando o botão fica inerte: nada é enviado e o convite continua
       // na tela. O caminho é assinar.
@@ -3195,9 +3168,7 @@ void main() {
       await tester.pumpAndSettle();
       // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
       // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
-      await tester.tap(
-        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
-      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Usar comando grátis'));
       await tester.pumpAndSettle();
@@ -3212,61 +3183,6 @@ void main() {
     });
   });
 
-  group('12c — o microfone na barra do Início', () {
-    testWidgets('sem permissão, a barra troca o mic pela pílula que a resolve', (tester) async {
-      usarFrameDoDesign(tester);
-      final escuta = EscutaDeTeste(tem: false);
-      final api = apiComInicio();
-
-      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Digite pro Téo — o mic está sem permissão'), findsOneWidget);
-      expect(find.bySemanticsLabel('Falar com o Téo'), findsNothing);
-
-      await tester.tap(find.bySemanticsLabel('Permitir'));
-      await tester.pumpAndSettle();
-
-      expect(escuta.preparos, 1);
-      expect(find.bySemanticsLabel('Falar com o Téo'), findsOneWidget);
-      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsOneWidget);
-    });
-
-    testWidgets('recusado, o caminho passa a ser os Ajustes do Android', (tester) async {
-      usarFrameDoDesign(tester);
-      final escuta = EscutaDeTeste(tem: false, concede: false);
-      final api = apiComInicio();
-
-      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.bySemanticsLabel('Permitir'));
-      await tester.pumpAndSettle();
-
-      // O Android não mostra o pedido duas vezes: depois da recusa só os Ajustes resolvem.
-      expect(find.text('Ative o microfone nos Ajustes do Android'), findsOneWidget);
-      expect(find.bySemanticsLabel('Permitir'), findsNothing);
-
-      await tester.tap(find.bySemanticsLabel('Abrir ajustes'));
-      await tester.pumpAndSettle();
-
-      expect(escuta.ajustesAbertos, 1);
-      expect(escuta.preparos, 1);
-    });
-
-    testWidgets('com permissão, a barra já nasce com o botão de falar', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = apiComInicio();
-
-      await tester.pumpWidget(montar(api, escuta: EscutaDeTeste()).arvore);
-      await tester.pumpAndSettle();
-
-      expect(find.bySemanticsLabel('Falar com o Téo'), findsOneWidget);
-      expect(find.bySemanticsLabel('Permitir'), findsNothing);
-      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsOneWidget);
-    });
-  });
-
   group('fechando as pontas', () {
     testWidgets('4f — sem Pro, a conversa começa pelo convite', (tester) async {
       usarFrameDoDesign(tester);
@@ -3274,7 +3190,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       expect(find.text('0 de 3 comandos grátis usados'), findsOneWidget);
       await tester.tap(find.text('Usar comando grátis'));
@@ -3292,7 +3208,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tocarNaBarraDoTeo(tester);
+      await tocarNoTeo(tester);
 
       expect(find.text('Usar comando grátis'), findsNothing);
       expect(find.text('incluído no Pro'), findsOneWidget);
@@ -3717,13 +3633,36 @@ void main() {
     });
   });
 
+  group('`22a` — o Téo na barra de abas', () {
+    testWidgets('o disco leva ao Téo das três abas, não só do Início', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /resumo', 200, resumo)
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true))
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+
+      for (final aba in ['Resumo', 'Ajustes']) {
+        await tester.tap(find.text(aba));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
+        await tester.pumpAndSettle();
+        expect(find.byType(TextField), findsOneWidget, reason: 'o Téo não abriu de $aba');
+
+        await tester.tap(find.bySemanticsLabel('Voltar'));
+        await tester.pumpAndSettle();
+      }
+    });
+  });
+
   group('t15 — o Téo em movimento', () {
     Future<void> abrirTeo(WidgetTester tester, ApiDeTeste api, {Escuta? escuta}) async {
       await tester.pumpWidget(montar(api, escuta: escuta).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(of: find.byType(BarraDoTeo), matching: find.byType(Text)).first,
-      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       await tester.pumpAndSettle();
       if (find.text('Usar comando grátis').evaluate().isNotEmpty) {
         await tester.tap(find.text('Usar comando grátis'));

@@ -31,6 +31,7 @@ class TelaAjustes extends StatelessWidget {
     required this.aoAbrirPrivacidade,
     required this.aoAbrirExclusaoNaWeb,
     required this.aoTrocarAba,
+    required this.aoAbrirTeo,
     required this.aoTentarDeNovo,
     this.perfil,
     required this.versao,
@@ -70,6 +71,9 @@ class TelaAjustes extends StatelessWidget {
   /// A página de exclusão fora do app (`12f`), que o Play exige linkada em Ajustes.
   final VoidCallback aoAbrirExclusaoNaWeb;
   final ValueChanged<Aba> aoTrocarAba;
+
+  /// `22a` — o Téo vive na barra de abas, e por isso está nas três telas que a têm.
+  final VoidCallback aoAbrirTeo;
   final VoidCallback aoTentarDeNovo;
 
   /// A versão instalada, vinda do próprio pacote — `1l` mostra a que a pessoa tem no aparelho.
@@ -111,18 +115,19 @@ class TelaAjustes extends StatelessWidget {
                 // vertical — e o teclado voltava a uma aba já visitada em vez de seguir para o
                 // link seguinte.
                 Expanded(child: FocusTraversalGroup(child: _miolo(context))),
-                BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba),
+                BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba, aoAbrirTeo: aoAbrirTeo),
               ],
             ),
             if (aviso != null)
               Positioned(
                 left: Medidas.espaco16,
                 right: Medidas.espaco16,
-                // A barra de abas passou a somar a área da navegação do sistema à própria
-                // altura; o toast, que fica logo acima dela, precisa somar a mesma coisa —
-                // senão cobre 36dp das abas num aparelho com botões na base.
+                // A barra de abas soma à própria altura a área da navegação do sistema e a
+                // faixa por onde o disco do Téo sobe (`22a`); o toast, que fica logo acima
+                // dela, precisa somar as mesmas duas — senão cobre as abas, ou o Téo.
                 bottom:
                     Medidas.alturaBarraDeAbas +
+                    Medidas.subidaDoDisco +
                     Medidas.espaco12 +
                     MediaQuery.viewPaddingOf(context).bottom,
                 child: ToastDoTeo(mensagem: aviso.mensagem, aoFechar: aviso.aoFechar),

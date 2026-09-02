@@ -361,3 +361,47 @@ recebe a frase inteira desde o primeiro quadro — um texto que cresce seria anu
 Téo respira em loop (`15a`), e um loop sem fim faz `pumpAndSettle` esperar para sempre. Desligado,
 cada teste vê o estado final — que é o que ele afirma — e os goldens ficam determinísticos. Os
 testes que medem o movimento em si ligam de volta com `comMovimento`.
+
+## O Téo saiu da barra de texto e virou o disco da navbar
+
+`t22` refez o Início: a barra de texto de 76dp saiu e o Téo passou a viver no meio da barra de
+abas (`22a`, `20a`). O que isso arrastou, e o que foi decidido onde o desenho não diz:
+
+**O toque no disco abre a conversa, não o microfone.** O desenho rotula o botão "Falar com o Téo"
+mas não diz o que o toque faz. Abrir direto o microfone pularia o convite de `4f`, que é onde quem
+ainda não assina descobre o Téo e vê quantos comandos grátis tem (RN-144) — e deixaria sem caminho
+quem não deu permissão, contra `12c`. O microfone continua a um toque de distância, dentro de `3b`.
+O preço é o atalho de voz de um toque, que existia no botão de mic da barra e não tem substituto
+no desenho novo.
+
+**A barra de abas ocupa 26dp a mais do que desenha.** O disco sobe para fora dela, e no Flutter o
+que fica fora da caixa do pai não recebe toque: metade do botão do Téo seria só desenho. A faixa
+por onde ele sobe passou a fazer parte do componente, transparente. O conteúdo das telas perde
+esses 26dp — bem menos que os 76 que a barra de texto ocupava.
+
+**O rótulo das abas ficou em uma linha.** Com o Téo no meio, a aba estreitou; na fonte grande do
+sistema "Ajustes" quebrava em duas linhas e estourava a altura da barra por 2dp.
+
+**A pílula de `12c` deixou de existir.** Ela vivia na barra do Início. O pedido de permissão
+acontece agora onde o microfone é usado — no sheet de `12c` dentro da conversa, que já existia.
+
+## O `Hero` de `15k` saiu
+
+`15k` pede que o orbe seja "o mesmo elemento" ao ir da barra para o chat. Com o Téo na barra de
+abas, o disco e o cabeçalho da conversa acabavam na mesma subárvore em algumas transições, e dois
+`Hero` com a mesma tag são um erro em tempo de execução — a tela quebra na mão do usuário. Um
+efeito de transição não vale esse risco. A troca de tela usa a animação de rota padrão.
+
+## O corpo do orbe é o de `22b` em todos os momentos
+
+`22b` redesenhou o repouso: dois anéis concêntricos pulsando junto com o corpo, núcleo de 23 e
+olhos de 14. Os outros nove momentos de `t15` foram desenhados com o núcleo de 25. Deixar cada um
+com o seu faria o corpo saltar de tamanho na troca — exatamente o que `15k` proíbe. O corpo de
+`22b` vale para todos; o que muda em cada momento continua sendo o que `t15` desenhou: o satélite,
+os arcos, a onda, o ✓.
+
+## A respiração acelerada de `22b` é só do Início
+
+`22b` acelera o Téo de 3,4s para 1,4s quando alguém está atrasado. Quem sabe quem está atrasado é
+a lista, e ela só existe no Início — nas outras duas abas ele respira no ritmo normal. Levar o
+aviso para as três exigiria um estado global que o desenho não pede.

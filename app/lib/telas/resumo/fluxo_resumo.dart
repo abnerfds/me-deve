@@ -12,11 +12,19 @@ import 'tela_resumo.dart';
 
 /// Liga `1k` à API.
 class FluxoDoResumo extends ConsumerStatefulWidget {
-  const FluxoDoResumo({required this.aoCobrar, required this.aoTrocarAba, super.key});
+  const FluxoDoResumo({
+    required this.aoCobrar,
+    required this.aoTrocarAba,
+    required this.aoAbrirTeo,
+    super.key,
+  });
 
   /// "Cobrar →" na linha de quem está atrasado.
   final ValueChanged<DevedorAtrasado> aoCobrar;
   final ValueChanged<Aba> aoTrocarAba;
+
+  /// `22a` — o Téo na barra de abas.
+  final VoidCallback aoAbrirTeo;
 
   @override
   ConsumerState<FluxoDoResumo> createState() => _FluxoDoResumoState();
@@ -68,6 +76,7 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
       falhasSeguidas: _falhasSeguidas,
       aoCobrar: widget.aoCobrar,
       aoTrocarAba: widget.aoTrocarAba,
+      aoAbrirTeo: widget.aoAbrirTeo,
       aoTentarDeNovo: () => unawaited(_carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),
     );

@@ -236,9 +236,6 @@ abstract final class Tipos {
   /// 13/1,55 no mesmo vermelho — cada perda listada dentro do bloco (`9c`).
   static final itemDaExclusao = _base.copyWith(fontSize: 13, height: 1.55);
 
-  /// 13/700 — a pílula "Permitir" / "Abrir ajustes" da barra sem microfone (`12c`).
-  static final pilulaDoMicrofone = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
-
   /// 13/600 cinza — o rótulo acima do campo nas telas de conta (`9a`, `9c`).
   static final rotuloDeCampoDeConta = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
 

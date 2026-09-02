@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/orbe_do_teo.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/inicio.dart';
@@ -117,7 +118,6 @@ Widget inicio({
   VoidCallback? aoNovaDivida,
   VoidCallback? aoAbrirQuitados,
   VoidCallback? aoAbrirTeo,
-  VoidCallback? aoFalarComTeo,
   ValueChanged<Aba>? aoTrocarAba,
   VoidCallback? aoTentarDeNovo,
   VoidCallback? aoFalarComSuporte,
@@ -134,7 +134,6 @@ Widget inicio({
       aoNovaDivida: aoNovaDivida ?? () {},
       aoAbrirQuitados: aoAbrirQuitados ?? () {},
       aoAbrirTeo: aoAbrirTeo ?? () {},
-      aoFalarComTeo: aoFalarComTeo ?? () {},
       aoTrocarAba: aoTrocarAba ?? (_) {},
       aoTentarDeNovo: aoTentarDeNovo ?? () {},
       aoFalarComSuporte: aoFalarComSuporte,
@@ -218,21 +217,24 @@ void main() {
       expect(criou, isTrue);
     });
 
-    testWidgets('a barra do Téo convida com o exemplo do desenho', (tester) async {
+    testWidgets('`22a` — o Téo é o disco do meio da barra de abas', (tester) async {
       usarFrameDoDesign(tester);
       var abriu = false;
-      var falou = false;
-      await tester.pumpWidget(
-        inicio(aoAbrirTeo: () => abriu = true, aoFalarComTeo: () => falou = true),
-      );
+      await tester.pumpWidget(inicio(aoAbrirTeo: () => abriu = true));
 
-      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsOneWidget);
+      // `20a` — a barra de texto de 76dp saiu do Início; cabe um card inteiro a mais na dobra.
+      expect(find.text('Pergunte pro Téo: "Carlos pagou 100"'), findsNothing);
 
-      await tester.tap(find.bySemanticsLabel('Falar com o Téo'));
-      expect(falou, isTrue);
-
-      await tester.tap(find.text('Pergunte pro Téo: "Carlos pagou 100"'));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
       expect(abriu, isTrue);
+    });
+
+    testWidgets('`22b` — com alguém atrasado, o Téo respira mais rápido', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio());
+
+      // O cenário canônico tem o Carlos com 12 dias de atraso.
+      expect(tester.widget<OrbeDoTeo>(find.byType(OrbeDoTeo)).apressado, isTrue);
     });
 
     testWidgets('as três abas ficam na base, com Início ativa', (tester) async {
@@ -317,10 +319,14 @@ void main() {
       expect(find.byType(BannerDeAnuncio), findsNothing);
     });
 
-    testWidgets('a barra do Téo já vive aqui, com outra frase', (tester) async {
+    testWidgets('`22a` — o Téo já vive na barra, mesmo sem ninguém na lista', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
-      expect(find.text('Fala: "O João me deve 50 do almoço"'), findsOneWidget);
+
+      // `1f` continua com o Téo: a lista vazia é justamente onde ele mais serve, e o disco
+      // não depende de haver alguém para cobrar.
+      expect(find.bySemanticsLabel(RegExp('^Falar com o Téo')), findsOneWidget);
+      expect(tester.widget<OrbeDoTeo>(find.byType(OrbeDoTeo)).apressado, isFalse);
     });
 
     testWidgets('não mostra lista nem link de quitados', (tester) async {
@@ -365,8 +371,8 @@ void main() {
       expect(find.textContaining('Oi,'), findsNothing);
       expect(find.text(r'R$ 0,00'), findsNothing);
       expect(find.text('Ainda tenho a receber'), findsNothing);
-      // Sem lista não há sobre o que perguntar ao Téo.
-      expect(find.byType(BarraDoTeo), findsNothing);
+      // `11a` — sem lista não há sobre o que perguntar ao Téo, e o disco não aparece.
+      expect(find.bySemanticsLabel(RegExp('^Falar com o Téo')), findsNothing);
     });
   });
 
@@ -420,11 +426,11 @@ void main() {
       expect(tentou, isTrue);
     });
 
-    testWidgets('o erro toma a tela inteira — sem abas nem barra do Téo', (tester) async {
+    testWidgets('o erro toma a tela inteira — sem abas e sem o Téo', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.erro));
       expect(find.byType(BarraDeAbas), findsNothing);
-      expect(find.byType(BarraDoTeo), findsNothing);
+      expect(find.byType(OrbeDoTeo), findsNothing);
     });
   });
 

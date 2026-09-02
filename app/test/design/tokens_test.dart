@@ -167,7 +167,9 @@ void main() {
       expect(Medidas.alturaBotaoSecundario, 48);
       expect(Medidas.alturaChipVisual, 40);
       expect(Medidas.alturaBarraDeAbas, 64);
-      expect(Medidas.alturaBarraDoTeo, 56);
+      // `22a` — o disco do Téo e o quanto ele sobe para fora da barra.
+      expect(Medidas.discoDoTeo, 80);
+      expect(Medidas.subidaDoDisco, 26);
       expect(Medidas.ladoFab, 60);
       expect(Medidas.raioFab, 20);
       expect(Medidas.ladoMic, 48);

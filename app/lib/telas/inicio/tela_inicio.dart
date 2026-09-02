@@ -27,7 +27,6 @@ class TelaInicio extends StatefulWidget {
     required this.aoNovaDivida,
     required this.aoAbrirQuitados,
     required this.aoAbrirTeo,
-    required this.aoFalarComTeo,
     required this.aoTrocarAba,
     required this.aoTentarDeNovo,
     this.pagina,
@@ -39,9 +38,7 @@ class TelaInicio extends StatefulWidget {
     this.aoChegarNoFim,
     this.carregandoMais = false,
     this.falhouAoCarregarMais = false,
-    this.microfone = EstadoDoMicrofone.disponivel,
     this.teoJaChegou = true,
-    this.aoPedirMicrofone,
     super.key,
   });
 
@@ -55,7 +52,6 @@ class TelaInicio extends StatefulWidget {
   final VoidCallback aoNovaDivida;
   final VoidCallback aoAbrirQuitados;
   final VoidCallback aoAbrirTeo;
-  final VoidCallback aoFalarComTeo;
   final ValueChanged<Aba> aoTrocarAba;
   final VoidCallback aoTentarDeNovo;
 
@@ -84,11 +80,6 @@ class TelaInicio extends StatefulWidget {
 
   /// A levada anterior não veio: o rodapé oferece tentar de novo em vez de insistir sozinho.
   final bool falhouAoCarregarMais;
-
-  /// `12c` — o que a barra do Téo oferece, conforme a permissão de microfone.
-  final EstadoDoMicrofone microfone;
-
-  final VoidCallback? aoPedirMicrofone;
 
   /// `15b` — a entrada com overshoot é uma vez por sessão. Volta de aba não é chegada.
   final bool teoJaChegou;
@@ -144,23 +135,20 @@ class _TelaInicioState extends State<TelaInicio> {
                 children: [
                   _topo(),
                   Expanded(child: _miolo(context)),
-                  // `11a` não tem a barra do Téo: sem lista não há nada sobre o que perguntar.
-                  if (widget.estado != EstadoDoInicio.carregando)
-                    BarraDoTeo(
-                      estadoDoTeo: _momento.estado,
-                      aoTerminarAReacao: _momento.terminouAReacao,
-                      dica: widget.estado == EstadoDoInicio.vazio
-                          ? 'Fala: "O João me deve 50 do almoço"'
-                          : 'Pergunte pro Téo: "Carlos pagou 100"',
-                      aoTocar: widget.aoAbrirTeo,
-                      aoFalar: widget.aoFalarComTeo,
-                      microfone: widget.microfone,
-                      aoPedirMicrofone: widget.aoPedirMicrofone,
-                    ),
                   // Anúncios só em Início e Resumo — e nunca no widget.estado vazio, onde não há o que
                   // monetizar e o primeiro uso precisa ser limpo (RN-150).
                   if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
-                  BarraDeAbas(ativa: Aba.inicio, aoTrocar: widget.aoTrocarAba),
+                  BarraDeAbas(
+                    ativa: Aba.inicio,
+                    aoTrocar: widget.aoTrocarAba,
+                    // `11a` não tem o Téo: sem lista não há nada sobre o que perguntar.
+                    aoAbrirTeo: widget.estado == EstadoDoInicio.carregando
+                        ? null
+                        : widget.aoAbrirTeo,
+                    estadoDoTeo: _momento.estado,
+                    teoApressado: _temAtrasado,
+                    aoTerminarAReacao: _momento.terminouAReacao,
+                  ),
                 ],
               ),
               // `11a` não tem FAB: não há o que anotar enquanto a lista não chegou.
@@ -180,15 +168,17 @@ class _TelaInicioState extends State<TelaInicio> {
     );
   }
 
-  /// O que fica embaixo do FAB: barra do Téo, a faixa de anúncio quando há, e as abas.
+  /// O que fica embaixo do FAB: a faixa de anúncio quando há, e as abas.
   ///
   /// A área da navegação do sistema entra por fora, em quem chama: ela é do aparelho, não do
-  /// desenho. Sem somá-la, o FAB descia para cima da barra do Téo — e cobria o "Permitir" de
-  /// `12c`, que fica exatamente embaixo dele.
+  /// desenho.
   double _alturaDasBarras(bool comAnuncio) =>
-      Medidas.faixaDaBarraDoTeo +
-      (comAnuncio ? Medidas.alturaBanner : 0) +
-      Medidas.alturaBarraDeAbas;
+      (comAnuncio ? Medidas.alturaBanner : 0) + Medidas.alturaBarraDeAbas + Medidas.subidaDoDisco;
+
+  /// `22b` — alguém atrasado faz o Téo respirar mais rápido. O aviso continua no card; isto é
+  /// só o que chama a atenção para a barra, e some assim que ninguém mais estiver atrasado.
+  bool get _temAtrasado =>
+      widget.pagina?.devedores.any((devedor) => devedor.diasDeAtraso > 0) ?? false;
 
   Widget _topo() {
     if (widget.estado == EstadoDoInicio.carregando) return const TopoDoInicioCarregando();
@@ -234,7 +224,9 @@ class _TelaInicioState extends State<TelaInicio> {
     final dados = widget.pagina!;
     final proximo = dados.proximoCursor;
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      // `20a` — 30 embaixo, para o último card não terminar atrás do disco do Téo, que sobe
+      // para fora da barra de abas.
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, Medidas.folgaDoDisco),
       itemCount: dados.devedores.length + 1 + (proximo == null ? 0 : 1),
       separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
       itemBuilder: (context, indice) {

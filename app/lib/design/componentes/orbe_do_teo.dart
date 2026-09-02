@@ -46,18 +46,24 @@ enum EstadoDoTeo {
 ///
 /// `t15` fixa dois limites: loop só nos estados de espera e nunca acima de 2,5s; reação a evento
 /// é one-shot de 200 a 600ms e termina no repouso.
-({Duration duracao, bool emLoop}) _ritmo(EstadoDoTeo estado) => switch (estado) {
-  EstadoDoTeo.repouso => (duracao: Duration(milliseconds: 3400), emLoop: true),
-  EstadoDoTeo.ouvindo => (duracao: Duration(milliseconds: 1400), emLoop: true),
-  EstadoDoTeo.pensando => (duracao: Duration(milliseconds: 1600), emLoop: true),
-  EstadoDoTeo.demorando => (duracao: Duration(milliseconds: 2000), emLoop: true),
-  EstadoDoTeo.falando => (duracao: Duration(milliseconds: 900), emLoop: true),
-  EstadoDoTeo.chegando => (duracao: Duration(milliseconds: 420), emLoop: false),
-  EstadoDoTeo.anotado => (duracao: Duration(milliseconds: 380), emLoop: false),
-  EstadoDoTeo.quitou => (duracao: Duration(milliseconds: 560), emLoop: false),
-  EstadoDoTeo.naoEntendi => (duracao: Duration(milliseconds: 300), emLoop: false),
-  EstadoDoTeo.semConexao => (duracao: Duration.zero, emLoop: false),
-};
+({Duration duracao, bool emLoop}) _ritmo(EstadoDoTeo estado, {bool apressado = false}) =>
+    switch (estado) {
+      EstadoDoTeo.repouso => (
+        // `22b` — com alguém atrasado ele respira a 1,4s. Nada muda de forma: é o sinal mais
+        // barato possível, sem selo, sem pulo, sem elemento novo.
+        duracao: Duration(milliseconds: apressado ? 1400 : 3400),
+        emLoop: true,
+      ),
+      EstadoDoTeo.ouvindo => (duracao: Duration(milliseconds: 1400), emLoop: true),
+      EstadoDoTeo.pensando => (duracao: Duration(milliseconds: 1600), emLoop: true),
+      EstadoDoTeo.demorando => (duracao: Duration(milliseconds: 2000), emLoop: true),
+      EstadoDoTeo.falando => (duracao: Duration(milliseconds: 900), emLoop: true),
+      EstadoDoTeo.chegando => (duracao: Duration(milliseconds: 420), emLoop: false),
+      EstadoDoTeo.anotado => (duracao: Duration(milliseconds: 380), emLoop: false),
+      EstadoDoTeo.quitou => (duracao: Duration(milliseconds: 560), emLoop: false),
+      EstadoDoTeo.naoEntendi => (duracao: Duration(milliseconds: 300), emLoop: false),
+      EstadoDoTeo.semConexao => (duracao: Duration.zero, emLoop: false),
+    };
 
 /// Quanto o anel deixa passar, na pele dada (`16f`).
 ///
@@ -73,9 +79,20 @@ double opacidadeDoAnel(Paleta paleta) => paleta.comSombra ? 0.28 : 0.32;
 /// * **`prefers-reduced-motion` desliga tudo** — o estado final aparece direto, e o que o Téo
 ///   diz por movimento o app também diz em texto.
 class OrbeDoTeo extends StatefulWidget {
-  const OrbeDoTeo({required this.estado, this.lado = 40, this.aoTerminar, super.key});
+  const OrbeDoTeo({
+    required this.estado,
+    this.lado = 40,
+    this.apressado = false,
+    this.aoTerminar,
+    super.key,
+  });
 
   final EstadoDoTeo estado;
+
+  /// `22b` — respira a 1,4s em vez de 3,4s, porque há alguém atrasado esperando conversa.
+  /// Volta ao normal depois. Para quem desliga animação os dois são o mesmo desenho parado, e
+  /// o aviso continua onde sempre esteve: no card do devedor.
+  final bool apressado;
 
   /// 40 na barra do Início, 96 na conversa (`15k`) — é o mesmo elemento, crescendo.
   final double lado;
@@ -125,7 +142,7 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
   void didUpdateWidget(OrbeDoTeo anterior) {
     super.didUpdateWidget(anterior);
     // Uma animação por vez: a nova interrompe a anterior, sem fila.
-    if (anterior.estado != widget.estado) _tocar();
+    if (anterior.estado != widget.estado || anterior.apressado != widget.apressado) _tocar();
   }
 
   /// Com o movimento desligado, o estado final aparece direto — e quem espera o fim de uma
@@ -133,7 +150,7 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
   void _terminarSemMover() {
     _avisaPeloRelogio = false;
     _controle.value = 1;
-    if (_ritmo(widget.estado).emLoop) return;
+    if (_ritmo(widget.estado, apressado: widget.apressado).emLoop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.aoTerminar?.call();
     });
@@ -155,7 +172,7 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
   }
 
   void _tocar() {
-    final ritmo = _ritmo(widget.estado);
+    final ritmo = _ritmo(widget.estado, apressado: widget.apressado);
     _controle.stop();
     _controle.duration = ritmo.duracao;
     if (ritmo.duracao == Duration.zero) {
@@ -234,36 +251,39 @@ class _PintorDoTeo extends CustomPainter {
       case EstadoDoTeo.repouso:
         // Respira: 1 → 1,05. E pisca a cada volta, com os olhos fora de sincronia.
         _emEscala(canvas, centro, 1 + 0.05 * (0.5 + 0.5 * _vaiEVolta));
-        _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 25 * k);
+        // `22b` — dois anéis concêntricos pulsando junto com o corpo. É o que mais parece
+        // respiração de verdade: os anéis expandem no mesmo compasso, não contra ele.
+        _anelPulsante(canvas, centro, 42 * k, 4 * k, (avanco + 0.12) % 1);
+        _anelPulsante(canvas, centro, 32 * k, 4 * k, avanco);
+        _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k, piscada: _piscada(avanco), defasagem: 0.024);
       case EstadoDoTeo.chegando:
         // 0,55 → 1,1 → 1: o overshoot é o que faz parecer que ele chegou, não que apareceu.
         _emEscala(canvas, centro, _overshoot(avanco));
         _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 25 * k);
+        _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k);
       case EstadoDoTeo.ouvindo:
         // Dois anéis pulsando, o de fora atrasado — e os olhos viram onda de som.
         _anelPulsante(canvas, centro, 44 * k, 2 * k, (avanco + 0.25) % 1);
         _anelPulsante(canvas, centro, 34 * k, 2 * k, avanco);
-        _nucleo(canvas, centro, 24 * k);
+        _nucleo(canvas, centro, 23 * k);
         _ondaDeSom(canvas, centro, k);
       case EstadoDoTeo.pensando:
         _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 25 * k);
+        _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k);
         // O satélite dá a volta, e para no canto superior direito quando a resposta chega.
         _satelite(canvas, centro, 38 * k, 7 * k, avanco);
       case EstadoDoTeo.demorando:
         _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 25 * k);
+        _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k);
         _arcosAbertos(canvas, centro, 44 * k, 3 * k, avanco);
       case EstadoDoTeo.falando:
         // Cadência: o núcleo pulsa no ritmo da fala, sem o corpo saltar de tamanho.
         _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, (25 + 1.5 * _vaiEVolta) * k);
+        _nucleo(canvas, centro, (23 + 1.5 * _vaiEVolta) * k);
         _olhosDeBarra(canvas, centro, k);
       case EstadoDoTeo.anotado:
         _capsula(canvas, centro, k);
@@ -271,12 +291,12 @@ class _PintorDoTeo extends CustomPainter {
         _ondaQueSai(canvas, centro, 30 * k, 4 * k, avanco);
         _emEscala(canvas, centro, _pulo(avanco));
         _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 25 * k);
+        _nucleo(canvas, centro, 23 * k);
         _olhosDeArco(canvas, centro, k);
       case EstadoDoTeo.naoEntendi:
         canvas.translate(_tremida(avanco) * 3 * k, 0);
         _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 25 * k);
+        _nucleo(canvas, centro, 23 * k);
         _olhosRedondos(canvas, centro, k);
         _bocaReta(canvas, centro, k);
       case EstadoDoTeo.semConexao:
@@ -335,14 +355,14 @@ class _PintorDoTeo extends CustomPainter {
   }
 
   void _anelPulsante(Canvas canvas, Offset centro, double raio, double traco, double t) {
-    final onda = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
+    final onda = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
     canvas.drawCircle(
       centro,
-      raio * (0.92 + 0.08 * onda),
+      raio * (0.9 + 0.18 * onda),
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = traco
-        ..color = nucleo.withValues(alpha: 0.25 + 0.45 * onda),
+        ..color = nucleo.withValues(alpha: 0.22 + 0.38 * onda),
     );
   }
 
@@ -455,12 +475,12 @@ class _PintorDoTeo extends CustomPainter {
     Color? cor,
   }) {
     final tinta = Paint()..color = cor ?? sobreNucleo;
-    for (final (i, dx) in [-6.0, 6.0].indexed) {
+    for (final (i, dx) in [-6.5, 6.5].indexed) {
       // Os dois olhos piscam fora de sincronia por 80ms — é o que tira o ar de robô.
       final propria = (piscada - (i == 1 ? defasagem : 0)).clamp(0.0, 1.0);
-      final altura = 13 * k * (1 - propria * 0.88);
+      final altura = 14 * k * (1 - propria * 0.88);
       final caixa = Rect.fromCenter(
-        center: centro + Offset(dx * k, 0.5 * k),
+        center: centro + Offset(dx * k, 0),
         width: 5 * k,
         height: math.max(altura, 1),
       );

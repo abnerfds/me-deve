@@ -19,12 +19,16 @@ import 'telas_de_conta.dart';
 class FluxoDeAjustes extends ConsumerStatefulWidget {
   const FluxoDeAjustes({
     required this.aoTrocarAba,
+    required this.aoAbrirTeo,
     required this.aoAbrirPro,
     required this.aoSairDaConta,
     super.key,
   });
 
   final ValueChanged<Aba> aoTrocarAba;
+
+  /// `22a` — o Téo na barra de abas.
+  final VoidCallback aoAbrirTeo;
   final VoidCallback aoAbrirPro;
 
   /// Sair e excluir conta levam ao mesmo lugar: a tela de entrar (`8c`).
@@ -181,6 +185,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       aoAbrirPrivacidade: () =>
           unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.privacidade)),
       aoTrocarAba: widget.aoTrocarAba,
+      aoAbrirTeo: widget.aoAbrirTeo,
       aoTentarDeNovo: () => unawaited(_carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),
     );

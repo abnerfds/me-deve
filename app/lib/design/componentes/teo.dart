@@ -77,11 +77,7 @@ class CabecalhoDoTeo extends StatelessWidget {
             ),
           ),
           const SizedBox(width: Medidas.espaco12),
-          // `15k` — o mesmo orbe que estava na barra do Início, não um segundo desenho.
-          Hero(
-            tag: 'orbe-do-teo',
-            child: OrbeDoTeo(estado: estadoDoTeo, lado: 40, aoTerminar: aoTerminarAReacao),
-          ),
+          OrbeDoTeo(estado: estadoDoTeo, lado: 40, aoTerminar: aoTerminarAReacao),
           const SizedBox(width: Medidas.espaco12),
           Expanded(
             child: Semantics(

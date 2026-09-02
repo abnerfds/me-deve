@@ -20,7 +20,6 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
     required this.aoNovaDivida,
     required this.aoAbrirQuitados,
     required this.aoAbrirTeo,
-    required this.aoFalarComTeo,
     required this.aoTrocarAba,
     super.key,
   });
@@ -28,10 +27,9 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
   final ValueChanged<DevedorNaLista> aoAbrirDevedor;
   final VoidCallback aoNovaDivida;
   final VoidCallback aoAbrirQuitados;
-  final VoidCallback aoAbrirTeo;
 
   /// O microfone da barra abre a conversa já ouvindo (`3c`); tocar no texto abre `3b`.
-  final VoidCallback aoFalarComTeo;
+  final VoidCallback aoAbrirTeo;
   final ValueChanged<Aba> aoTrocarAba;
 
   @override
@@ -46,37 +44,10 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   bool _carregandoMais = false;
   bool _falhouAoCarregarMais = false;
 
-  /// `12c` — começa em "pode pedir" e só vira "disponível" depois de conferir com o aparelho.
-  EstadoDoMicrofone _microfone = EstadoDoMicrofone.podePedir;
-
   @override
   void initState() {
     super.initState();
     unawaited(carregar());
-    unawaited(_conferirMicrofone());
-  }
-
-  Future<void> _conferirMicrofone() async {
-    final tem = await ref.read(escutaProvider).disponivel();
-    if (!mounted) return;
-    setState(() {
-      if (tem) _microfone = EstadoDoMicrofone.disponivel;
-    });
-  }
-
-  /// `12c` — o toque na pílula. Enquanto o sistema ainda mostra o pedido, "Permitir" resolve;
-  /// depois de uma recusa ele não reaparece, e o único caminho é os Ajustes do Android.
-  Future<void> _pedirMicrofone() async {
-    final escuta = ref.read(escutaProvider);
-    if (_microfone == EstadoDoMicrofone.soNosAjustes) {
-      await escuta.abrirAjustes();
-      return;
-    }
-    final concedeu = await escuta.preparar();
-    if (!mounted) return;
-    setState(() {
-      _microfone = concedeu ? EstadoDoMicrofone.disponivel : EstadoDoMicrofone.soNosAjustes;
-    });
   }
 
   Future<void> carregar() async {
@@ -209,15 +180,12 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       aoNovaDivida: widget.aoNovaDivida,
       aoAbrirQuitados: widget.aoAbrirQuitados,
       aoAbrirTeo: widget.aoAbrirTeo,
-      aoFalarComTeo: widget.aoFalarComTeo,
       aoTrocarAba: widget.aoTrocarAba,
       aoTentarDeNovo: () => unawaited(carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),
       carregandoMais: _carregandoMais,
       falhouAoCarregarMais: _falhouAoCarregarMais,
       aoChegarNoFim: (atual, cursor) => unawaited(carregarMais(atual, cursor)),
-      microfone: _microfone,
-      aoPedirMicrofone: () => unawaited(_pedirMicrofone()),
     );
   }
 }

@@ -199,12 +199,14 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
     // que fica exatamente embaixo dele. Este era o segundo defeito do aparelho, e ficou sem
     // gate na primeira correção.
     final fab = find.byType(BotaoNovaDivida);
-    final barraDoTeo = find.byType(BarraDoTeo);
-    if (fab.evaluate().isNotEmpty && barraDoTeo.evaluate().isNotEmpty) {
+    final teo = find.bySemanticsLabel(RegExp('^Falar com o Téo'));
+    if (fab.evaluate().isNotEmpty && teo.evaluate().isNotEmpty) {
+      // `22a` — o disco sobe para fora da barra de abas, e o FAB fica acima dele. Sem isto o
+      // "+" pousava em cima do Téo, que é o botão mais alto da tela.
       expect(
         tester.getRect(fab).bottom,
-        lessThanOrEqualTo(tester.getRect(barraDoTeo).top),
-        reason: 'o FAB entrou na barra do Téo em $aparelho',
+        lessThanOrEqualTo(tester.getRect(teo).top),
+        reason: 'o FAB entrou no disco do Téo em $aparelho',
       );
     }
   }
@@ -400,9 +402,8 @@ Widget _inicio(EstadoDoInicio estado) => TelaInicio(
   aoAbrirDevedor: (_) {},
   aoNovaDivida: () {},
   aoAbrirQuitados: () {},
-  aoAbrirTeo: () {},
-  aoFalarComTeo: () {},
   aoTrocarAba: (_) {},
+  aoAbrirTeo: () {},
   aoTentarDeNovo: () {},
 );
 
@@ -436,9 +437,8 @@ void main() {
         aoAbrirDevedor: (_) {},
         aoNovaDivida: () {},
         aoAbrirQuitados: () {},
-        aoAbrirTeo: () {},
-        aoFalarComTeo: () {},
         aoTrocarAba: (_) {},
+        aoAbrirTeo: () {},
         aoTentarDeNovo: () {},
       ),
     );
@@ -527,6 +527,7 @@ void main() {
         resumo: resumo.retrato,
         aoCobrar: (_) {},
         aoTrocarAba: (_) {},
+        aoAbrirTeo: () {},
         aoTentarDeNovo: () {},
       ),
     );
@@ -551,6 +552,7 @@ void main() {
         aoAbrirPrivacidade: () {},
         aoAbrirExclusaoNaWeb: () {},
         aoTrocarAba: (_) {},
+        aoAbrirTeo: () {},
         aoTentarDeNovo: () {},
       ),
     );
@@ -578,6 +580,7 @@ void main() {
         aoAbrirPrivacidade: () {},
         aoAbrirExclusaoNaWeb: () {},
         aoTrocarAba: (_) {},
+        aoAbrirTeo: () {},
         aoTentarDeNovo: () {},
       ),
     );

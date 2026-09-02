@@ -97,10 +97,9 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   Future<void> _abrirPro() => _abrir(const FluxoDoPro());
 
-  Future<void> _abrirTeo({bool ouvindo = false}) {
+  Future<void> _abrirTeo() {
     return _abrir(
       FluxoDoTeo(
-        jaOuvindo: ouvindo,
         aoAbrirPro: () => unawaited(_abrirPro()),
         aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
         aoVerResumo: () {
@@ -154,15 +153,16 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
           ),
         ),
         aoAbrirTeo: () => unawaited(_abrirTeo()),
-        aoFalarComTeo: () => unawaited(_abrirTeo(ouvindo: true)),
         aoTrocarAba: (aba) => setState(() => _aba = aba),
       ),
       Aba.resumo => FluxoDoResumo(
         aoCobrar: (atrasado) => unawaited(_abrirDevedor(atrasado.id)),
         aoTrocarAba: (aba) => setState(() => _aba = aba),
+        aoAbrirTeo: () => unawaited(_abrirTeo()),
       ),
       Aba.ajustes => FluxoDeAjustes(
         aoTrocarAba: (aba) => setState(() => _aba = aba),
+        aoAbrirTeo: () => unawaited(_abrirTeo()),
         aoAbrirPro: () => unawaited(_abrirPro()),
         aoSairDaConta: widget.aoSairDaConta,
       ),

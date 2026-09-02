@@ -701,26 +701,6 @@ void main() {
         .getSize(find.ancestor(of: find.text(rotulo), matching: find.byType(Container)).first)
         .height;
 
-    testWidgets('12c — a pílula do microfone tem 48 de alvo e 40 de desenho', (tester) async {
-      await tester.pumpWidget(
-        montar(
-          BarraDoTeo(
-            dica: 'Pergunte pro Téo',
-            microfone: EstadoDoMicrofone.podePedir,
-            aoTocar: () {},
-            aoFalar: () {},
-            aoPedirMicrofone: () {},
-          ),
-        ),
-      );
-
-      final alvo = tester.getSize(
-        find.ancestor(of: find.text('Permitir'), matching: find.byType(InkWell)).first,
-      );
-      expect(alvo.height, Medidas.alvoMinimo);
-      expect(alturaPintadaDe(tester, 'Permitir'), lessThan(44));
-    });
-
     testWidgets('4f — o selo "Assinar Pro" tem 48 de alvo e o desenho de 36', (tester) async {
       await tester.pumpWidget(
         montar(

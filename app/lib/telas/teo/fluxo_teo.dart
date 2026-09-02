@@ -26,17 +26,12 @@ class FluxoDoTeo extends ConsumerStatefulWidget {
     required this.aoAbrirPro,
     required this.aoAbrirDevedor,
     required this.aoVerResumo,
-    this.jaOuvindo = false,
     super.key,
   });
 
   final VoidCallback aoAbrirPro;
   final ValueChanged<DevedorNaLista> aoAbrirDevedor;
   final VoidCallback aoVerResumo;
-
-  /// `5a` — quem tocou no microfone da barra do Início já chega falando (`3c`), sem precisar
-  /// tocar de novo dentro da conversa.
-  final bool jaOuvindo;
 
   @override
   ConsumerState<FluxoDoTeo> createState() => _FluxoDoTeoState();
@@ -75,9 +70,6 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
     super.initState();
     unawaited(_carregar());
     unawaited(_conferirMicrofone());
-    if (widget.jaOuvindo) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_falar()));
-    }
   }
 
   @override

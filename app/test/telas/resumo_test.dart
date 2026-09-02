@@ -92,6 +92,7 @@ Widget tela({
       falhasSeguidas: falhasSeguidas,
       aoCobrar: aoCobrar ?? (_) {},
       aoTrocarAba: aoTrocarAba ?? (_) {},
+      aoAbrirTeo: () {},
       aoTentarDeNovo: aoTentarDeNovo ?? () {},
     ),
   );
