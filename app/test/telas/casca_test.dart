@@ -17,6 +17,7 @@ import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
+import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/componentes/orbe_do_teo.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
@@ -295,6 +296,26 @@ void usarFrameDoDesign(WidgetTester tester) {
 ApiDeTeste apiComInicio() => ApiDeTeste()
   ..responder('GET /devedores', 200, lista)
   ..responder('GET /configuracoes', 200, perfil());
+
+/// O Carlos com um pagamento na dívida, usado pelos testes de `11d`.
+Map<String, dynamic> comPagamentoNaDivida() => detalhe(
+  dividas: [
+    divida(
+      pagamentos: [
+        {
+          'id': 'pag-1',
+          'valor_centavos': 15000,
+          'valor_formatado': r'R$ 150,00',
+          'pago_em': '2026-07-10',
+          'saldo_apos_centavos': 45000,
+          'saldo_apos_formatado': r'R$ 450,00',
+          'desfeito': false,
+          'origem': 'manual',
+        },
+      ],
+    ),
+  ],
+);
 
 void main() {
   group('navegação do Início', () {
@@ -3631,6 +3652,365 @@ void main() {
 
       expect(find.text('Registrar pagamento'), findsOneWidget);
       expect(api.chamadas.where((c) => c.contains('quitar')), isEmpty);
+    });
+  });
+
+  group('paridade criar → editar (`11d`, `4e`)', () {
+    /// O Carlos com um pagamento já registrado, para a linha de `11d` ter o que editar.
+    Map<String, dynamic> comPagamento() => detalhe(
+      dividas: [
+        divida(
+          pagamentos: [
+            {
+              'id': 'pag-1',
+              'valor_centavos': 15000,
+              'valor_formatado': r'R$ 150,00',
+              'pago_em': '2026-07-10',
+              'saldo_apos_centavos': 45000,
+              'saldo_apos_formatado': r'R$ 450,00',
+              'desfeito': false,
+              'origem': 'manual',
+            },
+          ],
+        ),
+      ],
+    );
+
+    Future<void> abrirMenu(WidgetTester tester, ApiDeTeste api) async {
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('`4e` — renomear corrige o nome em todas as dívidas dela', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('PATCH /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirMenu(tester, api);
+      await tester.tap(find.text('Renomear pessoa'));
+      await tester.pumpAndSettle();
+
+      // O nome que já existe vem dentro do campo: corrigir não é digitar tudo de novo.
+      final campo = find.descendant(
+        of: find.byType(SheetDeRenomear),
+        matching: find.byType(TextField),
+      );
+      expect(tester.widget<TextField>(campo).controller?.text, 'Carlos Silva');
+
+      await tester.enterText(campo, 'Carlos Silva Júnior');
+      await tester.tap(find.text('Salvar nome'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('PATCH /devedores/dev-1'));
+      expect(find.textContaining('Agora é Carlos Silva Júnior'), findsOneWidget);
+    });
+
+    testWidgets('`11d` — "Trocar" leva a dívida para outra pessoa', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(
+          'GET /devedores',
+          200,
+          paginaCom([
+            carlosNaLista,
+            {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
+          ]),
+        )
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirMenu(tester, api);
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Passar esta dívida para quem?'), findsOneWidget);
+      // A própria pessoa não aparece na lista: passar a dívida para ela mesma não é troca.
+      expect(find.bySemanticsLabel(RegExp('^Carlos Silva,')), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Ana Beatriz,')));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('PATCH /dividas/div-1'));
+    });
+
+    testWidgets('`11d` — o pagamento se corrige na linha, e o saldo acompanha', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comPagamento())
+        ..responder('PATCH /pagamentos/pag-1', 200, comPagamento())
+        ..responder('GET /devedores/dev-1', 200, comPagamento());
+
+      await abrirMenu(tester, api);
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('PATCH /pagamentos/pag-1'));
+    });
+
+    testWidgets('`11d` — remover o pagamento pede confirmação que diz o que muda', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comPagamento())
+        ..responder('DELETE /pagamentos/pag-1', 200, detalhe())
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirMenu(tester, api);
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Remover'));
+      await tester.pumpAndSettle();
+
+      // A confirmação nomeia a consequência exata, e não só "tem certeza?".
+      expect(find.textContaining('volta a contar'), findsOneWidget);
+      expect(api.chamadas, isNot(contains('DELETE /pagamentos/pag-1')));
+
+      await tester.tap(find.text('Remover pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('DELETE /pagamentos/pag-1'));
+    });
+  });
+
+  group('paridade criar → editar — quando dá errado', () {
+    Future<void> abrirEdicao(WidgetTester tester, ApiDeTeste api) async {
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('sem outra pessoa, "Trocar" diz isso em vez de abrir uma lista vazia', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista]));
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+
+      // O sheet abre mesmo assim: o toast do detalhe ficaria atrás desta tela.
+      expect(find.text('Passar esta dívida para quem?'), findsOneWidget);
+      expect(find.textContaining('ainda não tem outra pessoa'), findsOneWidget);
+    });
+
+    testWidgets('a lista que não vem vira aviso, e a edição continua na tela', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores', 500, {'detail': 'Internal Server Error'});
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
+    });
+
+    testWidgets('desistir da troca não move nada', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(
+          'GET /devedores',
+          200,
+          paginaCom([
+            carlosNaLista,
+            {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
+          ]),
+        );
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+      // Fecha o sheet pelo véu, sem escolher ninguém.
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, isNot(contains('PATCH /dividas/div-1')));
+    });
+
+    testWidgets('desistir do renomear não chama nada', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Renomear pessoa'));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, isNot(contains('PATCH /devedores/dev-1')));
+    });
+
+    testWidgets('renomear para vazio para antes de sair da tela', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Renomear pessoa'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDeRenomear), matching: find.byType(TextField)),
+        '   ',
+      );
+      await tester.tap(find.text('Salvar nome'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Digite o nome da pessoa'), findsOneWidget);
+      expect(api.chamadas, isNot(contains('PATCH /devedores/dev-1')));
+    });
+
+    testWidgets('desistir de remover o pagamento mantém a linha', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, comPagamentoNaDivida());
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Remover'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, isNot(contains('DELETE /pagamentos/pag-1')));
+    });
+
+    testWidgets('a troca fecha a edição: a dívida não é mais desta pessoa', (tester) async {
+      usarFrameDoDesign(tester);
+      final semADivida = detalhe(dividas: [divida(id: 'outra')]);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(
+          'GET /devedores',
+          200,
+          paginaCom([
+            carlosNaLista,
+            {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
+          ]),
+        )
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': semADivida, 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, semADivida);
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Ana Beatriz,')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsNothing);
+    });
+
+    testWidgets('o servidor recusando mantém a edição aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comPagamentoNaDivida())
+        ..responder('PATCH /pagamentos/pag-1', 422, {
+          'regra': 'RN-113',
+          'mensagem': 'Isso passa do total da dívida',
+          'campo': 'valor',
+        });
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
+    });
+
+    testWidgets('remover que falha também mantém a edição aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comPagamentoNaDivida())
+        ..responder('DELETE /pagamentos/pag-1', 500, {'detail': 'Internal Server Error'});
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Remover'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remover pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
+    });
+
+    testWidgets('a troca que falha não fecha nada', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(
+          'GET /devedores',
+          200,
+          paginaCom([
+            carlosNaLista,
+            {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
+          ]),
+        )
+        ..responder('PATCH /dividas/div-1', 500, {'detail': 'Internal Server Error'});
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Ana Beatriz,')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
+    });
+
+    testWidgets('"+ Registrar" de dentro da edição usa o sheet de `1i`', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('+ Registrar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Carlos pagou quanto?'), findsOneWidget);
+
+      // Fechando o sheet, a edição continua na tela — ela não foi trocada por outra rota.
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
     });
   });
 

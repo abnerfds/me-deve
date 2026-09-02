@@ -276,15 +276,16 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
 /// vírgula e ponto, e o que garante que nada vire `double` no caminho (RN-020).
 class CampoDeDinheiro extends StatefulWidget {
   const CampoDeDinheiro({
-    required this.rotulo,
     required this.controlador,
+    this.rotulo,
     this.erro,
     this.autoFoco = false,
     this.paraEditar = false,
     super.key,
   });
 
-  final String rotulo;
+  /// Nulo na linha de pagamento de `11d`: ali a caixa vive dentro de um bloco que já se explica.
+  final String? rotulo;
   final ControladorDeDinheiro controlador;
   final String? erro;
   final bool autoFoco;
@@ -316,7 +317,7 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RotuloDeCampo(widget.rotulo, paraEditar: widget.paraEditar),
+        if (widget.rotulo != null) RotuloDeCampo(widget.rotulo!, paraEditar: widget.paraEditar),
         MolduraDeCampo(
           focado: _foco.hasFocus,
           erro: widget.erro,
@@ -410,9 +411,9 @@ class ControladorDeDinheiro extends TextEditingController {
 /// Campo que abre um seletor em vez de teclado — as duas datas de `1g`.
 class CampoDeData extends StatelessWidget {
   const CampoDeData({
-    required this.rotulo,
     required this.texto,
     required this.aoTocar,
+    this.rotulo,
     this.vazio = false,
     this.erro,
     this.sufixoOpcional,
@@ -420,7 +421,8 @@ class CampoDeData extends StatelessWidget {
     super.key,
   });
 
-  final String rotulo;
+  /// Nulo na linha de pagamento de `11d`.
+  final String? rotulo;
 
   /// "Hoje, 27/08" ou "Escolher data".
   final String texto;
@@ -441,7 +443,8 @@ class CampoDeData extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RotuloDeCampo(rotulo, sufixoOpcional: sufixoOpcional, paraEditar: paraEditar),
+        if (rotulo != null)
+          RotuloDeCampo(rotulo!, sufixoOpcional: sufixoOpcional, paraEditar: paraEditar),
         Semantics(
           container: true,
           button: true,

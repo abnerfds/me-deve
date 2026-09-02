@@ -86,26 +86,35 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     }
   }
 
-  /// Executa uma escrita e recarrega o devedor. Devolve `false` quando falhou.
-  Future<bool> _executar(Future<void> Function() acao) async {
-    // Uma ação de cada vez. Sem isto, dois toques rápidos em "Marcar como quitado" mandavam a
-    // segunda chamada bater em RN-055 ("não há nada em aberto para quitar") — e o toast de erro
-    // substituía o de sucesso, levando junto o "Desfazer" da quitação que tinha dado certo.
-    if (_trabalhando) return false;
+  /// Como [_executar], mas devolvendo o que a chamada trouxe: as ações de `11d` redesenham a
+  /// própria tela de edição com o detalhe novo, em vez de fechá-la.
+  Future<T?> _comRetorno<T>(Future<T?> Function() acao) async {
+    if (_trabalhando) return null;
     setState(() => _trabalhando = true);
     try {
-      await acao();
-      await _carregar();
-      return true;
+      return await chamarApi(ref, acao);
     } catch (bruto) {
-      if (!mounted) return false;
-      // Quitar, apagar e desfazer não são recursos do Pro (RN-144 e RN-145 falam do Téo e da
-      // exportação): o que chega aqui é erro de regra ou de rede, e vira toast.
+      if (!mounted) return null;
       _avisar(FalhaNaTela.de(bruto).mensagem);
-      return false;
+      return null;
     } finally {
       if (mounted) setState(() => _trabalhando = false);
     }
+  }
+
+  /// Executa uma escrita e recarrega o devedor. Devolve `false` quando falhou.
+  ///
+  /// Apoia-se em [_comRetorno] para a trava de "uma ação por vez" morar num lugar só: dois
+  /// toques rápidos em "Marcar como quitado" mandavam a segunda chamada bater em RN-055, e o
+  /// toast de erro substituía o de sucesso — levando junto o "Desfazer" da quitação que deu certo.
+  Future<bool> _executar(Future<void> Function() acao) async {
+    final feito = await _comRetorno<bool>(() async {
+      await acao();
+      return true;
+    });
+    if (feito != true) return false;
+    await _carregar();
+    return true;
   }
 
   void _avisar(String mensagem, {String? journalId}) {
@@ -257,6 +266,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             },
           ),
           ItemDeMenu(
+            titulo: Icones.renomear.nome,
+            descricao: 'corrige o nome em todas as dívidas dela',
+            icone: Icones.renomear.desenho,
+            neutro: true,
+            aoTocar: () {
+              Navigator.of(contexto).pop();
+              unawaited(_renomear(devedor));
+            },
+          ),
+          ItemDeMenu(
             titulo: Icones.compartilhar.nome,
             descricao: 'PDF com os pagamentos (Pro)',
             icone: Icones.compartilhar.desenho,
@@ -316,9 +335,111 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             final certo = await _confirmarExclusao(devedor, divida);
             if (certo && contexto.mounted) Navigator.of(contexto).pop();
           },
+          aoTrocarPessoa: _trocarPessoa,
+          aoRegistrarPagamento: _registrarDeDentroDaEdicao,
+          aoSalvarPagamento: _salvarPagamento,
+          aoRemoverPagamento: _removerPagamento,
         ),
       ),
     );
+  }
+
+  /// `4e` — "Renomear pessoa": um nome, e ele vale para tudo que é dela (RN-112).
+  Future<void> _renomear(DetalheDoDevedor devedor) async {
+    final nome = await abrirSheet<String>(
+      context,
+      (contexto) => SheetDeRenomear(
+        nomeAtual: devedor.nome,
+        inicial: devedor.inicial,
+        status: statusDoTexto(devedor.status),
+        aoConfirmar: (String escolhido) => Navigator.of(contexto).pop(escolhido),
+      ),
+    );
+    if (nome == null || !mounted) return;
+
+    final certo = await _executar(
+      () => ref
+          .read(devedoresApiProvider)
+          .renomearDevedor(devedor.id, PedidoDeRenomeacao(nome: nome))
+          .then((_) {}),
+    );
+    if (certo && mounted) _avisar('Agora é $nome');
+  }
+
+  /// `11d` — "Trocar": escolhe outra pessoa e leva a dívida inteira para ela (RN-111).
+  Future<DetalheDoDevedor?> _trocarPessoa(DividaLida divida) async {
+    final pagina = await _comRetorno(() => ref.read(devedoresApiProvider).listar());
+    if (pagina == null || !mounted) return null;
+
+    final candidatas = pagina.devedores
+        .where((DevedorNaLista pessoa) => pessoa.id != widget.devedorId)
+        .toList();
+
+    // Sem ninguém para receber, o sheet abre mesmo assim e diz isso: o toast do detalhe fica
+    // **atrás** da tela de edição, e o aviso nunca chegaria a ser visto.
+    final escolhida = await abrirSheet<DevedorNaLista>(
+      context,
+      (contexto) => SheetDeEscolhaDePessoa(
+        pessoas: candidatas,
+        aoEscolher: (DevedorNaLista pessoa) => Navigator.of(contexto).pop(pessoa),
+      ),
+    );
+    if (escolhida == null || !mounted) return null;
+
+    final editada = await _comRetorno(
+      () => ref
+          .read(devedoresApiProvider)
+          .editarDivida(divida.id, PedidoDeEdicaoDeDivida(devedorId: escolhida.id)),
+    );
+    if (editada == null) return null;
+    await _carregar();
+    return editada.devedor;
+  }
+
+  /// "+ Registrar" dentro de `11d`: o mesmo sheet de `1i`, já apontado para esta dívida.
+  Future<DetalheDoDevedor?> _registrarDeDentroDaEdicao(DetalheDoDevedor devedor) async {
+    await _abrirPagamento(devedor);
+    if (!mounted) return null;
+    return _devedor;
+  }
+
+  /// RN-113 — a linha corrigida onde ela está.
+  Future<DetalheDoDevedor?> _salvarPagamento(EdicaoDePagamento edicao) async {
+    final detalhe = await _comRetorno(
+      () => ref
+          .read(devedoresApiProvider)
+          .editarPagamento(
+            edicao.id,
+            PedidoDeEdicaoDePagamento(valorCentavos: edicao.valorCentavos, pagoEm: edicao.pagoEm),
+          ),
+    );
+    if (detalhe == null) return null;
+    await _carregar();
+    return detalhe;
+  }
+
+  /// RN-114 — "Remover" tira a linha do histórico, e a confirmação nomeia a consequência.
+  Future<DetalheDoDevedor?> _removerPagamento(PagamentoLido pagamento) async {
+    final certo = await abrirSheet<bool>(
+      context,
+      (contexto) => ConfirmacaoDestrutiva(
+        titulo: 'Remover este pagamento?',
+        mensagem:
+            'Os ${pagamento.valorFormatado} saem do histórico e a dívida volta a contar com '
+            'eles em aberto.',
+        rotuloDaAcao: 'Remover pagamento',
+        aoConfirmar: () => Navigator.of(contexto).pop(true),
+        aoCancelar: () => Navigator.of(contexto).pop(false),
+      ),
+    );
+    if (certo != true || !mounted) return null;
+
+    final detalhe = await _comRetorno(
+      () => ref.read(devedoresApiProvider).apagarPagamento(pagamento.id),
+    );
+    if (detalhe == null) return null;
+    await _carregar();
+    return detalhe;
   }
 
   /// Pergunta qual dívida quando há mais de uma e executa a ação sobre ela.
@@ -510,6 +631,10 @@ class _TelaDeEdicao extends StatefulWidget {
     required this.aoSalvar,
     required this.aoApagar,
     required this.aoEscolherData,
+    required this.aoTrocarPessoa,
+    required this.aoRegistrarPagamento,
+    required this.aoSalvarPagamento,
+    required this.aoRemoverPagamento,
   });
 
   final DetalheDoDevedor devedor;
@@ -521,6 +646,13 @@ class _TelaDeEdicao extends StatefulWidget {
   final Future<void> Function() aoApagar;
   final Future<DateTime?> Function(DateTime, DateTime, DateTime) aoEscolherData;
 
+  /// As quatro ações que acontecem sem sair de `11d`. Cada uma devolve o detalhe novo — ou
+  /// nulo, quando a pessoa desistiu ou a chamada falhou e o erro já apareceu.
+  final Future<DetalheDoDevedor?> Function(DividaLida) aoTrocarPessoa;
+  final Future<DetalheDoDevedor?> Function(DetalheDoDevedor) aoRegistrarPagamento;
+  final Future<DetalheDoDevedor?> Function(EdicaoDePagamento) aoSalvarPagamento;
+  final Future<DetalheDoDevedor?> Function(PagamentoLido) aoRemoverPagamento;
+
   @override
   State<_TelaDeEdicao> createState() => _TelaDeEdicaoState();
 }
@@ -529,11 +661,39 @@ class _TelaDeEdicaoState extends State<_TelaDeEdicao> {
   bool _enviando = false;
   FalhaNaTela? _falha;
 
+  /// O detalhe mais recente. Editar ou remover um pagamento devolve a pessoa inteira, e a tela
+  /// se redesenha com ela — sem fechar, sem voltar ao detalhe e sem recarregar a mão.
+  late DetalheDoDevedor _devedor = widget.devedor;
+  late DividaLida _divida = widget.divida;
+
+  /// A dívida, como ela está no detalhe recém-chegado. Some quando ela deixa de existir.
+  DividaLida? _daResposta(DetalheDoDevedor detalhe) {
+    for (final divida in detalhe.dividas) {
+      if (divida.id == _divida.id) return divida;
+    }
+    return null;
+  }
+
+  void _absorver(DetalheDoDevedor? detalhe) {
+    if (detalhe == null || !mounted) return;
+    final atualizada = _daResposta(detalhe);
+    if (atualizada == null) {
+      // A dívida saiu desta pessoa — foi o que "Trocar" acabou de fazer. Continuar editando
+      // aqui seria editar algo que não é mais dela; a tela volta para o detalhe.
+      Navigator.of(context).pop();
+      return;
+    }
+    setState(() {
+      _devedor = detalhe;
+      _divida = atualizada;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return TelaEditarDivida(
-      devedor: widget.devedor,
-      divida: widget.divida,
+      devedor: _devedor,
+      divida: _divida,
       hoje: widget.hoje,
       enviando: _enviando,
       erroDoServidor: _falha?.mensagem,
@@ -541,6 +701,11 @@ class _TelaDeEdicaoState extends State<_TelaDeEdicao> {
       aoEscolherData: widget.aoEscolherData,
       aoVoltar: () => Navigator.of(context).maybePop(),
       aoApagar: () => unawaited(widget.aoApagar()),
+      aoTrocarPessoa: () => unawaited(widget.aoTrocarPessoa(_divida).then(_absorver)),
+      aoRegistrarPagamento: () => unawaited(widget.aoRegistrarPagamento(_devedor).then(_absorver)),
+      aoSalvarPagamento: (edicao) => unawaited(widget.aoSalvarPagamento(edicao).then(_absorver)),
+      aoRemoverPagamento: (pagamento) =>
+          unawaited(widget.aoRemoverPagamento(pagamento).then(_absorver)),
       aoSalvar: (dados) async {
         setState(() {
           _enviando = true;

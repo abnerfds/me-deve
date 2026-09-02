@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:medeve_api/api.dart';
 
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'botoes.dart';
 import 'cartoes.dart';
+import 'formulario.dart';
 import 'sheet.dart';
 
 /// Um item do menu "⋯" (`4e`): ícone em caixa de 36 com raio 12, título e subtítulo.
@@ -230,6 +232,158 @@ class ConfirmacaoDestrutiva extends StatelessWidget {
             aoTocar: aoCancelar,
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Para onde a dívida vai (`11d`, "Trocar").
+///
+/// Lista só quem já existe: criar pessoa a partir daqui abriria um segundo caminho de criação,
+/// com validações próprias, para o mesmo dado que `1g` já cria.
+class SheetDeEscolhaDePessoa extends StatelessWidget {
+  const SheetDeEscolhaDePessoa({required this.pessoas, required this.aoEscolher, super.key});
+
+  final List<DevedorNaLista> pessoas;
+  final ValueChanged<DevedorNaLista> aoEscolher;
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetMeDeve(
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+      children: [
+        Text('Passar esta dívida para quem?', style: Tipos.tituloDoSheet),
+        const SizedBox(height: Medidas.espaco4),
+        Text(
+          pessoas.isEmpty
+              ? 'Você ainda não tem outra pessoa para receber esta dívida.'
+              : 'Ela vai inteira, com os pagamentos já registrados.',
+          style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+        ),
+        const SizedBox(height: Medidas.espaco16),
+        for (final pessoa in pessoas) ...[
+          _PessoaDoSheet(pessoa: pessoa, aoTocar: () => aoEscolher(pessoa)),
+          const SizedBox(height: Medidas.espaco4),
+        ],
+      ],
+    );
+  }
+}
+
+class _PessoaDoSheet extends StatelessWidget {
+  const _PessoaDoSheet({required this.pessoa, required this.aoTocar});
+
+  final DevedorNaLista pessoa;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${pessoa.nome}, ${pessoa.saldoFormatado}',
+      excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco12,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: BorderRadius.circular(Medidas.espaco12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Medidas.espaco8),
+            child: Row(
+              children: [
+                Avatar(inicial: pessoa.inicial, status: statusDoTexto(pessoa.status), lado: 40),
+                const SizedBox(width: Medidas.espaco12),
+                Expanded(
+                  child: Text(
+                    pessoa.nome,
+                    style: Tipos.nomeNoMenu,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Text(pessoa.saldoFormatado, style: Tipos.minimo),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `4e` — "Renomear pessoa" (RN-112).
+///
+/// Um campo só, com o nome que já existe dentro dele: corrigir "Carlos" para "Carlos Silva" é a
+/// razão de a tela existir, e obrigar a digitar tudo de novo seria trabalho sem motivo.
+class SheetDeRenomear extends StatefulWidget {
+  const SheetDeRenomear({
+    required this.nomeAtual,
+    required this.inicial,
+    required this.status,
+    required this.aoConfirmar,
+    super.key,
+  });
+
+  final String nomeAtual;
+  final String inicial;
+  final StatusVisual status;
+  final ValueChanged<String> aoConfirmar;
+
+  @override
+  State<SheetDeRenomear> createState() => _SheetDeRenomearState();
+}
+
+class _SheetDeRenomearState extends State<SheetDeRenomear> {
+  late final _nome = TextEditingController(text: widget.nomeAtual);
+  String? _erro;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    super.dispose();
+  }
+
+  void _confirmar() {
+    final novo = _nome.text.trim();
+    if (novo.isEmpty) {
+      setState(() => _erro = 'Digite o nome da pessoa');
+      return;
+    }
+    widget.aoConfirmar(novo);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SheetMeDeve(
+      padding: const EdgeInsets.fromLTRB(24, 14, 24, 28),
+      children: [
+        Row(
+          children: [
+            Avatar(inicial: widget.inicial, status: widget.status, lado: 40),
+            const SizedBox(width: Medidas.espaco12),
+            Expanded(child: Text('Renomear pessoa', style: Tipos.tituloDoSheet)),
+          ],
+        ),
+        const SizedBox(height: Medidas.espaco4),
+        Text(
+          'O nome novo vale para todas as dívidas dela.',
+          style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+        ),
+        const SizedBox(height: Medidas.espaco16),
+        CampoDeTexto(
+          rotulo: 'Nome',
+          controlador: _nome,
+          dica: 'Carlos Silva',
+          autoFoco: true,
+          maximoDeCaracteres: 60,
+          erro: _erro,
+        ),
+        const SizedBox(height: Medidas.espaco16),
+        BotaoMeDeve.primario(rotulo: 'Salvar nome', aoTocar: _confirmar),
       ],
     );
   }

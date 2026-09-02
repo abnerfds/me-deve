@@ -28,6 +28,8 @@ abstract final class Icones {
   static const ocultarSenha = Icone(Icons.visibility_off_rounded, 'Ocultar senha');
   static const maisOpcoes = Icone(Icons.more_horiz_rounded, 'Mais opções');
   static const editar = Icone(Icons.edit_rounded, 'Editar dívida');
+
+  static const renomear = Icone(Icons.badge_rounded, 'Renomear pessoa');
   static const quitar = Icone(Icons.check_circle_rounded, 'Marcar como quitada');
   static const compartilhar = Icone(Icons.share_rounded, 'Compartilhar histórico');
   static const apagar = Icone(Icons.delete_rounded, 'Apagar dívida');
@@ -63,6 +65,7 @@ abstract final class Icones {
     ocultarSenha,
     maisOpcoes,
     editar,
+    renomear,
     quitar,
     compartilhar,
     apagar,

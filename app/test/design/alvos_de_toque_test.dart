@@ -672,6 +672,10 @@ void main() {
         aoApagar: () {},
         aoVoltar: () {},
         aoEscolherData: (a, b, c) async => null,
+        aoTrocarPessoa: () {},
+        aoRegistrarPagamento: () {},
+        aoSalvarPagamento: (_) {},
+        aoRemoverPagamento: (_) {},
       ),
     );
   });

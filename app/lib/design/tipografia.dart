@@ -165,6 +165,15 @@ abstract final class Tipos {
   /// 13/400 — o texto do aviso âmbar (`7a`).
   static final avisoAmbar = _base.copyWith(fontSize: 13, height: 1.45);
 
+  /// 13/700 — "Trocar", "Editar", "Remover", "+ Registrar" (`11d`).
+  static final acaoDeLinha = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
+
+  /// 13/700 — "Pagamentos registrados" (`11d`).
+  static final rotuloDeSecao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
+
+  /// 14/600 — a linha fechada de pagamento em `11d`.
+  static final corpoDeLinha = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
+
   /// 30/800 — o valor digitado no sheet de pagamento (`1i`).
   static final valorDoSheet = _base.copyWith(
     fontSize: 30,

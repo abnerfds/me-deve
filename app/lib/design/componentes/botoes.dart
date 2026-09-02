@@ -504,3 +504,47 @@ class BotaoWhatsApp extends StatelessWidget {
     );
   }
 }
+
+/// Uma ação de texto dentro de uma linha: "Trocar", "Editar", "Remover", "+ Registrar".
+///
+/// O alvo é expandido para 48dp por fora, com margem negativa: o toque cresce sem que a linha
+/// mude de altura. É o padrão do handoff para ação inline, e o que permite pôr uma ação ao lado
+/// de um texto sem transformar cada linha num botão de 48 de altura.
+class AcaoDeLinha extends StatelessWidget {
+  const AcaoDeLinha({
+    required this.rotulo,
+    required this.aoTocar,
+    this.destrutiva = false,
+    super.key,
+  });
+
+  final String rotulo;
+  final VoidCallback aoTocar;
+
+  /// "Remover" é vermelho: ela tira um registro de dinheiro do histórico.
+  final bool destrutiva;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = destrutiva ? context.cores.erro : context.cores.acao;
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotulo,
+      excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+      // anuncia o botão e o duplo-toque não chama nada.
+      onTap: aoTocar,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: InkWell(
+          onTap: aoTocar,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
+            child: Text(rotulo, style: Tipos.acaoDeLinha.copyWith(color: cor)),
+          ),
+        ),
+      ),
+    );
+  }
+}

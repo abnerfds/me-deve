@@ -52,6 +52,10 @@ Widget tela({
   VoidCallback? aoApagar,
   VoidCallback? aoVoltar,
   Future<DateTime?> Function(DateTime, DateTime, DateTime)? aoEscolherData,
+  VoidCallback? aoTrocarPessoa,
+  VoidCallback? aoRegistrarPagamento,
+  ValueChanged<EdicaoDePagamento>? aoSalvarPagamento,
+  ValueChanged<PagamentoLido>? aoRemoverPagamento,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -66,6 +70,10 @@ Widget tela({
       aoApagar: aoApagar ?? () {},
       aoVoltar: aoVoltar ?? () {},
       aoEscolherData: aoEscolherData ?? (_, __, ___) async => null,
+      aoTrocarPessoa: aoTrocarPessoa ?? () {},
+      aoRegistrarPagamento: aoRegistrarPagamento ?? () {},
+      aoSalvarPagamento: aoSalvarPagamento ?? (_) {},
+      aoRemoverPagamento: aoRemoverPagamento ?? (_) {},
     ),
   );
 }
@@ -77,7 +85,7 @@ void main() {
       await tester.pumpWidget(tela());
 
       expect(find.text('Editar dívida'), findsOneWidget);
-      expect(find.text('Quanto?'), findsOneWidget);
+      expect(find.text('Quanto emprestei?'), findsOneWidget);
       expect(find.text('Quando emprestei'), findsOneWidget);
       expect(find.text('Observação'), findsOneWidget);
 
@@ -93,14 +101,26 @@ void main() {
       expect(find.text('Apagar esta dívida'), findsOneWidget);
     });
 
-    testWidgets('RN-111 — a pessoa aparece fixa, com o aviso', (tester) async {
+    testWidgets('RN-111 — a pessoa aparece com a saída para trocá-la', (tester) async {
+      usarFrameDoDesign(tester);
+      var trocou = false;
+      await tester.pumpWidget(tela(aoTrocarPessoa: () => trocou = true));
+
+      expect(find.text('Carlos Silva'), findsOneWidget);
+      // O nome não se digita aqui: "Trocar" leva a dívida para outra pessoa que já existe.
+      expect(find.text('Quem pegou emprestado?'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      expect(trocou, isTrue);
+    });
+
+    testWidgets('`11d` — os pagamentos aparecem com quem os registrou', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
-      expect(find.text('Carlos Silva'), findsOneWidget);
-      expect(find.text('a pessoa não muda'), findsOneWidget);
-      // Não há campo de nome para editar.
-      expect(find.text('Quem pegou emprestado?'), findsNothing);
+      expect(find.text('Pagamentos registrados'), findsOneWidget);
+      // RN-115 — a origem entra na linha: "à mão" ou "pelo Téo".
+      expect(find.textContaining('à mão'), findsWidgets);
     });
 
     testWidgets('salvar manda os três valores', (tester) async {
@@ -198,7 +218,7 @@ void main() {
 
       // `1g` cola o rótulo no campo com 6; a tela de editar respira 8. É o tipo de coisa que
       // ninguém vê sozinha e que, somada, muda o ritmo da tela inteira.
-      final rotulo = tester.getRect(find.text('Quanto?'));
+      final rotulo = tester.getRect(find.text('Quanto emprestei?'));
       final campo = tester.getRect(find.byType(MolduraDeCampo).first);
       expect(campo.top - rotulo.bottom, 8);
     });
@@ -212,7 +232,7 @@ void main() {
         tester,
         rotulo: 'Quando emprestei',
         mensagem: 'A data não pode estar no futuro',
-        outrosCampos: const ['Quanto?', 'Observação'],
+        outrosCampos: const ['Quanto emprestei?', 'Observação'],
       );
     });
 
@@ -251,7 +271,7 @@ void main() {
         tester,
         rotulo: 'Observação',
         mensagem: 'A observação pode ter no máximo 120 caracteres',
-        outrosCampos: const ['Quanto?', 'Quando emprestei'],
+        outrosCampos: const ['Quanto emprestei?', 'Quando emprestei'],
       );
     });
 
@@ -442,6 +462,123 @@ void main() {
       );
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+  });
+
+  group('`11d` — os pagamentos se editam na própria linha', () {
+    testWidgets('"Editar" abre a linha, e "Pronto" devolve valor e data', (tester) async {
+      usarFrameDoDesign(tester);
+      EdicaoDePagamento? salvo;
+      await tester.pumpWidget(tela(aoSalvarPagamento: (edicao) => salvo = edicao));
+
+      // Fechada, a linha conta o essencial: quanto, quando e quem registrou.
+      expect(find.textContaining(r'R$ 100,00 · 10/07/2026 · à mão'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Editar').first);
+      await tester.pumpAndSettle();
+
+      // Aberta, ela troca o texto por caixas — sem sair da tela.
+      expect(find.bySemanticsLabel('Remover'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pronto'), findsOneWidget);
+      // Uma linha por vez: a outra continua fechada.
+      expect(find.bySemanticsLabel('Editar'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.pumpAndSettle();
+
+      expect(salvo, isNotNull);
+      expect(salvo!.valorCentavos, 10000);
+      // Fechou de volta: uma linha aberta por vez.
+      expect(find.bySemanticsLabel('Pronto'), findsNothing);
+    });
+
+    testWidgets('"Remover" avisa quem cuida do resto', (tester) async {
+      usarFrameDoDesign(tester);
+      PagamentoLido? removido;
+      await tester.pumpWidget(tela(aoRemoverPagamento: (p) => removido = p));
+
+      await tester.tap(find.bySemanticsLabel('Editar').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Remover'));
+      await tester.pumpAndSettle();
+
+      expect(removido?.valorFormatado, r'R$ 100,00');
+    });
+
+    testWidgets('"+ Registrar" abre o caminho de sempre', (tester) async {
+      usarFrameDoDesign(tester);
+      var pediu = false;
+      await tester.pumpWidget(tela(aoRegistrarPagamento: () => pediu = true));
+
+      await tester.tap(find.bySemanticsLabel('+ Registrar'));
+      expect(pediu, isTrue);
+    });
+
+    testWidgets('o valor emprestado vem acompanhado do que já entrou', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      // `11d` — o campo é o emprestado; o saldo é derivado e aparece como apoio.
+      expect(find.textContaining('já recebeu R\$ 150,00'), findsOneWidget);
+      expect(find.textContaining('faltam'), findsOneWidget);
+    });
+  });
+
+  group('`11d` — as duas datas', () {
+    testWidgets('o prazo se escolhe ao lado do empréstimo', (tester) async {
+      usarFrameDoDesign(tester);
+      DadosDaEdicao? salvo;
+      await tester.pumpWidget(
+        tela(
+          aoSalvar: (dados) => salvo = dados,
+          aoEscolherData: (_, __, ___) async => DateTime(2026, 9, 30),
+        ),
+      );
+
+      expect(find.text('Vai pagar até'), findsOneWidget);
+      await tester.tap(find.text('15/08/2026'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Salvar alterações'));
+      expect(salvo?.venceEm, DateTime(2026, 9, 30));
+      expect(salvo?.limparVencimento, isFalse);
+    });
+
+    testWidgets('desistir do calendário não mexe na data', (tester) async {
+      usarFrameDoDesign(tester);
+      DadosDaEdicao? salvo;
+      await tester.pumpWidget(
+        tela(aoSalvar: (dados) => salvo = dados, aoEscolherData: (_, __, ___) async => null),
+      );
+
+      await tester.tap(find.text('15/08/2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('02/06/2026'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Salvar alterações'));
+      expect(salvo?.venceEm, DateTime(2026, 8, 15));
+      expect(salvo?.emprestadoEm, DateTime(2026, 6, 2));
+    });
+
+    testWidgets('a data do pagamento se escolhe dentro da linha aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      EdicaoDePagamento? salvo;
+      await tester.pumpWidget(
+        tela(
+          aoSalvarPagamento: (edicao) => salvo = edicao,
+          aoEscolherData: (_, __, ___) async => DateTime(2026, 7, 20),
+        ),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Editar').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('10/07/2026'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.pumpAndSettle();
+
+      expect(salvo?.pagoEm, DateTime(2026, 7, 20));
     });
   });
 }
