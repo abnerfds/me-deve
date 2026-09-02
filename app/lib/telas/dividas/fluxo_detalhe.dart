@@ -248,7 +248,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         itens: [
           ItemDeMenu(
             titulo: Icones.editar.nome,
-            descricao: 'valor, datas e observação',
+            descricao: 'valor, datas, observação e pagamentos',
             icone: Icones.editar.desenho,
             aoTocar: () {
               Navigator.of(contexto).pop();
@@ -292,7 +292,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             destrutivo: true,
             aoTocar: () {
               Navigator.of(contexto).pop();
-              unawaited(_comDivida(devedor, 'Apagar', (d) => _confirmarExclusao(devedor, d)));
+              unawaited(_comDivida(devedor, 'Apagar', (d) => _apagarPeloMenu(devedor, d)));
             },
           ),
         ],
@@ -311,6 +311,10 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           // A recusa da edição não vira toast: ela pertence ao campo que a causou (`11b`).
           aoSalvar: (dados) async {
             try {
+              // `11d` — a linha de pagamento aberta vai no mesmo pedido, e não numa chamada
+              // à parte: a tela tem um ponto de confirmação só, e em duas chamadas cada uma
+              // era julgada contra o estado que a outra ainda não tinha mudado.
+              final pagamento = dados.pagamento;
               await chamarApi(
                 ref,
                 () => ref
@@ -320,7 +324,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
                       PedidoDeEdicaoDeDivida(
                         valorCentavos: dados.valorCentavos,
                         emprestadoEm: dados.emprestadoEm,
+                        venceEm: dados.venceEm,
+                        limparVencimento: dados.limparVencimento,
                         descricao: dados.descricao,
+                        pagamento: pagamento == null
+                            ? null
+                            : PedidoDeEdicaoDePagamentoNaDivida(
+                                id: pagamento.id,
+                                valorCentavos: pagamento.valorCentavos,
+                                pagoEm: pagamento.pagoEm,
+                              ),
                       ),
                     ),
               );
@@ -331,17 +344,27 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             if (contexto.mounted) Navigator.of(contexto).pop();
             return null;
           },
-          aoApagar: () async {
-            final certo = await _confirmarExclusao(devedor, divida);
-            if (certo && contexto.mounted) Navigator.of(contexto).pop();
+          // O devedor vem de quem está na tela **agora**: depois de "Trocar", a dívida é de
+          // outra pessoa, e apagar pelo devedor capturado na abertura apagava quem não devia.
+          aoApagar: (atual, aDivida) async {
+            final fim = await _confirmarExclusao(atual, aDivida);
+            if (!fim.certo || !contexto.mounted) return;
+            Navigator.of(contexto).pop();
+            // Sem a pessoa não há detalhe atrás para voltar: o Início é o destino.
+            if (fim.semAPessoa && mounted) await Navigator.of(context).maybePop();
           },
           aoTrocarPessoa: _trocarPessoa,
           aoRegistrarPagamento: _registrarDeDentroDaEdicao,
-          aoSalvarPagamento: _salvarPagamento,
           aoRemoverPagamento: _removerPagamento,
         ),
       ),
     );
+  }
+
+  /// Apagar pelo menu do detalhe: sem a pessoa, não há detalhe para mostrar.
+  Future<void> _apagarPeloMenu(DetalheDoDevedor devedor, DividaLida divida) async {
+    final fim = await _confirmarExclusao(devedor, divida);
+    if (fim.semAPessoa && mounted) await Navigator.of(context).maybePop();
   }
 
   /// `4e` — "Renomear pessoa": um nome, e ele vale para tudo que é dela (RN-112).
@@ -367,12 +390,14 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// `11d` — "Trocar": escolhe outra pessoa e leva a dívida inteira para ela (RN-111).
-  Future<DetalheDoDevedor?> _trocarPessoa(DividaLida divida) async {
+  Future<DetalheDoDevedor?> _trocarPessoa(String donoAtual, DividaLida divida) async {
     final pagina = await _comRetorno(() => ref.read(devedoresApiProvider).listar());
     if (pagina == null || !mounted) return null;
 
     final candidatas = pagina.devedores
-        .where((DevedorNaLista pessoa) => pessoa.id != widget.devedorId)
+        // Quem está na tela agora: depois de uma troca, o dono da dívida mudou, e oferecer
+        // ele mesmo como destino era um caminho que não fazia nada.
+        .where((DevedorNaLista pessoa) => pessoa.id != donoAtual)
         .toList();
 
     // Sem ninguém para receber, o sheet abre mesmo assim e diz isso: o toast do detalhe fica
@@ -397,25 +422,15 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// "+ Registrar" dentro de `11d`: o mesmo sheet de `1i`, já apontado para esta dívida.
-  Future<DetalheDoDevedor?> _registrarDeDentroDaEdicao(DetalheDoDevedor devedor) async {
-    await _abrirPagamento(devedor);
+  Future<DetalheDoDevedor?> _registrarDeDentroDaEdicao(
+    DetalheDoDevedor devedor,
+    DividaLida divida,
+  ) async {
+    // A dívida vai escolhida: quem entrou por "+ Registrar" de dentro da edição de uma dívida
+    // não espera que o dinheiro seja rateado entre as outras (RN-080).
+    await _abrirPagamento(devedor, dividaId: divida.id);
     if (!mounted) return null;
     return _devedor;
-  }
-
-  /// RN-113 — a linha corrigida onde ela está.
-  Future<DetalheDoDevedor?> _salvarPagamento(EdicaoDePagamento edicao) async {
-    final detalhe = await _comRetorno(
-      () => ref
-          .read(devedoresApiProvider)
-          .editarPagamento(
-            edicao.id,
-            PedidoDeEdicaoDePagamento(valorCentavos: edicao.valorCentavos, pagoEm: edicao.pagoEm),
-          ),
-    );
-    if (detalhe == null) return null;
-    await _carregar();
-    return detalhe;
   }
 
   /// RN-114 — "Remover" tira a linha do histórico, e a confirmação nomeia a consequência.
@@ -485,7 +500,13 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// RN-123 — apagar não tem volta, então a confirmação nomeia a perda (`4c`).
-  Future<bool> _confirmarExclusao(DetalheDoDevedor devedor, DividaLida divida) async {
+  ///
+  /// Devolve também se a **pessoa** foi embora junto: quem fecha as telas é quem as abriu, e
+  /// fechar daqui derrubava a rota do topo — que, vindo de `11d`, é a própria edição.
+  Future<({bool certo, bool semAPessoa})> _confirmarExclusao(
+    DetalheDoDevedor devedor,
+    DividaLida divida,
+  ) async {
     final confirmou = await abrirSheet<bool>(
       context,
       (contexto) => ConfirmacaoDestrutiva(
@@ -498,11 +519,12 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         aoCancelar: () => Navigator.of(contexto).pop(false),
       ),
     );
-    if (confirmou != true || !mounted) return false;
+    if (confirmou != true || !mounted) return (certo: false, semAPessoa: false);
 
     // Apagar a última dívida apaga a pessoa junto: sem isso ela ficaria no banco sem aparecer
     // em tela nenhuma, e sem caminho para ser removida.
     final ultima = devedor.dividas.length == 1;
+
     final certo = await _executar(
       () => chamarApi(
         ref,
@@ -511,8 +533,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             : ref.read(devedoresApiProvider).apagarDivida(divida.id),
       ),
     );
-    if (certo && ultima && mounted) await Navigator.of(context).maybePop();
-    return certo;
+    return (certo: certo, semAPessoa: certo && ultima);
   }
 
   /// `11f` — gera o arquivo e entrega. RN-145: quem diz se há Pro é a chamada, não o app.
@@ -633,7 +654,6 @@ class _TelaDeEdicao extends StatefulWidget {
     required this.aoEscolherData,
     required this.aoTrocarPessoa,
     required this.aoRegistrarPagamento,
-    required this.aoSalvarPagamento,
     required this.aoRemoverPagamento,
   });
 
@@ -643,14 +663,13 @@ class _TelaDeEdicao extends StatefulWidget {
 
   /// Devolve a falha quando o servidor recusa, para a tela mostrá-la embaixo do campo (`11b`).
   final Future<FalhaNaTela?> Function(DadosDaEdicao) aoSalvar;
-  final Future<void> Function() aoApagar;
+  final Future<void> Function(DetalheDoDevedor, DividaLida) aoApagar;
   final Future<DateTime?> Function(DateTime, DateTime, DateTime) aoEscolherData;
 
   /// As quatro ações que acontecem sem sair de `11d`. Cada uma devolve o detalhe novo — ou
   /// nulo, quando a pessoa desistiu ou a chamada falhou e o erro já apareceu.
-  final Future<DetalheDoDevedor?> Function(DividaLida) aoTrocarPessoa;
-  final Future<DetalheDoDevedor?> Function(DetalheDoDevedor) aoRegistrarPagamento;
-  final Future<DetalheDoDevedor?> Function(EdicaoDePagamento) aoSalvarPagamento;
+  final Future<DetalheDoDevedor?> Function(String, DividaLida) aoTrocarPessoa;
+  final Future<DetalheDoDevedor?> Function(DetalheDoDevedor, DividaLida) aoRegistrarPagamento;
   final Future<DetalheDoDevedor?> Function(PagamentoLido) aoRemoverPagamento;
 
   @override
@@ -700,10 +719,10 @@ class _TelaDeEdicaoState extends State<_TelaDeEdicao> {
       campoComErro: _falha?.campo,
       aoEscolherData: widget.aoEscolherData,
       aoVoltar: () => Navigator.of(context).maybePop(),
-      aoApagar: () => unawaited(widget.aoApagar()),
-      aoTrocarPessoa: () => unawaited(widget.aoTrocarPessoa(_divida).then(_absorver)),
-      aoRegistrarPagamento: () => unawaited(widget.aoRegistrarPagamento(_devedor).then(_absorver)),
-      aoSalvarPagamento: (edicao) => unawaited(widget.aoSalvarPagamento(edicao).then(_absorver)),
+      aoApagar: () => unawaited(widget.aoApagar(_devedor, _divida)),
+      aoTrocarPessoa: () => unawaited(widget.aoTrocarPessoa(_devedor.id, _divida).then(_absorver)),
+      aoRegistrarPagamento: () =>
+          unawaited(widget.aoRegistrarPagamento(_devedor, _divida).then(_absorver)),
       aoRemoverPagamento: (pagamento) =>
           unawaited(widget.aoRemoverPagamento(pagamento).then(_absorver)),
       aoSalvar: (dados) async {

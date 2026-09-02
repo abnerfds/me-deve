@@ -19,6 +19,7 @@ import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/componentes/orbe_do_teo.dart';
+import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
@@ -3783,7 +3784,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, comPagamento())
-        ..responder('PATCH /pagamentos/pag-1', 200, comPagamento())
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': comPagamento(), 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, comPagamento());
 
       await abrirMenu(tester, api);
@@ -3792,10 +3793,13 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Editar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Pronto'));
+      // `11d` tem um ponto de confirmação só: o botão do rodapé leva a linha aberta junto.
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
 
-      expect(api.chamadas, contains('PATCH /pagamentos/pag-1'));
+      // Um pedido só: a tela tem um ponto de confirmação, e o servidor julga o conjunto.
+      expect(api.chamadas, contains('PATCH /dividas/div-1'));
+      expect(api.chamadas, isNot(contains('PATCH /pagamentos/pag-1')));
     });
 
     testWidgets('`11d` — remover o pagamento pede confirmação que diz o que muda', (tester) async {
@@ -3977,7 +3981,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, comPagamentoNaDivida())
-        ..responder('PATCH /pagamentos/pag-1', 422, {
+        ..responder('PATCH /dividas/div-1', 422, {
           'regra': 'RN-113',
           'mensagem': 'Isso passa do total da dívida',
           'campo': 'valor',
@@ -3986,10 +3990,12 @@ void main() {
       await abrirEdicao(tester, api);
       await tester.tap(find.bySemanticsLabel('Editar'));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
 
+      // A recusa de RN-113 pertence ao campo, e a tela fica: ninguém perde o que digitou.
       expect(find.text('Editar dívida'), findsOneWidget);
+      expect(find.text('Isso passa do total da dívida'), findsOneWidget);
     });
 
     testWidgets('remover que falha também mantém a edição aberta', (tester) async {
@@ -4047,6 +4053,170 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editar dívida'), findsOneWidget);
+    });
+  });
+
+  group('`11d` — o que a revisão adversarial encontrou', () {
+    Future<void> abrirEdicaoDe(WidgetTester tester, ApiDeTeste api) async {
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+    }
+
+    Map<String, dynamic> comOutraPessoa() => paginaCom([
+      carlosNaLista,
+      {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
+    ]);
+
+    testWidgets('depois de "Trocar", apagar fala da pessoa nova — não da que abriu a tela', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final daAna = {...detalhe(), 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'};
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores', 200, comOutraPessoa())
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': daAna, 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, detalhe(dividas: []));
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Ana Beatriz,')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Apagar esta dívida'));
+      await tester.pumpAndSettle();
+
+      // A dívida é da Ana agora. Apagar pelo devedor capturado na abertura apagava o Carlos
+      // inteiro e deixava a dívida de pé.
+      expect(find.textContaining('de Ana Beatriz'), findsOneWidget);
+      expect(find.textContaining('de Carlos Silva'), findsNothing);
+    });
+
+    testWidgets('desistir de apagar mantém a edição aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.text('Apagar esta dívida'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
+      expect(api.chamadas, isNot(contains('DELETE /devedores/dev-1')));
+    });
+
+    testWidgets('"Trocar" duas vezes não oferece quem já é o dono', (tester) async {
+      usarFrameDoDesign(tester);
+      final daAna = {...detalhe(), 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'};
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores', 200, comOutraPessoa())
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': daAna, 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, detalhe(dividas: []))
+        ..responder('GET /devedores', 200, comOutraPessoa());
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Ana Beatriz,')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+
+      // A dívida já é da Ana: oferecê-la de novo era uma escolha que não fazia nada.
+      expect(find.bySemanticsLabel(RegExp('^Ana Beatriz,')), findsNothing);
+      expect(find.bySemanticsLabel(RegExp('^Carlos Silva,')), findsOneWidget);
+    });
+
+    testWidgets('remover o pagamento fecha a linha — o "Salvar" seguinte não leva id morto', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comPagamentoNaDivida())
+        ..responder('DELETE /pagamentos/pag-1', 200, detalhe())
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Editar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Remover'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remover pagamento'));
+      await tester.pumpAndSettle();
+
+      // A linha sumiu, e com ela o id que o estado guardava: salvar agora corrigia um
+      // pagamento apagado, levava 404 e não salvava a dívida.
+      expect(find.bySemanticsLabel('Remover'), findsNothing);
+
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('PATCH /dividas/div-1'));
+    });
+
+    testWidgets('"+ Registrar" de dentro de `11d` aponta para a dívida aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      final duas = detalhe(
+        dividas: [
+          divida(),
+          divida(id: 'div-2', valor: 3000, saldo: 3000),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, duas);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+      // Com duas dívidas, `4e` pergunta qual editar.
+      await tester.tap(find.text('Conserto do carro').last);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('+ Registrar'));
+      await tester.pumpAndSettle();
+
+      // `7c` continua perguntando de qual abater — mas já com a dívida da edição escolhida:
+      // quem entrou por "+ Registrar" de dentro dela não espera o dinheiro rateado entre as
+      // outras (RN-080).
+      expect(
+        tester.widget<SheetDePagamento>(find.byType(SheetDePagamento)).dividaPreSelecionada,
+        'div-2',
+      );
+    });
+
+    testWidgets('tirar o prazo é possível, e não é o mesmo que não mexer nele', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Tirar a data'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Escolher data'), findsOneWidget);
+
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+
+      expect(api.corpos.last['limpar_vencimento'], isTrue, reason: '${api.corpos.last}');
     });
   });
 

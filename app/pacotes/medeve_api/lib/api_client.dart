@@ -233,6 +233,8 @@ class ApiClient {
           return PedidoDeEdicaoDeDivida.fromJson(value);
         case 'PedidoDeEdicaoDePagamento':
           return PedidoDeEdicaoDePagamento.fromJson(value);
+        case 'PedidoDeEdicaoDePagamentoNaDivida':
+          return PedidoDeEdicaoDePagamentoNaDivida.fromJson(value);
         case 'PedidoDeEsquecimento':
           return PedidoDeEsquecimento.fromJson(value);
         case 'PedidoDeExclusaoDeConta':

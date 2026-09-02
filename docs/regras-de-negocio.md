@@ -286,7 +286,9 @@ a `quitada`.
 
 **RN-111** — a dívida pode mudar de pessoa (`11d`: "Trocar"). A dívida vai inteira, com os
 pagamentos dela; a pessoa de destino é conferida contra a conta de quem pede, como qualquer outro
-recurso (RN-090).
+recurso (RN-090). Levar a **última** dívida de alguém apaga a pessoa de origem junto — sem isso
+ela ficaria fora da lista e fora dos quitados, sem caminho nenhum para ser removida, já que o
+único jeito de apagar uma pessoa é apagar a última dívida dela.
 
 **RN-112** — renomear a pessoa (`4e`: "corrige o nome em todas as dívidas dela") muda o nome num
 lugar só, e vale para tudo que é dela. Renomear para um nome que já é de outra pessoa da mesma
@@ -294,9 +296,14 @@ conta é recusado com `422` e "Você já tem uma pessoa chamada {nome}" — junt
 a fronteira entre duas histórias de dívida sem ninguém ter pedido.
 
 **RN-113** — editar um pagamento (`11d`, na própria linha) para um valor que passe do total da
-dívida é recusado com `422` e "Isso passa do total da dívida". O teto é medido **sem** o próprio
-pagamento: contá-lo faria "de R$ 30 para R$ 40" ser recusado pelos R$ 30 que a linha já tinha.
-As datas seguem RN-031.
+dívida é recusado com `422` e "Isso passa do total da dívida". As datas seguem RN-031.
+
+A conta é feita sobre o **conjunto** que a tela confirma de uma vez: `11d` tem um ponto de
+confirmação só, e o pagamento vai no mesmo pedido da dívida (`PATCH /dividas/{id}`, campo
+`pagamento`). Julgar cada um contra o estado que o outro ainda não mudou recusava as duas
+combinações legítimas da tela — subir a dívida e o pagamento juntos, e baixar os dois juntos. Por
+isso RN-110 e RN-113 são conferidas na mesma passagem, com os números como eles vão ficar, e
+**antes** de escrever: gravar primeiro deixaria a dívida um instante fora de RN-041.
 
 **RN-114** — remover um pagamento (`11d`: "Remover") apaga a linha do histórico, sem volta. É
 diferente de desfazer (RN-032), que marca e mantém: aqui a pessoa está dizendo que o pagamento

@@ -274,7 +274,8 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                     // quatro. Era um link que abria a caixa; escondê-la fazia com que quase
                     // ninguém contasse para que o dinheiro foi.
                     CampoDeTexto(
-                      rotulo: 'Observação (opcional)',
+                      rotulo: 'Observação',
+                      sufixoOpcional: '(opcional)',
                       controlador: _descricao,
                       dica: 'Pra que foi o dinheiro',
                       maximoDeCaracteres: 120,

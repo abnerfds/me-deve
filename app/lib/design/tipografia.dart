@@ -171,8 +171,17 @@ abstract final class Tipos {
   /// 13/700 — "Pagamentos registrados" (`11d`).
   static final rotuloDeSecao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
-  /// 14/600 — a linha fechada de pagamento em `11d`.
-  static final corpoDeLinha = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
+  /// 16/700 — o valor na linha fechada de pagamento (`11d`): é o que se lê primeiro.
+  static final valorDaLinha = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+
+  /// 13/400 — a data e a origem, ao lado do valor (`11d`).
+  static final apoioDaLinha = _base.copyWith(fontSize: 13);
+
+  /// 16/800 — o valor dentro da linha aberta (`11d`), menor que o do formulário.
+  static final valorNaLinha = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w800);
+
+  /// 14/600 — a data dentro da linha aberta (`11d`).
+  static final dataNaLinha = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
 
   /// 30/800 — o valor digitado no sheet de pagamento (`1i`).
   static final valorDoSheet = _base.copyWith(

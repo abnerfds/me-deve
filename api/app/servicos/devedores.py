@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
 from app.dominio import dinheiro, modelos, ordenacao, rateio, validacoes
-from app.dominio.erros import ErroDeRegra
+from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
@@ -150,11 +150,9 @@ async def editar_divida(
     # exceção descarta a sessão e ninguém vê, mas o Téo transforma `ErroDeRegra` em resposta ao
     # modelo e segue — e o próximo `flush` grava (ou estoura contra o CHECK do banco) uma dívida
     # que a regra acabou de recusar.
-    valor = (
-        linha.valor_centavos
-        if pedido.valor_centavos is None
-        else validacoes.exigir_novo_valor_da_divida(atual, pedido.valor_centavos)
-    )
+    valor = linha.valor_centavos if pedido.valor_centavos is None else pedido.valor_centavos
+    if pedido.valor_centavos is not None:
+        dinheiro.exigir_valor_valido(pedido.valor_centavos)
     emprestado_em = pedido.emprestado_em or linha.emprestado_em
     if pedido.limpar_vencimento:
         vence_em = None
@@ -166,6 +164,19 @@ async def editar_divida(
         else validacoes.exigir_descricao(pedido.descricao)
     )
 
+    # RN-110 e RN-113 conferidas juntas, com os valores **como eles vão ficar**. Julgar uma
+    # contra o estado que a outra ainda não mudou recusava as duas combinações legítimas de
+    # `11d` — subir a dívida e o pagamento juntos, e baixar os dois juntos. A tela tem um ponto
+    # de confirmação só, então a regra tem de olhar o conjunto que ela confirmou. E a conta é
+    # feita antes de escrever: gravar primeiro deixaria a dívida um instante fora de RN-041,
+    # que é invariante do modelo e estoura na leitura seguinte.
+    linha_do_pagamento = None
+    if pedido.pagamento is not None:
+        linha_do_pagamento = await _linha_do_pagamento_da_divida(
+            sessao, usuario_id, linha, pedido.pagamento
+        )
+    validacoes.exigir_total_pago_dentro_da_divida(atual, valor, _mudanca(pedido.pagamento))
+
     validacoes.exigir_datas_da_divida(emprestado_em, vence_em, hoje)
     # RN-031 — mudar a data do empréstimo para depois de um pagamento já registrado deixaria o
     # histórico de `1h` com um pagamento anterior ao empréstimo, e a partir daí a própria data
@@ -176,9 +187,11 @@ async def editar_divida(
     # pessoa de destino é conferida contra a conta de quem pede: sem isso, um id de outra conta
     # moveria a dívida para fora dela (RN-091).
     devedor_antes = linha.devedor_id
-    if pedido.devedor_id is not None and pedido.devedor_id != devedor_antes:
+    para_quem = pedido.devedor_id
+    mudou_de_pessoa = para_quem is not None and para_quem != devedor_antes
+    if para_quem is not None and mudou_de_pessoa:
         destino = await repositorio.buscar_linha_do_devedor(
-            sessao, usuario_id, pedido.devedor_id, travar=True
+            sessao, usuario_id, para_quem, travar=True
         )
         linha.devedor_id = destino.id
 
@@ -186,6 +199,14 @@ async def editar_divida(
     linha.emprestado_em = emprestado_em
     linha.vence_em = vence_em
     linha.descricao = descricao
+
+    if linha_do_pagamento is not None and pedido.pagamento is not None:
+        if pedido.pagamento.valor_centavos is not None:
+            linha_do_pagamento.valor_centavos = pedido.pagamento.valor_centavos
+        if pedido.pagamento.pago_em is not None:
+            validacoes.exigir_data_de_pagamento(pedido.pagamento.pago_em, atual, hoje)
+            linha_do_pagamento.pago_em = pedido.pagamento.pago_em
+
     await sessao.flush()
 
     desfazer = None
@@ -207,10 +228,43 @@ async def editar_divida(
             expira_em=journal.expira_em(acao, configuracoes),
         )
 
+    # RN-111 — levar a **última** dívida de alguém deixaria a pessoa sem dívida nenhuma: fora
+    # da lista, fora dos quitados, e sem caminho para ser removida, já que o único jeito de
+    # apagar uma pessoa é apagar a última dívida dela. Ela vai junto, como já vai ali.
+    if mudou_de_pessoa:
+        origem = await repositorio.carregar_devedor(sessao, usuario_id, devedor_antes)
+        if not origem.dividas:
+            await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == devedor_antes))
+            await sessao.flush()
+
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, linha.devedor_id)
     return esquemas.DividaEditada(
         devedor=apresentacao.detalhe_do_devedor(devedor, hoje), desfazer=desfazer
     )
+
+
+def _mudanca(
+    pedido: esquemas.PedidoDeEdicaoDePagamentoNaDivida | None,
+) -> tuple[uuid.UUID, int] | None:
+    """Qual pagamento muda de valor, e para quanto. Nulo quando nenhum muda."""
+    if pedido is None or pedido.valor_centavos is None:
+        return None
+    dinheiro.exigir_valor_valido(pedido.valor_centavos)
+    return (pedido.id, pedido.valor_centavos)
+
+
+async def _linha_do_pagamento_da_divida(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    divida: tabelas.Divida,
+    pedido: esquemas.PedidoDeEdicaoDePagamentoNaDivida,
+) -> tabelas.Pagamento:
+    """A linha do pagamento que `11d` mostra — e só ela (RN-113)."""
+    linha = await repositorio.buscar_linha_do_pagamento(sessao, usuario_id, pedido.id)
+    if linha.divida_id != divida.id:
+        # O pagamento é de outra dívida: aceitar seria deixar `11d` mexer no que ela não mostra.
+        raise NaoEncontrado
+    return linha
 
 
 async def renomear_devedor(

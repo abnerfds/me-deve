@@ -1084,6 +1084,16 @@
             "title": "Limpar Vencimento",
             "type": "boolean"
           },
+          "pagamento": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PedidoDeEdicaoDePagamentoNaDivida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "valor_centavos": {
             "anyOf": [
               {
@@ -1139,6 +1149,44 @@
           }
         },
         "title": "PedidoDeEdicaoDePagamento",
+        "type": "object"
+      },
+      "PedidoDeEdicaoDePagamentoNaDivida": {
+        "description": "A mesma edição, dentro do pedido da dívida — e por isso com o id junto.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "pago_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pago Em"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "PedidoDeEdicaoDePagamentoNaDivida",
         "type": "object"
       },
       "PedidoDeEsquecimento": {

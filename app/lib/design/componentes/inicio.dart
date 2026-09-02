@@ -443,13 +443,21 @@ class _ItemDeAba extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icone, size: 22, color: ativa ? context.cores.acao : context.cores.dica),
+                // `24b` — o inativo é o cinza secundário: no escuro a cor de dica é um degrau
+                // abaixo dela, e o ícone sumia no Verde Noite.
+                Icon(
+                  icone,
+                  size: 22,
+                  color: ativa ? context.cores.acao : context.cores.textoSecundario,
+                ),
                 const SizedBox(height: Medidas.espaco4),
                 // Uma linha só: com o Téo no meio a aba ficou mais estreita, e na fonte grande
                 // do sistema "Ajustes" quebrava em duas — o que estourava a altura da barra.
                 Text(
                   rotulo,
-                  style: ativa ? Tipos.abaAtiva : Tipos.abaInativa,
+                  style: ativa
+                      ? Tipos.abaAtiva
+                      : Tipos.abaInativa.copyWith(color: context.cores.textoSecundario),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

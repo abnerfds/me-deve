@@ -22,9 +22,10 @@ class RotuloDeCampo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final estilo = paraEditar
-        ? Tipos.rotuloDeCampo.copyWith(fontWeight: FontWeight.w700)
-        : Tipos.rotuloDeCampo;
+    // O rótulo é apoio, não conteúdo: `1g` e `11d` o escrevem no cinza secundário. Sem a cor
+    // aqui ele herda o corpo do tema e sai quase preto, no mesmo tom do valor digitado.
+    final base = Tipos.rotuloDeCampo.copyWith(color: context.cores.textoSecundario);
+    final estilo = paraEditar ? base.copyWith(fontWeight: FontWeight.w700) : base;
     return Padding(
       // `1g` cola o rótulo no campo com 6; `11d` respira 8.
       padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 6),
@@ -112,6 +113,11 @@ const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 /// O das datas e o da observação aberta de `7a`.
 const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 15);
 
+/// `11d` — as caixas de dentro da linha de pagamento: menores que as do formulário, porque
+/// vivem dentro de outra moldura.
+const _padraoDaLinha = EdgeInsets.symmetric(horizontal: 10, vertical: 9);
+const _raioDaLinha = 12.0;
+
 /// Moldura de campo do formulário (`1g`): raio 16, borda 1,5 cinza em repouso, 2 verde no foco,
 /// 2 vermelha no erro — com a mensagem 13/700 logo abaixo (`11b`).
 class MolduraDeCampo extends StatelessWidget {
@@ -120,6 +126,7 @@ class MolduraDeCampo extends StatelessWidget {
     required this.focado,
     this.erro,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+    this.raio = Medidas.raioCampo,
     super.key,
   });
 
@@ -127,6 +134,9 @@ class MolduraDeCampo extends StatelessWidget {
   final bool focado;
   final String? erro;
   final EdgeInsets padding;
+
+  /// `11d` — a caixa dentro da linha de pagamento é 12, não os 16 do formulário.
+  final double raio;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +148,7 @@ class MolduraDeCampo extends StatelessWidget {
           width: double.infinity,
           padding: padding,
           decoration: BoxDecoration(
-            borderRadius: Medidas.raioCampoBorda,
+            borderRadius: BorderRadius.circular(raio),
             border: Border.all(
               color: temErro
                   ? context.cores.erro
@@ -281,6 +291,7 @@ class CampoDeDinheiro extends StatefulWidget {
     this.erro,
     this.autoFoco = false,
     this.paraEditar = false,
+    this.naLinha = false,
     super.key,
   });
 
@@ -292,6 +303,9 @@ class CampoDeDinheiro extends StatefulWidget {
 
   /// Em `11d` o valor não é o herói da tela: sai 17/600, igual aos outros dois campos.
   final bool paraEditar;
+
+  /// `11d` — dentro da linha de pagamento a caixa encolhe: raio 12, padding 9/10, valor 16/800.
+  final bool naLinha;
 
   @override
   State<CampoDeDinheiro> createState() => _CampoDeDinheiroState();
@@ -321,7 +335,10 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
         MolduraDeCampo(
           focado: _foco.hasFocus,
           erro: widget.erro,
-          padding: widget.paraEditar ? _padraoDeEdicao : _padraoDoFormulario,
+          padding: widget.naLinha
+              ? _padraoDaLinha
+              : (widget.paraEditar ? _padraoDeEdicao : _padraoDoFormulario),
+          raio: widget.naLinha ? _raioDaLinha : Medidas.raioCampo,
           child: Stack(
             children: [
               // O texto de verdade fica invisível por cima; embaixo, a versão com os centavos
@@ -358,8 +375,9 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
     );
   }
 
-  TextStyle get _estiloDoValor =>
-      widget.paraEditar ? Tipos.valorDeCampoEditar : Tipos.valorDigitado;
+  TextStyle get _estiloDoValor => widget.naLinha
+      ? Tipos.valorNaLinha
+      : (widget.paraEditar ? Tipos.valorDeCampoEditar : Tipos.valorDigitado);
 
   Widget _valorPintado() {
     final texto = widget.controlador.formatado;
@@ -370,8 +388,9 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
           TextSpan(text: texto.substring(0, virgula), style: _estiloDoValor),
           TextSpan(
             text: texto.substring(virgula),
-            // Em `11d` o valor é uma linha só, sem os centavos rebaixados de `1g`.
-            style: widget.paraEditar
+            // No campo grande de `11d` o valor é uma linha só, sem os centavos rebaixados de
+            // `1g` — mas dentro da linha de pagamento eles voltam, como o desenho mostra.
+            style: (widget.paraEditar && !widget.naLinha)
                 ? _estiloDoValor
                 : _estiloDoValor.copyWith(color: context.cores.dica, fontWeight: FontWeight.w600),
           ),
@@ -418,6 +437,8 @@ class CampoDeData extends StatelessWidget {
     this.erro,
     this.sufixoOpcional,
     this.paraEditar = false,
+    this.naLinha = false,
+    this.aoLimpar,
     super.key,
   });
 
@@ -438,6 +459,13 @@ class CampoDeData extends StatelessWidget {
   /// Em `11d` a data tem o mesmo desenho dos outros campos: 17/600 e padding 14/16.
   final bool paraEditar;
 
+  /// `11d` — dentro da linha de pagamento: raio 12, padding 9/10, data 14/600.
+  final bool naLinha;
+
+  /// Tira a data escolhida. Nulo quando não há o que tirar — um prazo posto por engano não
+  /// tinha como sair, porque o campo só sabia trocar de data.
+  final VoidCallback? aoLimpar;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -445,37 +473,57 @@ class CampoDeData extends StatelessWidget {
       children: [
         if (rotulo != null)
           RotuloDeCampo(rotulo!, sufixoOpcional: sufixoOpcional, paraEditar: paraEditar),
-        Semantics(
-          container: true,
-          button: true,
-          label: '$rotulo: $texto',
-          excludeSemantics: true,
-          // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-          // anuncia o botão e o duplo-toque não chama nada.
-          onTap: aoTocar,
-          // `12d` — o anel de foco vale para todo componente que recebe foco.
-          child: AnelDeFoco.aoRedorDe(
-            raio: Medidas.raioCampo,
-            child: InkWell(
+        Stack(
+          alignment: Alignment.centerRight,
+          children: [
+            Semantics(
+              container: true,
+              button: true,
+              label: '$rotulo: $texto',
+              excludeSemantics: true,
+              // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o
+              // TalkBack anuncia o botão e o duplo-toque não chama nada. É por isso que o "×"
+              // fica **fora** deste nó: dentro, ele seria apagado junto.
               onTap: aoTocar,
-              borderRadius: Medidas.raioCampoBorda,
-              child: MolduraDeCampo(
-                focado: false,
-                erro: erro,
-                padding: paraEditar
-                    ? _padraoDeEdicao
-                    : const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
-                child: Text(
-                  texto,
-                  style: (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).copyWith(
-                    color: vazio ? context.cores.dica : context.cores.texto,
+              // `12d` — o anel de foco vale para todo componente que recebe foco.
+              child: AnelDeFoco.aoRedorDe(
+                raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
+                child: InkWell(
+                  onTap: aoTocar,
+                  borderRadius: BorderRadius.circular(naLinha ? _raioDaLinha : Medidas.raioCampo),
+                  child: MolduraDeCampo(
+                    focado: false,
+                    erro: erro,
+                    padding: naLinha
+                        ? _padraoDaLinha
+                        : (paraEditar
+                              ? _padraoDeEdicao
+                              : const EdgeInsets.symmetric(horizontal: 14, vertical: 15)),
+                    raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
+                    child: Padding(
+                      // A faixa do "×" fica reservada: sem ela a data passava por baixo dele.
+                      padding: EdgeInsets.only(right: aoLimpar == null ? 0 : 22),
+                      child: Text(
+                        texto,
+                        style:
+                            (naLinha
+                                    ? Tipos.dataNaLinha
+                                    : (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo))
+                                .copyWith(color: vazio ? context.cores.dica : context.cores.texto),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
-          ),
+            if (aoLimpar != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: _TirarAData(aoTocar: aoLimpar!),
+              ),
+          ],
         ),
       ],
     );
@@ -653,5 +701,46 @@ class CabecalhoDeTela extends StatelessWidget {
     // O `margin-left:-8` do desenho: o círculo encosta na margem da tela, e o título vem junto.
     if (!compacto) return linha;
     return Transform.translate(offset: const Offset(-8, 0), child: linha);
+  }
+}
+
+/// O "×" que tira a data escolhida, dentro do próprio campo.
+///
+/// O desenho não o mostra porque desenha o campo já preenchido, mas sem ele um prazo posto por
+/// engano fica para sempre: `11d` só sabia trocar uma data por outra.
+class _TirarAData extends StatelessWidget {
+  const _TirarAData({required this.aoTocar});
+
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    // O glifo tem 20, o alvo tem 48: a área tocável estoura para fora da caixa reservada, e o
+    // nó de semântica vai **dentro** dela — senão o TalkBack anuncia um botão de 20dp.
+    return SizedBox(
+      width: 20,
+      height: 20,
+      child: OverflowBox(
+        minWidth: Medidas.alvoMinimo,
+        maxWidth: Medidas.alvoMinimo,
+        minHeight: Medidas.alvoMinimo,
+        maxHeight: Medidas.alvoMinimo,
+        child: Semantics(
+          container: true,
+          button: true,
+          label: 'Tirar a data',
+          excludeSemantics: true,
+          onTap: aoTocar,
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.alvoMinimo / 2,
+            child: InkWell(
+              onTap: aoTocar,
+              customBorder: const CircleBorder(),
+              child: Icon(Icones.fechar.desenho, size: 16, color: context.cores.dica),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

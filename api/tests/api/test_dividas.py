@@ -510,13 +510,14 @@ async def test_trocar_leva_a_divida_e_os_pagamentos_para_a_outra_pessoa(
     movida = next(d for d in destino["dividas"] if d["id"] == divida_id)
     assert movida["pagamentos"][0]["valor_formatado"] == "R$ 150,00"
 
-    sobrou = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
-    assert sobrou["dividas"] == []
+    # RN-111 — o Carlos ficou sem dívida nenhuma e foi junto: sem isso ele sumiria das duas
+    # listas e não teria caminho para ser removido, porque o único jeito de apagar uma pessoa
+    # é apagar a última dívida dela.
+    sobrou = await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)
+    assert sobrou.status_code == 404
 
 
-async def test_trocar_para_a_mesma_pessoa_nao_faz_nada(
-    cliente: AsyncClient, marina: Conta
-) -> None:
+async def test_trocar_para_a_mesma_pessoa_nao_faz_nada(cliente: AsyncClient, marina: Conta) -> None:
     carlos = (await _criar(cliente, marina)).json()
     divida_id = carlos["dividas"][0]["id"]
 
@@ -605,9 +606,7 @@ async def test_editar_pagamento_sem_mudar_nada_mantem_a_linha(
 ) -> None:
     _, pagamento_id = await _com_pagamento(cliente, marina)
 
-    resposta = await cliente.patch(
-        f"/pagamentos/{pagamento_id}", json={}, headers=marina.cabecalho
-    )
+    resposta = await cliente.patch(f"/pagamentos/{pagamento_id}", json={}, headers=marina.cabecalho)
     assert resposta.status_code == 200
     assert resposta.json()["dividas"][0]["pagamentos"][0]["valor_formatado"] == "R$ 30,00"
 
@@ -626,3 +625,142 @@ async def test_pagamento_guarda_quem_registrou(cliente: AsyncClient, marina: Con
     """RN-115 — `11d` mostra "à mão" ou "pelo Téo" em cada linha."""
     detalhe, _ = await _com_pagamento(cliente, marina)
     assert detalhe["dividas"][0]["pagamentos"][0]["origem"] == "manual"
+
+
+async def test_trocar_deixando_dividas_para_tras_nao_apaga_a_pessoa(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """Só some quem fica sem nada: quem ainda tem uma dívida continua na lista."""
+    carlos = (await _criar(cliente, marina)).json()
+    await _criar(cliente, marina, valor_centavos=5000, descricao="Almoço")
+    ana = (await _criar(cliente, marina, nome="Ana Beatriz", valor_centavos=1000)).json()
+
+    resposta = await cliente.patch(
+        f"/dividas/{carlos['dividas'][0]['id']}",
+        json={"devedor_id": ana["id"]},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+
+    sobrou = await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)
+    assert sobrou.status_code == 200
+    assert len(sobrou.json()["dividas"]) == 1
+
+
+# ---------------------------------------------------------------------------
+# `11d` — a dívida e o pagamento no mesmo pedido, RN-113
+# ---------------------------------------------------------------------------
+
+
+async def test_subir_a_divida_e_o_pagamento_de_uma_vez_e_aceito(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """A tela tem um ponto de confirmação só, e o servidor julga o conjunto.
+
+    Em duas chamadas separadas isto era sempre recusado: o pagamento novo era conferido contra
+    o valor **velho** da dívida, e a dívida nova contra o pagamento velho.
+    """
+    detalhe, pagamento_id = await _com_pagamento(cliente, marina)
+    divida_id = detalhe["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}",
+        json={
+            "valor_centavos": 120000,
+            "pagamento": {"id": pagamento_id, "valor_centavos": 100000},
+        },
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+
+    divida = resposta.json()["devedor"]["dividas"][0]
+    assert divida["valor_formatado"] == "R$ 1.200,00"
+    assert divida["pagamentos"][0]["valor_formatado"] == "R$ 1.000,00"
+
+
+async def test_baixar_a_divida_e_o_pagamento_de_uma_vez_tambem(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """O outro lado: baixar os dois juntos era recusado pela mesma razão."""
+    detalhe, pagamento_id = await _com_pagamento(cliente, marina)
+    divida_id = detalhe["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}",
+        json={
+            "valor_centavos": 2000,
+            "pagamento": {"id": pagamento_id, "valor_centavos": 1000},
+        },
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["devedor"]["total_aberto_formatado"] == "R$ 10,00"
+
+
+async def test_o_conjunto_que_estoura_a_divida_e_recusado_inteiro(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-113 continua valendo sobre o conjunto — e nada é gravado pela metade."""
+    detalhe, pagamento_id = await _com_pagamento(cliente, marina)
+    divida_id = detalhe["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}",
+        json={
+            "valor_centavos": 5000,
+            "pagamento": {"id": pagamento_id, "valor_centavos": 8000},
+        },
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-113"
+
+    # A transação inteira foi desfeita: a dívida continua como estava.
+    depois = (await cliente.get(f"/devedores/{detalhe['id']}", headers=marina.cabecalho)).json()
+    assert depois["dividas"][0]["valor_formatado"] == "R$ 600,00"
+    assert depois["dividas"][0]["pagamentos"][0]["valor_formatado"] == "R$ 30,00"
+
+
+async def test_pagamento_de_outra_divida_no_pedido_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`11d` só pode mexer no que ela mostra."""
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+    outra = (await _criar(cliente, marina, descricao="Almoço")).json()
+    outra_divida = next(d for d in outra["dividas"] if d["descricao"] == "Almoço")
+
+    resposta = await cliente.patch(
+        f"/dividas/{outra_divida['id']}",
+        json={"pagamento": {"id": pagamento_id, "valor_centavos": 1000}},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 404
+
+
+async def test_so_a_data_do_pagamento_no_mesmo_pedido(cliente: AsyncClient, marina: Conta) -> None:
+    """Corrigir só o dia, sem tocar no valor da linha nem no da dívida."""
+    detalhe, pagamento_id = await _com_pagamento(cliente, marina)
+    divida_id = detalhe["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}",
+        json={"pagamento": {"id": pagamento_id, "pago_em": "2026-07-20"}},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["devedor"]["dividas"][0]["pagamentos"][0]["pago_em"] == "2026-07-20"
+
+
+async def test_data_do_pagamento_antes_do_emprestimo_no_mesmo_pedido_e_recusada(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-031 continua valendo quando a correção vem junto da dívida."""
+    detalhe, pagamento_id = await _com_pagamento(cliente, marina)
+    divida_id = detalhe["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}",
+        json={"pagamento": {"id": pagamento_id, "pago_em": "2026-01-01"}},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 422

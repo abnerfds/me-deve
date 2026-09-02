@@ -17,6 +17,7 @@ class PedidoDeEdicaoDeDivida {
     this.devedorId,
     this.emprestadoEm,
     this.limparVencimento = false,
+    this.pagamento,
     this.valorCentavos,
     this.venceEm,
   });
@@ -29,6 +30,8 @@ class PedidoDeEdicaoDeDivida {
 
   bool limparVencimento;
 
+  PedidoDeEdicaoDePagamentoNaDivida? pagamento;
+
   int? valorCentavos;
 
   DateTime? venceEm;
@@ -39,6 +42,7 @@ class PedidoDeEdicaoDeDivida {
     other.devedorId == devedorId &&
     other.emprestadoEm == emprestadoEm &&
     other.limparVencimento == limparVencimento &&
+    other.pagamento == pagamento &&
     other.valorCentavos == valorCentavos &&
     other.venceEm == venceEm;
 
@@ -49,11 +53,12 @@ class PedidoDeEdicaoDeDivida {
     (devedorId == null ? 0 : devedorId!.hashCode) +
     (emprestadoEm == null ? 0 : emprestadoEm!.hashCode) +
     (limparVencimento.hashCode) +
+    (pagamento == null ? 0 : pagamento!.hashCode) +
     (valorCentavos == null ? 0 : valorCentavos!.hashCode) +
     (venceEm == null ? 0 : venceEm!.hashCode);
 
   @override
-  String toString() => 'PedidoDeEdicaoDeDivida[descricao=$descricao, devedorId=$devedorId, emprestadoEm=$emprestadoEm, limparVencimento=$limparVencimento, valorCentavos=$valorCentavos, venceEm=$venceEm]';
+  String toString() => 'PedidoDeEdicaoDeDivida[descricao=$descricao, devedorId=$devedorId, emprestadoEm=$emprestadoEm, limparVencimento=$limparVencimento, pagamento=$pagamento, valorCentavos=$valorCentavos, venceEm=$venceEm]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -73,6 +78,11 @@ class PedidoDeEdicaoDeDivida {
       json[r'emprestado_em'] = null;
     }
       json[r'limpar_vencimento'] = this.limparVencimento;
+    if (this.pagamento != null) {
+      json[r'pagamento'] = this.pagamento;
+    } else {
+      json[r'pagamento'] = null;
+    }
     if (this.valorCentavos != null) {
       json[r'valor_centavos'] = this.valorCentavos;
     } else {
@@ -105,6 +115,7 @@ class PedidoDeEdicaoDeDivida {
         devedorId: mapValueOfType<String>(json, r'devedor_id'),
         emprestadoEm: mapDateTime(json, r'emprestado_em', r''),
         limparVencimento: mapValueOfType<bool>(json, r'limpar_vencimento') ?? false,
+        pagamento: PedidoDeEdicaoDePagamentoNaDivida.fromJson(json[r'pagamento']),
         valorCentavos: mapValueOfType<int>(json, r'valor_centavos'),
         venceEm: mapDateTime(json, r'vence_em', r''),
       );

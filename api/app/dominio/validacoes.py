@@ -154,6 +154,32 @@ def exigir_data_de_pagamento(pago_em: date, divida: Divida, hoje: date) -> None:
         raise ErroDeRegra("RN-031", "O pagamento não pode ser anterior ao empréstimo", "pago_em")
 
 
+def exigir_total_pago_dentro_da_divida(
+    divida: Divida, novo_valor_centavos: int, mudanca: tuple[UUID, int] | None
+) -> None:
+    """RN-110 e RN-113 sobre o conjunto que `11d` confirma de uma vez.
+
+    [mudanca] é o pagamento que muda de valor, se algum. A conta é feita com os números **como
+    eles vão ficar**: julgar um contra o estado antigo do outro recusava as duas combinações
+    legítimas da tela — subir a dívida e o pagamento juntos, e baixar os dois juntos.
+    """
+    dinheiro.exigir_valor_valido(novo_valor_centavos)
+    pago = sum(
+        (mudanca[1] if mudanca is not None and p.identificador == mudanca[0] else p.valor_centavos)
+        for p in divida.pagamentos
+        if p.vale
+    )
+    if pago > novo_valor_centavos:
+        # Quem mexeu no pagamento leva a mensagem do pagamento; quem só baixou a dívida, a dela.
+        if mudanca is not None:
+            raise ErroDeRegra("RN-113", "Isso passa do total da dívida", "valor")
+        raise ErroDeRegra(
+            "RN-110",
+            f"Já recebeu {dinheiro.formatar_reais(pago)} desta dívida",
+            "valor",
+        )
+
+
 def exigir_novo_valor_do_pagamento(divida: Divida, pagamento_id: UUID, novo_centavos: int) -> int:
     """RN-113 — o pagamento editado (`11d`) não pode passar do total da dívida.
 

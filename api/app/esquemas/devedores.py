@@ -119,6 +119,19 @@ class PedidoDeDivida(BaseModel):
     descricao: str | None = None
 
 
+class PedidoDeEdicaoDePagamento(BaseModel):
+    """`11d` — a linha do pagamento, editada onde ela está (RN-113)."""
+
+    valor_centavos: int | None = None
+    pago_em: date | None = None
+
+
+class PedidoDeEdicaoDePagamentoNaDivida(PedidoDeEdicaoDePagamento):
+    """A mesma edição, dentro do pedido da dívida — e por isso com o id junto."""
+
+    id: uuid.UUID
+
+
 class PedidoDeEdicaoDeDivida(BaseModel):
     """`11d` — valor, datas, observação e a pessoa (RN-111)."""
 
@@ -129,19 +142,17 @@ class PedidoDeEdicaoDeDivida(BaseModel):
     descricao: str | None = None
     #: RN-111 — "Trocar" move a dívida inteira, com os pagamentos dela, para outra pessoa.
     devedor_id: uuid.UUID | None = None
+    #: RN-113 — a linha de pagamento que estava aberta em `11d`. Vai na mesma transação que o
+    #: resto: a tela tem um ponto de confirmação só, e separar as duas chamadas fazia cada uma
+    #: ser julgada contra o estado antigo da outra — subir a dívida e o pagamento juntos era
+    #: sempre recusado.
+    pagamento: PedidoDeEdicaoDePagamentoNaDivida | None = None
 
 
 class PedidoDeRenomeacao(BaseModel):
     """`4e` — "Renomear pessoa": corrige o nome em todas as dívidas dela (RN-112)."""
 
     nome: str
-
-
-class PedidoDeEdicaoDePagamento(BaseModel):
-    """`11d` — a linha do pagamento, editada onde ela está (RN-113)."""
-
-    valor_centavos: int | None = None
-    pago_em: date | None = None
 
 
 class PedidoDePagamento(BaseModel):

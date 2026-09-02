@@ -54,7 +54,6 @@ Widget tela({
   Future<DateTime?> Function(DateTime, DateTime, DateTime)? aoEscolherData,
   VoidCallback? aoTrocarPessoa,
   VoidCallback? aoRegistrarPagamento,
-  ValueChanged<EdicaoDePagamento>? aoSalvarPagamento,
   ValueChanged<PagamentoLido>? aoRemoverPagamento,
 }) {
   return MaterialApp(
@@ -72,7 +71,6 @@ Widget tela({
       aoEscolherData: aoEscolherData ?? (_, __, ___) async => null,
       aoTrocarPessoa: aoTrocarPessoa ?? () {},
       aoRegistrarPagamento: aoRegistrarPagamento ?? () {},
-      aoSalvarPagamento: aoSalvarPagamento ?? (_) {},
       aoRemoverPagamento: aoRemoverPagamento ?? (_) {},
     ),
   );
@@ -466,30 +464,39 @@ void main() {
   });
 
   group('`11d` — os pagamentos se editam na própria linha', () {
-    testWidgets('"Editar" abre a linha, e "Pronto" devolve valor e data', (tester) async {
+    testWidgets('a linha aberta é salva junto, pelo botão do rodapé', (tester) async {
       usarFrameDoDesign(tester);
-      EdicaoDePagamento? salvo;
-      await tester.pumpWidget(tela(aoSalvarPagamento: (edicao) => salvo = edicao));
+      DadosDaEdicao? salvo;
+      await tester.pumpWidget(tela(aoSalvar: (dados) => salvo = dados));
 
       // Fechada, a linha conta o essencial: quanto, quando e quem registrou.
-      expect(find.textContaining(r'R$ 100,00 · 10/07/2026 · à mão'), findsOneWidget);
+      expect(find.textContaining(r'R$ 100,00 · 10/07 · à mão'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Editar').first);
       await tester.pumpAndSettle();
 
-      // Aberta, ela troca o texto por caixas — sem sair da tela.
+      // Aberta: valor, data e "Remover" na mesma linha. `11d` não tem botão de confirmar
+      // dentro dela — quem confirma é "Salvar alterações", e é um ponto só.
       expect(find.bySemanticsLabel('Remover'), findsOneWidget);
-      expect(find.bySemanticsLabel('Pronto'), findsOneWidget);
       // Uma linha por vez: a outra continua fechada.
       expect(find.bySemanticsLabel('Editar'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
 
-      expect(salvo, isNotNull);
-      expect(salvo!.valorCentavos, 10000);
-      // Fechou de volta: uma linha aberta por vez.
-      expect(find.bySemanticsLabel('Pronto'), findsNothing);
+      expect(salvo?.pagamento, isNotNull);
+      expect(salvo!.pagamento!.valorCentavos, 10000);
+    });
+
+    testWidgets('sem linha aberta, salvar não manda pagamento nenhum', (tester) async {
+      usarFrameDoDesign(tester);
+      DadosDaEdicao? salvo;
+      await tester.pumpWidget(tela(aoSalvar: (dados) => salvo = dados));
+
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+
+      expect(salvo?.pagamento, isNull);
     });
 
     testWidgets('"Remover" avisa quem cuida do resto', (tester) async {
@@ -563,22 +570,73 @@ void main() {
 
     testWidgets('a data do pagamento se escolhe dentro da linha aberta', (tester) async {
       usarFrameDoDesign(tester);
-      EdicaoDePagamento? salvo;
+      DadosDaEdicao? salvo;
       await tester.pumpWidget(
         tela(
-          aoSalvarPagamento: (edicao) => salvo = edicao,
+          aoSalvar: (dados) => salvo = dados,
           aoEscolherData: (_, __, ___) async => DateTime(2026, 7, 20),
         ),
       );
 
       await tester.tap(find.bySemanticsLabel('Editar').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('10/07/2026'));
+      await tester.tap(find.text('10/07'));
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Pronto'));
+      await tester.tap(find.text('Salvar alterações'));
       await tester.pumpAndSettle();
 
-      expect(salvo?.pagoEm, DateTime(2026, 7, 20));
+      expect(salvo?.pagamento?.pagoEm, DateTime(2026, 7, 20));
     });
+  });
+
+  group('`11d` no aparelho de verdade', () {
+    /// A tela do A25 com a fonte grande do sistema — o tamanho em que o defeito apareceu.
+    Future<void> montarComoNoAparelho(WidgetTester tester, {double escala = 1.0}) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: const Size(411, 891),
+            viewPadding: const EdgeInsets.only(top: 32, bottom: 48),
+            textScaler: TextScaler.linear(escala),
+          ),
+          child: tela(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// O que a pessoa consegue tocar: dentro da tela e não coberto pelo rodapé.
+    void exigirAlcancavel(WidgetTester tester, String rotulo) {
+      final alvo = find.bySemanticsLabel(rotulo);
+      expect(alvo, findsOneWidget, reason: '"$rotulo" não existe');
+
+      final caixa = tester.getRect(alvo);
+      final rodape = tester.getRect(find.text('Salvar alterações'));
+      expect(
+        caixa.bottom,
+        lessThanOrEqualTo(rodape.top),
+        reason: '"$rotulo" ficou atrás do rodapé — existe na árvore e ninguém alcança',
+      );
+    }
+
+    for (final escala in [1.0, 1.3]) {
+      testWidgets('a linha aberta cabe na tela, com fonte $escala', (tester) async {
+        await montarComoNoAparelho(tester, escala: escala);
+
+        await tester.tap(find.bySemanticsLabel('Editar').first);
+        await tester.pumpAndSettle();
+
+        // Foi exatamente isto que faltou no aparelho: a linha abriu e os dois botões dela
+        // nasceram debaixo de "Salvar alterações".
+        exigirAlcancavel(tester, 'Remover');
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

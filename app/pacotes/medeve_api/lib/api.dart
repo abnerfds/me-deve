@@ -58,6 +58,7 @@ part 'model/pedido_de_configuracoes.dart';
 part 'model/pedido_de_divida.dart';
 part 'model/pedido_de_edicao_de_divida.dart';
 part 'model/pedido_de_edicao_de_pagamento.dart';
+part 'model/pedido_de_edicao_de_pagamento_na_divida.dart';
 part 'model/pedido_de_esquecimento.dart';
 part 'model/pedido_de_exclusao_de_conta.dart';
 part 'model/pedido_de_login.dart';

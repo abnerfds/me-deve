@@ -17,6 +17,7 @@ class DadosDaEdicao {
     required this.descricao,
     this.venceEm,
     this.limparVencimento = false,
+    this.pagamento,
   });
 
   final int valorCentavos;
@@ -29,6 +30,10 @@ class DadosDaEdicao {
 
   /// Tirar o prazo é diferente de não ter mexido nele.
   final bool limparVencimento;
+
+  /// `11d` — a linha de pagamento que estava aberta quando a pessoa salvou. Nula quando
+  /// nenhuma estava.
+  final EdicaoDePagamento? pagamento;
 }
 
 /// Um pagamento sendo corrigido na própria linha (`11d`, RN-113).
@@ -55,7 +60,6 @@ class TelaEditarDivida extends StatefulWidget {
     required this.aoEscolherData,
     required this.aoTrocarPessoa,
     required this.aoRegistrarPagamento,
-    required this.aoSalvarPagamento,
     required this.aoRemoverPagamento,
     this.erroDoServidor,
     this.campoComErro,
@@ -81,7 +85,6 @@ class TelaEditarDivida extends StatefulWidget {
   /// "+ Registrar" — o mesmo caminho de `1i`, aberto de dentro da edição.
   final VoidCallback aoRegistrarPagamento;
 
-  final ValueChanged<EdicaoDePagamento> aoSalvarPagamento;
   final ValueChanged<PagamentoLido> aoRemoverPagamento;
 
   final String? erroDoServidor;
@@ -93,6 +96,7 @@ class TelaEditarDivida extends StatefulWidget {
 }
 
 class _TelaEditarDividaState extends State<TelaEditarDivida> {
+  final _rolagem = ScrollController();
   late final _valor = ControladorDeDinheiro(centavos: widget.divida.valorCentavos);
   late final _descricao = TextEditingController(text: widget.divida.descricao ?? '');
   late DateTime _emprestadoEm = widget.divida.emprestadoEm;
@@ -105,7 +109,24 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
   DateTime? _dataDoPagamento;
 
   @override
+  void didUpdateWidget(TelaEditarDivida anterior) {
+    super.didUpdateWidget(anterior);
+    // A dívida chegou nova de fora — foi um pagamento removido, ou um registrado. Se a linha
+    // que estava aberta não existe mais, o estado dela precisa ir junto: senão o próximo
+    // "Salvar alterações" manda corrigir um pagamento apagado, leva 404 e não salva nada.
+    final aberta = _editando;
+    if (aberta == null) return;
+    final aindaExiste = widget.divida.pagamentos.any((p) => p.id == aberta && !p.desfeito);
+    if (aindaExiste) return;
+    _valorDoPagamento?.dispose();
+    _valorDoPagamento = null;
+    _dataDoPagamento = null;
+    _editando = null;
+  }
+
+  @override
   void dispose() {
+    _rolagem.dispose();
     _valor.dispose();
     _descricao.dispose();
     _valorDoPagamento?.dispose();
@@ -118,15 +139,24 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
       setState(() => _erroDoValor = 'Digite um valor maior que zero');
       return;
     }
-    // RN-110 — o backend é a autoridade; isto aqui só evita uma ida à rede para avisar o óbvio.
-    if (centavos < widget.divida.totalPagoCentavos) {
+    // RN-110 — o backend é a autoridade; isto aqui só evita uma ida à rede para avisar o
+    // óbvio. Com uma linha de pagamento aberta o total ainda vai mudar, e julgar pelo antigo
+    // recusava localmente uma combinação que o servidor aceitaria.
+    if (_editando == null && centavos < widget.divida.totalPagoCentavos) {
       setState(() => _erroDoValor = 'Já recebeu ${widget.divida.totalPagoFormatado} desta dívida');
       return;
     }
     setState(() => _erroDoValor = null);
 
+    // A linha de pagamento aberta vai junto: `11d` tem um ponto de confirmação só, e é este.
+    final controlador = _valorDoPagamento;
+    final quando = _dataDoPagamento;
+    final aberta = _editando;
     widget.aoSalvar(
       DadosDaEdicao(
+        pagamento: (aberta == null || controlador == null || quando == null)
+            ? null
+            : EdicaoDePagamento(id: aberta, valorCentavos: controlador.centavos, pagoEm: quando),
         valorCentavos: centavos,
         emprestadoEm: _emprestadoEm,
         // Vazio vai como texto vazio, não como ausente: `11d` manda os campos de uma vez, e
@@ -171,24 +201,18 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
       _valorDoPagamento = ControladorDeDinheiro(centavos: pagamento.valorCentavos);
       _dataDoPagamento = pagamento.pagoEm;
     });
-  }
 
-  void _fecharEdicao() {
-    setState(() {
-      _valorDoPagamento?.dispose();
-      _valorDoPagamento = null;
-      _editando = null;
-      _dataDoPagamento = null;
+    // A linha aberta é mais alta que a fechada: quem tocou em "Editar" no fim da lista precisa
+    // ver as caixas que acabaram de nascer, e não o topo do formulário. A lista sempre tem
+    // clientes aqui — o toque veio de dentro dela.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _rolagem.animateTo(
+        _rolagem.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOut,
+      );
     });
-  }
-
-  /// O valor e a data vêm de quem desenha a linha aberta: lá eles existem por construção, e
-  /// aqui uma guarda contra nulo seria um caminho que nenhum toque alcança.
-  void _salvarPagamento(PagamentoLido pagamento, ControladorDeDinheiro valor, DateTime data) {
-    widget.aoSalvarPagamento(
-      EdicaoDePagamento(id: pagamento.id, valorCentavos: valor.centavos, pagoEm: data),
-    );
-    _fecharEdicao();
   }
 
   Future<void> _escolherDataDoPagamento() async {
@@ -216,7 +240,11 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
               // botões do rodapé eram espremidos quando a dívida tinha muitos pagamentos.
               Expanded(
                 child: ListView(
-                  padding: EdgeInsets.zero,
+                  controller: _rolagem,
+                  // A lista termina num rodapé fixo de dois botões. Sem folga, o último item —
+                  // que é a linha de pagamento aberta em edição — fica atrás dele, e "Remover"
+                  // e "Pronto" não têm como ser alcançados.
+                  padding: const EdgeInsets.only(bottom: Medidas.espaco16),
                   children: [
                     _pessoa(),
                     const SizedBox(height: Medidas.espaco16),
@@ -254,6 +282,11 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                             texto: _venceEm == null ? 'Escolher data' : _comoData(_venceEm!),
                             vazio: _venceEm == null,
                             aoTocar: _escolherVencimento,
+                            // Sem isto, um prazo posto por engano ficava para sempre: o campo
+                            // só sabia trocar de data, nunca esvaziar.
+                            aoLimpar: _venceEm == null
+                                ? null
+                                : () => setState(() => _venceEm = null),
                             paraEditar: true,
                             erro: widget.campoComErro == 'vence_em' ? widget.erroDoServidor : null,
                           ),
@@ -269,7 +302,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       maximoDeCaracteres: 120,
                       erro: widget.campoComErro == 'descricao' ? widget.erroDoServidor : null,
                     ),
-                    const SizedBox(height: Medidas.espaco24),
+                    const SizedBox(height: Medidas.espaco16),
                     _pagamentos(context),
                   ],
                 ),
@@ -335,12 +368,12 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
   /// "já recebeu R$ 150,00 · faltam R$ 450,00" — o que o valor emprestado não conta sozinho.
   Widget _apoioDoValor(BuildContext context) {
     if (widget.divida.totalPagoCentavos == 0) {
-      return Text('nada recebido ainda', style: Tipos.minimo);
+      return Text('nada recebido ainda', style: Tipos.minimo.copyWith(color: context.cores.dica));
     }
     return Text(
       'já recebeu ${widget.divida.totalPagoFormatado} · '
       'faltam ${widget.divida.saldoFormatado}',
-      style: Tipos.minimo,
+      style: Tipos.minimo.copyWith(color: context.cores.dica),
     );
   }
 
@@ -356,7 +389,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
             Flexible(
               child: Text(
                 'Pagamentos registrados',
-                style: Tipos.rotuloDeSecao,
+                style: Tipos.rotuloDeSecao.copyWith(color: context.cores.textoSecundario),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -365,7 +398,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
             Flexible(
               child: Text(
                 '${linhas.length} · ${widget.divida.totalPagoFormatado}',
-                style: Tipos.minimo,
+                style: Tipos.minimo.copyWith(color: context.cores.dica),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -376,28 +409,39 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
         ),
         const SizedBox(height: Medidas.espaco8),
         if (linhas.isEmpty)
-          Text('Nada recebido desta dívida ainda', style: Tipos.minimo)
+          Text(
+            'Nada recebido desta dívida ainda',
+            style: Tipos.minimo.copyWith(color: context.cores.dica),
+          )
         else
           for (final pagamento in linhas) ...[
             if (pagamento.id == _editando)
               _LinhaEmEdicao(
                 valor: _valorDoPagamento!,
-                data: _comoData(_dataDoPagamento!),
+                data: _curta(_dataDoPagamento!),
                 aoEscolherData: _escolherDataDoPagamento,
                 aoRemover: () => widget.aoRemoverPagamento(pagamento),
-                aoConfirmar: () =>
-                    _salvarPagamento(pagamento, _valorDoPagamento!, _dataDoPagamento!),
               )
             else
               _LinhaFechada(
                 pagamento: pagamento,
-                data: _comoData(pagamento.pagoEm),
+                data: _curta(pagamento.pagoEm),
                 aoEditar: () => _abrirEdicaoDe(pagamento),
               ),
             const SizedBox(height: Medidas.espaco8),
           ],
       ],
     );
+  }
+
+  /// `11d` — a data do pagamento é dia/mês: "12/07", ou "Hoje, 27/08" quando é hoje. O ano
+  /// não cabe na caixa ao lado do valor, e numa linha de histórico ele não acrescenta nada.
+  String _curta(DateTime data) {
+    final dia = data.day.toString().padLeft(2, '0');
+    final mes = data.month.toString().padLeft(2, '0');
+    final hoje = widget.hoje;
+    final ehHoje = data.year == hoje.year && data.month == hoje.month && data.day == hoje.day;
+    return ehHoje ? 'Hoje, $dia/$mes' : '$dia/$mes';
   }
 
   String _comoData(DateTime data) {
@@ -426,17 +470,25 @@ class _LinhaFechada extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(
-              // RN-115 — a origem aparece sempre: um valor que a pessoa não reconhece é
-              // diferente de um que o Téo ouviu errado.
-              '${pagamento.valorFormatado} · $data · '
-              '${pagamento.origem == 'teo' ? 'pelo Téo' : 'à mão'}',
-              style: Tipos.corpoDeLinha,
+            child: Text.rich(
+              // `11d` — o valor é o que se lê primeiro; a data e a origem são apoio, num tom
+              // e num tamanho abaixo. RN-115 — a origem aparece sempre: um valor que a pessoa
+              // não reconhece é diferente de um que o Téo ouviu errado.
+              TextSpan(
+                style: Tipos.valorDaLinha,
+                children: [
+                  TextSpan(text: pagamento.valorFormatado),
+                  TextSpan(
+                    text: ' · $data · ${pagamento.origem == 'teo' ? 'pelo Téo' : 'à mão'}',
+                    style: Tipos.apoioDaLinha.copyWith(color: context.cores.textoSecundario),
+                  ),
+                ],
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: Medidas.espaco8),
+          const SizedBox(width: 2),
           AcaoDeLinha(rotulo: 'Editar', aoTocar: aoEditar),
         ],
       ),
@@ -444,21 +496,22 @@ class _LinhaFechada extends StatelessWidget {
   }
 }
 
-/// A mesma linha, aberta: valor, data e "Remover", sem sair da tela (`11d`).
+/// A mesma linha, aberta: valor, data e "Remover", tudo numa linha só (`11d`).
+///
+/// Não há botão de confirmar aqui: quem confirma é "Salvar alterações", no rodapé. Um segundo
+/// ponto de confirmação dentro da linha faria a tela ter duas ideias de "pronto".
 class _LinhaEmEdicao extends StatelessWidget {
   const _LinhaEmEdicao({
     required this.valor,
     required this.data,
     required this.aoEscolherData,
     required this.aoRemover,
-    required this.aoConfirmar,
   });
 
   final ControladorDeDinheiro valor;
   final String data;
   final VoidCallback aoEscolherData;
   final VoidCallback aoRemover;
-  final VoidCallback aoConfirmar;
 
   @override
   Widget build(BuildContext context) {
@@ -468,25 +521,18 @@ class _LinhaEmEdicao extends StatelessWidget {
         borderRadius: Medidas.raioCampoBorda,
         border: Border.all(color: context.cores.acao, width: Medidas.bordaCampoFoco),
       ),
-      child: Column(
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(child: CampoDeDinheiro(controlador: valor, paraEditar: true)),
-              const SizedBox(width: Medidas.espaco8),
-              Expanded(
-                child: CampoDeData(texto: data, aoTocar: aoEscolherData, paraEditar: true),
-              ),
-            ],
+          // O valor tem a largura que precisa; a data fica com o resto (`11d`).
+          // As caixas de dentro da linha são menores que as do formulário: `11d` desenha
+          // raio 12, padding 9/10, valor 16/800 e data 14/600.
+          SizedBox(width: 112, child: CampoDeDinheiro(controlador: valor, naLinha: true)),
+          const SizedBox(width: Medidas.espaco8),
+          Expanded(
+            child: CampoDeData(texto: data, aoTocar: aoEscolherData, naLinha: true),
           ),
-          const SizedBox(height: Medidas.espaco8),
-          Row(
-            children: [
-              AcaoDeLinha(rotulo: 'Remover', aoTocar: aoRemover, destrutiva: true),
-              const Spacer(),
-              AcaoDeLinha(rotulo: 'Pronto', aoTocar: aoConfirmar),
-            ],
-          ),
+          const SizedBox(width: Medidas.espaco8),
+          AcaoDeLinha(rotulo: 'Remover', aoTocar: aoRemover, destrutiva: true),
         ],
       ),
     );

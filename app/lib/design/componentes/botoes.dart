@@ -505,6 +505,9 @@ class BotaoWhatsApp extends StatelessWidget {
   }
 }
 
+/// O quanto a ação ocupa na linha: a altura do texto de 13, e não a do alvo de 48.
+const _alturaDoTextoDaAcao = 20.0;
+
 /// Uma ação de texto dentro de uma linha: "Trocar", "Editar", "Remover", "+ Registrar".
 ///
 /// O alvo é expandido para 48dp por fora, com margem negativa: o toque cresce sem que a linha
@@ -527,21 +530,36 @@ class AcaoDeLinha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cor = destrutiva ? context.cores.erro : context.cores.acao;
-    return Semantics(
-      container: true,
-      button: true,
-      label: rotulo,
-      excludeSemantics: true,
-      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-      // anuncia o botão e o duplo-toque não chama nada.
-      onTap: aoTocar,
-      child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.espaco8,
-        child: InkWell(
-          onTap: aoTocar,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
-            child: Text(rotulo, style: Tipos.acaoDeLinha.copyWith(color: cor)),
+    // O desenho escreve `padding:16px 6px; margin:-16px 0`: o alvo vai a 48 sem que a linha
+    // cresça. A caixa reserva só a altura do texto e o alvo estoura para fora dela — o nó de
+    // semântica fica **dentro** do estouro, senão o TalkBack anuncia um botão de 20dp.
+    return IntrinsicWidth(
+      child: SizedBox(
+        height: _alturaDoTextoDaAcao,
+        child: OverflowBox(
+          minHeight: Medidas.alvoMinimo,
+          maxHeight: Medidas.alvoMinimo,
+          child: Semantics(
+            container: true,
+            button: true,
+            label: rotulo,
+            excludeSemantics: true,
+            // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o
+            // TalkBack anuncia o botão e o duplo-toque não chama nada.
+            onTap: aoTocar,
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.espaco8,
+              child: InkWell(
+                onTap: aoTocar,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(rotulo, style: Tipos.acaoDeLinha.copyWith(color: cor), maxLines: 1),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),

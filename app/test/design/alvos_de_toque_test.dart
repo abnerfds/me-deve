@@ -674,7 +674,6 @@ void main() {
         aoEscolherData: (a, b, c) async => null,
         aoTrocarPessoa: () {},
         aoRegistrarPagamento: () {},
-        aoSalvarPagamento: (_) {},
         aoRemoverPagamento: (_) {},
       ),
     );

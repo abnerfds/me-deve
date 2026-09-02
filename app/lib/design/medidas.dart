@@ -38,8 +38,8 @@ abstract final class Medidas {
   /// `24b` — o Téo dentro da barra de abas, sem disco e sem nada vazando.
   static const orbeDaBarra = 56.0;
 
-  /// `20a` — o que a lista reserva embaixo para o último card não passar sob o FAB.
-  static const folgaDoFabNaLista = 84.0;
+  /// `20a` — o que a lista reserva embaixo. A nota de `t20` é explícita: 24.
+  static const folgaDoFabNaLista = 24.0;
 
   /// A folga entre o FAB e a barra do Téo. O desenho põe o botão **acima** das barras
   /// (`5a` bottom:196, `12a` bottom:146 — os 50 de diferença são a faixa de anúncio), nunca
