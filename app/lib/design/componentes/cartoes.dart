@@ -106,6 +106,9 @@ class BarraDeProgresso extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
+      // Nó próprio: sem isto o rótulo se funde ao do vizinho quando a barra está dentro de um
+      // item de lista, e o leitor de tela anuncia o bloco inteiro numa frase só.
+      container: true,
       label: rotulo ?? 'Pago $percentual por cento',
       child: ClipRRect(
         borderRadius: BorderRadius.circular(altura / 2),

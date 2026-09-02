@@ -133,9 +133,10 @@ class _TelaInicioState extends State<TelaInicio> {
             children: [
               Column(
                 children: [
-                  _topo(),
+                  // Com dados, o topo é o primeiro item da lista e rola junto com ela.
+                  if (widget.estado != EstadoDoInicio.comDados) _topo(),
                   Expanded(child: _miolo(context)),
-                  // Anúncios só em Início e Resumo — e nunca no widget.estado vazio, onde não há o que
+                  // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
                   // monetizar e o primeiro uso precisa ser limpo (RN-150).
                   if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
                   BarraDeAbas(
@@ -223,36 +224,46 @@ class _TelaInicioState extends State<TelaInicio> {
   Widget _lista() {
     final dados = widget.pagina!;
     final proximo = dados.proximoCursor;
+
+    // O topo rola junto com a lista: é o primeiro item dela, e o único sem margem lateral —
+    // o bloco do saldo vai de borda a borda.
+    const nasMargens = EdgeInsets.symmetric(horizontal: 20);
+
     return ListView.separated(
       // `20a` — 30 embaixo, para o último card não terminar atrás do disco do Téo, que sobe
       // para fora da barra de abas.
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, Medidas.folgaDoDisco),
-      itemCount: dados.devedores.length + 1 + (proximo == null ? 0 : 1),
+      padding: const EdgeInsets.only(bottom: Medidas.folgaDoDisco),
+      itemCount: dados.devedores.length + 2 + (proximo == null ? 0 : 1),
       separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
       itemBuilder: (context, indice) {
-        if (proximo != null && indice == dados.devedores.length + 1) {
-          return _rodapeDaPaginacao(context, dados, proximo);
+        if (proximo != null && indice == dados.devedores.length + 2) {
+          return Padding(padding: nasMargens, child: _rodapeDaPaginacao(context, dados, proximo));
         }
-        if (indice == 0) {
+        if (indice == 0) return _topo();
+        if (indice == 1) {
           return Padding(
-            padding: const EdgeInsets.only(bottom: 0),
+            // Os 16 que a lista tinha no topo passam para o primeiro item depois do saldo.
+            padding: nasMargens.add(const EdgeInsets.only(top: Medidas.espaco4)),
             child: TituloDaLista(
               quantidadeQuitados: dados.quantidadeQuitados,
               aoAbrirQuitados: widget.aoAbrirQuitados,
             ),
           );
         }
-        final devedor = dados.devedores[indice - 1];
-        return CardDeDevedor(
-          nome: devedor.nome,
-          inicial: devedor.inicial,
-          linhaDeContexto: _contexto(devedor),
-          valorFormatado: devedor.saldoFormatado,
-          textoDeStatus: _status(devedor),
-          pagoFormatado: devedor.totalPagoFormatado,
-          percentual: devedor.percentualPago,
-          status: statusDoTexto(devedor.status),
-          aoTocar: () => widget.aoAbrirDevedor(devedor),
+        final devedor = dados.devedores[indice - 2];
+        return Padding(
+          padding: nasMargens,
+          child: CardDeDevedor(
+            nome: devedor.nome,
+            inicial: devedor.inicial,
+            linhaDeContexto: _contexto(devedor),
+            valorFormatado: devedor.saldoFormatado,
+            textoDeStatus: _status(devedor),
+            pagoFormatado: devedor.totalPagoFormatado,
+            percentual: devedor.percentualPago,
+            status: statusDoTexto(devedor.status),
+            aoTocar: () => widget.aoAbrirDevedor(devedor),
+          ),
         );
       },
     );
