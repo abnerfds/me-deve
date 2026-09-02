@@ -100,8 +100,15 @@ class OrbeDoTeo extends StatefulWidget {
 }
 
 class _OrbeDoTeoState extends State<OrbeDoTeo>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controle = AnimationController(vsync: this);
+
+  /// `teoBlink` tem 6s próprios em todas as variantes do desenho. Preso ao relógio da
+  /// respiração, ele piscava a cada 3,4s — e a cada 1,4s com o Téo apressado, virando um tique.
+  late final AnimationController _piscar = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  );
 
   @override
   void initState() {
@@ -130,6 +137,7 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
       if (!_controle.isAnimating) _tocar();
     } else {
       _controle.stop();
+      _piscar.stop();
     }
   }
 
@@ -154,6 +162,7 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _piscar.dispose();
     _controle.dispose();
     super.dispose();
   }
@@ -178,9 +187,11 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
     }
     // Movimento desligado: nada de relógio correndo em segundo plano por um quadro parado.
     if (_semMovimento ?? false) {
+      _piscar.stop();
       _terminarSemMover();
       return;
     }
+    if (!_piscar.isAnimating) _piscar.repeat();
     _avisaPeloRelogio = true;
     _controle.forward(from: 0);
     if (ritmo.emLoop) _controle.repeat();
@@ -215,6 +226,7 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
               painter: _PintorDoTeo(
                 estado: widget.estado,
                 avanco: _controle.value,
+                avancoDaPiscada: _piscar.value,
                 nucleo: cores.acao,
                 sobreNucleo: cores.sobreAcao,
                 container: cores.containerVerde,
@@ -232,6 +244,7 @@ class _PintorDoTeo extends CustomPainter {
   const _PintorDoTeo({
     required this.estado,
     required this.avanco,
+    required this.avancoDaPiscada,
     required this.nucleo,
     required this.sobreNucleo,
     required this.container,
@@ -241,6 +254,12 @@ class _PintorDoTeo extends CustomPainter {
 
   /// 0 a 1 dentro do ciclo. Em `prefers-reduced-motion` chega sempre como 1.
   final double avanco;
+
+  /// 0 a 1 dentro dos 6s da piscada, que corre em ciclo próprio.
+  ///
+  /// `teoBlink` é 6s em todas as variantes do desenho. Amarrada ao relógio da respiração, ela
+  /// piscava a cada 3,4s — e a cada 1,4s quando o Téo está apressado, o que virava um tique.
+  final double avancoDaPiscada;
 
   final Color nucleo;
   final Color sobreNucleo;
@@ -263,7 +282,8 @@ class _PintorDoTeo extends CustomPainter {
         // respiração de verdade: os anéis expandem no mesmo compasso, não contra ele.
         _aneis(canvas, centro, k, avanco);
         _nucleo(canvas, centro, 23 * k);
-        _olhosDeBarra(canvas, centro, k, piscada: _piscada(avanco), defasagem: 0.024);
+        // A defasagem de 80ms entre os dois olhos, sobre os 6s do ciclo da piscada.
+        _olhosDeBarra(canvas, centro, k, piscada: _piscada(avancoDaPiscada), defasagem: 0.0133);
       case EstadoDoTeo.chegando:
         // `teoAppear` — 0,55 → 1,1 → 1, aparecendo junto: o overshoot é o que faz parecer que
         // ele chegou, e não que já estava ali.
@@ -272,7 +292,7 @@ class _PintorDoTeo extends CustomPainter {
           Paint()..color = Color.fromRGBO(0, 0, 0, (avanco / 0.14).clamp(0.0, 1.0)),
         );
         _emEscala(canvas, centro, _overshoot(avanco));
-        _aneis(canvas, centro, k, 0.25);
+        _aneisParados(canvas, centro, k);
         _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k);
         canvas.restore();
@@ -296,19 +316,23 @@ class _PintorDoTeo extends CustomPainter {
       case EstadoDoTeo.anotado:
         // O corpo achata e volta (`teoSquash`), e o ✓ se escreve por cima. É o mesmo orbe:
         // nenhuma forma nova entra em cena para dizer que ficou registrado.
-        _aneis(canvas, centro, k, 0.25);
+        _aneisParados(canvas, centro, k);
         _comSquash(canvas, centro, avanco);
         _nucleo(canvas, centro, 23 * k);
         _check(canvas, centro, k);
       case EstadoDoTeo.quitou:
         _ondaQueSai(canvas, centro, 30 * k, 4 * k, avanco);
-        _emEscala(canvas, centro, _pulo(avanco));
-        _aneis(canvas, centro, k, 0.25);
+        final salto = _pulo(avanco);
+        canvas.translate(0, salto.subiu * k);
+        canvas.translate(centro.dx, centro.dy);
+        canvas.scale(salto.largura, salto.altura);
+        canvas.translate(-centro.dx, -centro.dy);
+        _aneisParados(canvas, centro, k);
         _nucleo(canvas, centro, 23 * k);
         _olhosDeArco(canvas, centro, k);
       case EstadoDoTeo.naoEntendi:
         canvas.translate(_tremida(avanco) * 4 * k, 0);
-        _aneis(canvas, centro, k, 0.25);
+        _aneisParados(canvas, centro, k);
         _nucleo(canvas, centro, 23 * k);
         _olhosRedondos(canvas, centro, k);
         _bocaReta(canvas, centro, k);
@@ -338,11 +362,31 @@ class _PintorDoTeo extends CustomPainter {
     canvas.translate(-centro.dx, -centro.dy);
   }
 
-  /// 0,55 → 1,1 → 1, com a volta mais lenta que a ida.
-  double _overshoot(double t) => t < 0.7 ? 0.55 + 0.55 * (t / 0.7) : 1.1 - 0.1 * ((t - 0.7) / 0.3);
+  /// `teoAppear` — 0,55 aos 0%, 1,1 aos 14%, 1 aos 26%, e parado daí em diante.
+  double _overshoot(double t) {
+    if (t < 0.14) return 0.55 + 0.55 * (t / 0.14);
+    if (t < 0.26) return 1.1 - 0.1 * ((t - 0.14) / 0.12);
+    return 1;
+  }
 
-  /// Sobe e desce uma vez, sem saltar no fim.
-  double _pulo(double t) => 1 + 0.12 * math.sin(t * math.pi);
+  /// `teoJump` — o corpo sai do chão. Sem a translação, "pulo" era só um inchaço.
+  ({double subiu, double largura, double altura}) _pulo(double t) {
+    if (t < 0.52) return (subiu: 0, largura: 1, altura: 1);
+    if (t < 0.6) {
+      final f = (t - 0.52) / 0.08;
+      return (subiu: 3 * f, largura: 1 + 0.12 * f, altura: 1 - 0.12 * f);
+    }
+    if (t < 0.74) {
+      final f = (t - 0.6) / 0.14;
+      return (subiu: 3 - 16 * f, largura: 1.12 - 0.19 * f, altura: 0.88 + 0.21 * f);
+    }
+    if (t < 0.88) {
+      final f = (t - 0.74) / 0.14;
+      return (subiu: -13 + 13 * f, largura: 0.93 + 0.12 * f, altura: 1.09 - 0.14 * f);
+    }
+    final f = (t - 0.88) / 0.12;
+    return (subiu: 0, largura: 1.05 - 0.05 * f, altura: 0.95 + 0.05 * f);
+  }
 
   /// Vai e volta rápido, três vezes, e para no lugar.
   double _tremida(double t) => math.sin(t * 3 * 2 * math.pi) * (1 - t);
@@ -363,6 +407,24 @@ class _PintorDoTeo extends CustomPainter {
   void _aneis(Canvas canvas, Offset centro, double k, double t) {
     _anelPulsante(canvas, centro, 42 * k, 4 * k, (t + 0.12) % 1);
     _anelPulsante(canvas, centro, 32 * k, 4 * k, t);
+  }
+
+  /// Os mesmos dois anéis, parados: nos momentos de reação eles não pulsam, e o desenho fixa
+  /// 30% no de fora e 55% no de dentro — o de dentro mais forte, e não o contrário.
+  void _aneisParados(Canvas canvas, Offset centro, double k) {
+    _anel(canvas, centro, 42 * k, 4 * k, 0.3);
+    _anel(canvas, centro, 32 * k, 4 * k, 0.55);
+  }
+
+  void _anel(Canvas canvas, Offset centro, double raio, double traco, double opacidade) {
+    canvas.drawCircle(
+      centro,
+      raio,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = traco
+        ..color = nucleo.withValues(alpha: opacidade),
+    );
   }
 
   void _anelPulsante(Canvas canvas, Offset centro, double raio, double traco, double t) {

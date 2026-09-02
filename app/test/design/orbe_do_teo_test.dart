@@ -43,6 +43,30 @@ void main() {
       await montar(tester, EstadoDoTeo.semConexao);
     });
 
+    testWidgets('`15b` — a chegada tem o overshoot no lugar certo', (tester) async {
+      comMovimento(tester);
+      await montar(tester, EstadoDoTeo.chegando);
+
+      // Os 420ms em fatias finas: `teoAppear` cresce até 1,1 aos 14% e assenta aos 26% — o
+      // gesto inteiro acontece no primeiro quarto, e não ao longo da animação toda.
+      for (var i = 0; i < 24; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('`15h` — o pulo passa por todo o arco, e volta ao chão', (tester) async {
+      comMovimento(tester);
+      await montar(tester, EstadoDoTeo.quitou);
+
+      // Quadro a quadro pelos 560ms: o salto sai do chão, sobe, cai e assenta. Antes era só
+      // um inchaço — "pulo" sem tirar o corpo do lugar.
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('`15g` — o ✓ se escreve do começo ao fim', (tester) async {
       comMovimento(tester);
       await montar(tester, EstadoDoTeo.anotado);

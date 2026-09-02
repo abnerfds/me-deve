@@ -325,7 +325,9 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                 child: BotaoDeTexto(
                   rotulo: 'Apagar esta dívida',
                   cor: context.cores.erro,
-                  aoTocar: widget.aoApagar,
+                  // Com o "Salvar" em voo, apagar corria contra ele: os dois mexem na mesma
+                  // dívida, e os dois fecham a tela.
+                  aoTocar: widget.enviando ? null : widget.aoApagar,
                 ),
               ),
             ],
@@ -359,7 +361,11 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
             ),
           ),
           const SizedBox(width: Medidas.espaco8),
-          AcaoDeLinha(rotulo: 'Trocar', aoTocar: widget.aoTrocarPessoa),
+          AcaoDeLinha(
+            rotulo: 'Trocar',
+            aoTocar: widget.aoTrocarPessoa,
+            desabilitada: widget.enviando,
+          ),
         ],
       ),
     );
@@ -384,27 +390,41 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
       children: [
         Row(
           children: [
-            // O título encolhe antes do contador e da ação: com a fonte grande do sistema os
-            // três juntos passam da largura da tela.
-            Flexible(
-              child: Text(
-                'Pagamentos registrados',
-                style: Tipos.rotuloDeSecao.copyWith(color: context.cores.textoSecundario),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            // O título e o contador dividem o que sobra depois da ação; sem agrupá-los, o
+            // `Spacer` disputava espaço com eles e "Pagamentos registrados" cortava sem
+            // precisar.
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    flex: 3,
+                    child: Text(
+                      'Pagamentos registrados',
+                      style: Tipos.rotuloDeSecao.copyWith(color: context.cores.textoSecundario),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: Medidas.espaco8),
+                  // O contador cede antes do título: com a fonte grande do sistema os dois
+                  // juntos passam da linha, e o que importa ler é o nome da seção.
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      '${linhas.length} · ${widget.divida.totalPagoFormatado}',
+                      style: Tipos.minimo.copyWith(color: context.cores.dica),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: Medidas.espaco8),
-            Flexible(
-              child: Text(
-                '${linhas.length} · ${widget.divida.totalPagoFormatado}',
-                style: Tipos.minimo.copyWith(color: context.cores.dica),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+            AcaoDeLinha(
+              rotulo: '+ Registrar',
+              aoTocar: widget.aoRegistrarPagamento,
+              desabilitada: widget.enviando,
             ),
-            const Spacer(),
-            AcaoDeLinha(rotulo: '+ Registrar', aoTocar: widget.aoRegistrarPagamento),
           ],
         ),
         const SizedBox(height: Medidas.espaco8),
@@ -421,12 +441,14 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                 data: _curta(_dataDoPagamento!),
                 aoEscolherData: _escolherDataDoPagamento,
                 aoRemover: () => widget.aoRemoverPagamento(pagamento),
+                enviando: widget.enviando,
               )
             else
               _LinhaFechada(
                 pagamento: pagamento,
                 data: _curta(pagamento.pagoEm),
                 aoEditar: () => _abrirEdicaoDe(pagamento),
+                enviando: widget.enviando,
               ),
             const SizedBox(height: Medidas.espaco8),
           ],
@@ -453,11 +475,17 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
 
 /// Uma linha do histórico, fechada: "R$ 30,00 · 12/07 · à mão" e a saída para editar.
 class _LinhaFechada extends StatelessWidget {
-  const _LinhaFechada({required this.pagamento, required this.data, required this.aoEditar});
+  const _LinhaFechada({
+    required this.pagamento,
+    required this.data,
+    required this.aoEditar,
+    required this.enviando,
+  });
 
   final PagamentoLido pagamento;
   final String data;
   final VoidCallback aoEditar;
+  final bool enviando;
 
   @override
   Widget build(BuildContext context) {
@@ -488,8 +516,8 @@ class _LinhaFechada extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 2),
-          AcaoDeLinha(rotulo: 'Editar', aoTocar: aoEditar),
+          const SizedBox(width: 4),
+          AcaoDeLinha(rotulo: 'Editar', aoTocar: aoEditar, desabilitada: enviando),
         ],
       ),
     );
@@ -506,12 +534,14 @@ class _LinhaEmEdicao extends StatelessWidget {
     required this.data,
     required this.aoEscolherData,
     required this.aoRemover,
+    required this.enviando,
   });
 
   final ControladorDeDinheiro valor;
   final String data;
   final VoidCallback aoEscolherData;
   final VoidCallback aoRemover;
+  final bool enviando;
 
   @override
   Widget build(BuildContext context) {
@@ -525,14 +555,22 @@ class _LinhaEmEdicao extends StatelessWidget {
         children: [
           // O valor tem a largura que precisa; a data fica com o resto (`11d`).
           // As caixas de dentro da linha são menores que as do formulário: `11d` desenha
-          // raio 12, padding 9/10, valor 16/800 e data 14/600.
-          SizedBox(width: 112, child: CampoDeDinheiro(controlador: valor, naLinha: true)),
+          // raio 12, padding 9/10, valor 16/800 e data 14/600. Elas dividem o espaço em vez de
+          // o valor ter largura fixa: com a fonte grande do sistema, "R$ 1.234,56" estourava
+          // a linha para fora da tela.
+          Expanded(flex: 5, child: CampoDeDinheiro(controlador: valor, naLinha: true)),
           const SizedBox(width: Medidas.espaco8),
           Expanded(
+            flex: 4,
             child: CampoDeData(texto: data, aoTocar: aoEscolherData, naLinha: true),
           ),
           const SizedBox(width: Medidas.espaco8),
-          AcaoDeLinha(rotulo: 'Remover', aoTocar: aoRemover, destrutiva: true),
+          AcaoDeLinha(
+            rotulo: 'Remover',
+            aoTocar: aoRemover,
+            destrutiva: true,
+            desabilitada: enviando,
+          ),
         ],
       ),
     );

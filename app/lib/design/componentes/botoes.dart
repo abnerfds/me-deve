@@ -508,6 +508,21 @@ class BotaoWhatsApp extends StatelessWidget {
 /// O quanto a ação ocupa na linha: a altura do texto de 13, e não a do alvo de 48.
 const _alturaDoTextoDaAcao = 20.0;
 
+/// Dá ao filho a largura que ele pede — **até** o que a linha tem para dar.
+///
+/// `IntrinsicWidth` pede a largura natural e ignora o que sobrou: com a fonte grande do
+/// sistema, "+ Registrar" empurrava a linha para fora da tela em vez de encolher.
+class _LarguraDoTexto extends StatelessWidget {
+  const _LarguraDoTexto({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Flexible(child: IntrinsicWidth(child: child));
+  }
+}
+
 /// Uma ação de texto dentro de uma linha: "Trocar", "Editar", "Remover", "+ Registrar".
 ///
 /// O alvo é expandido para 48dp por fora, com margem negativa: o toque cresce sem que a linha
@@ -518,22 +533,29 @@ class AcaoDeLinha extends StatelessWidget {
     required this.rotulo,
     required this.aoTocar,
     this.destrutiva = false,
+    this.desabilitada = false,
     super.key,
   });
 
   final String rotulo;
   final VoidCallback aoTocar;
 
+  /// Enquanto o "Salvar" está em voo, nenhuma ação da tela responde: duas escritas sobre a
+  /// mesma dívida chegariam ao servidor fora de ordem.
+  final bool desabilitada;
+
   /// "Remover" é vermelho: ela tira um registro de dinheiro do histórico.
   final bool destrutiva;
 
   @override
   Widget build(BuildContext context) {
-    final cor = destrutiva ? context.cores.erro : context.cores.acao;
+    final cor = desabilitada
+        ? context.cores.dica
+        : (destrutiva ? context.cores.erro : context.cores.acao);
     // O desenho escreve `padding:16px 6px; margin:-16px 0`: o alvo vai a 48 sem que a linha
     // cresça. A caixa reserva só a altura do texto e o alvo estoura para fora dela — o nó de
     // semântica fica **dentro** do estouro, senão o TalkBack anuncia um botão de 20dp.
-    return IntrinsicWidth(
+    return _LarguraDoTexto(
       child: SizedBox(
         height: _alturaDoTextoDaAcao,
         child: OverflowBox(
@@ -542,15 +564,16 @@ class AcaoDeLinha extends StatelessWidget {
           child: Semantics(
             container: true,
             button: true,
+            enabled: !desabilitada,
             label: rotulo,
             excludeSemantics: true,
             // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o
             // TalkBack anuncia o botão e o duplo-toque não chama nada.
-            onTap: aoTocar,
+            onTap: desabilitada ? null : aoTocar,
             child: AnelDeFoco.aoRedorDe(
               raio: Medidas.espaco8,
               child: InkWell(
-                onTap: aoTocar,
+                onTap: desabilitada ? null : aoTocar,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Center(

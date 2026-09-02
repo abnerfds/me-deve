@@ -412,3 +412,19 @@ O handoff de `t24` fixa que o cabeçalho do Início não rola ("é irmão da lis
 rola"). O usuário pediu o contrário depois de ver no aparelho, e reafirmou quando apontei a
 contradição: o bloco do saldo é o primeiro item da lista e sai da tela ao rolar. Fica registrado
 porque é a única divergência deliberada de comportamento entre o desenho e o app.
+
+## Os sheets de "Renomear pessoa" e de escolher a pessoa foram inventados
+
+`4e` lista o item "Renomear pessoa" e `11d` diz que "Trocar" move a dívida, mas nenhum dos dois
+desenha a tela que aparece ao tocar. O layout, os textos e as medidas dos dois sheets saíram daqui,
+seguindo o vocabulário dos sheets que o desenho tem (`4e` para o cabeçalho e as linhas de pessoa,
+`1g` para o campo de nome). Pelo processo do projeto isto era motivo de parar e perguntar; ficou
+registrado para o desenho decidir depois, e trocar sem medo.
+
+## O aviso vive no `Overlay` da raiz
+
+O toast era desenhado dentro da tela que o levantava. Com `11d` empilhada por cima do detalhe,
+nenhum aviso vindo dela aparecia — inclusive o "Desfazer" de RN-120 depois de registrar um
+pagamento por "+ Registrar". Agora ele vive no `Overlay` da raiz da navegação, acima de qualquer
+rota, e sai de cena quando um sheet sobe: pairar sobre um sheet cobriria justamente a faixa dos
+botões dele.

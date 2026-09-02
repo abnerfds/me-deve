@@ -13,7 +13,6 @@ import '../../dados/links.dart';
 import '../../design/cores.dart';
 import '../../design/componentes/menus.dart';
 import '../../design/componentes/sheet.dart';
-import '../../design/componentes/teo.dart';
 import '../../design/icones.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
@@ -57,7 +56,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   bool _trabalhando = false;
 
   /// O aviso verde do canto de baixo (`1u`), com o "Desfazer" quando cabe.
-  ({String mensagem, String? journalId})? _toast;
 
   @override
   void initState() {
@@ -118,7 +116,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   void _avisar(String mensagem, {String? journalId}) {
-    setState(() => _toast = (mensagem: mensagem, journalId: journalId));
+    // O aviso vai para o `Overlay` da raiz: desenhado aqui, ele ficava atrás de `11d` — e o
+    // "Desfazer" de RN-120 era invisível para quem registrou o pagamento de dentro da edição.
+    ref
+        .read(avisosProvider)
+        .mostrar(
+          context,
+          mensagem,
+          journalId: journalId,
+          aoDesfazer: journalId == null ? null : () => unawaited(_desfazer(journalId)),
+        );
   }
 
   Future<DateTime?> _escolherData(DateTime atual, DateTime primeira, DateTime ultima) {
@@ -367,6 +374,32 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     if (fim.semAPessoa && mounted) await Navigator.of(context).maybePop();
   }
 
+  /// Todo mundo que pode receber uma dívida — inclusive quem já quitou tudo, e além da
+  /// primeira página.
+  ///
+  /// A lista principal traz 30 por vez e só quem tem saldo em aberto: quem passasse disso não
+  /// conseguiria mover uma dívida para o resto das pessoas, e ninguém conseguiria mover para
+  /// alguém que já acertou as contas.
+  Future<List<DevedorNaLista>> _todasAsPessoas() async {
+    final api = ref.read(devedoresApiProvider);
+    final juntas = <String, DevedorNaLista>{};
+
+    String? cursor;
+    do {
+      final pagina = await api.listar(cursor: cursor);
+      if (pagina == null) break;
+      for (final pessoa in pagina.devedores) {
+        juntas[pessoa.id] = pessoa;
+      }
+      cursor = pagina.proximoCursor;
+    } while (cursor != null);
+
+    for (final pessoa in await api.listarQuitados() ?? const <DevedorNaLista>[]) {
+      juntas[pessoa.id] = pessoa;
+    }
+    return juntas.values.toList();
+  }
+
   /// `4e` — "Renomear pessoa": um nome, e ele vale para tudo que é dela (RN-112).
   Future<void> _renomear(DetalheDoDevedor devedor) async {
     final nome = await abrirSheet<String>(
@@ -391,10 +424,10 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// `11d` — "Trocar": escolhe outra pessoa e leva a dívida inteira para ela (RN-111).
   Future<DetalheDoDevedor?> _trocarPessoa(String donoAtual, DividaLida divida) async {
-    final pagina = await _comRetorno(() => ref.read(devedoresApiProvider).listar());
-    if (pagina == null || !mounted) return null;
+    final pessoas = await _comRetorno(_todasAsPessoas);
+    if (pessoas == null || !mounted) return null;
 
-    final candidatas = pagina.devedores
+    final candidatas = pessoas
         // Quem está na tela agora: depois de uma troca, o dono da dívida mudou, e oferecer
         // ele mesmo como destino era um caminho que não fazia nada.
         .where((DevedorNaLista pessoa) => pessoa.id != donoAtual)
@@ -558,7 +591,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   Future<void> _desfazer(String journalId) async {
-    setState(() => _toast = null);
     final certo = await _executar(
       () => chamarApi(ref, () => ref.read(devedoresApiProvider).desfazer(journalId)),
     );
@@ -603,7 +635,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       );
     }
 
-    final aviso = _toast;
     return Stack(
       children: [
         TelaDetalhe(
@@ -617,27 +648,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
               unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca)),
           aoQuitar: () => unawaited(_quitar(devedor)),
         ),
-        if (aviso != null)
-          Positioned(
-            left: 16,
-            right: 16,
-            // Mais a área da navegação do sistema: sem ela, 24 dos 48dp do alvo do "Desfazer"
-            // — a ação de RN-120 — caíam sobre os botões do Android.
-            bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
-            child: ToastDoTeo(
-              // A chave troca junto com a mensagem: um toast novo não herda a animação de
-              // saída do anterior, que já estava se fechando.
-              key: ValueKey(aviso.mensagem),
-              mensagem: aviso.mensagem,
-              rotuloDaAcao: aviso.journalId == null ? null : 'Desfazer',
-              aoTocarNaAcao: aviso.journalId == null
-                  ? null
-                  : () => unawaited(_desfazer(aviso.journalId!)),
-              aoFechar: () {
-                if (mounted) setState(() => _toast = null);
-              },
-            ),
-          ),
       ],
     );
   }

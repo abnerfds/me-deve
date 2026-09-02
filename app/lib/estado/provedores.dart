@@ -1,7 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'avisos.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:medeve_api/api.dart';
@@ -133,3 +135,6 @@ final rascunhoProvider = StateProvider<RascunhoDaConta>((ref) => const RascunhoD
 /// `15b` — o Téo entra com overshoot uma vez por sessão. Vive fora da tela do Início porque ela
 /// é montada de novo a cada volta de aba, e a segunda volta não é uma chegada.
 final teoJaChegouProvider = StateProvider<bool>((ref) => false);
+
+/// Onde os avisos aparecem (`12f`): no `Overlay` da raiz, e não dentro de uma tela.
+final avisosProvider = Provider<Avisos>((ref) => const Avisos());

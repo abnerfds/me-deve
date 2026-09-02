@@ -135,7 +135,7 @@ class _BotaoDeEnvio extends StatelessWidget {
                 // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
                 if (!carregando) ...[
                   Icon(Icones.compartilhar.desenho, size: 20, color: context.cores.sobreAcao),
-                  const SizedBox(width: Medidas.espaco8),
+                  const SizedBox(width: 10),
                 ],
                 if (carregando) ...[
                   SizedBox(

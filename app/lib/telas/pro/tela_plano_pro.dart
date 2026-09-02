@@ -99,7 +99,9 @@ class TelaPlanoPro extends StatelessWidget {
       children: [
         Row(
           children: [
-            const OrbeDoTeo(estado: EstadoDoTeo.repouso, lado: 34),
+            // `2a` — aqui a marca é o selo do produto, não o Téo: quadrado de 34 raio 12 com
+            // a cápsula branca. O Téo aparece no card de benefício, logo abaixo.
+            const _SeloDoProduto(),
             const SizedBox(width: Medidas.espaco8),
             SeloDoPro(
               rotulo: 'ME DEVE PRO',
@@ -172,5 +174,31 @@ class _Pastilha extends StatelessWidget {
       ),
     );
     return girada ? Transform.rotate(angle: 0.7853981633974483, child: forma) : forma;
+  }
+}
+
+/// A marca do topo de `2a`: quadrado verde de 34, raio 12, com a cápsula branca de 9×14.
+class _SeloDoProduto extends StatelessWidget {
+  const _SeloDoProduto();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: context.cores.acao,
+        borderRadius: BorderRadius.circular(Medidas.raioApoio),
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        width: 9,
+        height: 14,
+        decoration: BoxDecoration(
+          color: context.cores.sobreAcao,
+          borderRadius: const BorderRadius.all(Radius.circular(5)),
+        ),
+      ),
+    );
   }
 }

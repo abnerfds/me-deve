@@ -447,7 +447,7 @@ class _ItemDeAba extends StatelessWidget {
                 // abaixo dela, e o ícone sumia no Verde Noite.
                 Icon(
                   icone,
-                  size: 22,
+                  size: 18,
                   color: ativa ? context.cores.acao : context.cores.textoSecundario,
                 ),
                 const SizedBox(height: Medidas.espaco4),

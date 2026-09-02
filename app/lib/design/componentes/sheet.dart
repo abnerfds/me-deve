@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../estado/avisos.dart';
 import 'package:flutter/services.dart';
 
 import 'botoes.dart';
@@ -90,6 +92,9 @@ class AlcaDoSheet extends StatelessWidget {
 /// A curva não precisa ser dita: a do modal já é `Easing.legacyDecelerate`, que é a decelerate
 /// que o desenho pede. O que muda é a duração e a cor do véu.
 Future<T?> abrirSheet<T>(BuildContext context, WidgetBuilder construtor) {
+  // O aviso que estava na tela sai antes: ele vive no `Overlay` da raiz, acima de tudo, e
+  // pairar sobre um sheet cobriria justamente a faixa dos botões dele.
+  const Avisos().esconder();
   return showModalBottomSheet<T>(
     context: context,
     // Sempre rolável: é o que deixa o sheet passar de 9/16 da tela quando o teclado sobe.

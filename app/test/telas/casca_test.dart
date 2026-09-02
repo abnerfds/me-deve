@@ -526,7 +526,11 @@ void main() {
       await tester.tap(find.text('Registrar pagamento'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).first, '10000');
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
@@ -548,7 +552,11 @@ void main() {
       await abrirDetalhe(tester, api);
       await tester.tap(find.text('Registrar pagamento'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, '10000');
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
@@ -1569,7 +1577,11 @@ void main() {
       await tester.pumpAndSettle();
       // Valor dentro do saldo: a recusa tem de vir do servidor, senão o teste passaria pela
       // validação local e não provaria nada sobre o 422.
-      await tester.enterText(find.byType(TextField).first, '10000');
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
@@ -1649,7 +1661,11 @@ void main() {
             .first,
       );
       await tester.pump();
-      await tester.enterText(find.byType(TextField).first, '10000');
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
@@ -1730,7 +1746,11 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).first, '10000');
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
@@ -1897,7 +1917,11 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Registrar pagamento'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).first, '10000');
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
       await tester.pump();
       await tester.tap(find.text('Confirmar pagamento'));
       await tester.pumpAndSettle();
@@ -3760,6 +3784,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
         ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe());
 
@@ -3847,7 +3872,8 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /devedores', 200, paginaCom([carlosNaLista]));
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista]))
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
 
       await abrirEdicao(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));
@@ -3882,7 +3908,8 @@ void main() {
             carlosNaLista,
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
-        );
+        )
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
 
       await abrirEdicao(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));
@@ -3965,6 +3992,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
         ..responder('PATCH /dividas/div-1', 200, {'devedor': semADivida, 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, semADivida);
 
@@ -4027,6 +4055,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
         ..responder('PATCH /dividas/div-1', 500, {'detail': 'Internal Server Error'});
 
       await abrirEdicao(tester, api);
@@ -4081,6 +4110,7 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /devedores', 200, comOutraPessoa())
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
         ..responder('PATCH /dividas/div-1', 200, {'devedor': daAna, 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe(dividas: []));
 
@@ -4097,6 +4127,82 @@ void main() {
       // inteiro e deixava a dívida de pé.
       expect(find.textContaining('de Ana Beatriz'), findsOneWidget);
       expect(find.textContaining('de Carlos Silva'), findsNothing);
+    });
+
+    testWidgets('o aviso aparece por cima de `11d`, com o "Desfazer" alcançável', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, {
+          'devedor': detalhe(saldo: 35000),
+          'quitou': false,
+          'quitado_centavos': 0,
+          'quitado_formatado': r'R$ 0,00',
+          'desfazer': {'journal_id': 'j-1', 'expira_em': '2026-08-27T12:05:00Z'},
+        })
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('+ Registrar'));
+      await tester.pumpAndSettle();
+      // O campo do sheet, e não o da observação que está atrás dele.
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      // O toast era desenhado na rota do detalhe, atrás da edição: quem registrava daqui não
+      // via confirmação nenhuma, e o "Desfazer" de RN-120 ficava inalcançável nesse caminho.
+      expect(find.text('Editar dívida'), findsOneWidget);
+      expect(find.textContaining('anotado'), findsOneWidget);
+      expect(find.text('Desfazer'), findsOneWidget);
+    });
+
+    testWidgets('"Trocar" alcança quem está além da primeira página e quem já quitou', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'pag-2'))
+        ..responder(
+          'GET /devedores?cursor=pag-2',
+          200,
+          paginaCom([
+            {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
+          ]),
+        )
+        ..responder('GET /devedores/quitados', 200, [
+          {...carlosNaLista, 'id': 'dev-3', 'nome': 'João Pedro', 'inicial': 'J'},
+        ]);
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+
+      // A lista principal traz 30 por vez e só quem tem saldo em aberto: sem percorrer as
+      // páginas e sem os quitados, mover uma dívida para essas pessoas era impossível.
+      expect(find.bySemanticsLabel(RegExp('^Ana Beatriz,')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^João Pedro,')), findsOneWidget);
+    });
+
+    testWidgets('uma página que volta vazia encerra a busca em vez de repetir', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'pag-2'))
+        ..responderVazio('GET /devedores?cursor=pag-2', 204)
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
+
+      await abrirEdicaoDe(tester, api);
+      await tester.tap(find.bySemanticsLabel('Trocar'));
+      await tester.pumpAndSettle();
+
+      // Sem ninguém para receber, o sheet abre e diz isso — não fica pedindo página nenhuma.
+      expect(find.textContaining('ainda não tem outra pessoa'), findsOneWidget);
     });
 
     testWidgets('desistir de apagar mantém a edição aberta', (tester) async {
@@ -4119,9 +4225,11 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /devedores', 200, comOutraPessoa())
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
         ..responder('PATCH /dividas/div-1', 200, {'devedor': daAna, 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe(dividas: []))
-        ..responder('GET /devedores', 200, comOutraPessoa());
+        ..responder('GET /devedores', 200, comOutraPessoa())
+        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
 
       await abrirEdicaoDe(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));

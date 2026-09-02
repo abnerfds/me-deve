@@ -18,6 +18,7 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/ajustes/tela_ajustes.dart';
 import 'package:medeve/telas/ajustes/telas_de_conta.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
+import 'package:medeve/telas/dividas/tela_editar_divida.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
@@ -33,6 +34,8 @@ import '../telas/ajustes_test.dart' show perfil;
 import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/resumo_test.dart' as resumo show retrato;
+import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje;
+import '../telas/editar_divida_test.dart' show conserto;
 import '../telas/quitados_test.dart' show rafael;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
 
@@ -321,6 +324,34 @@ void main() {
         aoTentarDeNovo: () {},
       ),
       '11c-quitados',
+    );
+  });
+
+  testWidgets('11d — editar dívida, com a linha de pagamento aberta', (tester) async {
+    await retratar(
+      tester,
+      _edicao,
+      '11d-editar-divida',
+      antes: (tester) async {
+        await tester.pumpAndSettle();
+        // A linha aberta é o estado que mais mudou, e o que estava quebrado no aparelho.
+        await tester.tap(find.bySemanticsLabel('Editar').first);
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('`16b` — a mesma edição no escuro', (tester) async {
+    await retratar(
+      tester,
+      _edicao,
+      '11d-editar-divida-escuro',
+      paleta: paletaEscura,
+      antes: (tester) async {
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Editar').first);
+        await tester.pumpAndSettle();
+      },
     );
   });
 
@@ -751,3 +782,17 @@ class _MostruarioDoTeo extends StatelessWidget {
     );
   }
 }
+
+/// `11d` como ela chega do menu "⋯": a dívida do Carlos, com um pagamento já registrado.
+Widget get _edicao => TelaEditarDivida(
+  devedor: carlosComUmaDivida,
+  divida: conserto,
+  hoje: hoje,
+  aoSalvar: (_) {},
+  aoApagar: () {},
+  aoVoltar: () {},
+  aoEscolherData: (_, __, ___) async => null,
+  aoTrocarPessoa: () {},
+  aoRegistrarPagamento: () {},
+  aoRemoverPagamento: (_) {},
+);
