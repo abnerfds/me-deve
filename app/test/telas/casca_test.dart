@@ -3655,6 +3655,42 @@ void main() {
     });
   });
 
+  group('o app aguenta um servidor mais antigo que ele', () {
+    testWidgets('o detalhe abre mesmo sem os campos que a versão nova acrescentou', (tester) async {
+      usarFrameDoDesign(tester);
+
+      // Exatamente o que um servidor ainda não atualizado devolve: o pagamento sem `origem`.
+      // Um campo de resposta obrigatório no cliente derruba a tela inteira — foi assim que o
+      // detalhe do devedor parou de abrir no aparelho, com a lista funcionando ao lado.
+      final antigo = detalhe(
+        dividas: [
+          divida(
+            pagamentos: [
+              {
+                'id': 'pag-1',
+                'valor_centavos': 15000,
+                'valor_formatado': r'R$ 150,00',
+                'pago_em': '2026-07-10',
+                'saldo_apos_centavos': 45000,
+                'saldo_apos_formatado': r'R$ 450,00',
+                'desfeito': false,
+              },
+            ],
+          ),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, antigo);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(find.textContaining('Não deu para carregar'), findsNothing);
+    });
+  });
+
   group('paridade criar → editar (`11d`, `4e`)', () {
     /// O Carlos com um pagamento já registrado, para a linha de `11d` ter o que editar.
     Map<String, dynamic> comPagamento() => detalhe(

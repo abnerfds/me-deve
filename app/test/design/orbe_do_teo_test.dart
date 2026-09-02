@@ -124,6 +124,23 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('o desenho ocupa o orbe inteiro, com o movimento ligado', (tester) async {
+      // O widget medir 56 não basta: o `AnimatedSwitcher` do crossfade empilha os filhos com
+      // restrições frouxas, e um `CustomPaint` sem `size` fica com zero — o alvo de toque
+      // continua lá, o desenho some. Foi assim que o Téo desapareceu da barra no aparelho
+      // enquanto a suíte inteira seguia verde, porque em teste o movimento vem desligado.
+      comMovimento(tester);
+      for (final estado in EstadoDoTeo.values) {
+        await montar(tester, estado, lado: 56);
+        await tester.pump(const Duration(milliseconds: 200));
+
+        final pintura = tester.renderObject<RenderBox>(
+          find.descendant(of: find.byType(OrbeDoTeo), matching: find.byType(CustomPaint)).first,
+        );
+        expect(pintura.size, const Size(56, 56), reason: '$estado ficou sem desenho');
+      }
+    });
+
     testWidgets('a 40dp o desenho é o mesmo, em escala', (tester) async {
       comMovimento(tester);
       await montar(tester, EstadoDoTeo.pensando, lado: 40);

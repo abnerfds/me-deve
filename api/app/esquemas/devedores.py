@@ -24,7 +24,10 @@ class PagamentoLido(BaseModel):
     saldo_apos_centavos: int
     saldo_apos_formatado: str
     desfeito: bool
-    origem: str = Field(description="RN-115 — 'manual' ou 'teo'; `11d` mostra em cada linha")
+    #: RN-115 — 'manual' ou 'teo'. Tem padrão, e não é obrigatório: um campo de resposta que
+    #: chega sem valor não pode derrubar a tela de quem ainda roda contra um servidor mais
+    #: antigo. Foi assim que o detalhe do devedor parou de abrir no aparelho.
+    origem: str = "manual"
 
 
 class DividaLida(BaseModel):

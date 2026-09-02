@@ -207,6 +207,11 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
             key: ValueKey(widget.estado),
             animation: _controle,
             builder: (context, _) => CustomPaint(
+              // O tamanho vai explícito: o `AnimatedSwitcher` do crossfade empilha os filhos
+              // com restrições **frouxas**, e um `CustomPaint` sem `size` colapsa para zero.
+              // Com o movimento desligado nada disso acontece, e foi por isso que o Téo sumiu
+              // no aparelho sem nenhum teste ficar vermelho.
+              size: Size.square(widget.lado),
               painter: _PintorDoTeo(
                 estado: widget.estado,
                 avanco: _controle.value,

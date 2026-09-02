@@ -15,7 +15,7 @@ class PagamentoLido {
   PagamentoLido({
     required this.desfeito,
     required this.id,
-    required this.origem,
+    this.origem = 'manual',
     required this.pagoEm,
     required this.saldoAposCentavos,
     required this.saldoAposFormatado,
@@ -27,7 +27,6 @@ class PagamentoLido {
 
   String id;
 
-  /// RN-115 — 'manual' ou 'teo'; `11d` mostra em cada linha
   String origem;
 
   DateTime pagoEm;
@@ -94,8 +93,6 @@ class PagamentoLido {
         assert(json[r'desfeito'] != null, 'Required key "PagamentoLido[desfeito]" has a null value in JSON.');
         assert(json.containsKey(r'id'), 'Required key "PagamentoLido[id]" is missing from JSON.');
         assert(json[r'id'] != null, 'Required key "PagamentoLido[id]" has a null value in JSON.');
-        assert(json.containsKey(r'origem'), 'Required key "PagamentoLido[origem]" is missing from JSON.');
-        assert(json[r'origem'] != null, 'Required key "PagamentoLido[origem]" has a null value in JSON.');
         assert(json.containsKey(r'pago_em'), 'Required key "PagamentoLido[pago_em]" is missing from JSON.');
         assert(json[r'pago_em'] != null, 'Required key "PagamentoLido[pago_em]" has a null value in JSON.');
         assert(json.containsKey(r'saldo_apos_centavos'), 'Required key "PagamentoLido[saldo_apos_centavos]" is missing from JSON.');
@@ -112,7 +109,7 @@ class PagamentoLido {
       return PagamentoLido(
         desfeito: mapValueOfType<bool>(json, r'desfeito')!,
         id: mapValueOfType<String>(json, r'id')!,
-        origem: mapValueOfType<String>(json, r'origem')!,
+        origem: mapValueOfType<String>(json, r'origem') ?? 'manual',
         pagoEm: mapDateTime(json, r'pago_em', r'')!,
         saldoAposCentavos: mapValueOfType<int>(json, r'saldo_apos_centavos')!,
         saldoAposFormatado: mapValueOfType<String>(json, r'saldo_apos_formatado')!,
@@ -167,7 +164,6 @@ class PagamentoLido {
   static const requiredKeys = <String>{
     'desfeito',
     'id',
-    'origem',
     'pago_em',
     'saldo_apos_centavos',
     'saldo_apos_formatado',
