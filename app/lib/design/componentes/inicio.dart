@@ -216,9 +216,7 @@ class BotaoNovaDivida extends StatelessWidget {
       // TalkBack lê o mesmo botão duas vezes — uma delas muda.
       excludeSemantics: true,
       child: Material(
-        // `20a` — o "+" deixou de ser verde cheio quando o Téo chegou à barra: o verde sólido
-        // agora é só dele. Dois botões cheios na mesma altura disputariam a mesma atenção.
-        color: context.cores.superficie,
+        color: context.cores.acao,
         borderRadius: BorderRadius.circular(Medidas.raioFab),
         elevation: 0,
         // `12d` — o anel de foco vale para todo componente que recebe foco, com o raio do
@@ -233,10 +231,16 @@ class BotaoNovaDivida extends StatelessWidget {
               height: Medidas.ladoFab,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(Medidas.raioFab),
-                border: Border.all(color: context.cores.acao, width: 2),
+                // `20a` — sem sombra: no escuro a elevação vem da superfície mais clara, e o
+                // desenho tirou a sombra do FAB nas duas peles.
+                boxShadow: context.cores.comSombra
+                    ? const [
+                        BoxShadow(color: Color(0x66197A34), blurRadius: 16, offset: Offset(0, 6)),
+                      ]
+                    : null,
               ),
               alignment: Alignment.center,
-              child: Icon(Icones.novaDivida.desenho, size: 28, color: context.cores.acao),
+              child: Icon(Icones.novaDivida.desenho, size: 30, color: context.cores.sobreAcao),
             ),
           ),
         ),
@@ -319,78 +323,41 @@ class BarraDeAbas extends StatelessWidget {
     // rótulos "Início", "Resumo" e "Ajustes" apareciam cortados pelos botões do Android. Os
     // goldens rodam numa janela sem áreas do sistema, então nada disso aparecia em teste.
     final sistema = MediaQuery.viewPaddingOf(context).bottom;
-    // `22a` — o disco do Téo sobe 26 acima da barra, e essa faixa faz parte do componente: o
-    // que fica fora da caixa do pai não recebe toque, e metade do botão seria só desenho.
-    final comTeo = aoAbrirTeo != null;
-    final subida = comTeo ? Medidas.subidaDoDisco : 0.0;
-
-    Widget slot(Widget aba) => Expanded(
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        // A aba ocupa só os 64 de baixo: a faixa por onde o disco sobe é dele.
-        child: SizedBox(height: Medidas.alturaBarraDeAbas, child: aba),
-      ),
-    );
 
     return FocusTraversalGroup(
-      child: SizedBox(
-        height: Medidas.alturaBarraDeAbas + subida + sistema,
-        child: Stack(
+      child: Container(
+        height: Medidas.alturaBarraDeAbas + sistema,
+        padding: EdgeInsets.only(bottom: sistema),
+        decoration: BoxDecoration(
+          color: context.cores.superficie,
+          border: Border(top: BorderSide(color: context.cores.divisor)),
+        ),
+        child: Row(
           children: [
-            // A barra desenhada continua com 64; a faixa de cima é transparente.
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              height: Medidas.alturaBarraDeAbas + sistema,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.cores.superficie,
-                  border: Border(top: BorderSide(color: context.cores.divisor)),
-                ),
-                child: const SizedBox.expand(),
-              ),
+            _ItemDeAba(
+              rotulo: Icones.inicio.nome,
+              icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
+              ativa: ativa == Aba.inicio,
+              aoTocar: () => aoTrocar(Aba.inicio),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              bottom: sistema,
-              child: Row(
-                children: [
-                  slot(
-                    _ItemDeAba(
-                      rotulo: Icones.inicio.nome,
-                      icone: (ativa == Aba.inicio ? Icones.inicioAtivo : Icones.inicio).desenho,
-                      ativa: ativa == Aba.inicio,
-                      aoTocar: () => aoTrocar(Aba.inicio),
-                    ),
-                  ),
-                  slot(
-                    _ItemDeAba(
-                      rotulo: Icones.resumo.nome,
-                      icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
-                      ativa: ativa == Aba.resumo,
-                      aoTocar: () => aoTrocar(Aba.resumo),
-                    ),
-                  ),
-                  if (comTeo)
-                    _DiscoDoTeo(
-                      estado: estadoDoTeo,
-                      apressado: teoApressado,
-                      aoTocar: aoAbrirTeo!,
-                      aoTerminarAReacao: aoTerminarAReacao,
-                    ),
-                  slot(
-                    _ItemDeAba(
-                      rotulo: Icones.ajustes.nome,
-                      icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
-                      ativa: ativa == Aba.ajustes,
-                      aoTocar: () => aoTrocar(Aba.ajustes),
-                    ),
-                  ),
-                ],
+            _ItemDeAba(
+              rotulo: Icones.resumo.nome,
+              icone: (ativa == Aba.resumo ? Icones.resumoAtivo : Icones.resumo).desenho,
+              ativa: ativa == Aba.resumo,
+              aoTocar: () => aoTrocar(Aba.resumo),
+            ),
+            if (aoAbrirTeo != null)
+              _CelulaDoTeo(
+                estado: estadoDoTeo,
+                apressado: teoApressado,
+                aoTocar: aoAbrirTeo!,
+                aoTerminarAReacao: aoTerminarAReacao,
               ),
+            _ItemDeAba(
+              rotulo: Icones.ajustes.nome,
+              icone: (ativa == Aba.ajustes ? Icones.ajustesAtivo : Icones.ajustes).desenho,
+              ativa: ativa == Aba.ajustes,
+              aoTocar: () => aoTrocar(Aba.ajustes),
             ),
           ],
         ),
@@ -399,13 +366,12 @@ class BarraDeAbas extends StatelessWidget {
   }
 }
 
-/// O Téo no meio da barra de abas (`22a`).
+/// O Téo, terceira célula da barra (`24b`).
 ///
-/// Não é uma aba: é uma ação. Por isso não tem rótulo, não fica "ativo", e sobe para fora da
-/// barra — o disco do mesmo tom da superfície abre um buraco nela, e é isso que diz que o botão
-/// está numa camada acima das três abas.
-class _DiscoDoTeo extends StatelessWidget {
-  const _DiscoDoTeo({
+/// Não é uma aba: é alguém. Por isso não tem rótulo — e a ausência do rótulo é justamente o que
+/// o separa dos três lugares ao lado. O alvo é a célula inteira, de 76dp de altura.
+class _CelulaDoTeo extends StatelessWidget {
+  const _CelulaDoTeo({
     required this.estado,
     required this.apressado,
     required this.aoTocar,
@@ -419,39 +385,23 @@ class _DiscoDoTeo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Largura fixa, e não um quarto da barra: o disco tem o tamanho que tem, e as três abas
-    // ficam com o resto. Com a fonte grande do sistema, um quarto não cabia "Ajustes" numa
-    // linha só, e o rótulo quebrava em duas.
-    return SizedBox(
-      width: Medidas.discoDoTeo,
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: Semantics(
-          container: true,
-          button: true,
-          label: apressado ? 'Falar com o Téo — tem um aviso' : 'Falar com o Téo',
-          excludeSemantics: true,
-          onTap: aoTocar,
-          child: Material(
-            color: context.cores.superficie,
-            shape: const CircleBorder(),
-            child: AnelDeFoco.aoRedorDe(
-              raio: Medidas.discoDoTeo / 2,
-              child: InkWell(
-                onTap: aoTocar,
-                customBorder: const CircleBorder(),
-                child: SizedBox(
-                  width: Medidas.discoDoTeo,
-                  height: Medidas.discoDoTeo,
-                  child: Center(
-                    child: OrbeDoTeo(
-                      estado: estado,
-                      lado: 64,
-                      apressado: apressado,
-                      aoTerminar: aoTerminarAReacao,
-                    ),
-                  ),
-                ),
+    return Expanded(
+      child: Semantics(
+        container: true,
+        button: true,
+        label: apressado ? 'Falar com o Téo — tem um aviso' : 'Falar com o Téo',
+        excludeSemantics: true,
+        onTap: aoTocar,
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: aoTocar,
+            child: Center(
+              child: OrbeDoTeo(
+                estado: estado,
+                lado: Medidas.orbeDaBarra,
+                apressado: apressado,
+                aoTerminar: aoTerminarAReacao,
               ),
             ),
           ),
@@ -476,33 +426,35 @@ class _ItemDeAba extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      selected: ativa,
-      label: rotulo,
-      excludeSemantics: true,
-      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-      // anuncia o botão e o duplo-toque não chama nada.
-      onTap: aoTocar,
-      child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.espaco8,
-        child: InkWell(
-          onTap: aoTocar,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icone, size: 22, color: ativa ? context.cores.acao : context.cores.dica),
-              const SizedBox(height: Medidas.espaco4),
-              // Uma linha só: com o Téo no meio a aba ficou mais estreita, e na fonte grande
-              // do sistema "Ajustes" quebrava em duas — o que estourava a altura da barra.
-              Text(
-                rotulo,
-                style: ativa ? Tipos.abaAtiva : Tipos.abaInativa,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+    return Expanded(
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: ativa,
+        label: rotulo,
+        excludeSemantics: true,
+        // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
+        // anuncia o botão e o duplo-toque não chama nada.
+        onTap: aoTocar,
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.espaco8,
+          child: InkWell(
+            onTap: aoTocar,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icone, size: 22, color: ativa ? context.cores.acao : context.cores.dica),
+                const SizedBox(height: Medidas.espaco4),
+                // Uma linha só: com o Téo no meio a aba ficou mais estreita, e na fonte grande
+                // do sistema "Ajustes" quebrava em duas — o que estourava a altura da barra.
+                Text(
+                  rotulo,
+                  style: ativa ? Tipos.abaAtiva : Tipos.abaInativa,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ),
       ),

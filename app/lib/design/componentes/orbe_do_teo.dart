@@ -55,8 +55,8 @@ enum EstadoDoTeo {
         emLoop: true,
       ),
       EstadoDoTeo.ouvindo => (duracao: Duration(milliseconds: 1400), emLoop: true),
-      EstadoDoTeo.pensando => (duracao: Duration(milliseconds: 1600), emLoop: true),
-      EstadoDoTeo.demorando => (duracao: Duration(milliseconds: 2000), emLoop: true),
+      EstadoDoTeo.pensando => (duracao: Duration(milliseconds: 1100), emLoop: true),
+      EstadoDoTeo.demorando => (duracao: Duration(milliseconds: 1800), emLoop: true),
       EstadoDoTeo.falando => (duracao: Duration(milliseconds: 900), emLoop: true),
       EstadoDoTeo.chegando => (duracao: Duration(milliseconds: 420), emLoop: false),
       EstadoDoTeo.anotado => (duracao: Duration(milliseconds: 380), emLoop: false),
@@ -64,11 +64,6 @@ enum EstadoDoTeo {
       EstadoDoTeo.naoEntendi => (duracao: Duration(milliseconds: 300), emLoop: false),
       EstadoDoTeo.semConexao => (duracao: Duration.zero, emLoop: false),
     };
-
-/// Quanto o anel deixa passar, na pele dada (`16f`).
-///
-/// No escuro ele sobe de 28% para 32%: o fundo escuro come um pouco do anel, e a 28% ele some.
-double opacidadeDoAnel(Paleta paleta) => paleta.comSombra ? 0.28 : 0.32;
 
 /// O Téo, desenhado e animado (`t13g`, `t15`).
 ///
@@ -191,6 +186,14 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
     if (ritmo.emLoop) _controle.repeat();
   }
 
+  /// `t15` — a troca de momento é um crossfade de 160ms: o corpo não salta, só o conteúdo
+  /// interno troca. Com o movimento desligado não há travessia nenhuma — o estado novo aparece
+  /// direto, e envolver o desenho num `AnimatedSwitcher` de duração zero o deixava invisível.
+  Widget _comCrossfade(Widget desenho) {
+    if (_semMovimento ?? false) return desenho;
+    return AnimatedSwitcher(duration: const Duration(milliseconds: 160), child: desenho);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cores = context.cores;
@@ -199,16 +202,18 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
       width: widget.lado,
       height: widget.lado,
       child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: _controle,
-          builder: (context, _) => CustomPaint(
-            painter: _PintorDoTeo(
-              estado: widget.estado,
-              avanco: _controle.value,
-              nucleo: cores.acao,
-              sobreNucleo: cores.sobreAcao,
-              container: cores.containerVerde,
-              opacidadeDoAnel: opacidadeDoAnel(cores),
+        child: _comCrossfade(
+          AnimatedBuilder(
+            key: ValueKey(widget.estado),
+            animation: _controle,
+            builder: (context, _) => CustomPaint(
+              painter: _PintorDoTeo(
+                estado: widget.estado,
+                avanco: _controle.value,
+                nucleo: cores.acao,
+                sobreNucleo: cores.sobreAcao,
+                container: cores.containerVerde,
+              ),
             ),
           ),
         ),
@@ -225,7 +230,6 @@ class _PintorDoTeo extends CustomPainter {
     required this.nucleo,
     required this.sobreNucleo,
     required this.container,
-    required this.opacidadeDoAnel,
   });
 
   final EstadoDoTeo estado;
@@ -236,7 +240,6 @@ class _PintorDoTeo extends CustomPainter {
   final Color nucleo;
   final Color sobreNucleo;
   final Color container;
-  final double opacidadeDoAnel;
 
   /// Uma volta de seno, para os movimentos que vão e voltam sem salto.
   double get _vaiEVolta => math.sin(avanco * 2 * math.pi);
@@ -253,49 +256,54 @@ class _PintorDoTeo extends CustomPainter {
         _emEscala(canvas, centro, 1 + 0.05 * (0.5 + 0.5 * _vaiEVolta));
         // `22b` — dois anéis concêntricos pulsando junto com o corpo. É o que mais parece
         // respiração de verdade: os anéis expandem no mesmo compasso, não contra ele.
-        _anelPulsante(canvas, centro, 42 * k, 4 * k, (avanco + 0.12) % 1);
-        _anelPulsante(canvas, centro, 32 * k, 4 * k, avanco);
+        _aneis(canvas, centro, k, avanco);
         _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k, piscada: _piscada(avanco), defasagem: 0.024);
       case EstadoDoTeo.chegando:
-        // 0,55 → 1,1 → 1: o overshoot é o que faz parecer que ele chegou, não que apareceu.
+        // `teoAppear` — 0,55 → 1,1 → 1, aparecendo junto: o overshoot é o que faz parecer que
+        // ele chegou, e não que já estava ali.
+        canvas.saveLayer(
+          null,
+          Paint()..color = Color.fromRGBO(0, 0, 0, (avanco / 0.14).clamp(0.0, 1.0)),
+        );
         _emEscala(canvas, centro, _overshoot(avanco));
-        _anel(canvas, centro, 38 * k, 4 * k);
+        _aneis(canvas, centro, k, 0.25);
         _nucleo(canvas, centro, 23 * k);
         _olhosDeBarra(canvas, centro, k);
+        canvas.restore();
       case EstadoDoTeo.ouvindo:
         // Dois anéis pulsando, o de fora atrasado — e os olhos viram onda de som.
-        _anelPulsante(canvas, centro, 44 * k, 2 * k, (avanco + 0.25) % 1);
-        _anelPulsante(canvas, centro, 34 * k, 2 * k, avanco);
+        _aneis(canvas, centro, k, avanco);
         _nucleo(canvas, centro, 23 * k);
         _ondaDeSom(canvas, centro, k);
+      // Pensando e demorando são o mesmo desenho: só o ritmo muda, como o vocabulário manda.
       case EstadoDoTeo.pensando:
-        _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, 23 * k);
-        _olhosDeBarra(canvas, centro, k);
-        // O satélite dá a volta, e para no canto superior direito quando a resposta chega.
-        _satelite(canvas, centro, 38 * k, 7 * k, avanco);
       case EstadoDoTeo.demorando:
-        _anel(canvas, centro, 38 * k, 4 * k);
+        _aneis(canvas, centro, k, avanco);
         _nucleo(canvas, centro, 23 * k);
-        _olhosDeBarra(canvas, centro, k);
-        _arcosAbertos(canvas, centro, 44 * k, 3 * k, avanco);
+        _tresPontos(canvas, centro, k);
       case EstadoDoTeo.falando:
-        // Cadência: o núcleo pulsa no ritmo da fala, sem o corpo saltar de tamanho.
-        _anel(canvas, centro, 38 * k, 4 * k);
-        _nucleo(canvas, centro, (23 + 1.5 * _vaiEVolta) * k);
-        _olhosDeBarra(canvas, centro, k);
+        // O corpo inteiro dá a cadência da fala, e os olhos acompanham — sem o corpo saltar.
+        _emEscala(canvas, centro, 1 + 0.03 * (0.5 - 0.5 * math.cos(avanco * 2 * math.pi)));
+        _aneis(canvas, centro, k, avanco);
+        _nucleo(canvas, centro, 23 * k);
+        _olhosQueFalam(canvas, centro, k);
       case EstadoDoTeo.anotado:
-        _capsula(canvas, centro, k);
+        // O corpo achata e volta (`teoSquash`), e o ✓ se escreve por cima. É o mesmo orbe:
+        // nenhuma forma nova entra em cena para dizer que ficou registrado.
+        _aneis(canvas, centro, k, 0.25);
+        _comSquash(canvas, centro, avanco);
+        _nucleo(canvas, centro, 23 * k);
+        _check(canvas, centro, k);
       case EstadoDoTeo.quitou:
         _ondaQueSai(canvas, centro, 30 * k, 4 * k, avanco);
         _emEscala(canvas, centro, _pulo(avanco));
-        _anel(canvas, centro, 38 * k, 4 * k);
+        _aneis(canvas, centro, k, 0.25);
         _nucleo(canvas, centro, 23 * k);
         _olhosDeArco(canvas, centro, k);
       case EstadoDoTeo.naoEntendi:
-        canvas.translate(_tremida(avanco) * 3 * k, 0);
-        _anel(canvas, centro, 38 * k, 4 * k);
+        canvas.translate(_tremida(avanco) * 4 * k, 0);
+        _aneis(canvas, centro, k, 0.25);
         _nucleo(canvas, centro, 23 * k);
         _olhosRedondos(canvas, centro, k);
         _bocaReta(canvas, centro, k);
@@ -343,15 +351,13 @@ class _PintorDoTeo extends CustomPainter {
     canvas.drawCircle(centro, raio, Paint()..color = nucleo);
   }
 
-  void _anel(Canvas canvas, Offset centro, double raio, double traco) {
-    canvas.drawCircle(
-      centro,
-      raio,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = traco
-        ..color = nucleo.withValues(alpha: opacidadeDoAnel),
-    );
+  /// Os dois anéis de `13g`, pulsando no compasso dado. O de fora vai atrás.
+  ///
+  /// São os mesmos em todos os momentos: `t15` diz que o corpo nunca salta de tamanho entre
+  /// estados, só o conteúdo interno troca.
+  void _aneis(Canvas canvas, Offset centro, double k, double t) {
+    _anelPulsante(canvas, centro, 42 * k, 4 * k, (t + 0.12) % 1);
+    _anelPulsante(canvas, centro, 32 * k, 4 * k, t);
   }
 
   void _anelPulsante(Canvas canvas, Offset centro, double raio, double traco, double t) {
@@ -371,7 +377,7 @@ class _PintorDoTeo extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = traco
       ..strokeCap = StrokeCap.round
-      ..color = nucleo.withValues(alpha: 0.18);
+      ..color = nucleo.withValues(alpha: 0.22);
     // 7 de traço e 9 de espaço, como `15j` desenha.
     const passo = 16 / 100 * 2 * math.pi;
     for (var a = 0.0; a < 2 * math.pi; a += passo) {
@@ -385,27 +391,32 @@ class _PintorDoTeo extends CustomPainter {
     }
   }
 
-  void _satelite(Canvas canvas, Offset centro, double raio, double lado, double t) {
-    final angulo = t * 2 * math.pi;
-    final onde = centro + Offset(math.cos(angulo) * raio, math.sin(angulo) * raio);
-    canvas.drawCircle(onde, lado, Paint()..color = nucleo);
+  /// Os três pontos de "pensando": a mesma onda dos olhos de escuta, aplicada a bolinhas.
+  void _tresPontos(Canvas canvas, Offset centro, double k) {
+    final tinta = Paint()..color = sobreNucleo;
+    for (final (i, dx) in [-9.0, 0.0, 9.0].indexed) {
+      final fase = (avanco + i * 0.15) % 1;
+      final onda = 0.3 + 0.7 * (0.5 - 0.5 * math.cos(fase * 2 * math.pi));
+      canvas.drawCircle(centro + Offset(dx * k, 0), 3.4 * k * onda, tinta);
+    }
   }
 
-  void _arcosAbertos(Canvas canvas, Offset centro, double raio, double traco, double t) {
-    final tinta = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = traco
-      ..strokeCap = StrokeCap.round
-      ..color = nucleo.withValues(alpha: 0.5);
-    final giro = t * 2 * math.pi;
-    for (final lado in [0.0, math.pi]) {
-      canvas.drawArc(
-        Rect.fromCircle(center: centro, radius: raio),
-        giro + lado,
-        math.pi * 0.45,
-        false,
-        tinta,
+  /// Os olhos durante a fala: apertam e abrem um pouco mais que o normal, fora de sincronia.
+  void _olhosQueFalam(Canvas canvas, Offset centro, double k) {
+    final tinta = Paint()..color = sobreNucleo;
+    for (final (i, dx) in [-6.5, 6.5].indexed) {
+      final fase = (avanco + (i == 1 ? 0.13 : 0)) % 1;
+      final escala = fase < 0.4
+          ? 1 - 0.5 * (fase / 0.4)
+          : fase < 0.7
+          ? 0.5 + 0.65 * ((fase - 0.4) / 0.3)
+          : 1.15 - 0.15 * ((fase - 0.7) / 0.3);
+      final caixa = Rect.fromCenter(
+        center: centro + Offset(dx * k, 0),
+        width: 5 * k,
+        height: 14 * k * escala,
       );
+      canvas.drawRRect(RRect.fromRectAndRadius(caixa, Radius.circular(2.5 * k)), tinta);
     }
   }
 
@@ -420,34 +431,43 @@ class _PintorDoTeo extends CustomPainter {
     );
   }
 
-  void _capsula(Canvas canvas, Offset centro, double k) {
-    // O anel também achata junto, senão a cápsula pareceria ter trocado de corpo (`15g`).
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: centro, width: 84 * k, height: 56 * k),
-        Radius.circular(28 * k),
-      ),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4 * k
-        ..color = nucleo.withValues(alpha: 0.22),
-    );
+  /// `teoSquash` — achata e volta, sem o corpo mudar de tamanho no fim.
+  void _comSquash(Canvas canvas, Offset centro, double t) {
+    final aperto = t < 0.58
+        ? 0.0
+        : t < 0.78
+        ? (t - 0.58) / 0.2
+        : (1 - t) / 0.22;
+    canvas.translate(centro.dx, centro.dy);
+    canvas.scale(1 + 0.12 * aperto, 1 - 0.14 * aperto);
+    canvas.translate(-centro.dx, -centro.dy);
+  }
 
-    // Encolhe e vira ✓: o corpo achata de propósito, que é o "squash" de `14g`.
-    final largura = 56 * k * (1 + 0.08 * math.sin(avanco * math.pi));
-    final altura = 36 * k * (1 - 0.08 * math.sin(avanco * math.pi));
-    final caixa = Rect.fromCenter(center: centro, width: largura, height: altura);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(caixa, Radius.circular(18 * k)),
-      Paint()..color = nucleo,
-    );
-    // O ✓ se desenha conforme a reação avança.
-    final risco = Path()
-      ..moveTo(centro.dx - 10 * k, centro.dy)
-      ..lineTo(centro.dx - 3 * k, centro.dy + 8 * k)
-      ..lineTo(centro.dx + 12 * k, centro.dy - 8 * k);
+  /// O ✓ de `15g`, escrevendo-se conforme a reação avança.
+  ///
+  /// Os dois segmentos são medidos à mão em vez de fatiados por `computeMetrics`: um traço de
+  /// comprimento zero — que é como o ✓ começa — não tem contorno a medir, e o caminho que
+  /// tratava esse caso nunca chegava a ser desenhado.
+  void _check(Canvas canvas, Offset centro, double k) {
+    final comeco = centro + Offset(-9 * k, 0);
+    final cotovelo = centro + Offset(-3 * k, 7 * k);
+    final fim = centro + Offset(10 * k, -7 * k);
+    final descida = (cotovelo - comeco).distance;
+    final subida = (fim - cotovelo).distance;
+
+    // `teoCheck` — o traço só começa depois da metade da reação.
+    final andado = ((avanco - 0.55) / 0.23).clamp(0.0, 1.0) * (descida + subida);
+
+    // Os dois segmentos entram sempre, cada um com o quanto já andou dele: o segundo com zero
+    // é um ponto sobre o cotovelo, que não acrescenta traço nenhum.
+    final naDescida = (andado / descida).clamp(0.0, 1.0);
+    final naSubida = ((andado - descida) / subida).clamp(0.0, 1.0);
+    final risco = Path()..moveTo(comeco.dx, comeco.dy);
+    _ate(risco, comeco, cotovelo, naDescida);
+    _ate(risco, cotovelo, fim, naSubida);
+
     canvas.drawPath(
-      _ateOnde(risco, avanco),
+      risco,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 5 * k
@@ -457,13 +477,9 @@ class _PintorDoTeo extends CustomPainter {
     );
   }
 
-  /// O pedaço do caminho que já foi desenhado — é assim que o ✓ "se escreve".
-  Path _ateOnde(Path caminho, double t) {
-    final saida = Path();
-    for (final trecho in caminho.computeMetrics()) {
-      saida.addPath(trecho.extractPath(0, trecho.length * t), Offset.zero);
-    }
-    return saida;
+  /// Leva o traço de [de] até [ate] na fração [quanto], sem sair do caminho.
+  void _ate(Path risco, Offset de, Offset ate, double quanto) {
+    risco.lineTo(de.dx + (ate.dx - de.dx) * quanto, de.dy + (ate.dy - de.dy) * quanto);
   }
 
   void _olhosDeBarra(

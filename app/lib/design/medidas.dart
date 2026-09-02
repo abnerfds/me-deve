@@ -29,16 +29,17 @@ abstract final class Medidas {
   /// `1h` — o botão do WhatsApp fica entre o primário e o secundário.
   static const alturaBotaoWhatsApp = 54.0;
   static const alturaChipVisual = 40.0;
-  static const alturaBarraDeAbas = 64.0;
+
+  /// `24b` — a barra cresceu 12 para o Téo de 56 caber inteiro dentro dela.
+  static const alturaBarraDeAbas = 76.0;
 
   /// A faixa inteira da barra do Téo: a pílula de 56 mais 10 de respiro em cima e embaixo (`5a`).
 
-  /// `22a` — o disco do Téo na barra de abas, e o quanto ele sobe para fora dela.
-  static const discoDoTeo = 80.0;
-  static const subidaDoDisco = 26.0;
+  /// `24b` — o Téo dentro da barra de abas, sem disco e sem nada vazando.
+  static const orbeDaBarra = 56.0;
 
-  /// `20a` — o que a lista reserva embaixo para o último card não passar atrás do disco.
-  static const folgaDoDisco = 30.0;
+  /// `20a` — o que a lista reserva embaixo para o último card não passar sob o FAB.
+  static const folgaDoFabNaLista = 84.0;
 
   /// A folga entre o FAB e a barra do Téo. O desenho põe o botão **acima** das barras
   /// (`5a` bottom:196, `12a` bottom:146 — os 50 de diferença são a faixa de anúncio), nunca

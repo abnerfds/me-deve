@@ -405,3 +405,10 @@ os arcos, a onda, o ✓.
 `22b` acelera o Téo de 3,4s para 1,4s quando alguém está atrasado. Quem sabe quem está atrasado é
 a lista, e ela só existe no Início — nas outras duas abas ele respira no ritmo normal. Levar o
 aviso para as três exigiria um estado global que o desenho não pede.
+
+## O topo do Início rola, contra o que `20a` descreve
+
+O handoff de `t24` fixa que o cabeçalho do Início não rola ("é irmão da lista, e só a lista
+rola"). O usuário pediu o contrário depois de ver no aparelho, e reafirmou quando apontei a
+contradição: o bloco do saldo é o primeiro item da lista e sai da tela ao rolar. Fica registrado
+porque é a única divergência deliberada de comportamento entre o desenho e o app.

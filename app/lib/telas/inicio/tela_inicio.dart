@@ -174,7 +174,7 @@ class _TelaInicioState extends State<TelaInicio> {
   /// A área da navegação do sistema entra por fora, em quem chama: ela é do aparelho, não do
   /// desenho.
   double _alturaDasBarras(bool comAnuncio) =>
-      (comAnuncio ? Medidas.alturaBanner : 0) + Medidas.alturaBarraDeAbas + Medidas.subidaDoDisco;
+      (comAnuncio ? Medidas.alturaBanner : 0) + Medidas.alturaBarraDeAbas;
 
   /// `22b` — alguém atrasado faz o Téo respirar mais rápido. O aviso continua no card; isto é
   /// só o que chama a atenção para a barra, e some assim que ninguém mais estiver atrasado.
@@ -230,9 +230,8 @@ class _TelaInicioState extends State<TelaInicio> {
     const nasMargens = EdgeInsets.symmetric(horizontal: 20);
 
     return ListView.separated(
-      // `20a` — 30 embaixo, para o último card não terminar atrás do disco do Téo, que sobe
-      // para fora da barra de abas.
-      padding: const EdgeInsets.only(bottom: Medidas.folgaDoDisco),
+      // `20a` — a folga embaixo é do FAB: sem ela o último card termina debaixo do "+".
+      padding: const EdgeInsets.only(bottom: Medidas.folgaDoFabNaLista),
       itemCount: dados.devedores.length + 2 + (proximo == null ? 0 : 1),
       separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
       itemBuilder: (context, indice) {

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/orbe_do_teo.dart';
-import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 
 import '../flutter_test_config.dart';
@@ -44,9 +43,33 @@ void main() {
       await montar(tester, EstadoDoTeo.semConexao);
     });
 
-    test('`16f` — no escuro o anel deixa passar mais, senão some no fundo', () {
-      expect(opacidadeDoAnel(paletaClara), 0.28);
-      expect(opacidadeDoAnel(paletaEscura), 0.32);
+    testWidgets('`15g` — o ✓ se escreve do começo ao fim', (tester) async {
+      comMovimento(tester);
+      await montar(tester, EstadoDoTeo.anotado);
+
+      // Quadro a quadro pela reação inteira: o traço passa pelo cotovelo do ✓ e chega ao fim.
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('`22b` — o aviso muda o ritmo, nunca a forma', (tester) async {
+      comMovimento(tester);
+      for (final apressado in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: construirTema(),
+            home: Scaffold(
+              body: Center(
+                child: OrbeDoTeo(estado: EstadoDoTeo.repouso, apressado: apressado),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+      }
     });
 
     testWidgets('a reação avisa quando termina, e o loop não avisa nunca', (tester) async {

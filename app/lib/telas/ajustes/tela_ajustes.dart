@@ -122,12 +122,11 @@ class TelaAjustes extends StatelessWidget {
               Positioned(
                 left: Medidas.espaco16,
                 right: Medidas.espaco16,
-                // A barra de abas soma à própria altura a área da navegação do sistema e a
-                // faixa por onde o disco do Téo sobe (`22a`); o toast, que fica logo acima
-                // dela, precisa somar as mesmas duas — senão cobre as abas, ou o Téo.
+                // A barra de abas soma a área da navegação do sistema à própria altura; o
+                // toast, que fica logo acima dela, precisa somar a mesma coisa — senão cobre
+                // as abas num aparelho com botões na base.
                 bottom:
                     Medidas.alturaBarraDeAbas +
-                    Medidas.subidaDoDisco +
                     Medidas.espaco12 +
                     MediaQuery.viewPaddingOf(context).bottom,
                 child: ToastDoTeo(mensagem: aviso.mensagem, aoFechar: aviso.aoFechar),
