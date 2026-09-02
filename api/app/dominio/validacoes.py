@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from uuid import UUID
 
 from app.dominio import dinheiro
 from app.dominio.erros import ErroDeRegra
@@ -151,6 +152,25 @@ def exigir_data_de_pagamento(pago_em: date, divida: Divida, hoje: date) -> None:
         raise ErroDeRegra("RN-031", "A data não pode estar no futuro", "pago_em")
     if pago_em < divida.emprestado_em:
         raise ErroDeRegra("RN-031", "O pagamento não pode ser anterior ao empréstimo", "pago_em")
+
+
+def exigir_novo_valor_do_pagamento(divida: Divida, pagamento_id: UUID, novo_centavos: int) -> int:
+    """RN-113 — o pagamento editado (`11d`) não pode passar do total da dívida.
+
+    O teto é medido **sem** o próprio pagamento: contá-lo faria "de R$ 30 para R$ 40" ser
+    recusado pelos R$ 30 que a linha já tinha, e corrigir um valor para mais seria impossível.
+    """
+    dinheiro.exigir_valor_valido(novo_centavos)
+    dos_outros = sum(
+        p.valor_centavos for p in divida.pagamentos if p.vale and p.identificador != pagamento_id
+    )
+    if dos_outros + novo_centavos > divida.valor_centavos:
+        raise ErroDeRegra(
+            "RN-113",
+            "Isso passa do total da dívida",
+            "valor",
+        )
+    return novo_centavos
 
 
 def exigir_novo_valor_da_divida(divida: Divida, novo_valor_centavos: int) -> int:

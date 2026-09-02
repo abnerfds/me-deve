@@ -290,10 +290,9 @@ def test_a_exclusao_do_app_tambem_e_congelada() -> None:
         "*.freezed.dart",
         "lib/main.dart",
     }
-    assert set(gate.SO_CONSTANTES) == {
-        "lib/design/cores.dart",
-        "lib/design/medidas.dart",
-    }
+    # `cores.dart` saiu da lista quando a paleta virou `ThemeExtension` (`16e`): ela ganhou
+    # `lerp` e `copyWith`, que são código e têm teste como qualquer outro.
+    assert set(gate.SO_CONSTANTES) == {"lib/design/medidas.dart"}
 
 
 def test_o_gate_reprova_quando_a_dispensa_passa_do_teto(

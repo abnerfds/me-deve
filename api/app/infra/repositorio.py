@@ -30,6 +30,7 @@ def _para_pagamento(linha: tabelas.Pagamento) -> modelos.Pagamento:
         pago_em=linha.pago_em,
         criado_em=linha.criado_em,
         desfeito_em=linha.desfeito_em,
+        origem=linha.origem,
     )
 
 
@@ -131,6 +132,23 @@ async def carregar_divida(
     sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID
 ) -> modelos.Divida:
     return _para_divida(await buscar_linha_da_divida(sessao, usuario_id, divida_id))
+
+
+async def buscar_linha_do_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, pagamento_id: uuid.UUID
+) -> tabelas.Pagamento:
+    """RN-090 — a posse é provada pela cadeia pagamento → dívida → devedor → usuário."""
+    consulta = (
+        select(tabelas.Pagamento)
+        .join(tabelas.Divida, tabelas.Pagamento.divida_id == tabelas.Divida.id)
+        .join(tabelas.Devedor, tabelas.Divida.devedor_id == tabelas.Devedor.id)
+        .where(tabelas.Pagamento.id == pagamento_id, tabelas.Devedor.usuario_id == usuario_id)
+        .execution_options(**_SEMPRE_FRESCO)
+    )
+    linha = (await sessao.scalars(consulta)).unique().one_or_none()
+    if linha is None:
+        raise NaoEncontrado
+    return linha
 
 
 async def procurar_devedores(

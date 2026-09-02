@@ -29,6 +29,7 @@ from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar
 #: Toda rota que recebe id de recurso no caminho. Método, rota e corpo mínimo válido.
 ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/devedores/{devedor_id}", None),
+    ("PATCH", "/devedores/{devedor_id}", {"nome": "Outro Nome"}),
     ("DELETE", "/devedores/{devedor_id}", None),
     (
         "POST",
@@ -39,6 +40,8 @@ ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
     ("PATCH", "/dividas/{divida_id}", {"valor_centavos": 70000}),
     ("DELETE", "/dividas/{divida_id}", None),
     ("POST", "/dividas/{divida_id}/quitar", None),
+    ("PATCH", "/pagamentos/{pagamento_id}", {"valor_centavos": 5000}),
+    ("DELETE", "/pagamentos/{pagamento_id}", None),
     ("POST", "/journal/{journal_id}/desfazer", None),
     ("GET", "/exportacoes/{devedor_id}.csv", None),
     ("GET", "/exportacoes/{devedor_id}.pdf", None),
@@ -86,6 +89,7 @@ async def _montar_recursos(
         "devedor_id": devedor["id"],
         "divida_id": devedor["dividas"][0]["id"],
         "journal_id": pagamento.json()["desfazer"]["journal_id"],
+        "pagamento_id": pagamento.json()["devedor"]["dividas"][0]["pagamentos"][0]["id"],
         "proposta_id": conversa.json()["blocos"][1]["proposta_id"],
     }
 

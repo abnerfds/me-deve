@@ -3367,7 +3367,7 @@ void main() {
       expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
       expect(find.text('1 dívida · 1 pagamento · gerado agora'), findsOneWidget);
 
-      await tester.tap(find.text('Mandar no WhatsApp'));
+      await tester.tap(find.text('Compartilhar'));
       await tester.pumpAndSettle();
 
       final enviado = montado.saidas.arquivos.single;
@@ -3488,7 +3488,7 @@ void main() {
       await abrirCompartilhar(tester, api, SaidasAnotadas());
 
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
-      expect(find.text('Mandar no WhatsApp'), findsNothing);
+      expect(find.text('Compartilhar'), findsNothing);
     });
 
     testWidgets('falha ao gerar aparece no lugar do resumo', (tester) async {
@@ -3505,7 +3505,7 @@ void main() {
       await abrirCompartilhar(tester, api, montado.saidas);
 
       expect(find.textContaining('Não conseguimos falar com a nuvem'), findsOneWidget);
-      await tester.tap(find.text('Mandar no WhatsApp'));
+      await tester.tap(find.text('Compartilhar'));
       await tester.pumpAndSettle();
       expect(montado.saidas.arquivos, isEmpty);
     });
@@ -3526,6 +3526,7 @@ void main() {
                 'saldo_apos_centavos': 45000,
                 'saldo_apos_formatado': r'R$ 450,00',
                 'desfeito': false,
+                'origem': 'manual',
               },
             ],
           ),

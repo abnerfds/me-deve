@@ -208,7 +208,7 @@ void main() {
             formato: formato,
             gerando: gerando,
             aoTrocarFormato: aoTrocar,
-            aoMandarNoWhatsApp: aoMandar ?? () {},
+            aoCompartilhar: aoMandar ?? () {},
             aoSalvarNoCelular: aoSalvar ?? () {},
           ),
         ),
@@ -223,7 +223,7 @@ void main() {
       expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
       expect(find.text('2 dívidas · 3 pagamentos · gerado agora'), findsOneWidget);
       expect(find.text('PDF'), findsOneWidget);
-      expect(find.text('Mandar no WhatsApp'), findsOneWidget);
+      expect(find.text('Compartilhar'), findsOneWidget);
       expect(find.text('Salvar no celular'), findsOneWidget);
     });
 
@@ -233,7 +233,7 @@ void main() {
       var salvou = false;
       await tester.pumpWidget(sheet(aoMandar: () => mandou = true, aoSalvar: () => salvou = true));
 
-      await tester.tap(find.text('Mandar no WhatsApp'));
+      await tester.tap(find.text('Compartilhar'));
       await tester.tap(find.text('Salvar no celular'));
       expect(mandou, isTrue);
       expect(salvou, isTrue);
@@ -255,10 +255,10 @@ void main() {
       expect(tester.widget<CircularProgressIndicator>(spinner).strokeWidth, 3);
       expect(
         tester.getTopLeft(spinner).dx,
-        lessThan(tester.getTopLeft(find.text('Mandar no WhatsApp')).dx),
+        lessThan(tester.getTopLeft(find.text('Compartilhar')).dx),
       );
 
-      await tester.tap(find.text('Mandar no WhatsApp'));
+      await tester.tap(find.text('Compartilhar'));
       await tester.tap(find.text('Salvar no celular'));
       expect(mandou, isFalse);
       expect(salvou, isFalse);

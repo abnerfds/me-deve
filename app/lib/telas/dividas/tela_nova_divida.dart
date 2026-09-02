@@ -112,7 +112,6 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
   DateTime? _venceEm;
 
   /// A observação nasce aberta quando já chega com conteúdo (`7a`).
-  late bool _observacaoAberta = (widget.descricaoInicial ?? '').isNotEmpty;
 
   String? _erroDoNome;
   String? _erroDoValor;
@@ -271,19 +270,17 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                       ],
                     ),
                     const SizedBox(height: Medidas.espaco12),
-                    if (_observacaoAberta)
-                      CampoDeTexto(
-                        rotulo: 'Observação',
-                        controlador: _descricao,
-                        dica: 'Conserto do carro',
-                        maximoDeCaracteres: 120,
-                        // Aberta, a observação tem o corpo das datas (16) e o mesmo padding
-                        // 15/14 — é uma linha de apoio, não um campo principal (`7a`).
-                        compacto: true,
-                        erro: campo == 'descricao' ? erroDoServidor : null,
-                      )
-                    else
-                      _linkDaObservacao(),
+                    // `1g` — a observação é o quinto campo, apresentado como os outros
+                    // quatro. Era um link que abria a caixa; escondê-la fazia com que quase
+                    // ninguém contasse para que o dinheiro foi.
+                    CampoDeTexto(
+                      rotulo: 'Observação (opcional)',
+                      controlador: _descricao,
+                      dica: 'Pra que foi o dinheiro',
+                      maximoDeCaracteres: 120,
+                      compacto: true,
+                      erro: campo == 'descricao' ? erroDoServidor : null,
+                    ),
                   ],
                 ),
               ),
@@ -331,39 +328,6 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _linkDaObservacao() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Semantics(
-        container: true,
-        button: true,
-        label: 'Adicionar observação',
-        excludeSemantics: true,
-        // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-        // anuncia o botão e o duplo-toque não chama nada.
-        onTap: () => setState(() => _observacaoAberta = true),
-        // `12d` — o anel de foco vale para todo componente que recebe foco.
-        child: AnelDeFoco.aoRedorDe(
-          raio: Medidas.espaco8,
-          child: InkWell(
-            onTap: () => setState(() => _observacaoAberta = true),
-            // `1u` — 48 de alvo; o link continua com o mesmo corpo.
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text('+ Adicionar observação', style: Tipos.linkDeFormulario),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 

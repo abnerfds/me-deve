@@ -41,6 +41,44 @@ async def detalhar(
     return await servico.detalhar(sessao, usuario.id, devedor_id, relogio.hoje())
 
 
+@rotas.patch("/devedores/{devedor_id}")
+async def renomear_devedor(
+    devedor_id: uuid.UUID,
+    pedido: esquemas.PedidoDeRenomeacao,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+) -> esquemas.DetalheDoDevedor:
+    """`4e` — "Renomear pessoa" (RN-112)."""
+    detalhe = await servico.renomear_devedor(sessao, usuario.id, devedor_id, pedido, relogio)
+    await sessao.commit()
+    return detalhe
+
+
+@rotas.patch("/pagamentos/{pagamento_id}")
+async def editar_pagamento(
+    pagamento_id: uuid.UUID,
+    pedido: esquemas.PedidoDeEdicaoDePagamento,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+) -> esquemas.DetalheDoDevedor:
+    """`11d` — a linha do pagamento, editada onde ela está (RN-113)."""
+    detalhe = await servico.editar_pagamento(sessao, usuario.id, pagamento_id, pedido, relogio)
+    await sessao.commit()
+    return detalhe
+
+
+@rotas.delete("/pagamentos/{pagamento_id}")
+async def apagar_pagamento(
+    pagamento_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.DetalheDoDevedor:
+    """`11d` — "Remover" tira a linha do histórico (RN-114)."""
+    detalhe = await servico.apagar_pagamento(sessao, usuario.id, pagamento_id, relogio)
+    await sessao.commit()
+    return detalhe
+
+
 @rotas.delete("/devedores/{devedor_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def apagar_devedor(devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual) -> Response:
     """RN-123 — sem volta."""

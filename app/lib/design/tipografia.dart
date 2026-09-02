@@ -165,9 +165,6 @@ abstract final class Tipos {
   /// 13/400 — o texto do aviso âmbar (`7a`).
   static final avisoAmbar = _base.copyWith(fontSize: 13, height: 1.45);
 
-  /// 15/600 — "+ Adicionar observação" (`1g`).
-  static final linkDeFormulario = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
-
   /// 30/800 — o valor digitado no sheet de pagamento (`1i`).
   static final valorDoSheet = _base.copyWith(
     fontSize: 30,

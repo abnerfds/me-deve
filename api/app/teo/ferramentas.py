@@ -240,6 +240,8 @@ async def _registrar_pagamento(contexto: Contexto, argumentos: dict[str, Any]) -
         esquemas.PedidoDePagamento(valor_centavos=valor, pago_em=pago_em),
         contexto.relogio,
         contexto.configuracoes,
+        # RN-115 — `11d` mostra em cada linha quem registrou, e o Téo se identifica.
+        origem="teo",
     )
     detalhe = registrado.devedor
     titulo = f"Pagamento de {dinheiro.formatar_reais(valor)} anotado"

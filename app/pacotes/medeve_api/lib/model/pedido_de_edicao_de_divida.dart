@@ -14,6 +14,7 @@ class PedidoDeEdicaoDeDivida {
   /// Returns a new [PedidoDeEdicaoDeDivida] instance.
   PedidoDeEdicaoDeDivida({
     this.descricao,
+    this.devedorId,
     this.emprestadoEm,
     this.limparVencimento = false,
     this.valorCentavos,
@@ -21,6 +22,8 @@ class PedidoDeEdicaoDeDivida {
   });
 
   String? descricao;
+
+  String? devedorId;
 
   DateTime? emprestadoEm;
 
@@ -33,6 +36,7 @@ class PedidoDeEdicaoDeDivida {
   @override
   bool operator ==(Object other) => identical(this, other) || other is PedidoDeEdicaoDeDivida &&
     other.descricao == descricao &&
+    other.devedorId == devedorId &&
     other.emprestadoEm == emprestadoEm &&
     other.limparVencimento == limparVencimento &&
     other.valorCentavos == valorCentavos &&
@@ -42,13 +46,14 @@ class PedidoDeEdicaoDeDivida {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (descricao == null ? 0 : descricao!.hashCode) +
+    (devedorId == null ? 0 : devedorId!.hashCode) +
     (emprestadoEm == null ? 0 : emprestadoEm!.hashCode) +
     (limparVencimento.hashCode) +
     (valorCentavos == null ? 0 : valorCentavos!.hashCode) +
     (venceEm == null ? 0 : venceEm!.hashCode);
 
   @override
-  String toString() => 'PedidoDeEdicaoDeDivida[descricao=$descricao, emprestadoEm=$emprestadoEm, limparVencimento=$limparVencimento, valorCentavos=$valorCentavos, venceEm=$venceEm]';
+  String toString() => 'PedidoDeEdicaoDeDivida[descricao=$descricao, devedorId=$devedorId, emprestadoEm=$emprestadoEm, limparVencimento=$limparVencimento, valorCentavos=$valorCentavos, venceEm=$venceEm]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -56,6 +61,11 @@ class PedidoDeEdicaoDeDivida {
       json[r'descricao'] = this.descricao;
     } else {
       json[r'descricao'] = null;
+    }
+    if (this.devedorId != null) {
+      json[r'devedor_id'] = this.devedorId;
+    } else {
+      json[r'devedor_id'] = null;
     }
     if (this.emprestadoEm != null) {
       json[r'emprestado_em'] = _dateFormatter.format(this.emprestadoEm!);
@@ -92,6 +102,7 @@ class PedidoDeEdicaoDeDivida {
 
       return PedidoDeEdicaoDeDivida(
         descricao: mapValueOfType<String>(json, r'descricao'),
+        devedorId: mapValueOfType<String>(json, r'devedor_id'),
         emprestadoEm: mapDateTime(json, r'emprestado_em', r''),
         limparVencimento: mapValueOfType<bool>(json, r'limpar_vencimento') ?? false,
         valorCentavos: mapValueOfType<int>(json, r'valor_centavos'),

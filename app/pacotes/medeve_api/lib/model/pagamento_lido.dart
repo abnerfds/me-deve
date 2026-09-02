@@ -15,6 +15,7 @@ class PagamentoLido {
   PagamentoLido({
     required this.desfeito,
     required this.id,
+    required this.origem,
     required this.pagoEm,
     required this.saldoAposCentavos,
     required this.saldoAposFormatado,
@@ -25,6 +26,9 @@ class PagamentoLido {
   bool desfeito;
 
   String id;
+
+  /// RN-115 — 'manual' ou 'teo'; `11d` mostra em cada linha
+  String origem;
 
   DateTime pagoEm;
 
@@ -40,6 +44,7 @@ class PagamentoLido {
   bool operator ==(Object other) => identical(this, other) || other is PagamentoLido &&
     other.desfeito == desfeito &&
     other.id == id &&
+    other.origem == origem &&
     other.pagoEm == pagoEm &&
     other.saldoAposCentavos == saldoAposCentavos &&
     other.saldoAposFormatado == saldoAposFormatado &&
@@ -51,6 +56,7 @@ class PagamentoLido {
     // ignore: unnecessary_parenthesis
     (desfeito.hashCode) +
     (id.hashCode) +
+    (origem.hashCode) +
     (pagoEm.hashCode) +
     (saldoAposCentavos.hashCode) +
     (saldoAposFormatado.hashCode) +
@@ -58,12 +64,13 @@ class PagamentoLido {
     (valorFormatado.hashCode);
 
   @override
-  String toString() => 'PagamentoLido[desfeito=$desfeito, id=$id, pagoEm=$pagoEm, saldoAposCentavos=$saldoAposCentavos, saldoAposFormatado=$saldoAposFormatado, valorCentavos=$valorCentavos, valorFormatado=$valorFormatado]';
+  String toString() => 'PagamentoLido[desfeito=$desfeito, id=$id, origem=$origem, pagoEm=$pagoEm, saldoAposCentavos=$saldoAposCentavos, saldoAposFormatado=$saldoAposFormatado, valorCentavos=$valorCentavos, valorFormatado=$valorFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'desfeito'] = this.desfeito;
       json[r'id'] = this.id;
+      json[r'origem'] = this.origem;
       json[r'pago_em'] = _dateFormatter.format(this.pagoEm);
       json[r'saldo_apos_centavos'] = this.saldoAposCentavos;
       json[r'saldo_apos_formatado'] = this.saldoAposFormatado;
@@ -87,6 +94,8 @@ class PagamentoLido {
         assert(json[r'desfeito'] != null, 'Required key "PagamentoLido[desfeito]" has a null value in JSON.');
         assert(json.containsKey(r'id'), 'Required key "PagamentoLido[id]" is missing from JSON.');
         assert(json[r'id'] != null, 'Required key "PagamentoLido[id]" has a null value in JSON.');
+        assert(json.containsKey(r'origem'), 'Required key "PagamentoLido[origem]" is missing from JSON.');
+        assert(json[r'origem'] != null, 'Required key "PagamentoLido[origem]" has a null value in JSON.');
         assert(json.containsKey(r'pago_em'), 'Required key "PagamentoLido[pago_em]" is missing from JSON.');
         assert(json[r'pago_em'] != null, 'Required key "PagamentoLido[pago_em]" has a null value in JSON.');
         assert(json.containsKey(r'saldo_apos_centavos'), 'Required key "PagamentoLido[saldo_apos_centavos]" is missing from JSON.');
@@ -103,6 +112,7 @@ class PagamentoLido {
       return PagamentoLido(
         desfeito: mapValueOfType<bool>(json, r'desfeito')!,
         id: mapValueOfType<String>(json, r'id')!,
+        origem: mapValueOfType<String>(json, r'origem')!,
         pagoEm: mapDateTime(json, r'pago_em', r'')!,
         saldoAposCentavos: mapValueOfType<int>(json, r'saldo_apos_centavos')!,
         saldoAposFormatado: mapValueOfType<String>(json, r'saldo_apos_formatado')!,
@@ -157,6 +167,7 @@ class PagamentoLido {
   static const requiredKeys = <String>{
     'desfeito',
     'id',
+    'origem',
     'pago_em',
     'saldo_apos_centavos',
     'saldo_apos_formatado',

@@ -621,7 +621,9 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
     }
   }
 
-  Future<void> _entregar({required bool noWhatsApp}) async {
+  /// `11f` — [comMensagem] só na folha do sistema: quem salva no celular não quer a cobrança
+  /// escrita junto do arquivo.
+  Future<void> _entregar({required bool comMensagem}) async {
     final arquivo = _arquivo;
     if (arquivo == null) return;
 
@@ -629,7 +631,7 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
       nome: arquivo.nome,
       conteudo: base64Decode(arquivo.conteudoBase64),
       tipo: arquivo.tipo,
-      texto: noWhatsApp ? widget.devedor.mensagemDeCobranca : null,
+      texto: comMensagem ? widget.devedor.mensagemDeCobranca : null,
     );
     if (mounted) Navigator.of(context).pop();
   }
@@ -649,8 +651,8 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
         });
         unawaited(_gerar());
       },
-      aoMandarNoWhatsApp: () => unawaited(_entregar(noWhatsApp: true)),
-      aoSalvarNoCelular: () => unawaited(_entregar(noWhatsApp: false)),
+      aoCompartilhar: () => unawaited(_entregar(comMensagem: true)),
+      aoSalvarNoCelular: () => unawaited(_entregar(comMensagem: false)),
     );
   }
 }

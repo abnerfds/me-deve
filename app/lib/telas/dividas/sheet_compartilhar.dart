@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/sheet.dart';
 import '../../design/cores.dart';
+import '../../design/icones.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
@@ -14,7 +15,7 @@ class SheetDeCompartilhar extends StatelessWidget {
   const SheetDeCompartilhar({
     required this.nomeDoArquivo,
     required this.resumo,
-    required this.aoMandarNoWhatsApp,
+    required this.aoCompartilhar,
     required this.aoSalvarNoCelular,
     this.aoTrocarFormato,
     this.formato = 'PDF',
@@ -28,7 +29,7 @@ class SheetDeCompartilhar extends StatelessWidget {
   /// "2 dívidas · 3 pagamentos · gerado agora".
   final String resumo;
 
-  final VoidCallback aoMandarNoWhatsApp;
+  final VoidCallback aoCompartilhar;
   final VoidCallback aoSalvarNoCelular;
 
   /// "PDF" ou "CSV" — os dois formatos que o Pro libera (`2a`).
@@ -49,11 +50,9 @@ class SheetDeCompartilhar extends StatelessWidget {
         const SizedBox(height: Medidas.espaco16),
         _arquivo(context),
         const SizedBox(height: Medidas.espaco16),
-        _BotaoDeEnvio(
-          rotulo: 'Mandar no WhatsApp',
-          carregando: gerando,
-          aoTocar: aoMandarNoWhatsApp,
-        ),
+        // `11f` — "Compartilhar", e não mais "Mandar no WhatsApp": a folha do sistema deixa a
+        // pessoa escolher para onde vai, e o WhatsApp é só um dos destinos.
+        _BotaoDeEnvio(rotulo: 'Compartilhar', carregando: gerando, aoTocar: aoCompartilhar),
         // `11f` — o sheet respira 16 entre todos os blocos, inclusive entre os dois botões.
         const SizedBox(height: Medidas.espaco16),
         BotaoMeDeve.secundario(
@@ -104,7 +103,7 @@ class SheetDeCompartilhar extends StatelessWidget {
   }
 }
 
-/// O botão de envio de `11f`: sólido no verde do WhatsApp, 56dp.
+/// O botão de envio de `11f`: 56dp, verde de ação, com o ícone de compartilhar.
 class _BotaoDeEnvio extends StatelessWidget {
   const _BotaoDeEnvio({required this.rotulo, required this.aoTocar, required this.carregando});
 
@@ -115,7 +114,7 @@ class _BotaoDeEnvio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: context.cores.whatsapp,
+      color: context.cores.acao,
       borderRadius: Medidas.raioPillBorda,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
@@ -134,6 +133,10 @@ class _BotaoDeEnvio extends StatelessWidget {
               children: [
                 // `11b` — o spinner vem **antes** do rótulo, 20 com traço 3, como em todo botão
                 // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
+                if (!carregando) ...[
+                  Icon(Icones.compartilhar.desenho, size: 20, color: context.cores.sobreAcao),
+                  const SizedBox(width: Medidas.espaco8),
+                ],
                 if (carregando) ...[
                   SizedBox(
                     width: 20,

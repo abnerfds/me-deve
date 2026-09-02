@@ -29,6 +29,7 @@ PagamentoLido pagamento({
   required DateTime pagoEm,
   required int saldoAposCentavos,
   bool desfeito = false,
+  String origem = 'manual',
 }) {
   return PagamentoLido(
     id: id,
@@ -38,6 +39,7 @@ PagamentoLido pagamento({
     saldoAposCentavos: saldoAposCentavos,
     saldoAposFormatado: formatarDinheiro(saldoAposCentavos),
     desfeito: desfeito,
+    origem: origem,
   );
 }
 
@@ -442,6 +444,7 @@ void main() {
                 saldoAposCentavos: 45000,
                 saldoAposFormatado: r'R$ 450,00',
                 desfeito: false,
+                origem: 'manual',
               ),
             ],
           ),
@@ -562,6 +565,7 @@ void main() {
                 pagoEm: DateTime(2026, 8, 3),
                 saldoAposCentavos: 38000,
                 desfeito: true,
+                origem: 'manual',
               ),
             ],
           ),

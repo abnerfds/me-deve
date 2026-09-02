@@ -52,6 +52,7 @@ def pagamentos_da_divida(divida: Divida) -> list[esquemas.PagamentoLido]:
             saldo_apos_centavos=saldo_apos[str(p.identificador)],
             saldo_apos_formatado=dinheiro.formatar_reais_compacto(saldo_apos[str(p.identificador)]),
             desfeito=False,
+            origem=p.origem,
         )
         for p in ordenados
     ]

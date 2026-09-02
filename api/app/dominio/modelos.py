@@ -34,6 +34,8 @@ class Pagamento:
     pago_em: date
     criado_em: datetime | None = None
     desfeito_em: datetime | None = None
+    #: RN-115 — quem registrou: "manual" ou "teo".
+    origem: str = "manual"
 
     @property
     def vale(self) -> bool:

@@ -685,7 +685,7 @@ void main() {
           resumo: '2 dívidas · 3 pagamentos · gerado agora',
           formato: 'PDF',
           aoTrocarFormato: (_) {},
-          aoMandarNoWhatsApp: () {},
+          aoCompartilhar: () {},
           aoSalvarNoCelular: () {},
         ),
       ),

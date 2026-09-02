@@ -132,6 +132,72 @@ class DevedoresApi {
     }
   }
 
+  /// Apagar Pagamento
+  ///
+  /// `11d` — \"Remover\" tira a linha do histórico (RN-114).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] pagamentoId (required):
+  ///
+  /// * [String] authorization:
+  Future<Response> apagarPagamentoWithHttpInfo(String pagamentoId, { String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/pagamentos/{pagamento_id}'
+      .replaceAll('{pagamento_id}', pagamentoId);
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'DELETE',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Apagar Pagamento
+  ///
+  /// `11d` — \"Remover\" tira a linha do histórico (RN-114).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] pagamentoId (required):
+  ///
+  /// * [String] authorization:
+  Future<DetalheDoDevedor?> apagarPagamento(String pagamentoId, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await apagarPagamentoWithHttpInfo(pagamentoId, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'DetalheDoDevedor',) as DetalheDoDevedor;
+    
+    }
+    return null;
+  }
+
   /// Criar Divida
   ///
   /// `1g` e `7a`.  O cabeçalho `X-Devedor-Ja-Existia` diz ao app se deve mostrar o aviso de `7a` (\"O Carlos já te deve...\") e trocar o rótulo do botão para \"Adicionar às dívidas\".
@@ -386,6 +452,76 @@ class DevedoresApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'DividaEditada',) as DividaEditada;
+    
+    }
+    return null;
+  }
+
+  /// Editar Pagamento
+  ///
+  /// `11d` — a linha do pagamento, editada onde ela está (RN-113).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] pagamentoId (required):
+  ///
+  /// * [PedidoDeEdicaoDePagamento] pedidoDeEdicaoDePagamento (required):
+  ///
+  /// * [String] authorization:
+  Future<Response> editarPagamentoWithHttpInfo(String pagamentoId, PedidoDeEdicaoDePagamento pedidoDeEdicaoDePagamento, { String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/pagamentos/{pagamento_id}'
+      .replaceAll('{pagamento_id}', pagamentoId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = pedidoDeEdicaoDePagamento;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Editar Pagamento
+  ///
+  /// `11d` — a linha do pagamento, editada onde ela está (RN-113).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] pagamentoId (required):
+  ///
+  /// * [PedidoDeEdicaoDePagamento] pedidoDeEdicaoDePagamento (required):
+  ///
+  /// * [String] authorization:
+  Future<DetalheDoDevedor?> editarPagamento(String pagamentoId, PedidoDeEdicaoDePagamento pedidoDeEdicaoDePagamento, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await editarPagamentoWithHttpInfo(pagamentoId, pedidoDeEdicaoDePagamento, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'DetalheDoDevedor',) as DetalheDoDevedor;
     
     }
     return null;
@@ -925,6 +1061,76 @@ class DevedoresApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PagamentoRegistrado',) as PagamentoRegistrado;
+    
+    }
+    return null;
+  }
+
+  /// Renomear Devedor
+  ///
+  /// `4e` — \"Renomear pessoa\" (RN-112).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] devedorId (required):
+  ///
+  /// * [PedidoDeRenomeacao] pedidoDeRenomeacao (required):
+  ///
+  /// * [String] authorization:
+  Future<Response> renomearDevedorWithHttpInfo(String devedorId, PedidoDeRenomeacao pedidoDeRenomeacao, { String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/devedores/{devedor_id}'
+      .replaceAll('{devedor_id}', devedorId);
+
+    // ignore: prefer_final_locals
+    Object? postBody = pedidoDeRenomeacao;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'PATCH',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Renomear Devedor
+  ///
+  /// `4e` — \"Renomear pessoa\" (RN-112).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] devedorId (required):
+  ///
+  /// * [PedidoDeRenomeacao] pedidoDeRenomeacao (required):
+  ///
+  /// * [String] authorization:
+  Future<DetalheDoDevedor?> renomearDevedor(String devedorId, PedidoDeRenomeacao pedidoDeRenomeacao, { String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await renomearDevedorWithHttpInfo(devedorId, pedidoDeRenomeacao, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'DetalheDoDevedor',) as DetalheDoDevedor;
     
     }
     return null;

@@ -8,6 +8,7 @@ diferente entre a lista e o detalhe).
 
 from __future__ import annotations
 
+import uuid
 from datetime import date, datetime
 
 from pydantic import BaseModel, Field
@@ -23,6 +24,7 @@ class PagamentoLido(BaseModel):
     saldo_apos_centavos: int
     saldo_apos_formatado: str
     desfeito: bool
+    origem: str = Field(description="RN-115 — 'manual' ou 'teo'; `11d` mostra em cada linha")
 
 
 class DividaLida(BaseModel):
@@ -115,13 +117,28 @@ class PedidoDeDivida(BaseModel):
 
 
 class PedidoDeEdicaoDeDivida(BaseModel):
-    """`11d` — a pessoa não muda (RN-111)."""
+    """`11d` — valor, datas, observação e a pessoa (RN-111)."""
 
     valor_centavos: int | None = None
     emprestado_em: date | None = None
     vence_em: date | None = None
     limpar_vencimento: bool = False
     descricao: str | None = None
+    #: RN-111 — "Trocar" move a dívida inteira, com os pagamentos dela, para outra pessoa.
+    devedor_id: uuid.UUID | None = None
+
+
+class PedidoDeRenomeacao(BaseModel):
+    """`4e` — "Renomear pessoa": corrige o nome em todas as dívidas dela (RN-112)."""
+
+    nome: str
+
+
+class PedidoDeEdicaoDePagamento(BaseModel):
+    """`11d` — a linha do pagamento, editada onde ela está (RN-113)."""
+
+    valor_centavos: int | None = None
+    pago_em: date | None = None
 
 
 class PedidoDePagamento(BaseModel):

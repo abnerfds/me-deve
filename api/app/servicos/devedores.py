@@ -131,7 +131,7 @@ async def editar_divida(
     relogio: Relogio,
     configuracoes: Configuracoes,
 ) -> esquemas.DividaEditada:
-    """`11d` — valor, datas e observação. A pessoa não muda (RN-111).
+    """`11d` — valor, datas, observação e a pessoa (RN-111).
 
     Mudar o vencimento é reversível (RN-120): o app mostra "Desfazer" por 5 minutos.
     """
@@ -172,6 +172,16 @@ async def editar_divida(
     # real do pagamento passaria a ser recusada.
     validacoes.exigir_emprestimo_antes_dos_pagamentos(atual, emprestado_em)
 
+    # RN-111 — "Trocar" leva a dívida inteira, com os pagamentos dela, para outra pessoa. A
+    # pessoa de destino é conferida contra a conta de quem pede: sem isso, um id de outra conta
+    # moveria a dívida para fora dela (RN-091).
+    devedor_antes = linha.devedor_id
+    if pedido.devedor_id is not None and pedido.devedor_id != devedor_antes:
+        destino = await repositorio.buscar_linha_do_devedor(
+            sessao, usuario_id, pedido.devedor_id, travar=True
+        )
+        linha.devedor_id = destino.id
+
     linha.valor_centavos = valor
     linha.emprestado_em = emprestado_em
     linha.vence_em = vence_em
@@ -201,6 +211,85 @@ async def editar_divida(
     return esquemas.DividaEditada(
         devedor=apresentacao.detalhe_do_devedor(devedor, hoje), desfazer=desfazer
     )
+
+
+async def renomear_devedor(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    devedor_id: uuid.UUID,
+    pedido: esquemas.PedidoDeRenomeacao,
+    relogio: Relogio,
+) -> esquemas.DetalheDoDevedor:
+    """`4e` — RN-112: o nome corrigido vale para todas as dívidas dela, de uma vez.
+
+    Renomear para um nome que já é de outra pessoa é recusado, e não fundido: juntar duas
+    pessoas apagaria a fronteira entre duas histórias de dívida sem ninguém pedir.
+    """
+    nome = validacoes.exigir_nome(pedido.nome, "nome", "Digite o nome da pessoa")
+    linha = await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_id, travar=True)
+
+    normalizado = validacoes.normalizar_nome_para_comparacao(nome)
+    if normalizado != linha.nome_normalizado:
+        ja_existe = await repositorio.buscar_devedor_por_nome(sessao, usuario_id, nome)
+        if ja_existe is not None:
+            raise ErroDeRegra("RN-112", f"Você já tem uma pessoa chamada {nome}", "nome")
+
+    linha.nome = nome
+    linha.nome_normalizado = normalizado
+    await sessao.flush()
+
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
+    return apresentacao.detalhe_do_devedor(devedor, relogio.hoje())
+
+
+async def editar_pagamento(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    pagamento_id: uuid.UUID,
+    pedido: esquemas.PedidoDeEdicaoDePagamento,
+    relogio: Relogio,
+) -> esquemas.DetalheDoDevedor:
+    """`11d` — RN-113: a linha do pagamento, corrigida onde ela está.
+
+    O valor novo é conferido contra o que a dívida comporta **sem** este pagamento: senão
+    aumentar de R$ 30 para R$ 40 seria recusado por causa dos próprios R$ 30 já contados.
+    """
+    hoje = relogio.hoje()
+    linha = await repositorio.buscar_linha_do_pagamento(sessao, usuario_id, pagamento_id)
+    da_divida = await repositorio.buscar_linha_da_divida(sessao, usuario_id, linha.divida_id)
+    await repositorio.buscar_linha_do_devedor(sessao, usuario_id, da_divida.devedor_id, travar=True)
+    divida = await repositorio.carregar_divida(sessao, usuario_id, linha.divida_id)
+
+    valor = linha.valor_centavos if pedido.valor_centavos is None else pedido.valor_centavos
+    pago_em = pedido.pago_em or linha.pago_em
+    validacoes.exigir_novo_valor_do_pagamento(divida, linha.id, valor)
+    validacoes.exigir_data_de_pagamento(pago_em, divida, hoje)
+
+    linha.valor_centavos = valor
+    linha.pago_em = pago_em
+    await sessao.flush()
+
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, da_divida.devedor_id)
+    return apresentacao.detalhe_do_devedor(devedor, hoje)
+
+
+async def apagar_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, pagamento_id: uuid.UUID, relogio: Relogio
+) -> esquemas.DetalheDoDevedor:
+    """`11d` — RN-114: "Remover" tira a linha do histórico, sem volta.
+
+    É diferente de desfazer (RN-032), que marca e mantém: aqui a pessoa está dizendo que o
+    pagamento nunca existiu, e um registro errado no histórico é pior que um a menos.
+    """
+    linha = await repositorio.buscar_linha_do_pagamento(sessao, usuario_id, pagamento_id)
+    da_divida = await repositorio.buscar_linha_da_divida(sessao, usuario_id, linha.divida_id)
+    await repositorio.buscar_linha_do_devedor(sessao, usuario_id, da_divida.devedor_id, travar=True)
+
+    await sessao.execute(delete(tabelas.Pagamento).where(tabelas.Pagamento.id == linha.id))
+    await sessao.flush()
+
+    devedor = await repositorio.carregar_devedor(sessao, usuario_id, da_divida.devedor_id)
+    return apresentacao.detalhe_do_devedor(devedor, relogio.hoje())
 
 
 async def apagar_divida(sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID) -> None:
@@ -242,6 +331,7 @@ async def registrar_pagamento(
     pedido: esquemas.PedidoDePagamento,
     relogio: Relogio,
     configuracoes: Configuracoes,
+    origem: str = "manual",
 ) -> esquemas.PagamentoRegistrado:
     """`1i` e `7c` — registra e devolve a ação desfazível (RN-120).
 
@@ -263,6 +353,7 @@ async def registrar_pagamento(
             valor_centavos=parcela.valor_centavos,
             pago_em=pedido.pago_em,
             criado_em=relogio.agora(),
+            origem=origem,
         )
         sessao.add(pagamento)
         criados.append(str(pagamento.id))

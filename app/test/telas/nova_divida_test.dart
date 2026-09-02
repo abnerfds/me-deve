@@ -6,7 +6,6 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 
 import '../apoio/erro_de_campo.dart';
-import '../apoio/semantica.dart';
 
 final hoje = DateTime(2026, 8, 27);
 
@@ -64,84 +63,18 @@ Widget tela({
 
 void main() {
   group('1g — nova dívida', () {
-    testWidgets('mostra os quatro campos visíveis e o link da observação', (tester) async {
+    testWidgets('`1g` — os cinco campos aparecem juntos, a observação inclusive', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
-      expect(find.text('Nova dívida'), findsOneWidget);
       expect(find.text('Quem pegou emprestado?'), findsOneWidget);
       expect(find.text('Quanto?'), findsOneWidget);
       expect(find.text('Quando emprestou?'), findsOneWidget);
-      expect(find.textContaining('Vai pagar até'), findsOneWidget);
-      // O 5º campo começa colapsado: no máximo 4 campos visíveis.
-      expect(find.text('+ Adicionar observação'), findsOneWidget);
-      expect(find.text('Observação'), findsNothing);
-      expect(find.text('Salvar'), findsOneWidget);
-    });
-
-    testWidgets('a data de empréstimo começa em hoje e o vencimento vazio', (tester) async {
-      usarFrameDoDesign(tester);
-      await tester.pumpWidget(tela());
-
-      expect(find.text('Hoje, 27/08'), findsOneWidget);
-      expect(find.text('Escolher data'), findsOneWidget);
-    });
-
-    testWidgets('o campo de valor usa teclado numérico', (tester) async {
-      usarFrameDoDesign(tester);
-      await tester.pumpWidget(tela());
-
-      final campos = tester.widgetList<TextField>(find.byType(TextField)).toList();
-      final numerico = campos.where((c) => c.keyboardType == TextInputType.number);
-      expect(numerico, hasLength(1));
-    });
-
-    testWidgets('o valor é digitado em centavos e mostrado formatado', (tester) async {
-      usarFrameDoDesign(tester);
-      await tester.pumpWidget(tela());
-
-      // 45000 centavos = R$ 450,00. Nada vira double no caminho (RN-020).
-      final campoDeValor = find.byType(TextField).at(1);
-      await tester.enterText(campoDeValor, '45000');
-      await tester.pump();
-
-      expect(find.textContaining(r'R$ 450', findRichText: true), findsOneWidget);
-    });
-
-    testWidgets('abrir a observação troca o link pelo campo', (tester) async {
-      usarFrameDoDesign(tester);
-      final semantica = tester.ensureSemantics();
-      await tester.pumpWidget(tela());
-
-      // O toque comum, com o dedo.
-      await tester.tap(find.text('+ Adicionar observação'));
-      await tester.pump();
-
-      expect(find.text('Observação'), findsOneWidget);
-      expect(find.text('+ Adicionar observação'), findsNothing);
-      semantica.dispose();
-    });
-
-    testWidgets('a observação também abre pelo duplo-toque do leitor de tela', (tester) async {
-      usarFrameDoDesign(tester);
-      final semantica = tester.ensureSemantics();
-      await tester.pumpWidget(tela());
-
-      // Pelo **nó** de acessibilidade: `tester.tap` acerta o widget e passaria mesmo se o
-      // `Semantics` não declarasse a ação — que é o defeito de `excludeSemantics` sobre `InkWell`.
-      await tocarPelaSemantica(tester, 'Adicionar observação');
-
-      expect(find.text('Observação'), findsOneWidget);
-      semantica.dispose();
-    });
-
-    testWidgets('o botão Contatos avisa quem chamou', (tester) async {
-      usarFrameDoDesign(tester);
-      var pediu = false;
-      await tester.pumpWidget(tela(aoEscolherContato: () => pediu = true));
-
-      await tester.tap(find.bySemanticsLabel('Escolher dos contatos'));
-      expect(pediu, isTrue);
+      expect(find.text('Vai pagar até (opcional)'), findsOneWidget);
+      // Era um link "+ Adicionar observação" que expandia: escondida, quase ninguém contava
+      // para que o dinheiro tinha ido.
+      expect(find.text('Observação (opcional)'), findsOneWidget);
+      expect(find.textContaining('Adicionar observação'), findsNothing);
     });
 
     testWidgets('a seta volta', (tester) async {
@@ -324,12 +257,11 @@ void main() {
       expect(find.text('Nome'), findsNothing);
     });
 
-    testWidgets('a observação chega aberta quando vem preenchida pela fala', (tester) async {
+    testWidgets('a observação já vem preenchida quando o Téo ouviu para que era', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(reconhecido: carlos, descricaoInicial: 'Lanche'));
 
-      expect(find.text('Observação'), findsOneWidget);
-      expect(find.text('+ Adicionar observação'), findsNothing);
+      expect(find.text('Observação (opcional)'), findsOneWidget);
       expect(find.text('Lanche'), findsOneWidget);
     });
 

@@ -284,7 +284,27 @@ Erro aparece **embaixo do campo, no envio — nunca enquanto digita** (`11b`).
 `422` e a mensagem "Já recebeu R$ {pago} desta dívida". Igual ao total pago é aceito: a dívida passa
 a `quitada`.
 
-**RN-111** — editar a dívida não muda a pessoa (`11d`: "a pessoa não muda").
+**RN-111** — a dívida pode mudar de pessoa (`11d`: "Trocar"). A dívida vai inteira, com os
+pagamentos dela; a pessoa de destino é conferida contra a conta de quem pede, como qualquer outro
+recurso (RN-090).
+
+**RN-112** — renomear a pessoa (`4e`: "corrige o nome em todas as dívidas dela") muda o nome num
+lugar só, e vale para tudo que é dela. Renomear para um nome que já é de outra pessoa da mesma
+conta é recusado com `422` e "Você já tem uma pessoa chamada {nome}" — juntar duas pessoas apagaria
+a fronteira entre duas histórias de dívida sem ninguém ter pedido.
+
+**RN-113** — editar um pagamento (`11d`, na própria linha) para um valor que passe do total da
+dívida é recusado com `422` e "Isso passa do total da dívida". O teto é medido **sem** o próprio
+pagamento: contá-lo faria "de R$ 30 para R$ 40" ser recusado pelos R$ 30 que a linha já tinha.
+As datas seguem RN-031.
+
+**RN-114** — remover um pagamento (`11d`: "Remover") apaga a linha do histórico, sem volta. É
+diferente de desfazer (RN-032), que marca e mantém: aqui a pessoa está dizendo que o pagamento
+nunca existiu, e um registro errado no histórico é pior que um a menos.
+
+**RN-115** — todo pagamento guarda quem o registrou: `manual` ou `teo`. `11d` mostra "à mão" ou
+"pelo Téo" em cada linha, porque um valor que a pessoa não reconhece é diferente de um que o Téo
+ouviu errado.
 
 ---
 

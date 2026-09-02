@@ -414,3 +414,215 @@ async def test_rn011_a_mesma_pessoa_escrita_de_outro_jeito_nao_duplica(
     lista = await cliente.get("/devedores", headers=marina.cabecalho)
     assert len(lista.json()["devedores"]) == 1
     assert len(segunda.json()["dividas"]) == 2
+
+
+# ---------------------------------------------------------------------------
+# Renomear a pessoa — `4e`, RN-112
+# ---------------------------------------------------------------------------
+
+
+async def test_renomear_corrige_o_nome_em_todas_as_dividas(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`4e` — "corrige o nome em todas as dívidas dela"."""
+    criada = (await _criar(cliente, marina)).json()
+    await _criar(cliente, marina, valor_centavos=3000, descricao="Almoço")
+
+    resposta = await cliente.patch(
+        f"/devedores/{criada['id']}",
+        json={"nome": "Carlos Silva Júnior"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+
+    detalhe = resposta.json()
+    assert detalhe["nome"] == "Carlos Silva Júnior"
+    # As duas dívidas continuam com a mesma pessoa: renomear não separa histórico.
+    assert len(detalhe["dividas"]) == 2
+
+    lista = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+    assert [d["nome"] for d in lista["devedores"]] == ["Carlos Silva Júnior"]
+
+
+async def test_renomear_para_o_nome_de_outra_pessoa_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-112 — fundir duas pessoas apagaria a fronteira entre duas histórias."""
+    criada = (await _criar(cliente, marina)).json()
+    await _criar(cliente, marina, nome="Ana Beatriz")
+
+    resposta = await cliente.patch(
+        f"/devedores/{criada['id']}", json={"nome": "ana beatriz"}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-112"
+    assert "ana beatriz" in resposta.json()["mensagem"]
+
+
+async def test_renomear_so_o_acento_do_proprio_nome_passa(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """Corrigir "Ana" para "Ana" com acento não pode esbarrar na própria pessoa."""
+    criada = (await _criar(cliente, marina, nome="Ana Beatriz")).json()
+
+    resposta = await cliente.patch(
+        f"/devedores/{criada['id']}", json={"nome": "Ana Beatriz "}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["nome"] == "Ana Beatriz"
+
+
+async def test_renomear_para_vazio_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    criada = (await _criar(cliente, marina)).json()
+    resposta = await cliente.patch(
+        f"/devedores/{criada['id']}", json={"nome": "   "}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# Trocar a pessoa da dívida — `11d`, RN-111
+# ---------------------------------------------------------------------------
+
+
+async def test_trocar_leva_a_divida_e_os_pagamentos_para_a_outra_pessoa(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`11d` — "Trocar" move a dívida inteira."""
+    carlos = (await _criar(cliente, marina)).json()
+    ana = (await _criar(cliente, marina, nome="Ana Beatriz", valor_centavos=1000)).json()
+    divida_id = carlos["dividas"][0]["id"]
+
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-12"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}", json={"devedor_id": ana["id"]}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+
+    # A resposta já vem pela pessoa de destino, com o pagamento junto.
+    destino = resposta.json()["devedor"]
+    assert destino["nome"] == "Ana Beatriz"
+    movida = next(d for d in destino["dividas"] if d["id"] == divida_id)
+    assert movida["pagamentos"][0]["valor_formatado"] == "R$ 150,00"
+
+    sobrou = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    assert sobrou["dividas"] == []
+
+
+async def test_trocar_para_a_mesma_pessoa_nao_faz_nada(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    carlos = (await _criar(cliente, marina)).json()
+    divida_id = carlos["dividas"][0]["id"]
+
+    resposta = await cliente.patch(
+        f"/dividas/{divida_id}", json={"devedor_id": carlos["id"]}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["devedor"]["nome"] == "Carlos Silva"
+
+
+# ---------------------------------------------------------------------------
+# Editar e remover pagamento — `11d`, RN-113 e RN-114
+# ---------------------------------------------------------------------------
+
+
+async def _com_pagamento(cliente: AsyncClient, dono: Conta) -> tuple[Any, str]:
+    devedor = (await _criar(cliente, dono)).json()
+    registrado = await cliente.post(
+        f"/devedores/{devedor['id']}/pagamentos",
+        json={"valor_centavos": 3000, "pago_em": "2026-07-12"},
+        headers=dono.cabecalho,
+    )
+    detalhe = registrado.json()["devedor"]
+    return detalhe, detalhe["dividas"][0]["pagamentos"][0]["id"]
+
+
+async def test_editar_pagamento_muda_valor_e_data_na_linha(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`11d` — a linha em edição, sem abrir outra tela."""
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+
+    resposta = await cliente.patch(
+        f"/pagamentos/{pagamento_id}",
+        json={"valor_centavos": 4000, "pago_em": "2026-07-15"},
+        headers=marina.cabecalho,
+    )
+    assert resposta.status_code == 200
+
+    linha = resposta.json()["dividas"][0]["pagamentos"][0]
+    assert linha["valor_formatado"] == "R$ 40,00"
+    assert linha["pago_em"] == "2026-07-15"
+    assert resposta.json()["total_aberto_formatado"] == "R$ 560,00"
+
+
+async def test_editar_pagamento_para_mais_do_que_a_divida_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-113 — "isso passa do total da dívida"."""
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+
+    resposta = await cliente.patch(
+        f"/pagamentos/{pagamento_id}", json={"valor_centavos": 70000}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-113"
+
+
+async def test_editar_pagamento_para_mais_conta_sem_ele_mesmo(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """O teto é medido sem o próprio pagamento: aumentar de 300 para 400 é legítimo."""
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+
+    resposta = await cliente.patch(
+        f"/pagamentos/{pagamento_id}", json={"valor_centavos": 60000}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["dividas"][0]["status"] == "quitada"
+
+
+async def test_editar_pagamento_para_antes_do_emprestimo_e_recusado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-031 continua valendo na edição."""
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+
+    resposta = await cliente.patch(
+        f"/pagamentos/{pagamento_id}", json={"pago_em": "2026-01-01"}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+
+
+async def test_editar_pagamento_sem_mudar_nada_mantem_a_linha(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+
+    resposta = await cliente.patch(
+        f"/pagamentos/{pagamento_id}", json={}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["dividas"][0]["pagamentos"][0]["valor_formatado"] == "R$ 30,00"
+
+
+async def test_remover_pagamento_devolve_o_saldo(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-114 — "Remover" tira a linha do histórico, e o devedor volta a dever."""
+    _, pagamento_id = await _com_pagamento(cliente, marina)
+
+    resposta = await cliente.delete(f"/pagamentos/{pagamento_id}", headers=marina.cabecalho)
+    assert resposta.status_code == 200
+    assert resposta.json()["total_aberto_formatado"] == "R$ 600,00"
+    assert resposta.json()["dividas"][0]["pagamentos"] == []
+
+
+async def test_pagamento_guarda_quem_registrou(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-115 — `11d` mostra "à mão" ou "pelo Téo" em cada linha."""
+    detalhe, _ = await _com_pagamento(cliente, marina)
+    assert detalhe["dividas"][0]["pagamentos"][0]["origem"] == "manual"

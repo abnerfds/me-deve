@@ -776,6 +776,11 @@
             "title": "Id",
             "type": "string"
           },
+          "origem": {
+            "description": "RN-115 — 'manual' ou 'teo'; `11d` mostra em cada linha",
+            "title": "Origem",
+            "type": "string"
+          },
           "pago_em": {
             "format": "date",
             "title": "Pago Em",
@@ -805,7 +810,8 @@
           "pago_em",
           "saldo_apos_centavos",
           "saldo_apos_formatado",
-          "desfeito"
+          "desfeito",
+          "origem"
         ],
         "title": "PagamentoLido",
         "type": "object"
@@ -1037,7 +1043,7 @@
         "type": "object"
       },
       "PedidoDeEdicaoDeDivida": {
-        "description": "`11d` — a pessoa não muda (RN-111).",
+        "description": "`11d` — valor, datas, observação e a pessoa (RN-111).",
         "properties": {
           "descricao": {
             "anyOf": [
@@ -1049,6 +1055,18 @@
               }
             ],
             "title": "Descricao"
+          },
+          "devedor_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devedor Id"
           },
           "emprestado_em": {
             "anyOf": [
@@ -1092,6 +1110,36 @@
           }
         },
         "title": "PedidoDeEdicaoDeDivida",
+        "type": "object"
+      },
+      "PedidoDeEdicaoDePagamento": {
+        "description": "`11d` — a linha do pagamento, editada onde ela está (RN-113).",
+        "properties": {
+          "pago_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pago Em"
+          },
+          "valor_centavos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Centavos"
+          }
+        },
+        "title": "PedidoDeEdicaoDePagamento",
         "type": "object"
       },
       "PedidoDeEsquecimento": {
@@ -1205,6 +1253,20 @@
           "nova_senha"
         ],
         "title": "PedidoDeRedefinicao",
+        "type": "object"
+      },
+      "PedidoDeRenomeacao": {
+        "description": "`4e` — \"Renomear pessoa\": corrige o nome em todas as dívidas dela (RN-112).",
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome"
+        ],
+        "title": "PedidoDeRenomeacao",
         "type": "object"
       },
       "PedidoDeRenovacao": {
@@ -2235,6 +2297,74 @@
         "tags": [
           "devedores"
         ]
+      },
+      "patch": {
+        "description": "`4e` — \"Renomear pessoa\" (RN-112).",
+        "operationId": "renomear_devedor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeRenomeacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDoDevedor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renomear Devedor",
+        "tags": [
+          "devedores"
+        ]
       }
     },
     "/devedores/{devedor_id}/pagamentos": {
@@ -2844,6 +2974,134 @@
           }
         },
         "summary": "Desfazer",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/pagamentos/{pagamento_id}": {
+      "delete": {
+        "description": "`11d` — \"Remover\" tira a linha do histórico (RN-114).",
+        "operationId": "apagar_pagamento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pagamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pagamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDoDevedor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apagar Pagamento",
+        "tags": [
+          "devedores"
+        ]
+      },
+      "patch": {
+        "description": "`11d` — a linha do pagamento, editada onde ela está (RN-113).",
+        "operationId": "editar_pagamento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pagamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pagamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeEdicaoDePagamento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDoDevedor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Editar Pagamento",
         "tags": [
           "devedores"
         ]

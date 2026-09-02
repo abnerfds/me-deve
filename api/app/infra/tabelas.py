@@ -147,10 +147,15 @@ class Pagamento(Base):
     criado_em: Mapped[datetime] = _criado_em()
     #: RN-032 — pagamento desfeito não é apagado; sai dos cálculos e fica no histórico.
     desfeito_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: RN-115 — quem registrou: "manual" ou "teo". `11d` mostra isso em cada linha.
+    origem: Mapped[str] = mapped_column(String(10), nullable=False, server_default="manual")
 
     divida: Mapped[Divida] = relationship(back_populates="pagamentos")
 
-    __table_args__ = (CheckConstraint("valor_centavos > 0", name="ck_pagamentos_valor_positivo"),)
+    __table_args__ = (
+        CheckConstraint("valor_centavos > 0", name="ck_pagamentos_valor_positivo"),
+        CheckConstraint("origem IN ('manual', 'teo')", name="ck_pagamentos_origem"),
+    )
 
 
 class JournalAcao(Base):
