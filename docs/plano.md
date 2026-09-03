@@ -11,8 +11,8 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e ramo | 605 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 725 | analyze limpo | — |
+| API | **100%** linha e ramo | 682 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 729 | analyze limpo | — |
 
 Onze rodadas de revisão adversarial, 441 achados fechados. O relatório de entrega está em
 `docs/relatorio-final.md`.
@@ -157,12 +157,34 @@ com o número de mutantes vivos versionado.
       item em `docs/revisao-adversarial.md`; a contagem de achados e o que ficou aberto vivem lá,
       que é a fonte única
 
+## Fase 7 — o pacote de lançamento
+
+- [x] Chave de publicação (PKCS12, RSA 2048), fora do repositório, com o `.gitignore` recusando
+      `*.jks` e `key.properties`; sem ela o release volta para a de debug e o `.aab` é recusado
+      antes do build
+- [x] Marca a partir do orbe do Téo: ícone adaptativo com camada monocromática, cinco densidades
+      legadas, splash claro e escuro, e os dois assets da ficha do Play — com gate que reprova se
+      o versionado deixar de ser o que `scripts/marca.py` produz
+- [x] R8 ligado, com as regras das três bibliotecas que resolvem classe por nome
+- [x] `release.yml`: `.aab` assinado, conferência de que a chave não é a de debug, mapa do R8
+      junto e `versionCode` vindo do contador de execuções
+- [x] `docker-compose.producao.yml` e `Caddyfile`: TLS automático, porta em `127.0.0.1`, os dois
+      serviços voltando sozinhos e log com teto — cada um com gate visto vermelho
+- [x] `scripts/backup.sh`: dump do schema `medeve` e restauração conferida num Postgres
+      descartável, com a lista de tabelas sob gate
+- [x] Backup do sistema e transferência entre aparelhos fechados no manifesto (`allowBackup`,
+      `dataExtractionRules`), com gate sobre o manifesto inteiro
+
 ## Pendências de infra (dependem do usuário)
 
 - [x] Versão do Postgres da VM confirmada: `18.3-alpine3.23`, já usada nos testes
+- [ ] DNS de `medeve.app` e `api.medeve.app` apontando para a VM
+- [ ] `.env` de produção na VM: `JWT_SEGREDO`, `BANCO_URL` e `PROXIES_CONFIAVEIS`
 - [ ] Usuário de banco restrito ao schema `medeve`; enquanto não existir, `--autogenerate` proibido
-- [ ] Verificar se o backup do Postgres cobre este banco
-- [ ] Projeto Firebase para FCM (hoje o lembrete é local, reagendado na abertura)
-- [ ] IDs reais de AdMob e produto no Play Console (o app roda com os de teste)
+- [ ] Pôr `scripts/backup.sh guardar` no cron da VM, e rodar a restauração uma vez
+- [ ] Guardar cópia da keystore e da senha fora desta máquina — sem elas não há atualização do app
+- [ ] Conta de serviço do Play e o produto `pro_mensal` no Console
+- [ ] Segredos do GitHub: `VM_HOST`, `VM_USUARIO`, `VM_CHAVE_SSH`, `MEDEVE_API_URL`,
+      `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_SENHA`, e o environment `producao`
 - [ ] Chaves de Gemini e Resend em produção
-- [ ] Segredo de deploy na VM
+- [ ] Projeto Firebase para FCM — fora do v1 por decisão; hoje o lembrete é local

@@ -326,6 +326,19 @@ O contraste de cada par foi medido no desenho contra o card `#1E2124`, que é o 
 mesmos tokens contra o fundo `#121417` dão razões maiores. O texto principal fica em 13,6:1 e
 nenhum par declarado cai abaixo de 4,5:1.
 
+## O backup do sistema não leva os dados do app
+
+**Decisão.** `android:allowBackup="false"`, e a transferência entre aparelhos fechada junto
+(`dataExtractionRules`). O padrão do Android é o contrário.
+
+**Por quê.** O que o app guarda no aparelho é cache e sessão; as anotações vivem no servidor e
+voltam com o login. O backup copiaria para a nuvem do Google justamente o que não interessa
+copiar, e a restauração traria uma sessão morta — a pessoa entraria de novo do mesmo jeito.
+Ganho nenhum de um lado, dado a mais fora do aparelho do outro.
+
+**O que muda se estiver errado.** Quem troca de celular perde… nada: entra na conta e as
+anotações estão lá. É o desenho do produto (`8c` — "dados na nuvem") que torna a decisão barata.
+
 ## A cor de dica do escuro subiu dois pontos
 
 **Decisão.** No "Verde Noite", `dica` é `#82888D` e não o `#80868B` que `16e` traz.

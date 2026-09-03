@@ -14,10 +14,18 @@
     <!-- O lembrete é reagendado na abertura; sem isto ele se perderia depois de um reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
+    <!-- `allowBackup` é `true` por padrão, e aí o backup do sistema leva o que estiver no
+         armazenamento do app para a nuvem do Google. Aqui não há o que ganhar com isso: as
+         anotações vivem no servidor e voltam com o login, então o backup só carregaria o cache
+         local e a sessão guardada — que é justamente o que não se quer copiado. Restaurar
+         traria uma sessão morta, e a pessoa entraria de novo do mesmo jeito. -->
     <application
         android:label="Me Deve"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/regras_de_extracao">
         <activity
             android:name=".MainActivity"
             android:exported="true"

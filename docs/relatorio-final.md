@@ -55,8 +55,8 @@ sobe tudo numa máquina limpa.
 
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
-| API | **600** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **649** verdes | **100,00%** (5 191/5 191 linhas · 1 427/1 427 ramos) | analyze limpo | — |
+| API | **682** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
+| App | **729** verdes | **100,00%** (5 942/5 942 linhas · 1 686/1 686 ramos) | analyze limpo | — |
 
 - Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`, sem falha.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.
@@ -151,17 +151,26 @@ Estão todas em `docs/decisoes.md`, com o motivo. As que mais mudam o resto:
 
 ## 6. O que ficou de fora, e por quê
 
-Nada disto é escolha de escopo: são coisas que dependem de credencial ou de conta que só o dono do
-projeto cria. Cada uma está funcionando de ponta a ponta contra o ambiente de teste do fornecedor,
-esperando a chave real:
+**Uma coisa é escolha de escopo, e está registrada:** o **push por FCM**. O lembrete de cobrança
+é local, reagendado a cada abertura do app — se ninguém abrir, nada é reagendado, e "quem
+atrasou" é a foto da última página carregada. É o único item pendente que ainda pede código de
+servidor, e o projeto do Firebase é a porta dele.
 
-- Projeto Firebase para FCM — hoje o lembrete é local, reagendado na abertura do app.
-- IDs reais de AdMob e o produto no Play Console.
+O resto depende de credencial ou de conta que só o dono do projeto cria. Cada um está funcionando
+de ponta a ponta contra o ambiente de teste do fornecedor, esperando a chave real:
+
+- DNS de `medeve.app` e `api.medeve.app` apontando para a VM. O `Caddyfile` e o compose de
+  produção estão escritos; o certificado sai sozinho na primeira subida.
+- `.env` de produção: `JWT_SEGREDO`, `BANCO_URL` e `PROXIES_CONFIAVEIS` — este último no mesmo
+  momento do proxy, senão o limite de RN-165 vira um balde só para o mundo inteiro.
+- Conta de serviço do Play e o produto `pro_mensal` no Console.
 - Chaves de Gemini e Resend em produção.
 - Usuário Postgres restrito ao schema `medeve` — enquanto não existir, `--autogenerate` fica
   proibido.
-- Confirmar se o backup do Postgres cobre este banco.
-- Segredo de deploy na VM: o workflow está escrito e o smoke com volta atrás também.
+- Pôr `scripts/backup.sh guardar` no cron da VM e rodar a restauração uma vez.
+- Segredos do GitHub para deploy e release, e o environment `producao`.
+- **Cópia da keystore fora desta máquina.** Perdê-la significa não conseguir mais atualizar o app
+  publicado — não há recuperação, nem pelo Google.
 
 Cada um deles está listado em **`docs/credenciais.md`**, com onde entra, como obter e o que
 acontece enquanto não existe.
@@ -171,11 +180,15 @@ acontece enquanto não existe.
 ## 7. Onde continuar
 
 O projeto está pronto para uso e para publicação, faltando só as credenciais acima. Se houver uma
-próxima rodada de revisão, três coisas valem mais que uma varredura nova:
+próxima rodada de revisão, quatro coisas valem mais que uma varredura nova:
 
-1. **Rodar as jornadas em emulador de verdade** (`flutter test integration_test/`) — o job existe
+1. **Conferir o release minificado no aparelho.** O R8 renomeia classes, e as três bibliotecas
+   que resolvem nome em tempo de execução — anúncio, compra e notificação — quebram **em
+   silêncio** se uma regra faltar. As regras estão escritas; o único lugar onde esse defeito
+   aparece é o vidro.
+2. **Rodar as jornadas em emulador de verdade** (`flutter test integration_test/`) — o job existe
    no CI, mas nunca rodou numa máquina com KVM aqui.
-2. **Testar em aparelho pequeno** (360×640) e com o TalkBack ligado. A varredura cobre as duas
+3. **Testar em aparelho pequeno** (360×640) e com o TalkBack ligado. A varredura cobre as duas
    coisas em teste; ninguém confirmou no vidro.
-3. **Publicar em faixa fechada no Play** e validar a compra com conta de teste — é o único caminho
+4. **Publicar em faixa fechada no Play** e validar a compra com conta de teste — é o único caminho
    que nunca foi exercitado ponta a ponta, porque depende do app publicado.
