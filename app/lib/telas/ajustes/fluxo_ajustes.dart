@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/erros.dart';
 import '../../dados/links.dart';
 import '../../estado/tema.dart';
 import '../../design/componentes/inicio.dart';
@@ -50,7 +51,6 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   /// `1l` — o que impediu de gravar o interruptor. É o único caminho de escrita do app cujo erro
   /// não tinha para onde ir.
-  String? _falhaAoSalvar;
 
   @override
   void initState() {
@@ -93,6 +93,8 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   /// Os toggles de `1l` mudam na hora e voltam sozinhos se a chamada falhar.
   Future<void> _mudarLembretes(Perfil atual, {bool? atraso, bool? diario}) async {
+    // ignore: avoid_print
+    print('MUDAR LEMBRETES COM TEMA ${atual.tema}');
     final antes = atual;
     // Remontar o perfil campo a campo esquecia o que não fosse citado: `assinanteDesde` sumia e
     // `12b` passava a mostrar "Assinante desde —" depois de qualquer toque num interruptor.
@@ -110,7 +112,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     );
 
     try {
-      await chamarApi(
+      final salvo = await chamarApi(
         ref,
         () => ref
             .read(contaApiProvider)
@@ -118,12 +120,16 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
               PedidoDeConfiguracoes(lembreteAtraso: atraso, lembreteDiario: diario),
             ),
       );
+      // O que ficou guardado é o que o servidor devolve, e não o que a tela montou. O perfil
+      // montado à mão ficava com o `tema` do momento da abertura: mexer num interruptor depois
+      // de trocar a aparência desfazia a troca, porque a raiz sincroniza a pele pelo perfil.
+      final perfil = salvo?.perfil;
+      if (perfil != null) ref.read(perfilProvider.notifier).state = perfil;
     } catch (bruto) {
-      if (!mounted) return;
-      // Não deu para salvar: o toggle volta ao que estava, para a tela não mentir — e a pessoa
-      // fica sabendo por quê. Voltar em silêncio parecia o interruptor não funcionar.
+      // O toggle volta ao que estava, para a tela não mentir — e a pessoa fica sabendo por quê.
+      // Voltar em silêncio parecia o interruptor não funcionar.
       ref.read(perfilProvider.notifier).state = antes;
-      setState(() => _falhaAoSalvar = FalhaNaTela.de(bruto).mensagem);
+      ref.read(falhaAoSalvarProvider.notifier).state = FalhaNaTela.de(bruto).mensagem;
     }
   }
 
@@ -135,22 +141,37 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   Future<void> _mudarAparencia(ThemeMode modo) async {
     final antes = ref.read(temaEscolhidoProvider);
     if (modo == antes) return;
+    final pedido = TemaEscolhido.nomeNaConta(modo);
     await ref.read(temaEscolhidoProvider.notifier).escolher(modo);
 
     try {
-      await chamarApi(
+      final salvo = await chamarApi(
         ref,
-        () => ref
-            .read(contaApiProvider)
-            .atualizarConfiguracoes(PedidoDeConfiguracoes(tema: TemaEscolhido.nomeNaConta(modo))),
+        () =>
+            ref.read(contaApiProvider).atualizarConfiguracoes(PedidoDeConfiguracoes(tema: pedido)),
       );
+      final perfil = salvo?.perfil;
+      // Um servidor anterior a RN-149 **ignora** o campo e responde 200: a escolha morreria no
+      // cofre, e a primeira recarga de perfil a desfaria sem nada dizer. Aqui isso vira falha,
+      // com a mesma volta atrás de qualquer recusa.
+      if (perfil == null || perfil.tema != pedido) {
+        throw const ErroDaApiLocal(
+          status: 409,
+          mensagem: 'Não conseguimos guardar a aparência nesta conta.',
+        );
+      }
+      ref.read(perfilProvider.notifier).state = perfil;
     } catch (bruto) {
-      final mensagem = FalhaNaTela.de(bruto).mensagem;
       // A pele volta mesmo que a pessoa já tenha saído da tela: o tema é do app inteiro, e
       // deixar o app escuro por uma escolha que não foi salva é a tela mentindo de longe.
-      await ref.read(temaEscolhidoProvider.notifier).escolher(antes);
-      if (!mounted) return;
-      setState(() => _falhaAoSalvar = mensagem);
+      //
+      // Só que voltar **para o que estava antes desta chamada** só vale se ninguém escolheu
+      // outra coisa no meio: com dois toques seguidos, o primeiro a falhar devolvia uma pele
+      // que não era nem a do servidor nem a última que a pessoa pediu.
+      if (ref.read(temaEscolhidoProvider) == modo) {
+        await ref.read(temaEscolhidoProvider.notifier).escolher(antes);
+      }
+      ref.read(falhaAoSalvarProvider.notifier).state = FalhaNaTela.de(bruto).mensagem;
     }
   }
 
@@ -188,7 +209,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   @override
   Widget build(BuildContext context) {
-    final falha = _falhaAoSalvar;
+    final falha = ref.watch(falhaAoSalvarProvider);
     return TelaAjustes(
       estado: _estado,
       perfil: ref.watch(perfilProvider),
@@ -198,7 +219,10 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       precoDoPro: _preco,
       avisoDeFalha: falha == null
           ? null
-          : (mensagem: falha, aoFechar: () => setState(() => _falhaAoSalvar = null)),
+          : (
+              mensagem: falha,
+              aoFechar: () => ref.read(falhaAoSalvarProvider.notifier).state = null,
+            ),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoMudarLembreteDeAtraso: (perfil, valor) => unawaited(_mudarLembretes(perfil, atraso: valor)),

@@ -104,3 +104,46 @@ def test_verificador_padrao_recusa_sem_credencial() -> None:
         jwt_segredo="um-segredo-com-pelo-menos-32-caracteres",
     )
     assert isinstance(obter_verificador_do_play(configuracoes), VerificadorIndisponivel)
+
+
+def test_proxies_aceitam_endereco_solto_e_faixa() -> None:
+    """RN-165 — o endereço de um container muda a cada `down && up`.
+
+    Com só o endereço exato, a API deixaria de reconhecer o proxy justamente depois de um
+    reinício, e passaria a usar o IP **dele** como origem de todo mundo: um balde único para o
+    mundo inteiro, e dez senhas erradas de qualquer pessoa trancando o login de todos.
+    """
+    proxies = Configuracoes(
+        banco_url="postgresql+asyncpg://x/y",
+        jwt_segredo="x" * 40,
+        proxies_confiaveis="10.77.0.0/24, 203.0.113.7",
+    ).proxies
+
+    assert "10.77.0.2" in proxies  # dentro da faixa
+    assert "10.77.0.254" in proxies
+    assert "203.0.113.7" in proxies  # endereço solto
+    assert "10.78.0.2" not in proxies  # fora da faixa
+    assert "203.0.113.8" not in proxies
+
+
+def test_proxies_ignoram_lixo_sem_derrubar_a_api() -> None:
+    """Um `.env` com um espaço a mais, ou um nome de host, não pode impedir a API de subir."""
+    proxies = Configuracoes(
+        banco_url="postgresql+asyncpg://x/y",
+        jwt_segredo="x" * 40,
+        proxies_confiaveis=" , caddy, 10.0.0.1 ",
+    ).proxies
+
+    assert "10.0.0.1" in proxies
+    # Nome de host não resolve para endereço nenhum, mas casa consigo mesmo: é o que o Docker
+    # poria em `client.host` se algum dia resolvesse por nome.
+    assert "caddy" in proxies
+    assert "10.0.0.2" not in proxies
+    assert "não é endereço" not in proxies
+    assert 42 not in proxies
+
+
+def test_sem_proxies_nada_e_confiavel() -> None:
+    """Vazio é o padrão, e vazio quer dizer "não confie em cabeçalho nenhum"."""
+    proxies = Configuracoes(banco_url="postgresql+asyncpg://x/y", jwt_segredo="x" * 40).proxies
+    assert "127.0.0.1" not in proxies

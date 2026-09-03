@@ -23,12 +23,17 @@ INTERSTICIAL="${MEDEVE_ADMOB_INTERSTICIAL:-ca-app-pub-3678564207241079/929475424
 PRODUTO="${MEDEVE_PRODUTO_PRO:-pro_mensal}"
 API="${MEDEVE_API:-https://api.medeve.app}"
 
-# O Play recusa APK assinado com a chave de debug, e recusa em silêncio no upload — descobrir lá
-# custa uma volta inteira. Aqui a recusa é imediata, e diz o que fazer.
-CHAVE="${MEDEVE_CHAVE:-$HOME/.medeve/key.properties}"
-if [ "$ALVO" = "appbundle" ] && [ ! -f "$CHAVE" ] && [ ! -f "$RAIZ/app/android/key.properties" ]; then
-  echo "não achei key.properties — o .aab sairia assinado com a chave de debug, e o Play recusa." >&2
-  echo "gere a chave de publicação e aponte MEDEVE_CHAVE para o arquivo." >&2
+# Os dois caminhos que o **Gradle** procura, e só eles: uma variável apontando para outro lugar
+# passaria por esta guarda sem que o Gradle achasse nada, e o build sairia assinado com a chave de
+# debug sem ninguém ser avisado. O Play recusa isso no upload, e descobrir lá custa uma volta.
+#
+# Vale para os dois alvos, e não só para o `.aab`: este script embute os identificadores **reais**
+# do AdMob, e um APK de desenvolvimento com anúncio real gera impressão inválida — que é o que
+# derruba a conta do AdMob.
+if [ ! -f "$HOME/.medeve/key.properties" ] && [ ! -f "$RAIZ/app/android/key.properties" ]; then
+  echo "não achei key.properties em ~/.medeve/ nem em app/android/." >&2
+  echo "sem ela o build sai assinado com a chave de debug, e com os anúncios de verdade dentro." >&2
+  echo "para desenvolver, use 'flutter run' — ele usa os identificadores de teste." >&2
   exit 1
 fi
 

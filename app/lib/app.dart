@@ -50,6 +50,9 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
 
   void _sair() {
     ref.read(perfilProvider.notifier).state = null;
+    // RN-149 — a pele é da conta. Sem isto, a de quem saiu ficava na tela de entrar e nos
+    // primeiros quadros de quem entrasse depois.
+    unawaited(ref.read(temaEscolhidoProvider.notifier).esquecer());
     setState(() {
       _dentro = false;
       _voltarPara = PassoDaConta.entrar;

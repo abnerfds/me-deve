@@ -11,10 +11,10 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e ramo | 682 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 729 | analyze limpo | — |
+| API | **100%** linha e ramo | 700 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 739 | analyze limpo | — |
 
-Onze rodadas de revisão adversarial, 441 achados fechados. O relatório de entrega está em
+Doze rodadas de revisão adversarial, 472 achados fechados. O relatório de entrega está em
 `docs/relatorio-final.md`.
 
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
@@ -173,7 +173,11 @@ com o número de mutantes vivos versionado.
 - [x] `scripts/backup.sh`: dump do schema `medeve` e restauração conferida num Postgres
       descartável, com a lista de tabelas sob gate
 - [x] Backup do sistema e transferência entre aparelhos fechados no manifesto (`allowBackup`,
-      `dataExtractionRules`), com gate sobre o manifesto inteiro
+      `dataExtractionRules`), com gate sobre o manifesto **mesclado** — o que vai no `.aab`,
+      com as nove permissões que os plugins acrescentam congeladas
+- [x] `PROXIES_CONFIAVEIS` com valor estável: o Caddy tem endereço fixo numa sub-rede própria, e
+      a configuração aceita faixa além de endereço solto (RN-165)
+- [x] Rodada adversarial sobre tudo isto: 31 achados, 5 críticos, em `docs/revisao-adversarial.md`
 
 ## Pendências de infra (dependem do usuário)
 

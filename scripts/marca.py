@@ -26,6 +26,8 @@ LOJA = RAIZ / "app/marca"
 ACAO = (25, 122, 52)
 CONTAINER = (230, 244, 234)
 BRANCO = (255, 255, 255)
+#: O fundo claro do app (`1b`), que é o do splash de dia.
+FUNDO_CLARO = (248, 249, 250)
 #: O escuro de `16e`, para o fundo do splash noturno.
 FUNDO_ESCURO = (18, 20, 23)
 VERDE_NOITE = (111, 203, 128)
@@ -102,7 +104,16 @@ def _peca(
     fundo: tuple[int, int, int] | None,
     tinta: tuple[int, int, int],
     olho: tuple[int, int, int],
+    atras: tuple[int, int, int] | None = None,
 ) -> Image.Image:
+    """Uma peça quadrada com o orbe no meio.
+
+    `fundo` é o que a peça **pinta**; `atras` é o que vai ficar atrás dela quando o PNG é
+    transparente — o fundo do tema, no splash, e a cor chapada do ícone adaptativo. Os dois
+    precisam ser dizíveis separadamente: os anéis são o mesmo verde a 30% e 55%, e a mistura
+    tem de ser contra a cor que estará mesmo ali. Misturando sempre contra o container claro, o
+    splash noturno saía com dois anéis verde-menta berrantes sobre um fundo quase preto.
+    """
     imagem = Image.new("RGBA", (lado, lado), (*fundo, 255) if fundo else (0, 0, 0, 0))
     # O orbe mede 88 de diâmetro no quadro de 100; a escala parte disso para a ocupação pedida.
     _orbe(
@@ -110,9 +121,47 @@ def _peca(
         lado / 2,
         lado * ocupacao / 88,
         tinta=tinta,
-        fundo=fundo or CONTAINER,
+        fundo=atras or fundo or CONTAINER,
         olho=olho,
     )
+    return imagem
+
+
+def _monocromatico(lado: int, ocupacao: float) -> Image.Image:
+    """A camada que o Android 13+ tinge, para o ícone acompanhar o papel de parede.
+
+    Ela é lida pelo **canal alfa**: o sistema pinta tudo com a cor do tema e usa só a opacidade
+    de cada pixel. Reaproveitar a frente colorida não serve — lá a forma está na cor, e o alfa é
+    255 em tudo, inclusive nos olhos: o ícone temático virava um disco chapado sem rosto. Aqui a
+    forma está no alfa: núcleo cheio, anéis a 30% e 55%, olhos recortados.
+    """
+    imagem = Image.new("RGBA", (lado, lado), (0, 0, 0, 0))
+    desenho = ImageDraw.Draw(imagem)
+    centro = lado / 2
+    escala = lado * ocupacao / 88
+
+    def circulo(raio: float, largura: float | None, alfa: int) -> None:
+        r = raio * escala
+        caixa = (centro - r, centro - r, centro + r, centro + r)
+        if largura is None:
+            desenho.ellipse(caixa, fill=(0, 0, 0, alfa))
+        else:
+            desenho.ellipse(caixa, outline=(0, 0, 0, alfa), width=max(1, round(largura * escala)))
+
+    for raio, traco, opacidade in (ANEL_EXTERNO, ANEL_INTERNO):
+        circulo(raio, traco, round(255 * opacidade))
+    circulo(NUCLEO, None, 255)
+
+    # Os olhos são **furos** no núcleo: alfa zero, para o tema aparecer através deles.
+    for lado_do_olho in (-1, 1):
+        x = centro + lado_do_olho * 6.5 * escala
+        meia_largura = 2.5 * escala
+        meia_altura = 7.0 * escala
+        desenho.rounded_rectangle(
+            (x - meia_largura, centro - meia_altura, x + meia_largura, centro + meia_altura),
+            radius=2.5 * escala,
+            fill=(0, 0, 0, 0),
+        )
     return imagem
 
 
@@ -135,19 +184,30 @@ def main() -> None:
         # O adaptativo é sempre 108 unidades; o lado legado da densidade vezes 108/48.
         adaptativo = round(lado * 108 / 48)
         _gravar(
-            _peca(adaptativo, OCUPACAO_ADAPTATIVO, fundo=None, tinta=ACAO, olho=BRANCO),
+            _peca(
+                adaptativo,
+                OCUPACAO_ADAPTATIVO,
+                fundo=None,
+                atras=CONTAINER,
+                tinta=ACAO,
+                olho=BRANCO,
+            ),
             ANDROID / f"mipmap-{densidade}/ic_launcher_foreground.png",
         )
+        _gravar(
+            _monocromatico(adaptativo, OCUPACAO_ADAPTATIVO),
+            ANDROID / f"mipmap-{densidade}/ic_launcher_monochrome.png",
+        )
 
-    print("splash")
+    print("splash — cada peça misturada contra o fundo que vai estar mesmo atrás dela")
     for densidade, lado in DENSIDADES.items():
         tamanho = round(lado * 2)
         _gravar(
-            _peca(tamanho, 0.7, fundo=None, tinta=ACAO, olho=BRANCO),
+            _peca(tamanho, 0.7, fundo=None, atras=FUNDO_CLARO, tinta=ACAO, olho=BRANCO),
             ANDROID / f"drawable-{densidade}/marca.png",
         )
         _gravar(
-            _peca(tamanho, 0.7, fundo=None, tinta=VERDE_NOITE, olho=OLHO_NOITE),
+            _peca(tamanho, 0.7, fundo=None, atras=FUNDO_ESCURO, tinta=VERDE_NOITE, olho=OLHO_NOITE),
             ANDROID / f"drawable-night-{densidade}/marca.png",
         )
 
@@ -157,7 +217,7 @@ def main() -> None:
         LOJA / "icone-512.png",
     )
     destaque = Image.new("RGBA", (1024, 500), (*CONTAINER, 255))
-    orbe = _peca(360, 0.86, fundo=None, tinta=ACAO, olho=BRANCO)
+    orbe = _peca(360, 0.86, fundo=None, atras=CONTAINER, tinta=ACAO, olho=BRANCO)
     destaque.alpha_composite(orbe, (332, 70))
     _gravar(destaque, LOJA / "destaque-1024x500.png")
 

@@ -1062,3 +1062,134 @@ Estes não vieram dos revisores: vieram do aparelho, e valem mais que a lista.
 roda num mundo mais arrumado que o aparelho**. Movimento desligado esconde o que só existe animado;
 fixtures atualizadas junto com o código escondem o servidor de ontem; e uma tela medida sem o
 rodapé fixo esconde o botão que fica atrás dele. Cada família ganhou gate próprio.
+
+---
+
+## AB. Décima segunda rodada — o tema na conta e o pacote de lançamento
+
+Outro eixo novo, outra exceção prevista pelo critério de parada: RN-149 mexeu no caminho do
+perfil, e o pacote de lançamento (chave, marca, R8, TLS, backup) é código que nunca tinha sido
+revisado por ninguém. Dois revisores, um por frente. **Trinta e um achados, cinco deles críticos.**
+
+### O que o revisor do tema achou
+
+- [x] AB01 [ALTA] **Mexer num lembrete desfazia a aparência.** O perfil em memória guardava o
+  `tema` da abertura, e `_mudarLembretes` o remontava com esse valor velho; a raiz sincroniza a
+  pele pelo perfil, então um toque no interruptor devolvia o app ao tema anterior — sem erro
+  nenhum, e gravando o valor errado no cofre junto. Reproduzido pelo revisor em três toques.
+  A correção é a mesma para os dois caminhos: **o que ficou guardado é o que o servidor devolve**,
+  e não o que a tela montou.
+- [x] AB02 [MÉDIA] **Servidor anterior a RN-149 ignorava o campo e respondia 200.** A escolha
+  morria no cofre, e a primeira recarga de perfil a desfazia sem nada dizer. Agora a tela confere
+  o que voltou: tema diferente do pedido é falha, com a mesma volta atrás de qualquer recusa.
+- [x] AB03 [MÉDIA] **O cofre respondendo tarde atropelava a conta.** A primeira leitura do
+  Keystore inicializa o provedor de cripto do Android e pode chegar depois do perfil — quem
+  trocou de tema noutro aparelho abria este no tema velho, que é o defeito que RN-149 existe para
+  corrigir.
+- [x] AB04 [MÉDIA] **Dois toques seguidos deixavam a pele num terceiro estado.** O primeiro a
+  falhar voltava para o que estava antes *dele*, e não para a escolha mais recente. A reversão
+  agora só acontece se ninguém escolheu outra coisa no meio.
+- [x] AB05 [BAIXA] **A mensagem de falha morria com a tela.** A casca reconstrói Ajustes a cada
+  troca de aba, então o `State` some — e a pele voltava sem explicação nenhuma. A falha saiu do
+  `State` e virou estado de fora da tela.
+- [x] AB06 [BAIXA] **Sair da conta deixava a pele da pessoa anterior** na tela de entrar e nos
+  primeiros quadros da sessão seguinte.
+- [x] AB07 [BAIXA] **Tema desconhecido apagava o cache.** Um servidor mais novo mandando uma pele
+  que este app não sabe pintar fazia o app gravar "sistema" por cima da escolha real.
+- [x] AB08 [ALTA] **E o motivo de nada disso estar vermelho:** o arnês de `casca_test` montava um
+  `MaterialApp` próprio **sem `themeMode`**. O revisor apagou a pintura otimista inteira de
+  `_mudarAparencia` e rodou a suíte completa: 729 testes, todos verdes. O arnês passou a pintar
+  como a raiz do app, e o gate de AB01 foi visto vermelho com o defeito de volta.
+- [x] AB09 [BAIXA] O modelo declarava `default` (lado Python) onde a migration grava
+  `server_default`; `compare_metadata` não compara defaults, então o teste de deriva não veria.
+
+### O que o revisor do lançamento achou
+
+- [x] AB10 [CRÍTICA] **Em produção a API apontava para o Postgres descartável do container.**
+  `BANCO_URL` era valor literal no compose, e o Compose só usa o `.env` para **interpolar**: o
+  arquivo da VM era ignorado em silêncio. Os dados de produção iriam para um volume efêmero
+  enquanto o backup tirava dump do banco certo, vazio. Backup de um banco, dados em outro.
+- [x] AB11 [CRÍTICA] **O Postgres descartável subia junto em produção**, com senha `medeve` e a
+  porta publicada em todas as interfaces. Não bastava não citá-lo no `up`: o `depends_on` do
+  arquivo base o arrastava. E nenhum dos quatro gates anteriores olhava para esse serviço.
+- [x] AB12 [CRÍTICA] **O `release.yml` abortava sempre.** O `keytool` imprime `SHA256:`, e o passo
+  procurava `SHA-256:`; com `pipefail`, o `grep` sem casamento derrubava o job antes do envio. O
+  workflow de publicação inteiro estava morto sem nunca ter rodado.
+- [x] AB13 [CRÍTICA] **E a conferência que ele abortava não conferia nada.** Ela lia a impressão
+  da keystore que o próprio workflow acabara de escrever a partir do segredo, e comparava com um
+  `debug.keystore` que não existe num runner limpo. Se o Gradle tivesse caído no fallback de
+  debug, o passo passaria verde. Agora a conferência é do **certificado dentro do `.aab`** — e foi
+  vista reprovando um bundle assinado com a chave de debug, construído de propósito.
+- [x] AB14 [CRÍTICA] **Chave duplicada no `ci.yml`.** Um `working-directory:` repetido no mesmo
+  passo: o PyYAML fica com o último e o GitHub **recusa o arquivo inteiro** — o que deixaria o
+  `wait-on-check-action` do deploy e do release esperando para sempre por um check que nunca
+  aparece. Gate novo carrega os workflows como o GitHub os carrega.
+- [x] AB15 [ALTA] **`PROXIES_CONFIAVEIS` não tinha como ser preenchido.** O endereço de um
+  container é sorteado na subida, e a comparação era de igualdade exata de string. Depois de um
+  `down && up` a API deixaria de reconhecer o proxy e passaria a usar o IP **dele** como origem de
+  todo mundo — o balde único que a variável existe para impedir. O Caddy ganhou endereço fixo numa
+  sub-rede própria, e a configuração passou a aceitar faixa além de endereço solto.
+- [x] AB16 [ALTA] **`MEDEVE_CHAVE` furava o próprio gate.** O script aceitava qualquer caminho como
+  prova de que havia chave — e a mensagem de erro mandava fazer exatamente isso —, mas o Gradle só
+  procura em dois lugares. O build sairia assinado com a chave de debug sem aviso nenhum.
+- [x] AB17 [MÉDIA] **`build_app.sh apk` embutia os anúncios reais com assinatura de debug**, que é
+  a impressão inválida que derruba a conta do AdMob. A guarda passou a valer para os dois alvos.
+- [x] AB18 [ALTA] **O primeiro deploy não podia dar certo.** O `alembic current` com `--no-deps`
+  falha quando nada está no ar, e o `set -e` matava o passo antes do `git reset` — o deploy só
+  funcionava se já estivesse funcionando.
+- [x] AB19 [MÉDIA] **O rollback morria antes de verificar a si mesmo.** Um `downgrade` que falhasse
+  derrubava o passo, e a verificação do rollback — condicionada a ele ter dado certo — nunca
+  rodava: o deploy terminava com o código quebrado no ar e ninguém conferindo.
+- [x] AB20 [ALTA] **O dump nascia 0644**, com nome, e-mail, hash de senha e todas as dívidas de
+  todo mundo, legível por qualquer conta local da VM — inclusive a da outra aplicação que divide a
+  máquina.
+- [x] AB21 [ALTA] **A restauração de conferência publicava os dados de produção em `0.0.0.0:55434`**
+  com a senha `teste`, e o cabeçalho manda rodar isso na VM.
+- [x] AB22 [MÉDIA] **A senha do banco ia na linha de comando** do `pg_dump`, visível a qualquer
+  `ps aux` durante todo o dump, e no crontab sugerido.
+- [x] AB23 [MÉDIA] **A conferência do backup dizia mais do que provava:** só `usuarios` tinha piso,
+  e o script imprimia "conferida" com as outras dez vazias.
+- [x] AB24 [ALTA] **O splash noturno saía com os anéis misturados contra o fundo claro** — dois
+  anéis verde-menta sobre um fundo quase preto. E o arquivo "para conferência" era o único gerado
+  certo, então olhar para ele escondia o defeito.
+- [x] AB25 [MÉDIA] **A camada monocromática não era monocromática.** O Android 13+ tinge pelo
+  **alfa**, e a frente reaproveitada tem alfa 255 em tudo, inclusive nos olhos: o ícone temático
+  virava um disco chapado sem rosto.
+- [x] AB26 [MÉDIA] **O gate da marca não via arquivo novo.** `git diff` sozinho ignora o que não
+  está rastreado — uma densidade a mais que o gerador passasse a produzir passaria batido.
+- [x] AB27 [MÉDIA] **Os testes do manifesto liam a entrada do merger, não a saída.** O `.aab`
+  carrega o manifesto mesclado com o dos plugins: nove permissões e três componentes exportados a
+  mais, incluindo o `AD_ID` que o Play exige declarar na ficha. Os testes passaram a congelar a
+  lista mesclada.
+- [x] AB28 [MÉDIA] **Segredo interpolado direto no shell** em dois passos do `release.yml`. O
+  conteúdo do segredo vira código: o JSON da conta de serviço fazia o `[` reclamar de "too many
+  arguments" e cair no ramo certo por acidente. Foi para `env`, e o `key.properties` deixou de ser
+  escrito por heredoc sem aspas, que truncaria uma senha com `$`.
+- [x] AB29 [MÉDIA] **Nenhum dos workflows restringia o `GITHUB_TOKEN`**, e os dois entregam
+  credencial a action de terceiro.
+- [x] AB30 [BAIXA] **`github.run_number` não é monotônico** — reinicia se o arquivo for renomeado,
+  e um "re-run" repete o número, que é justamente o que o Play recusa. Trocado por minutos desde
+  1970.
+- [x] AB31 [BAIXA] **Faltavam CSP e `Permissions-Policy`** nas páginas públicas de `12f`, e teto de
+  corpo no proxy — o `X-Forwarded-For` é lido separando por vírgula, e um cabeçalho de 1 MB vira
+  dezenas de milhares de pedaços com o custo escolhido por quem chama.
+
+### Um achado que não se reproduziu
+
+O revisor apontou [ALTA] que `flutter_secure_storage` ficaria sem regra de R8, e que o
+round-trip do nome do enum pelas SharedPreferences (`valueOf(name())`) perderia o token de sessão
+de quem atualizasse para a primeira build minificada. O mecanismo existe e está no código da
+biblioteca, que de fato não traz regras de consumidor. **Só que não acontece:** construí o release
+sem regra nenhuma e o nome literal `RSA_ECB_PKCS1Padding` continua no APK — o R8 do AGP preserva
+nomes de constante de enum por conta própria. A regra explícita entrou assim mesmo, porque é
+barata e documenta o mecanismo, mas o achado fica registrado como **não reproduzido**, e não como
+defeito corrigido.
+
+### O que a rodada ensinou
+
+As duas frentes falharam pelo mesmo motivo, em linguagens diferentes: **o gate media a forma da
+correção, não o efeito dela**. O arnês de teste montava um `MaterialApp` sem `themeMode`, então a
+pele era inobservável; a conferência da assinatura lia a keystore em vez do bundle, então o
+fallback de debug passaria. Nos dois casos havia teste, os dois estavam verdes, e nenhum dos dois
+podia ficar vermelho nem em princípio. Todo gate desta rodada foi visto reprovando com o defeito
+de volta antes de ser dado por pronto.

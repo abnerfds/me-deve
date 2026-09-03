@@ -6,9 +6,11 @@ name: Release do app
 #
 # 1. **`.aab` assinado com a chave de debug.** O Play recusa no upload, e descobrir lá custa uma
 #    volta inteira. Aqui a chave vem do segredo, e o job falha se ela não existir.
-# 2. **`versionCode` repetido.** O Play recusa um envio com número já usado. O número vem do
-#    contador de execuções do workflow, que só cresce — ninguém precisa lembrar de subir o `+1`
-#    do `pubspec.yaml`. O `versionName` continua vindo de lá, porque esse é humano.
+# 2. **`versionCode` repetido.** O Play recusa um envio com número já usado. O número são os
+#    minutos desde 1970: cresce sozinho, nunca repete, e não depende de ninguém lembrar do `+1`
+#    do `pubspec.yaml`. O contador de execuções do workflow **não** serve — ele reinicia quando
+#    o arquivo é renomeado, e um "re-run" reaproveita o mesmo número. O `versionName` continua
+#    vindo do pubspec, porque esse é para gente ler.
 #
 # Segredos: `ANDROID_KEYSTORE` (a `.jks` em base64), `ANDROID_KEYSTORE_SENHA` e
 # `PLAY_CONTA_DE_SERVICO`. Sem o último o `.aab` é construído e guardado como artefato, mas não
@@ -26,6 +28,11 @@ on:
 concurrency:
   group: release
   cancel-in-progress: false
+
+# Este workflow entrega a chave SSH da VM e o JSON da conta de serviço do Play a actions de
+# terceiro. O `GITHUB_TOKEN` não tem o que fazer aqui além de ler o repositório.
+permissions:
+  contents: read
 
 jobs:
   esperar-o-ci:
@@ -68,35 +75,44 @@ jobs:
           # solto na árvore ainda entraria num `actions/upload-artifact` distraído.
           mkdir -p "$HOME/.medeve"
           echo "$KEYSTORE" | base64 -d > "$HOME/.medeve/medeve.jks"
-          cat > "$HOME/.medeve/key.properties" <<EOF
-          storePassword=$SENHA
-          keyPassword=$SENHA
-          keyAlias=medeve
-          storeFile=$HOME/.medeve/medeve.jks
-          EOF
+          # `printf`, e não heredoc: `<<EOF` sem aspas expande `$` e crase, e uma senha com
+          # `$` seria gravada truncada — o Gradle falharia com "wrong password" sem dizer por quê.
+          umask 077
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=medeve\nstoreFile=%s\n' \
+            "$SENHA" "$SENHA" "$HOME/.medeve/medeve.jks" > "$HOME/.medeve/key.properties"
           chmod 600 "$HOME/.medeve"/*
 
       - run: flutter pub get
         working-directory: app
 
       - name: O .aab de produção
-        run: ./scripts/build_app.sh appbundle
-        env:
-          # O contador de execuções é monotônico; o `versionName` segue vindo do pubspec.
-          MEDEVE_BUILD: ${{ github.run_number }}
-
-      - name: Conferir que a assinatura não é a de debug
         run: |
           set -euo pipefail
-          # O `.aab` não se verifica com apksigner; a conferência é da chave que o Gradle usou.
-          impressao=$(keytool -list -v -keystore "$HOME/.medeve/medeve.jks" \
-            -storepass '${{ secrets.ANDROID_KEYSTORE_SENHA }}' | grep 'SHA-256:' | head -1)
-          echo "assinado com $impressao"
-          if keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android 2>/dev/null \
-             | grep -q "${impressao#*SHA-256: }"; then
-            echo "::error::o .aab saiu com a chave de debug."
-            exit 1
-          fi
+          # Minutos desde 1970: cresce sozinho, cabe folgado no teto do Play (2 100 000 000) e
+          # não repete nem em "re-run".
+          MEDEVE_BUILD="$(( $(date -u +%s) / 60 ))" ./scripts/build_app.sh appbundle
+
+      - name: A assinatura do .aab é a de publicação
+        run: |
+          set -euo pipefail
+          AAB=app/build/app/outputs/bundle/release/app-release.aab
+          # A conferência é sobre o **bundle**, e não sobre a keystore que este workflow acabou
+          # de escrever: ler a keystore provaria só que o segredo foi decodificado. Se o Gradle
+          # tivesse caído no fallback de debug, o `.aab` sairia com `CN=Android Debug` e a
+          # conferência da keystore passaria verde do mesmo jeito.
+          dono=$(unzip -p "$AAB" 'META-INF/*.RSA' | keytool -printcert | grep -m1 '^Owner:')
+          echo "$dono"
+          case "$dono" in
+            *"Android Debug"*)
+              echo "::error::o .aab saiu assinado com a chave de debug."
+              exit 1
+              ;;
+            *"CN=Me Deve"*) ;;
+            *)
+              echo "::error::assinatura desconhecida: $dono"
+              exit 1
+              ;;
+          esac
 
       - uses: actions/upload-artifact@v4
         with:
@@ -108,8 +124,14 @@ jobs:
 
       - name: Tem conta de serviço do Play?
         id: play
+        # Por `env`, e não por `${{ }}` no corpo: a interpolação acontece **antes** do shell
+        # parsear, então o conteúdo do segredo vira código. Um JSON de conta de serviço tem
+        # espaços, aspas e chaves — no `[ -z ${{ ... }} ]` ele virava "too many arguments" e
+        # caía no ramo certo por acidente, deixando o erro no log.
+        env:
+          CONTA: ${{ secrets.PLAY_CONTA_DE_SERVICO }}
         run: |
-          if [ -z "${{ secrets.PLAY_CONTA_DE_SERVICO }}" ]; then
+          if [ -z "$CONTA" ]; then
             echo "tem=nao" >> "$GITHUB_OUTPUT"
           else
             echo "tem=sim" >> "$GITHUB_OUTPUT"

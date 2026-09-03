@@ -55,8 +55,8 @@ sobe tudo numa máquina limpa.
 
 | | Testes | Cobertura | Lint | Tipos |
 |---|---|---|---|---|
-| API | **682** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
-| App | **729** verdes | **100,00%** (5 942/5 942 linhas · 1 686/1 686 ramos) | analyze limpo | — |
+| API | **700** verdes | **100,00%** linha e ramo | ruff limpo | mypy strict limpo |
+| App | **739** verdes | **100,00%** (5 956/5 956 linhas · 1 690/1 690 ramos) | analyze limpo | — |
 
 - Determinismo: a suíte da API passa com `--randomly-seed=1` e `--randomly-seed=2`, sem falha.
 - Contrato: `scripts/verificar_contrato.sh` → *contrato em dia*.
@@ -74,8 +74,8 @@ commit revisado.
 
 ## 3. Revisão adversarial
 
-Onze rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
-conformidade de testes, caça a bugs e completude. **441 achados**, todos fechados, registrados um
+Doze rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
+conformidade de testes, caça a bugs e completude. **472 achados**, todos fechados, registrados um
 a um em `docs/revisao-adversarial.md`.
 
 A curva de achados por rodada conta a história melhor que o total: **23 → 14 → 10 → 25**. As três

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from ipaddress import IPv4Network, IPv6Network, ip_address, ip_network
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -76,14 +77,52 @@ class Configuracoes(BaseSettings):
     play_conta_de_servico: str = ""
 
     @property
-    def proxies(self) -> frozenset[str]:
-        """Os endereços de `proxies_confiaveis`, um por vírgula."""
-        return frozenset(p.strip() for p in self.proxies_confiaveis.split(",") if p.strip())
+    def proxies(self) -> ProxiesConfiaveis:
+        """Os endereços de `proxies_confiaveis`, um por vírgula — endereço solto ou faixa."""
+        return ProxiesConfiaveis(self.proxies_confiaveis)
 
     @property
     def conta_de_servico_do_play(self) -> dict[str, str]:
         """A credencial vem como JSON numa variável de ambiente, não como arquivo no disco."""
         return dict(json.loads(self.play_conta_de_servico))
+
+
+class ProxiesConfiaveis:
+    """De quem o `X-Forwarded-For` é aceito como origem do cliente (RN-165).
+
+    Aceita endereço solto (`10.77.0.2`) e **faixa** (`10.77.0.0/24`). A faixa existe porque o
+    endereço de um container é escolhido pelo Docker na subida: um `docker compose down && up`,
+    ou a recriação do container do proxy, muda o IP. Com só o endereço exato, a partir daí a API
+    deixaria de confiar no proxy e passaria a usar o IP **dele** como origem de todo mundo — um
+    balde único para o mundo inteiro, e dez senhas erradas de qualquer pessoa trancando o login
+    de todos. Que é o oposto do que a variável existe para fazer.
+
+    Texto que não é endereço nem faixa é ignorado em silêncio, e não vira exceção na subida: um
+    `.env` com um espaço a mais não pode derrubar a API.
+    """
+
+    def __init__(self, bruto: str) -> None:
+        self._enderecos: set[str] = set()
+        self._faixas: list[IPv4Network | IPv6Network] = []
+        for parte in bruto.split(","):
+            texto = parte.strip()
+            if not texto:
+                continue
+            try:
+                self._faixas.append(ip_network(texto, strict=False))
+            except ValueError:
+                self._enderecos.add(texto)
+
+    def __contains__(self, candidato: object) -> bool:
+        if not isinstance(candidato, str):
+            return False
+        if candidato in self._enderecos:
+            return True
+        try:
+            endereco = ip_address(candidato)
+        except ValueError:
+            return False
+        return any(endereco in faixa for faixa in self._faixas)
 
 
 @lru_cache(maxsize=1)

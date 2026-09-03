@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 RAIZ = Path(__file__).resolve().parents[3]
 COMPOSE = RAIZ / "api" / "docker-compose.yml"
@@ -153,6 +154,58 @@ def test_em_producao_a_api_nao_escuta_na_rede(producao_renderizado: dict[str, An
     )
 
 
+def test_o_banco_de_producao_vem_do_env_da_vm(tmp_path: Path) -> None:
+    """`BANCO_URL` literal no compose ignoraria o `.env` — e sem barulho nenhum.
+
+    O Compose só usa o `.env` para **interpolar**: um valor fixo no arquivo ganha do arquivo de
+    ambiente, sempre. Com ele fixo, a API de produção falaria com o Postgres descartável do
+    container, os dados de verdade iriam para um volume efêmero, e o backup tiraria dump do banco
+    certo — vazio. Backup de um banco, dados em outro.
+    """
+    if shutil.which("docker") is None:
+        pytest.skip("sem docker nesta máquina")
+    env = tmp_path / ".env"
+    env.write_text("BANCO_URL=postgresql+asyncpg://real:real@banco-da-vm:5432/producao\n")
+    saida = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            str(env),
+            "-f",
+            str(COMPOSE),
+            "-f",
+            str(PRODUCAO),
+            "config",
+            "--format",
+            "json",
+        ],
+        cwd=COMPOSE.parent,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    ambiente = json.loads(saida)["services"]["api"]["environment"]
+    assert ambiente["BANCO_URL"] == "postgresql+asyncpg://real:real@banco-da-vm:5432/producao"
+
+
+def test_em_producao_o_postgres_descartavel_nao_sobe(producao_renderizado: dict[str, Any]) -> None:
+    """Não basta não citá-lo no `up`: o `depends_on` do arquivo base o arrastava junto.
+
+    O que subia era um Postgres com usuário, senha e banco `medeve`, e a porta publicada. Numa
+    VM com endereço público, isso é um banco aberto ao mundo com a senha escrita no repositório.
+    """
+    assert producao_renderizado["services"]["api"].get("depends_on", {}) == {}
+
+
+def test_nem_em_desenvolvimento_o_banco_escuta_na_rede(
+    producao_renderizado: dict[str, Any],
+) -> None:
+    """A senha do banco de desenvolver é `medeve`, e ele não precisa sair da máquina."""
+    for porta in producao_renderizado["services"]["banco"]["ports"]:
+        assert porta.get("host_ip") == "127.0.0.1", f"o banco escuta em {porta}"
+
+
 def test_producao_volta_sozinha_depois_de_um_reinicio(
     producao_renderizado: dict[str, Any],
 ) -> None:
@@ -170,12 +223,72 @@ def test_o_log_tem_teto(producao_renderizado: dict[str, Any]) -> None:
         assert opcoes["max-file"], f"{nome} sem rotação de log"
 
 
+def test_o_proxy_tem_endereco_fixo(producao_renderizado: dict[str, Any]) -> None:
+    """E o endereço que `PROXIES_CONFIAVEIS` nomeia é o que ele de fato terá.
+
+    O IP de um container é escolhido pelo Docker na subida. Com endereço sorteado, `down && up`
+    troca o número, a API deixa de confiar no proxy e passa a usar o IP **dele** como origem de
+    todo mundo — o balde único de RN-165 que a variável existe para impedir.
+    """
+    caddy = producao_renderizado["services"]["caddy"]["networks"]["frente"]
+    assert caddy["ipv4_address"] == "10.77.0.2"
+
+    faixa = producao_renderizado["networks"]["frente"]["ipam"]["config"][0]["subnet"]
+    assert faixa == "10.77.0.0/24"
+
+    # E a faixa documentada é a mesma, nos dois lugares que o operador lê.
+    for arquivo in (RAIZ / "docs" / "credenciais.md", RAIZ / "api" / ".env.exemplo"):
+        assert faixa in arquivo.read_text(), f"{arquivo.name} não diz qual faixa confiar"
+
+
 def test_o_terminador_tls_manda_o_pedido_para_a_api() -> None:
-    """E os dois domínios que `12f` publica passam por ele."""
+    """E os dois domínios que `12f` publica passam por ele, com os mesmos cabeçalhos.
+
+    As páginas de termos, privacidade, suporte e exclusão de conta são HTML servido pela própria
+    API e abrem em navegador de verdade — o Play exige que existam e sejam acessíveis. Um bloco
+    com os cabeçalhos e o outro sem seria uma diferença que ninguém percebe lendo o arquivo.
+    """
     caddy = CADDYFILE.read_text()
-    assert "reverse_proxy api:8000" in caddy
     assert "api.medeve.app" in caddy
     assert "medeve.app, www.medeve.app" in caddy
+    assert caddy.count("reverse_proxy api:8000") == 2
+    for cabecalho in (
+        "Strict-Transport-Security",
+        "X-Content-Type-Options",
+        "X-Frame-Options",
+        "Content-Security-Policy",
+        "Permissions-Policy",
+    ):
+        assert caddy.count(cabecalho) == 2, f"{cabecalho} não está nos dois domínios"
+
+    # O `X-Forwarded-For` é lido separando por vírgula (RN-165): sem teto, um cabeçalho de 1 MB
+    # vira dezenas de milhares de pedaços por requisição, com o custo escolhido por quem chama.
+    assert caddy.count("max_size 256KB") == 2
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="sem docker nesta máquina")
+def test_o_caddy_aceita_a_propria_configuracao() -> None:
+    """Escrito à mão, e o erro só apareceria na VM — depois do deploy, com o site fora.
+
+    Quem valida é o próprio Caddy, na versão que o compose usa.
+    """
+    saida = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "-v",
+            f"{CADDYFILE}:/etc/caddy/Caddyfile:ro",
+            "caddy:2.10-alpine",
+            "caddy",
+            "validate",
+            "--config",
+            "/etc/caddy/Caddyfile",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert saida.returncode == 0, saida.stderr
 
 
 def test_o_deploy_usa_o_compose_de_producao() -> None:
@@ -192,6 +305,167 @@ def test_o_deploy_usa_o_compose_de_producao() -> None:
 
 
 BACKUP = RAIZ / "scripts" / "backup.sh"
+WORKFLOWS = RAIZ / ".github" / "workflows"
+
+
+class _SemDuplicatas(yaml.SafeLoader):
+    """Um carregador que enxerga o que o GitHub enxerga.
+
+    O YAML permissivo aceita chave repetida no mesmo mapa e fica com a última; o parser do
+    GitHub Actions **recusa o arquivo inteiro**. Um `working-directory:` duplicado por um
+    copiar-e-colar não deixaria nada vermelho aqui, e lá derrubaria o CI — inclusive o
+    `wait-on-check-action` do deploy e do release, que ficariam esperando para sempre por um
+    check que nunca aparece.
+    """
+
+
+def _mapa_sem_duplicatas(loader: yaml.SafeLoader, no: yaml.MappingNode) -> dict[Any, Any]:
+    vistas: set[Any] = set()
+    for chave, _ in no.value:
+        nome = loader.construct_object(chave)
+        if nome in vistas:
+            linha = chave.start_mark.line + 1
+            raise yaml.YAMLError(f"chave duplicada {nome!r} na linha {linha}")
+        vistas.add(nome)
+    return yaml.SafeLoader.construct_mapping(loader, no)
+
+
+_SemDuplicatas.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _mapa_sem_duplicatas,
+)
+
+
+@pytest.mark.parametrize("arquivo", sorted(WORKFLOWS.glob("*.yml")), ids=lambda p: p.name)
+def test_o_workflow_carrega_como_o_github_carrega(arquivo: Path) -> None:
+    yaml.load(arquivo.read_text(encoding="utf-8"), _SemDuplicatas)
+
+
+def _rodar_backup(
+    tmp_path: Path, banco_url: str, *, comando: str = "guardar"
+) -> subprocess.CompletedProcess[str]:
+    """Roda o `backup.sh` com um `pg_dump` de mentira no `PATH`.
+
+    O que interessa aqui não é o Postgres — é o que o script faz **em volta** dele: com que
+    permissão o arquivo nasce, e o que ele passa na linha de comando. As duas coisas são
+    invisíveis num teste que precise de banco, e são as que expõem dado.
+    """
+    falso = tmp_path / "bin"
+    falso.mkdir()
+    (falso / "pg_dump").write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$@" > "$TMP_ARGUMENTOS"\n'
+        'while [ "$1" != "-f" ]; do shift; done\necho dump > "$2"\n'
+    )
+    (falso / "pg_dump").chmod(0o755)
+    return subprocess.run(
+        ["bash", str(BACKUP), comando],
+        capture_output=True,
+        text=True,
+        env={
+            "PATH": f"{falso}:{os.environ['PATH']}",
+            "HOME": str(tmp_path),
+            "BANCO_URL": banco_url,
+            "DESTINO": str(tmp_path / "backups"),
+            "TMP_ARGUMENTOS": str(tmp_path / "argumentos.txt"),
+        },
+    )
+
+
+def test_o_dump_nasce_ilegivel_para_o_resto_da_maquina(tmp_path: Path) -> None:
+    """Ele traz nome, e-mail, hash de senha e todas as dívidas de todo mundo.
+
+    Com o umask do cron (0022) o arquivo saía 0644, legível por qualquer conta local da VM —
+    inclusive a da outra aplicação que divide a máquina.
+    """
+    saida = _rodar_backup(tmp_path, "postgresql+asyncpg://medeve:medeve@banco:5432/medeve")
+    assert saida.returncode == 0, saida.stderr
+
+    dumps = list((tmp_path / "backups").glob("medeve-*.dump"))
+    assert len(dumps) == 1
+    assert oct(dumps[0].stat().st_mode)[-3:] == "600"
+    assert oct((tmp_path / "backups").stat().st_mode)[-3:] == "700"
+
+
+def test_a_senha_do_banco_nao_vai_na_linha_de_comando(tmp_path: Path) -> None:
+    """`ps aux` durante o dump mostraria a senha inteira, e a VM é compartilhada.
+
+    A senha sai da URL e vai por `PGPASSWORD`, já decodificada: a URL a traz percent-encoded, e
+    o libpq quer o texto literal — mandar a forma codificada daria "autenticação falhou" com a
+    senha certa.
+    """
+    saida = _rodar_backup(tmp_path, "postgresql+asyncpg://medeve:seg%40redo@banco:5432/medeve")
+    assert saida.returncode == 0, saida.stderr
+
+    argumentos = (tmp_path / "argumentos.txt").read_text()
+    assert "seg%40redo" not in argumentos
+    assert "seg@redo" not in argumentos
+    assert "postgresql://medeve@banco:5432/medeve" in argumentos
+
+
+def test_sem_banco_url_o_backup_nao_faz_nada(tmp_path: Path) -> None:
+    """Rodar sem configuração não pode criar um arquivo vazio que pareça um backup."""
+    saida = _rodar_backup(tmp_path, "")
+    assert saida.returncode == 2
+    assert not (tmp_path / "backups").exists()
+
+
+def test_a_restauracao_de_conferencia_nao_sai_da_maquina() -> None:
+    """Durante a conferência esse container tem **todos** os dados de produção dentro.
+
+    Com a senha `teste`, e o cabeçalho manda rodar isto na VM: sem o endereço no `-p`, ele fica
+    aberto na internet pelo tempo da restauração.
+    """
+    assert "-p 127.0.0.1:55434:5432" in BACKUP.read_text()
+
+
+RES = RAIZ / "app" / "android" / "app" / "src" / "main" / "res"
+
+
+def _primeiro_opaco(caminho: Path) -> tuple[int, int, int]:
+    """A cor do anel externo: o primeiro pixel opaco varrendo do lado, na altura do centro."""
+    from PIL import Image
+
+    imagem = Image.open(caminho).convert("RGBA")
+    meio = imagem.height // 2
+    for x in range(imagem.width):
+        pixel = imagem.getpixel((x, meio))
+        assert isinstance(pixel, tuple)
+        if pixel[3] > 200:
+            return (pixel[0], pixel[1], pixel[2])
+    raise AssertionError(f"{caminho} não tem pixel opaco no meio")
+
+
+def test_a_marca_do_escuro_foi_misturada_contra_o_escuro() -> None:
+    """Os anéis são o mesmo verde a 30% e 55%, e translucidez tem de virar cor de algum fundo.
+
+    Misturados contra o container claro, saíam dois anéis verde-menta berrantes sobre um fundo
+    quase preto — e o arquivo "para conferência" era o único gerado certo, então olhar para ele
+    não mostrava o defeito. A conferência agora é sobre o que vai no APK.
+    """
+    escuro = _primeiro_opaco(RES / "drawable-night-xxhdpi" / "marca.png")
+    # Perto do fundo `#121417`, e longe do container claro `#E6F4EA`.
+    assert sum(escuro) < sum((0x60, 0x60, 0x60)), f"o anel do escuro saiu claro demais: {escuro}"
+
+    claro = _primeiro_opaco(RES / "drawable-xxhdpi" / "marca.png")
+    assert sum(claro) > sum((0x90, 0x90, 0x90)), f"o anel do claro saiu escuro demais: {claro}"
+
+
+def test_o_icone_monocromatico_tem_a_forma_no_alfa() -> None:
+    """O Android 13+ tinge essa camada pelo **alfa**, e ignora a cor.
+
+    Reaproveitar a frente colorida dava um disco chapado sem rosto: lá a forma está na cor, e o
+    alfa é 255 em tudo, inclusive nos olhos.
+    """
+    from PIL import Image
+
+    mono = Image.open(RES / "mipmap-xxhdpi" / "ic_launcher_monochrome.png").convert("RGBA")
+    meio = mono.width // 2
+    # O olho é um furo: o tema aparece através dele.
+    olho = mono.getpixel((round(meio - 6.5 * mono.width * 0.52 / 88), meio))
+    nucleo = mono.getpixel((meio, meio + round(mono.width * 0.05)))
+    assert isinstance(olho, tuple) and isinstance(nucleo, tuple)
+    assert olho[3] == 0, "o olho não é furo — o ícone temático fica sem rosto"
+    assert nucleo[3] == 255
 
 
 def test_o_backup_confere_todas_as_tabelas() -> None:

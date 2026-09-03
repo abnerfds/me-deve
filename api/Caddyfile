@@ -21,6 +21,13 @@
 }
 
 api.medeve.app {
+	# Corpo de pedido e cabeçalho com teto. O `X-Forwarded-For` é lido separando por vírgula
+	# (RN-165): um cabeçalho de 1 MB viraria dezenas de milhares de pedaços por requisição, com
+	# o custo escolhido por quem chama. O maior corpo legítimo é a mensagem para o Téo.
+	request_body {
+		max_size 256KB
+	}
+
 	# `reverse_proxy` já escreve `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Forwarded-Host`.
 	# O nome `api` é o do serviço no compose — os dois containers estão na mesma rede.
 	reverse_proxy api:8000
@@ -34,6 +41,11 @@ api.medeve.app {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		# A API não é embutida em lugar nenhum.
 		X-Frame-Options "DENY"
+		# As páginas de `12f` são HTML servido pela própria API, e abrem em navegador de
+		# verdade. Elas não carregam script, estilo nem imagem de fora — o `default-src
+		# 'self'` só diz isso em voz alta, e fecha a porta de injeção que sobraria.
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()"
 		-Server
 	}
 
@@ -50,12 +62,17 @@ api.medeve.app {
 # O domínio sem `api.` serve as mesmas páginas: os links de `12f` que o e-mail e a ficha do Play
 # usam são `medeve.app/termos` e `medeve.app/privacidade`, sem subdomínio.
 medeve.app, www.medeve.app {
+	request_body {
+		max_size 256KB
+	}
 	reverse_proxy api:8000
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
+		Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+		Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()"
 		-Server
 	}
 	encode gzip

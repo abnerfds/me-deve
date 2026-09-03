@@ -498,6 +498,33 @@ void main() {
       expect(await cofre.ler(chaveDoTema), 'dark');
     });
 
+    testWidgets('RN-149 — sair da conta não deixa a pele da pessoa anterior', (tester) async {
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil(tema: 'escuro'))
+        ..responder('GET /devedores', 401, {
+          'mensagem': 'Sessão expirada.',
+          'campo': null,
+          'regra': null,
+        })
+        ..responder('POST /auth/renovar', 401, {
+          'mensagem': 'Sessão expirada.',
+          'campo': null,
+          'regra': null,
+        });
+
+      await tester.pumpWidget(appCom(api, cofre));
+      await tester.pumpAndSettle();
+
+      // A sessão caiu (RN-102) e o app voltou para "Entrar". A pele de quem saiu não fica.
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      final material = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(material.themeMode, ThemeMode.system);
+      expect(await cofre.ler(chaveDoTema), isNull);
+    });
+
     testWidgets('o Início mostra 1m quando a nuvem não responde', (tester) async {
       final cofre = CofreEmMemoria();
       await cofre.gravar('token_de_acesso', 'a');

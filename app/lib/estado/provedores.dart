@@ -118,6 +118,13 @@ final devedoresApiProvider = Provider<DevedoresApi>(
 /// Perfil de quem está logado (`1l`, `12b`). Nulo antes de entrar.
 final perfilProvider = StateProvider<Perfil?>((ref) => null);
 
+/// O que Ajustes não conseguiu salvar (`1l`).
+///
+/// Fora da tela porque a casca reconstrói `FluxoDeAjustes` a cada troca de aba: guardado no
+/// `State`, o aviso morria junto com a tela, e a pessoa via a pele voltar sem explicação
+/// nenhuma. É o único caminho em que o app desfaz algo que a pessoa acabou de pedir.
+final falhaAoSalvarProvider = StateProvider<String?>((ref) => null);
+
 /// O que o onboarding acumulou entre os passos 2 e 4.
 @immutable
 class RascunhoDaConta {

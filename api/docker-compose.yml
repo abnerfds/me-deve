@@ -10,9 +10,10 @@ services:
       POSTGRES_USER: medeve
       POSTGRES_PASSWORD: medeve
       POSTGRES_DB: medeve
-    # Porta alta do lado de fora: a máquina de quem desenvolve já tem Postgres em 5432 e 5433,
-    # com dados de outras aplicações. Este banco aqui é descartável e não disputa porta com nada.
-    ports: ["55432:5432"]
+    # Porta alta e **presa ao localhost**: a máquina de quem desenvolve já tem Postgres em 5432
+    # e 5433, com dados de outras aplicações. Este banco é descartável, não disputa porta com
+    # nada, e não tem por que ser alcançável de fora da máquina — a senha dele é `medeve`.
+    ports: ["127.0.0.1:55432:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U medeve"]
       interval: 5s
@@ -29,7 +30,12 @@ services:
       banco:
         condition: service_healthy
     environment:
-      BANCO_URL: postgresql+asyncpg://medeve:medeve@banco:5432/medeve
+      # O padrão é o Postgres descartável do lado, para desenvolver sem configurar nada. Em
+      # produção o `.env` da VM manda, e é o único jeito de apontar para o banco de verdade:
+      # sem o `${...}`, o valor literal daqui ganhava do `.env` — o Compose só usa o arquivo
+      # para **interpolar** — e os dados de produção iriam para um container efêmero enquanto o
+      # backup faria dump do banco certo, vazio.
+      BANCO_URL: ${BANCO_URL:-postgresql+asyncpg://medeve:medeve@banco:5432/medeve}
       # Sem padrão de propósito: um segredo versionado passa no `min_length=32` e faria a API
       # subir assinando token com uma string pública, sem nada avisar. Vazio, quem recusa é a
       # própria aplicação (`app/configuracoes.py`), com a mensagem dizendo o que falta.

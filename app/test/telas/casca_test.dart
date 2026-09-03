@@ -24,6 +24,7 @@ import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
+import 'package:medeve/estado/tema.dart';
 import 'package:medeve/telas/casca.dart';
 
 import '../apoio/fixtures.dart';
@@ -267,17 +268,32 @@ Future<void> tocarNoTeo(WidgetTester tester) async {
         // a escuta explicitamente.
         escutaProvider.overrideWithValue(escuta ?? EscutaDeTeste()),
       ],
-      child: MaterialApp(
-        theme: construirTema(),
-        // A mesma configuração de idioma da raiz do app: o calendário depende dela.
-        locale: const Locale('pt', 'BR'),
-        supportedLocales: const [Locale('pt', 'BR')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: CascaDoApp(aoSairDaConta: aoSair ?? () {}, hoje: DateTime(2026, 8, 27)),
+      // O `Consumer` existe para o `themeMode` abaixo: sem ele o arnês pintava sempre claro, e
+      // a pele ficava inobservável — apagar a pintura otimista inteira de `_mudarAparencia`
+      // deixava a suíte verde. As mesmas três coisas da raiz do app: os dois temas, o modo
+      // escolhido, e a sincronia do perfil.
+      child: Consumer(
+        builder: (context, ref, _) {
+          ref.listen(perfilProvider, (_, perfil) {
+            if (perfil != null) {
+              unawaited(ref.read(temaEscolhidoProvider.notifier).sincronizar(perfil.tema));
+            }
+          });
+          return MaterialApp(
+            theme: construirTema(),
+            darkTheme: construirTemaEscuro(),
+            themeMode: ref.watch(temaEscolhidoProvider),
+            // A mesma configuração de idioma da raiz do app: o calendário depende dela.
+            locale: const Locale('pt', 'BR'),
+            supportedLocales: const [Locale('pt', 'BR')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: CascaDoApp(aoSairDaConta: aoSair ?? () {}, hoje: DateTime(2026, 8, 27)),
+          );
+        },
       ),
     ),
     saidas: saidas,
@@ -844,6 +860,63 @@ void main() {
       final escolha = tester.widget<EscolhaDeAparencia>(find.byType(EscolhaDeAparencia));
       expect(escolha.escolhido, ThemeMode.system);
       expect(find.textContaining('nuvem'), findsWidgets);
+    });
+
+    ThemeMode peleNaTela(WidgetTester tester) =>
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
+
+    testWidgets('RN-149 — mexer num lembrete depois não desfaz a aparência', (tester) async {
+      // O perfil em memória guardava o `tema` da abertura, e `_mudarLembretes` o remontava com
+      // esse valor velho. A raiz sincroniza a pele pelo perfil, então o toque no interruptor
+      // devolvia o app ao tema anterior — sem erro nenhum, e corrompendo o cache junto.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 200, {
+          'perfil': perfil(tema: 'escuro'),
+          'journal_id': null,
+        });
+
+      await abrirAjustes(tester, api);
+      await tester.tap(find.text('Escuro'));
+      await tester.pumpAndSettle();
+      expect(peleNaTela(tester), ThemeMode.dark);
+
+      // O que segura a regra: o perfil em memória passa a ser o que o servidor devolveu. Sem
+      // isto ele guarda o tema da abertura, e qualquer remontagem — um toque num interruptor —
+      // o devolve para a raiz, que repinta o app com a pele velha.
+      final container = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+      expect(container.read(perfilProvider)!.tema, 'escuro');
+
+      api.responder('PATCH /configuracoes', 200, {
+        'perfil': perfil(tema: 'escuro', diario: true),
+        'journal_id': 'j1',
+      });
+      await tester.tap(find.text('Lembretes de cobrança'));
+      // Sem `pumpAndSettle`: o defeito acontecia **antes** da resposta chegar. A tela remonta o
+      // perfil na hora, para o interruptor mexer sem esperar a rede, e era essa remontagem que
+      // carregava o tema velho. Esperar a resposta esconderia a piscada.
+      await tester.pump();
+      expect(peleNaTela(tester), ThemeMode.dark);
+
+      await tester.pumpAndSettle();
+      expect(peleNaTela(tester), ThemeMode.dark);
+    });
+
+    testWidgets('RN-149 — servidor que ignora o campo não passa por salvo', (tester) async {
+      // Um servidor anterior a RN-149 descarta `tema` do pedido e responde 200. A escolha
+      // morreria no cofre, e a primeira recarga de perfil a desfaria sem nada dizer.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 200, {'perfil': perfil(), 'journal_id': null});
+
+      await abrirAjustes(tester, api);
+      await tester.tap(find.text('Escuro'));
+      await tester.pumpAndSettle();
+
+      expect(peleNaTela(tester), ThemeMode.system);
+      expect(find.textContaining('aparência'), findsWidgets);
     });
 
     testWidgets('9b — sair limpa a sessão', (tester) async {

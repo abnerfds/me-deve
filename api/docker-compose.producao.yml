@@ -12,10 +12,17 @@
 # 3. **Os dois voltam sozinhos.** `restart: unless-stopped` — uma VM que reinicia às 4h da
 #    manhã não pode depender de alguém perceber.
 #
-# O Postgres não sobe aqui: em produção ele é o da VM, compartilhado com outra aplicação.
+# O Postgres não sobe aqui: em produção ele é o da VM, compartilhado com outra aplicação. Não
+# basta não citá-lo no `up` — o `depends_on` do arquivo base o arrastava junto, e por isso ele é
+# zerado abaixo.
 services:
   api:
     restart: unless-stopped
+    networks: [frente]
+    # O `depends_on` do arquivo base arrastava o Postgres descartável para a VM: `up -d api
+    # caddy` subia o `banco` junto, com senha `medeve` e a porta publicada. Em produção o banco
+    # é o da VM, e este serviço não pode nem existir.
+    depends_on: !reset []
     # Só o Caddy alcança. `expose` em vez de `ports` bastaria, mas manter o mapeamento em
     # localhost deixa o `curl http://127.0.0.1:8000/saude` funcionando na VM, que é como se
     # descobre se o problema é a API ou o proxy.
@@ -35,6 +42,13 @@ services:
     image: caddy:2.10-alpine
     restart: unless-stopped
     depends_on: [api]
+    networks:
+      # Endereço fixo, e não o que o Docker sortear na subida. `PROXIES_CONFIAVEIS` precisa
+      # nomear quem escreve o `X-Forwarded-For` (RN-165), e um IP que muda a cada `down && up`
+      # faria a API parar de confiar no proxy justamente depois de um reinício — passando a usar
+      # o IP dele como origem de todo mundo, um balde único para o mundo inteiro.
+      frente:
+        ipv4_address: 10.77.0.2
     ports:
       - "80:80"
       - "443:443"
@@ -51,6 +65,14 @@ services:
       options:
         max-size: "20m"
         max-file: "5"
+
+networks:
+  # Sub-rede escolhida fora das faixas que o Docker sorteia por padrão (172.17–172.31): a VM roda
+  # outra aplicação, com redes próprias, e uma colisão derrubaria as duas.
+  frente:
+    ipam:
+      config:
+        - subnet: 10.77.0.0/24
 
 volumes:
   caddy-dados:

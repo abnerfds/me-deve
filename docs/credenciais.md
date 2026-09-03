@@ -94,10 +94,16 @@ Sobre as duas últimas linhas, que são as que mais dão problema se passarem ba
 - **`JWT_SEGREDO`**: gere com `openssl rand -base64 48`. Um segredo versionado assina token que
   qualquer pessoa com acesso ao código forja. A API se recusa a subir com ele vazio ou curto — e
   isso é conferido no health check, não só na primeira requisição.
-- **`PROXIES_CONFIAVEIS`**: o IP do terminador TLS que fica na frente da API (nginx, Caddy,
-  Cloudflare). **Sem ele, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165 passa
-  a valer para o mundo inteiro junto**: dez senhas erradas de qualquer pessoa trancam o login do
-  app para todos. Com ele, o teto volta a ser por cliente.
+- **`PROXIES_CONFIAVEIS`**: quem escreve o `X-Forwarded-For` — o terminador TLS na frente da
+  API. **Com o valor errado, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165
+  passa a valer para o mundo inteiro junto**: dez senhas erradas de qualquer pessoa trancam o
+  login do app para todos.
+
+  Com o `docker-compose.producao.yml` deste repositório o valor é **`10.77.0.0/24`** — a rede
+  `frente`, em que o Caddy tem endereço fixo `10.77.0.2`. A faixa é aceita além do endereço
+  solto, e é ela que se recomenda: um `docker compose down && up` recria o container, e um
+  endereço exato deixaria de casar exatamente depois de um reinício. Atrás de Cloudflare ou de
+  um proxy fora do Docker, o valor é o IP (ou a faixa) dele, separando por vírgula.
 
 Também no `.env`, opcionais com padrão sensato: `MEDEVE_DOCS` (deixe **fora** do arquivo em
 produção — a documentação aberta entrega o mapa da API), `RESEND_REMETENTE`, `URL_DO_APP`,

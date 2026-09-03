@@ -12,6 +12,11 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
+# A chave SSH da VM passa por uma action de terceiro. O `GITHUB_TOKEN` só precisa ler.
+permissions:
+  contents: read
+  checks: read
+
 jobs:
   esperar-o-ci:
     name: O CI precisa estar verde
@@ -50,9 +55,15 @@ jobs:
             # é para ela que o `downgrade` volta se o smoke falhar. Sem isto, o rollback devolvia
             # o código antigo e deixava o schema novo em cima — que é justamente o estado que o
             # segundo smoke acusa sem ter como consertar.
+            #
+            # `|| : >` porque no **primeiro** deploy não há nada disto: sem imagem construída e
+            # sem banco alcançável, o `alembic` falha e o `set -e` matava o passo antes do
+            # `git reset` — o deploy só funcionava se já estivesse no ar. Arquivo vazio é a
+            # resposta certa para "não havia revisão anterior", e o rollback já a trata.
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
               run --rm --no-deps -T api \
-              alembic current 2>/dev/null | tail -1 | awk '{print $1}' > .revisao-anterior
+              alembic current 2>/dev/null | tail -1 | awk '{print $1}' > .revisao-anterior \
+              || : > .revisao-anterior
             git fetch --all && git reset --hard ${{ github.sha }}
             # Em produção sobe a API e o terminador TLS: o Postgres é o da VM,
             # compartilhado com outra aplicação, e o schema `medeve` já existe.
@@ -76,9 +87,14 @@ jobs:
             # precisa desfazer. Banco sem revisão nenhuma (primeira subida) não tem o que voltar.
             REVISAO="$(cat .revisao-anterior || true)"
             if [ -n "$REVISAO" ]; then
+              # `|| echo` e não deixar o `set -e` matar: se o `downgrade` não passar, voltar o
+              # **código** ainda é melhor que não voltar nada. Morrendo aqui, o passo inteiro
+              # falhava e a verificação do rollback — que só roda com ele "success" — nunca
+              # acontecia: o deploy terminava com o código quebrado no ar e ninguém conferindo.
               docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
-              run --rm --no-deps -T api \
-                alembic downgrade "$REVISAO"
+                run --rm --no-deps -T api \
+                alembic downgrade "$REVISAO" \
+                || echo "::warning::o downgrade para $REVISAO falhou; voltando só o código"
             fi
             git reset --hard "$(cat .versao-anterior)"
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \

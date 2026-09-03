@@ -38,6 +38,9 @@ dev = [
     # `scripts/marca.py` desenha o ícone. Vinha de carona pelo reportlab; declarada porque o
     # gate da marca depende dela, e dependência transitiva some sem avisar.
     "pillow>=11.0",
+    # O gate que lê os workflows como o GitHub os lê.
+    "pyyaml>=6.0",
+    "types-PyYAML",
 ]
 
 [build-system]

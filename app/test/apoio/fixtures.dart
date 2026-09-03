@@ -9,12 +9,17 @@ import 'dart:convert';
 
 import 'package:medeve/dados/dinheiro.dart';
 
-Map<String, dynamic> perfil({bool pro = false, bool carencia = false, String tema = 'sistema'}) => {
+Map<String, dynamic> perfil({
+  bool pro = false,
+  bool carencia = false,
+  String tema = 'sistema',
+  bool diario = false,
+}) => {
   'id': '00000000-0000-0000-0000-000000000001',
   'nome': 'Marina Souza',
   'email': 'marina@gmail.com',
   'lembrete_atraso': true,
-  'lembrete_diario': false,
+  'lembrete_diario': diario,
   'tema': tema,
   'pro': pro,
   'pro_ate': pro ? '2026-09-27T03:00:00Z' : null,
