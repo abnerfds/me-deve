@@ -1,9 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// A chave de publicação nunca entra no repositório: perder a keystore significa não conseguir
+// mais atualizar o app publicado, e uma que vaza permite assinar um APK em nome do produto.
+// O caminho é lido de `key.properties`, procurado primeiro em `android/` (onde a documentação
+// do Flutter o coloca) e depois em `~/.medeve/`, que é onde ele mora nesta máquina.
+val arquivoDaChave = listOf(
+    rootProject.file("key.properties"),
+    File(System.getProperty("user.home"), ".medeve/key.properties"),
+).firstOrNull { it.exists() }
+
+val chave = Properties().apply { arquivoDaChave?.inputStream()?.use { load(it) } }
 
 android {
     namespace = "br.com.medeve.app"
@@ -30,11 +43,38 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (arquivoDaChave != null) {
+            create("publicacao") {
+                storeFile = file(chave.getProperty("storeFile"))
+                storePassword = chave.getProperty("storePassword")
+                keyAlias = chave.getProperty("keyAlias")
+                keyPassword = chave.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // A chave de publicação é do usuário e mora fora do repositório; até ela existir,
-            // o release assina com a de debug para `flutter run --release` funcionar.
-            signingConfig = signingConfigs.getByName("debug")
+            // O R8 apaga o que ninguém chama e renomeia o resto: APK menor e código difícil de
+            // ler em quem baixar o arquivo. As regras de `proguard-rules.pro` protegem as três
+            // bibliotecas que resolvem classe por nome em tempo de execução — sem elas, anúncio,
+            // compra e lembrete quebram sem erro nenhum.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+
+            // Sem `key.properties` — numa máquina que só roda o app, ou no CI que só constrói
+            // debug — o release volta a assinar com a chave de debug, para `flutter run
+            // --release` continuar funcionando. O que o Play recebe é sempre o outro caminho.
+            signingConfig = if (arquivoDaChave != null) {
+                signingConfigs.getByName("publicacao")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

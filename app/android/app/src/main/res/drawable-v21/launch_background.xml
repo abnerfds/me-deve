@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Modify this file to customize your launch splash screen -->
+<!-- A tela de abertura: o fundo do tema e o Téo no meio. O Flutter a remove no primeiro quadro
+     que desenha, então ela existe para que a espera não seja um retângulo branco sem nome. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
-
-    <!-- You can insert your own image assets here -->
-    <!-- <item>
+    <item android:drawable="@color/fundo_da_abertura" />
+    <item>
         <bitmap
             android:gravity="center"
-            android:src="@mipmap/launch_image" />
-    </item> -->
+            android:src="@drawable/marca" />
+    </item>
 </layer-list>

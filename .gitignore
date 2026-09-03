@@ -31,3 +31,9 @@ app/coverage/
 
 # Sistema
 .DS_Store
+
+# A chave de publicação do Android. Perder a keystore significa não conseguir mais atualizar o
+# app publicado; versioná-la permite a qualquer pessoa assinar um APK em nome do produto.
+key.properties
+*.jks
+*.keystore

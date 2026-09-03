@@ -35,6 +35,9 @@ dev = [
     "types-passlib",
     "types-reportlab",
     "pypdf>=5.1",
+    # `scripts/marca.py` desenha o ícone. Vinha de carona pelo reportlab; declarada porque o
+    # gate da marca depende dela, e dependência transitiva some sem avisar.
+    "pillow>=11.0",
 ]
 
 [build-system]

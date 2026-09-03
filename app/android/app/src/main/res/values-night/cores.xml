@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- `16e`: cinza-grafite, nunca preto puro — preto puro causa smearing em OLED. -->
+    <color name="fundo_da_abertura">#121417</color>
+</resources>

@@ -137,17 +137,28 @@ Isso é o único item da lista que ainda **pede código**: o envio pelo servidor
 
 ---
 
-## 6. Assinatura do APK — 1 keystore
+## 6. Assinatura do APK — feito, com uma coisa para você fazer
 
-`app/android/app/build.gradle.kts` assina o release com a chave de **debug**, para
-`flutter run --release` funcionar. O Play recusa APK assim.
+A chave de publicação existe: `~/.medeve/medeve.jks` (PKCS12, RSA 2048, válida por 10 000 dias,
+alias `medeve`), com a senha em `~/.medeve/key.properties`. O Gradle a procura primeiro em
+`app/android/key.properties` e depois em `~/.medeve/`; sem nenhum dos dois, o release volta a
+assinar com a de debug para `flutter run --release` continuar funcionando, e
+`scripts/build_app.sh appbundle` recusa antes de gastar o build. `.gitignore` recusa `*.jks` e
+`key.properties`.
 
-Antes de publicar: gerar keystore (`keytool -genkey -v -keystore medeve.jks -keyalg RSA -keysize
-2048 -validity 10000 -alias medeve`), guardar fora do repositório, e apontar o `signingConfig` de
-release para ela.
+Impressão SHA-256 do certificado:
+`BD:BB:76:A6:64:F6:5E:5D:13:A0:4D:A2:0F:87:53:47:C4:28:CC:B3:37:D4:DB:A9:0B:50:B9:23:3A:D3:9E:C2`
 
-**Guarde essa chave e a senha em lugar seguro.** Perder a keystore significa não conseguir mais
-atualizar o app publicado — não há recuperação.
+**O que falta é seu, e não dá para eu fazer: guardar uma cópia dos dois arquivos fora desta
+máquina.** Perder a keystore significa não conseguir mais atualizar o app publicado — não há
+recuperação, nem pelo Google. Um pendrive ou um cofre de senhas resolve.
+
+**Para o CI publicar sozinho**, `release.yml` pede dois segredos no GitHub:
+
+| Segredo | Como obter |
+|---|---|
+| `ANDROID_KEYSTORE` | `base64 -w0 ~/.medeve/medeve.jks` |
+| `ANDROID_KEYSTORE_SENHA` | a linha `storePassword` de `~/.medeve/key.properties` |
 
 ---
 

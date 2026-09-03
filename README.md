@@ -118,6 +118,37 @@ reprova ninguém.
 
 ---
 
+## Publicar
+
+```bash
+# O que sobe para o Play. Sai assinado com a chave de publicação, minificado pelo R8.
+./scripts/build_app.sh                # .aab
+./scripts/build_app.sh apk            # APK, para instalar à mão no aparelho
+
+# A marca — ícone, splash e os assets da ficha da loja — sai do orbe do Téo:
+python3 scripts/marca.py
+```
+
+**A chave de publicação** mora em `~/.medeve/medeve.jks`, com a senha em
+`~/.medeve/key.properties`. Nenhum dos dois entra no repositório, e o `.gitignore` recusa
+`*.jks` e `key.properties` por engano. **Perder essa chave significa não conseguir mais
+atualizar o app publicado** — não há recuperação; guarde uma cópia fora desta máquina. O Gradle
+a procura em `app/android/key.properties` e depois em `~/.medeve/`; sem nenhum dos dois, o
+release volta a assinar com a chave de debug, para `flutter run --release` continuar
+funcionando, e `build_app.sh appbundle` recusa antes de gastar o build.
+
+**O `versionCode`** cresce sozinho: `release.yml` passa o número da execução do workflow, que o
+Play exige que suba a cada envio. O `versionName` continua vindo do `pubspec.yaml`, porque esse
+é para gente ler.
+
+**O mapa do R8** (`app/build/app/outputs/mapping/release/mapping.txt`) sobe junto com o `.aab`.
+Sem ele, o relatório de erro do Play chega com os nomes trocados e não aponta linha nenhuma.
+
+O que ainda falta para publicar de verdade — domínio, TLS, conta de serviço do Play — está em
+`docs/credenciais.md`, com a ordem de fazer.
+
+---
+
 ## Estrutura
 
 ```

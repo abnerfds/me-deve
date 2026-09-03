@@ -104,9 +104,12 @@ def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:
                 dentro = True
             elif texto == "// coverage:ignore-end":
                 dentro = False
-            elif "// coverage:ignore-line" in texto:
-                linhas += 1
-            elif dentro and texto and not texto.startswith("//"):
+            # As duas saídas contam igual: a linha solta marcada, e a linha de código de
+            # dentro de um bloco. Comentário e linha em branco dentro do bloco não contam —
+            # eles não são código dispensado, são texto.
+            elif "// coverage:ignore-line" in texto or (
+                dentro and texto and not texto.startswith("//")
+            ):
                 linhas += 1
         if linhas:
             contagem.append((str(arquivo.relative_to(base)), linhas))

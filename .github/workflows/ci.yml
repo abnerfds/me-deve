@@ -50,6 +50,12 @@ jobs:
           uv run ruff check ../scripts
           uv run ruff format --check ../scripts
           uv run mypy ../scripts
+      - name: A marca continua saindo do gerador
+        run: |
+          uv run python ../scripts/marca.py > /dev/null
+          git -C .. diff --exit-code -- app/android/app/src/main/res app/marca \
+            || { echo "::error::o ícone versionado não é o que scripts/marca.py produz"; exit 1; }
+        working-directory: api
         working-directory: api
       - name: Testes com cobertura de 100%
         run: uv run python -m pytest tests --cov --cov-branch
