@@ -1,0 +1,58 @@
+# O que muda na VM, em cima de `docker-compose.yml`.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.producao.yml up -d --build api caddy
+#
+# Três diferenças, e nenhuma delas é a aplicação:
+#
+# 1. **A API deixa de escutar na rede.** Sem este arquivo ela publica `8000` em todas as
+#    interfaces da VM, em texto puro — qualquer pessoa que alcance a máquina fala com ela
+#    direto, por fora do TLS e por fora do limite de tentativas por IP. Aqui a porta fica
+#    presa a `127.0.0.1`, e quem entra é o Caddy, pela rede interna do compose.
+# 2. **Entra o terminador TLS.** O `Caddyfile` ao lado.
+# 3. **Os dois voltam sozinhos.** `restart: unless-stopped` — uma VM que reinicia às 4h da
+#    manhã não pode depender de alguém perceber.
+#
+# O Postgres não sobe aqui: em produção ele é o da VM, compartilhado com outra aplicação.
+services:
+  api:
+    restart: unless-stopped
+    # Só o Caddy alcança. `expose` em vez de `ports` bastaria, mas manter o mapeamento em
+    # localhost deixa o `curl http://127.0.0.1:8000/saude` funcionando na VM, que é como se
+    # descobre se o problema é a API ou o proxy.
+    # `!override` porque o compose **soma** listas ao mesclar arquivos: sem ele, a API ficaria
+    # com os dois mapeamentos, e o `0.0.0.0:8000` do arquivo base continuaria aberto — a porta
+    # fechada em cima da porta aberta não fecha nada.
+    ports: !override ["127.0.0.1:8000:8000"]
+    logging:
+      driver: json-file
+      options:
+        # Uma linha JSON por requisição enche disco. Sem teto, o log derruba a VM antes de
+        # qualquer bug derrubar a API.
+        max-size: "20m"
+        max-file: "5"
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # O certificado e a chave privada. Perder este volume faz o Caddy pedir tudo de novo ao
+      # Let's Encrypt, e há limite semanal por domínio.
+      - caddy-dados:/data
+      - caddy-config:/config
+      - caddy-log:/var/log/caddy
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  caddy-dados:
+  caddy-config:
+  caddy-log:

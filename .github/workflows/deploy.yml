@@ -50,12 +50,14 @@ jobs:
             # é para ela que o `downgrade` volta se o smoke falhar. Sem isto, o rollback devolvia
             # o código antigo e deixava o schema novo em cima — que é justamente o estado que o
             # segundo smoke acusa sem ter como consertar.
-            docker compose -f api/docker-compose.yml run --rm --no-deps -T api \
+            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              run --rm --no-deps -T api \
               alembic current 2>/dev/null | tail -1 | awk '{print $1}' > .revisao-anterior
             git fetch --all && git reset --hard ${{ github.sha }}
-            # Em produção sobe só a API: o Postgres é o da VM, compartilhado com outra
-            # aplicação, e o schema `medeve` já existe.
-            docker compose -f api/docker-compose.yml up -d --build api
+            # Em produção sobe a API e o terminador TLS: o Postgres é o da VM,
+            # compartilhado com outra aplicação, e o schema `medeve` já existe.
+            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              up -d --build api caddy
       - name: Smoke — o que subiu responde e fala com o banco
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
       - name: Voltar atrás quando o smoke falha
@@ -74,11 +76,13 @@ jobs:
             # precisa desfazer. Banco sem revisão nenhuma (primeira subida) não tem o que voltar.
             REVISAO="$(cat .revisao-anterior || true)"
             if [ -n "$REVISAO" ]; then
-              docker compose -f api/docker-compose.yml run --rm --no-deps -T api \
+              docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              run --rm --no-deps -T api \
                 alembic downgrade "$REVISAO"
             fi
             git reset --hard "$(cat .versao-anterior)"
-            docker compose -f api/docker-compose.yml up -d --build api
+            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              up -d --build api caddy
       - name: E o que voltou também precisa responder
         # Rollback sem verificação é fé: se a versão anterior não subir, ninguém fica sabendo.
         if: failure() && steps.rollback.outcome == 'success'
