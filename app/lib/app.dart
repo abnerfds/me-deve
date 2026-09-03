@@ -61,6 +61,15 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
     // RN-102 — quando nem a renovação salva, o app volta para "Entrar" (`8c`).
     ref.listen(sessaoPerdidaProvider, (_, __) => _sair());
 
+    // RN-149 — a aparência vem da conta. Fica aqui, e não em cada tela que carrega o perfil,
+    // porque são quatro caminhos até ele (abrir, entrar, cadastrar e salvar ajustes) e três
+    // deles esqueceriam.
+    ref.listen(perfilProvider, (_, perfil) {
+      if (perfil != null) {
+        unawaited(ref.read(temaEscolhidoProvider.notifier).sincronizar(perfil.tema));
+      }
+    });
+
     return MaterialApp(
       title: 'Me Deve',
       debugShowCheckedModeBanner: false,

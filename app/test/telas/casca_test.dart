@@ -15,6 +15,7 @@ import 'package:medeve/dados/links.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
+import 'package:medeve/design/componentes/ajustes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/menus.dart';
@@ -793,6 +794,56 @@ void main() {
         ),
       );
       expect(linha.ligado, isTrue);
+    });
+
+    testWidgets('RN-149 — escolher a aparência salva na conta', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 200, {
+          'perfil': perfil(tema: 'escuro'),
+          'journal_id': null,
+        });
+
+      await abrirAjustes(tester, api);
+      await tester.tap(find.text('Escuro'));
+      await tester.pumpAndSettle();
+
+      expect(api.corpos.last['tema'], 'escuro');
+      // Só a aparência: os interruptores vão nulos, e RN-149 os deixa como estão.
+      expect(api.corpos.last['lembrete_atraso'], isNull);
+      expect(api.corpos.last['lembrete_diario'], isNull);
+    });
+
+    testWidgets('RN-149 — tocar na pele que já está escolhida não chama o servidor', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await abrirAjustes(tester, api);
+      await tester.tap(find.text('Sistema'));
+      await tester.pumpAndSettle();
+
+      // Sem roteiro para o PATCH: se a tela chamasse, o teste morreria na chamada não prevista.
+      expect(api.chamadas, isNot(contains('PATCH /configuracoes')));
+    });
+
+    testWidgets('RN-149 — aparência que não salva volta à pele anterior', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 500, {'detail': 'Internal Server Error'});
+
+      await abrirAjustes(tester, api);
+      await tester.tap(find.text('Escuro'));
+      await tester.pumpAndSettle();
+
+      // A tela não mente sobre o que está salvo: o segmentado volta para "Sistema", e a pessoa
+      // fica sabendo por quê.
+      final escolha = tester.widget<EscolhaDeAparencia>(find.byType(EscolhaDeAparencia));
+      expect(escolha.escolhido, ThemeMode.system);
+      expect(find.textContaining('nuvem'), findsWidgets);
     });
 
     testWidgets('9b — sair limpa a sessão', (tester) async {

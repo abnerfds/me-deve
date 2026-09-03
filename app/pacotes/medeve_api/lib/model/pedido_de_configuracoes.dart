@@ -15,25 +15,30 @@ class PedidoDeConfiguracoes {
   PedidoDeConfiguracoes({
     this.lembreteAtraso,
     this.lembreteDiario,
+    this.tema,
   });
 
   bool? lembreteAtraso;
 
   bool? lembreteDiario;
 
+  String? tema;
+
   @override
   bool operator ==(Object other) => identical(this, other) || other is PedidoDeConfiguracoes &&
     other.lembreteAtraso == lembreteAtraso &&
-    other.lembreteDiario == lembreteDiario;
+    other.lembreteDiario == lembreteDiario &&
+    other.tema == tema;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (lembreteAtraso == null ? 0 : lembreteAtraso!.hashCode) +
-    (lembreteDiario == null ? 0 : lembreteDiario!.hashCode);
+    (lembreteDiario == null ? 0 : lembreteDiario!.hashCode) +
+    (tema == null ? 0 : tema!.hashCode);
 
   @override
-  String toString() => 'PedidoDeConfiguracoes[lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario]';
+  String toString() => 'PedidoDeConfiguracoes[lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, tema=$tema]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -46,6 +51,11 @@ class PedidoDeConfiguracoes {
       json[r'lembrete_diario'] = this.lembreteDiario;
     } else {
       json[r'lembrete_diario'] = null;
+    }
+    if (this.tema != null) {
+      json[r'tema'] = this.tema;
+    } else {
+      json[r'tema'] = null;
     }
     return json;
   }
@@ -67,6 +77,7 @@ class PedidoDeConfiguracoes {
       return PedidoDeConfiguracoes(
         lembreteAtraso: mapValueOfType<bool>(json, r'lembrete_atraso'),
         lembreteDiario: mapValueOfType<bool>(json, r'lembrete_diario'),
+        tema: mapValueOfType<String>(json, r'tema'),
       );
     }
     return null;

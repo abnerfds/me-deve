@@ -13,6 +13,7 @@ import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
+import 'package:medeve/estado/tema.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/telas/onboarding/fluxo.dart';
 import 'package:medeve_api/api.dart';
@@ -467,6 +468,34 @@ void main() {
       // Lista vazia é `1f`, não uma tela em branco.
       expect(find.text('Ninguém te deve por aqui'), findsOneWidget);
       expect(api.chamadas, contains('GET /devedores'));
+    });
+
+    testWidgets('RN-149 — a pele vem da conta, não do aparelho', (tester) async {
+      // O cofre está vazio: é o perfil que chega do servidor que escurece o app. É o caso de
+      // quem entrou noutro aparelho, ou reinstalou — o cofre não sobrevive à desinstalação.
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil(tema: 'escuro'))
+        ..responder('GET /devedores', 200, {
+          'devedores': <Object>[],
+          'proximo_cursor': null,
+          'total_aberto_centavos': 0,
+          'total_aberto_formatado': r'R$ 0,00',
+          'total_recebido_centavos': 0,
+          'total_recebido_formatado': r'R$ 0,00',
+          'percentual_recebido': 0,
+          'quantidade_quitados': 0,
+        });
+
+      await tester.pumpWidget(appCom(api, cofre));
+      await tester.pumpAndSettle();
+
+      final material = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(material.themeMode, ThemeMode.dark);
+      // E ficou em cache, para a próxima abertura não abrir claro e piscar.
+      expect(await cofre.ler(chaveDoTema), 'dark');
     });
 
     testWidgets('o Início mostra 1m quando a nuvem não responde', (tester) async {

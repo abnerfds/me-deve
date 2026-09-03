@@ -72,6 +72,9 @@ class Perfil(BaseModel):
     email: str
     lembrete_atraso: bool
     lembrete_diario: bool
+    #: RN-149 — `"sistema"`, `"claro"` ou `"escuro"`. Vem na resposta de toda entrada na conta,
+    #: para o app pintar a pele certa antes de a primeira tela aparecer.
+    tema: str = "sistema"
     pro: bool
     pro_ate: datetime | None
 
@@ -96,7 +99,8 @@ class ConfiguracoesAtualizadas(BaseModel):
 
 
 class PedidoDeConfiguracoes(BaseModel):
-    """`1l` — os dois toggles de lembrete."""
+    """`1l` — os dois toggles de lembrete e a aparência de `16d`."""
 
     lembrete_atraso: bool | None = None
     lembrete_diario: bool | None = None
+    tema: str | None = None

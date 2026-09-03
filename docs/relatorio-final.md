@@ -74,8 +74,8 @@ commit revisado.
 
 ## 3. Revisão adversarial
 
-Dez rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
-conformidade de testes, caça a bugs e completude. **425 achados**, todos fechados, registrados um
+Onze rodadas, com revisores que não revisam o que escreveram: fidelidade visual contra o desenho,
+conformidade de testes, caça a bugs e completude. **441 achados**, todos fechados, registrados um
 a um em `docs/revisao-adversarial.md`.
 
 A curva de achados por rodada conta a história melhor que o total: **23 → 14 → 10 → 25**. As três

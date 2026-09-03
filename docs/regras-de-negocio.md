@@ -20,6 +20,7 @@ nenhuma regra vive só no frontend.
 | `senha_hash` | texto | Argon2id; a senha em claro nunca é persistida nem registrada em log |
 | `lembrete_atraso` | booleano | padrão `true` |
 | `lembrete_diario` | booleano | padrão `false` |
+| `tema` | texto | `sistema` · `claro` · `escuro`; padrão `sistema` |
 | `criado_em` | timestamptz | |
 
 **RN-001** — `email` é único entre usuários não excluídos. Cadastro com e-mail já existente
@@ -376,6 +377,12 @@ Com uma pessoa, o texto traz o primeiro nome; com mais de uma, só a contagem �
 **RN-148** — enquanto não houver FCM, o lembrete é **local**, reagendado a cada abertura a partir
 da lista. O servidor é quem sabe quem atrasou a qualquer hora; com o projeto do Firebase, o
 lembrete passa a vir de lá.
+
+**RN-149** — a aparência de `16d` (`sistema`, `claro`, `escuro`) vive **na conta**, não no
+aparelho: entrar em outro aparelho traz a pele escolhida, e reinstalar o app não devolve o tema do
+sistema. Valor fora dos três é recusado, no servidor e no banco. Trocar de tema **não** entra no
+journal: desfazer existe para o que a pessoa não vê acontecer, e o tema muda a tela inteira na
+hora.
 
 ---
 

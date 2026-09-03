@@ -244,3 +244,20 @@ def test_pagamento_desfeito_nao_forma_piso_para_edicao() -> None:
         ),
     )
     assert validacoes.exigir_novo_valor_da_divida(divida, 100) == 100
+
+
+def test_aparencia_aceita_as_tres_do_desenho() -> None:
+    """RN-149 — `16d` oferece Claro, Escuro e Sistema, e nada além disso."""
+    assert [validacoes.exigir_aparencia(p) for p in ("sistema", "claro", "escuro")] == [
+        "sistema",
+        "claro",
+        "escuro",
+    ]
+
+
+def test_aparencia_desconhecida_e_recusada() -> None:
+    """RN-149 — o valor que o app não sabe pintar não chega ao banco."""
+    with pytest.raises(ErroDeRegra) as erro:
+        validacoes.exigir_aparencia("Escuro")
+    assert erro.value.regra == "RN-149"
+    assert erro.value.campo == "tema"

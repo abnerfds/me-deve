@@ -863,6 +863,70 @@ async def test_desligar_o_aviso_de_atraso_e_reversivel(cliente: AsyncClient, mar
     assert perfil["lembrete_atraso"] is True
 
 
+async def test_a_aparencia_comeca_seguindo_o_sistema(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-149 — `16d` nasce em "Sistema"; quem já escolheu escuro no Android não escolhe de novo."""
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["tema"] == "sistema"
+
+
+async def test_a_aparencia_escolhida_volta_em_outro_aparelho(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-149 — o tema mora na conta: entrar de novo devolve a pele escolhida.
+
+    O login é o "outro aparelho": ele monta o perfil do zero, sem nada do cofre local.
+    """
+    resposta = await cliente.patch(
+        "/configuracoes", json={"tema": "escuro"}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["perfil"]["tema"] == "escuro"
+
+    entrou = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    assert entrou.json()["perfil"]["tema"] == "escuro"
+
+
+async def test_trocar_a_aparencia_nao_entra_no_journal(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-149 — desfazer é para o que a pessoa não vê acontecer; o tema ela está olhando."""
+    resposta = await cliente.patch(
+        "/configuracoes", json={"tema": "claro"}, headers=marina.cabecalho
+    )
+    assert resposta.json()["journal_id"] is None
+    assert resposta.json()["perfil"]["tema"] == "claro"
+
+
+async def test_aparencia_desconhecida_e_recusada(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-149 — um cliente de versão futura não deixa a conta num tema que ninguém sabe pintar."""
+    recusado = await cliente.patch(
+        "/configuracoes", json={"tema": "contraste-alto"}, headers=marina.cabecalho
+    )
+    assert recusado.status_code == 422
+    assert recusado.json()["regra"] == "RN-149"
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["tema"] == "sistema"
+
+
+async def test_a_aparencia_muda_junto_com_um_lembrete_no_mesmo_pedido(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-149 com RN-120 — o journal do pedido guarda o lembrete e ignora o tema."""
+    resposta = await cliente.patch(
+        "/configuracoes",
+        json={"tema": "escuro", "lembrete_diario": True},
+        headers=marina.cabecalho,
+    )
+    assert resposta.json()["perfil"]["tema"] == "escuro"
+    assert resposta.json()["journal_id"]
+
+    await cliente.post(
+        f"/journal/{resposta.json()['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["lembrete_diario"] is False
+    assert perfil["tema"] == "escuro"  # desfazer o lembrete não devolve o tema anterior
+
+
 async def test_perfil_marca_pro_quando_a_assinatura_esta_viva(
     cliente: AsyncClient, sessao_da_api: object, marina: Conta
 ) -> None:

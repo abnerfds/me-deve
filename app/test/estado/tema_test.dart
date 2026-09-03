@@ -35,6 +35,52 @@ void main() {
       await gravando;
     });
 
+    test('a conta manda: o perfil que chega troca a pele', () async {
+      // RN-149 — entrar em outro aparelho traz o tema escolhido, sem escolher de novo.
+      final cofre = CofreEmMemoria();
+      final tema = TemaEscolhido(cofre);
+      await Future<void>.delayed(Duration.zero);
+
+      await tema.sincronizar('escuro');
+
+      expect(tema.state, ThemeMode.dark);
+      // E o cache passa a valer o mesmo, para a próxima abertura não piscar.
+      expect(await cofre.ler(chaveDoTema), 'dark');
+    });
+
+    test('perfil com a mesma pele não escreve no cofre de novo', () async {
+      // O perfil chega a cada abertura e a cada salvamento em Ajustes; gravar em toda passagem
+      // seria escrita no Keystore por nada.
+      final cofre = CofreEmMemoria();
+      final tema = TemaEscolhido(cofre);
+      await Future<void>.delayed(Duration.zero);
+
+      await tema.sincronizar('sistema');
+
+      expect(await cofre.ler(chaveDoTema), isNull);
+    });
+
+    test('tema que este app não conhece cai no sistema', () async {
+      // RN-149 — servidor mais novo que o app instalado não pode deixar a tela sem pele.
+      final tema = TemaEscolhido(CofreEmMemoria());
+      await Future<void>.delayed(Duration.zero);
+      await tema.sincronizar('claro');
+
+      await tema.sincronizar('contraste-alto');
+
+      expect(tema.state, ThemeMode.system);
+    });
+
+    test('as três peles vão e voltam da conta pelo mesmo nome', () async {
+      // RN-149 — a tradução é a borda entre o português do domínio e o inglês do Flutter.
+      for (final modo in ThemeMode.values) {
+        expect(TemaEscolhido.daConta(TemaEscolhido.nomeNaConta(modo)), modo);
+      }
+      expect(TemaEscolhido.nomeNaConta(ThemeMode.light), 'claro');
+      expect(TemaEscolhido.nomeNaConta(ThemeMode.dark), 'escuro');
+      expect(TemaEscolhido.nomeNaConta(ThemeMode.system), 'sistema');
+    });
+
     test('valor estranho no cofre volta a seguir o sistema', () async {
       // Versão futura que grave outro nome, ou dado corrompido: o app abre no modo do sistema
       // em vez de quebrar.

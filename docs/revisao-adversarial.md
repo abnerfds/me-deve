@@ -79,6 +79,10 @@ corrigido e verificado, `[ ]` pendente. Cada item traz onde dói e por quê.
   falha de conexão em `ApiException(400, "Socket operation failed: …")`, então RN-161 nunca
   disparava: ficar sem internet aparecia como erro de campo com frase em inglês. Corrigido — mas
   vale varrer se há outro ponto que confie no `code` do client.
+  **Varredura feita (2026-09-03):** as quatro leituras de `erro.code` no app inteiro estão dentro
+  da própria `traduzirFalha` (`app/lib/dados/erros.dart`), e todas depois do desembrulho do
+  `innerException` que a correção acrescentou. Nenhum outro ponto do app lê `code`, e nenhum lê
+  `ApiException` direto. A ressalva fecha sem mudança de código.
 
 ## C. Fidelidade visual
 
@@ -980,3 +984,81 @@ contrato tipado, cobertura de linha e ramo com teto nas dispensas, alvo de toque
 travessia de teclado, papel de leitor de tela, teclado do sistema aberto, escala de fonte, áreas
 do sistema e quatro geometrias de aparelho. O que aparecer daqui em diante entra como item de
 backlog, não como rodada nova.
+
+---
+
+## AA. Décima primeira rodada — o handoff de design de `t20`, `t22`, `t24`
+
+O critério de parada acima manda tratar achado novo como backlog. Esta rodada é a exceção que ele
+próprio prevê: **um eixo novo se abriu** — o desenho ganhou três turnos (a barra de 76dp com o Téo
+dentro, o orbe animado e a reconstrução de `11d`), e código novo não tem gate herdado. Dois
+revisores independentes leram tudo que mudou desde o handoff: **32 achados de fidelidade e 17 de
+funcionamento, dois deles críticos**. Todos fechados em `3eb2537`, `7364353` e `da4008b`.
+
+### Os dois críticos
+
+- [x] AA01 [CRÍTICA] **Apagar depois de "Trocar" apagava a pessoa errada.** A tela usava o devedor
+  capturado na abertura da rota; depois de mover a dívida para outra pessoa ela continuava falando
+  da primeira — a confirmação dizia o nome errado, e apagar a "última dívida" apagava quem não
+  devia, deixando a dívida de pé.
+- [x] AA02 [CRÍTICA] **Apagar de dentro de `11d` derrubava a rota errada.** O `pop` era do fluxo do
+  detalhe e caía sobre a rota do topo, que é a edição; o detalhe ficava aberto mostrando alguém que
+  já não existia. Quem fecha uma tela passou a ser quem a abriu.
+
+### Funcionamento
+
+- [x] AA03 [ALTA] A dívida e o pagamento iam em **duas chamadas**, cada uma julgada contra o estado
+  que a outra ainda não tinha mudado: subir os dois juntos era sempre recusado, e baixar os dois
+  também. `11d` tem um ponto de confirmação só, então virou um pedido só, com RN-110 e RN-113
+  conferidas sobre o conjunto **antes** de escrever — gravar primeiro deixaria a dívida um instante
+  fora de RN-041.
+- [x] AA04 [ALTA] Remover um pagamento deixava o id morto no estado, e o "Salvar" seguinte mandava
+  corrigir um pagamento apagado: 404, e a dívida não salvava.
+- [x] AA05 [ALTA] Mover a última dívida de alguém deixava a **pessoa órfã** — fora da lista, fora
+  dos quitados, sem caminho para ser removida. Ela vai junto (RN-111).
+- [x] AA06 [ALTA] O toast morava dentro da tela que o levantava, e a edição fica empilhada por cima
+  do detalhe: quem registrava pagamento por "+ Registrar" **não via confirmação nenhuma**, e o
+  "Desfazer" de RN-120 ficava inalcançável nesse caminho. Passou para o `Overlay` da raiz.
+- [x] AA07 [ALTA] "Trocar" só alcançava 30 pessoas e nenhuma que já tivesse quitado — a lista pagina
+  de 30 em 30 e filtra quem tem saldo aberto. A busca passou a percorrer as páginas e juntar os
+  quitados.
+- [x] AA08 [MÉDIA] Nenhuma ação de linha era bloqueada durante o "Salvar": com o spinner girando,
+  "Trocar", "+ Registrar", "Editar", "Remover" e "Apagar esta dívida" seguiam tocáveis, e dois
+  writes sobre a mesma dívida eram alcançáveis.
+- [x] AA09 [MÉDIA] Não havia como **tirar um prazo**: `limparVencimento` existia no contrato e
+  nenhum controle da tela chegava nele.
+
+### Fidelidade
+
+- [x] AA10 [ALTA] O botão **"Pronto"** na linha de pagamento era invenção minha — `11d` desenha
+  `[valor] [data] Remover` numa linha só, e não um botão abaixo dos campos.
+- [x] AA11 [MÉDIA] A marca do topo de `2a` tinha virado o Téo; ali a marca é o selo do produto.
+- [x] AA12 [MÉDIA] Os gestos do orbe não seguiam os keyframes: a piscada estava presa ao relógio da
+  respiração e virava um tique a cada 1,4s com o Téo apressado (agora tem os 6s dela), a chegada
+  espalhava o overshoot pelos 420ms em vez de fazê-lo no primeiro quarto, o pulo de `15h` só
+  inchava o corpo em vez de tirá-lo do chão, e os momentos de reação não usavam os anéis parados
+  nas opacidades que o desenho fixa.
+- [x] AA13 [MÉDIA] Caixas da linha de pagamento maiores que o desenho, valor da linha fechada com
+  um estilo só (o desenho usa dois), rótulos de campo em preto no lugar do cinza secundário,
+  "+ Registrar" apontando para a dívida errada, e a barra de abas usando a cor de dica no escuro.
+- [x] AA14 [BAIXA] Glifos de `4e`, `24b` e `1g` fora dos tamanhos do desenho.
+
+### Os dois que só existiam fora do teste
+
+Estes não vieram dos revisores: vieram do aparelho, e valem mais que a lista.
+
+- [x] AA15 [CRÍTICA] **O Téo sumiu da barra.** O `AnimatedSwitcher` do crossfade empilha os filhos
+  com restrições frouxas, e um `CustomPaint` sem `size` colapsa para zero. O widget seguia medindo
+  56dp — alvo de toque e semântica intactos — mas o desenho tinha tamanho zero. A suíte roda com
+  movimento desligado, e sem ele o `AnimatedSwitcher` nem entra na árvore: nada ficou vermelho. O
+  gate novo mede o `RenderCustomPaint` dos dez momentos **com movimento ligado**.
+- [x] AA16 [CRÍTICA] **O detalhe do devedor parou de abrir.** `origem` entrou como campo obrigatório
+  em `PagamentoLido`, e o cliente gerado recusa o corpo inteiro quando ele falta — que é o que
+  qualquer servidor ainda não atualizado devolve. A lista continuava funcionando porque não lê
+  pagamentos. `tests/qualidade/test_compatibilidade.py` nasceu daqui e congela os campos
+  obrigatórios de cada esquema de resposta.
+
+**O que a rodada ensinou.** As três famílias de defeito desta rodada têm a mesma raiz: **o teste
+roda num mundo mais arrumado que o aparelho**. Movimento desligado esconde o que só existe animado;
+fixtures atualizadas junto com o código escondem o servidor de ontem; e uma tela medida sem o
+rodapé fixo esconde o botão que fica atrás dele. Cada família ganhou gate próprio.

@@ -965,7 +965,7 @@
         "type": "object"
       },
       "PedidoDeConfiguracoes": {
-        "description": "`1l` — os dois toggles de lembrete.",
+        "description": "`1l` — os dois toggles de lembrete e a aparência de `16d`.",
         "properties": {
           "lembrete_atraso": {
             "anyOf": [
@@ -988,6 +988,17 @@
               }
             ],
             "title": "Lembrete Diario"
+          },
+          "tema": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tema"
           }
         },
         "title": "PedidoDeConfiguracoes",
@@ -1403,6 +1414,11 @@
               }
             ],
             "title": "Pro Ate"
+          },
+          "tema": {
+            "default": "sistema",
+            "title": "Tema",
+            "type": "string"
           }
         },
         "required": [

@@ -48,6 +48,7 @@ def montar_perfil(
         email=usuario.email,
         lembrete_atraso=usuario.lembrete_atraso,
         lembrete_diario=usuario.lembrete_diario,
+        tema=usuario.tema,
         pro=pro,
         pro_ate=usuario.pro_ate,
         assinante_desde=assinante_desde if pro else None,
@@ -318,11 +319,18 @@ async def atualizar_configuracoes(
     pedido: esquemas.PedidoDeConfiguracoes,
     relogio: Relogio,
 ) -> esquemas.ConfiguracoesAtualizadas:
-    """`1l` — os dois toggles de lembrete.
+    """`1l` — os dois toggles de lembrete, e a aparência de `16d`.
 
     RN-120: ligar ou desligar é reversível, e é o que permite ao Téo responder "Lembrete diário
     desligado · Desfazer" em `4d`.
+
+    RN-149: a aparência **não** entra no journal. Desfazer existe para o que a pessoa pode ter
+    feito sem querer e não vê acontecer — um lembrete que deixa de sair. Trocar o tema muda a
+    tela inteira na hora; oferecer "Desfazer" para algo que a pessoa está olhando é ruído.
     """
+    if pedido.tema is not None:
+        usuario.tema = validacoes.exigir_aparencia(pedido.tema)
+
     mudancas: list[tuple[str, bool]] = []
     if pedido.lembrete_atraso is not None and pedido.lembrete_atraso != usuario.lembrete_atraso:
         mudancas.append(("lembrete_atraso", usuario.lembrete_atraso))

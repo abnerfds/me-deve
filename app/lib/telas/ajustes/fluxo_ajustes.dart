@@ -102,6 +102,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       email: atual.email,
       lembreteAtraso: atraso ?? atual.lembreteAtraso,
       lembreteDiario: diario ?? atual.lembreteDiario,
+      tema: atual.tema,
       pro: atual.pro,
       proAte: atual.proAte,
       assinanteDesde: atual.assinanteDesde,
@@ -123,6 +124,33 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       // fica sabendo por quê. Voltar em silêncio parecia o interruptor não funcionar.
       ref.read(perfilProvider.notifier).state = antes;
       setState(() => _falhaAoSalvar = FalhaNaTela.de(bruto).mensagem);
+    }
+  }
+
+  /// RN-149 — a aparência vai para a conta, como os interruptores ao lado dela.
+  ///
+  /// Pinta antes de salvar: trocar o tema e esperar a rede para ver a tela mudar seria pior que
+  /// não ter a opção. Se o servidor recusar, volta a pele anterior e diz por quê — o mesmo
+  /// caminho dos lembretes.
+  Future<void> _mudarAparencia(ThemeMode modo) async {
+    final antes = ref.read(temaEscolhidoProvider);
+    if (modo == antes) return;
+    await ref.read(temaEscolhidoProvider.notifier).escolher(modo);
+
+    try {
+      await chamarApi(
+        ref,
+        () => ref
+            .read(contaApiProvider)
+            .atualizarConfiguracoes(PedidoDeConfiguracoes(tema: TemaEscolhido.nomeNaConta(modo))),
+      );
+    } catch (bruto) {
+      final mensagem = FalhaNaTela.de(bruto).mensagem;
+      // A pele volta mesmo que a pessoa já tenha saído da tela: o tema é do app inteiro, e
+      // deixar o app escuro por uma escolha que não foi salva é a tela mentindo de longe.
+      await ref.read(temaEscolhidoProvider.notifier).escolher(antes);
+      if (!mounted) return;
+      setState(() => _falhaAoSalvar = mensagem);
     }
   }
 
@@ -165,7 +193,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       estado: _estado,
       perfil: ref.watch(perfilProvider),
       aparencia: ref.watch(temaEscolhidoProvider),
-      aoEscolherAparencia: ref.read(temaEscolhidoProvider.notifier).escolher,
+      aoEscolherAparencia: (modo) => unawaited(_mudarAparencia(modo)),
       versao: _versao,
       precoDoPro: _preco,
       avisoDeFalha: falha == null

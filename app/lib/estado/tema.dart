@@ -4,22 +4,41 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../dados/sessao.dart';
 import 'provedores.dart';
 
-/// A chave do tema no cofre. Mora junto dos tokens porque é o armazenamento que já existe — e
-/// porque a escolha precisa sobreviver ao fechar do app, como qualquer preferência.
+/// A chave do tema no cofre. Mora junto dos tokens porque é o armazenamento que já existe.
+///
+/// Depois de RN-149 o cofre deixou de ser a verdade e virou **cache**: quem manda é a conta. Ele
+/// continua existindo por um motivo só — pintar a pele certa no primeiro quadro, antes de o
+/// perfil chegar do servidor. Sem isso o app abriria claro e piscaria para escuro a cada abertura.
 const chaveDoTema = 'medeve.tema';
 
 /// Qual pele o app veste (`16d`).
 ///
 /// Segue o sistema por padrão, que é o que o desenho pede: quem já escolheu escuro no Android
-/// espera o app escuro sem ter de pedir de novo. A escolha manual em Ajustes sobrescreve, e é
-/// guardada — trocar de tema e ver o app voltar ao anterior na próxima abertura é pior que não
-/// ter a opção.
+/// espera o app escuro sem ter de pedir de novo. A escolha manual em Ajustes sobrescreve.
 class TemaEscolhido extends StateNotifier<ThemeMode> {
   TemaEscolhido(this._cofre) : super(ThemeMode.system) {
     _carregar();
   }
 
   final CofreDeTokens _cofre;
+
+  /// RN-149 — o que a conta guarda, traduzido para o `ThemeMode` do Flutter.
+  ///
+  /// O domínio fala português e o Flutter fala inglês; a tradução acontece aqui, na borda, e não
+  /// espalhada pelas telas. Valor desconhecido cai em "sistema": um servidor mais novo que este
+  /// app não pode deixar a tela sem pele nenhuma.
+  static ThemeMode daConta(String tema) => switch (tema) {
+    'claro' => ThemeMode.light,
+    'escuro' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
+
+  /// O caminho de volta: o que a conta vai guardar.
+  static String nomeNaConta(ThemeMode modo) => switch (modo) {
+    ThemeMode.light => 'claro',
+    ThemeMode.dark => 'escuro',
+    ThemeMode.system => 'sistema',
+  };
 
   Future<void> _carregar() async {
     final guardado = await _cofre.ler(chaveDoTema);
@@ -30,6 +49,19 @@ class TemaEscolhido extends StateNotifier<ThemeMode> {
     );
   }
 
+  /// RN-149 — chegou o perfil: a conta manda, e o cache passa a valer o mesmo.
+  ///
+  /// É o que faz a pele acompanhar quem entrou. Entrar em outro aparelho, ou reinstalar, traz o
+  /// tema escolhido sem ninguém escolher de novo.
+  Future<void> sincronizar(String tema) async {
+    final modo = daConta(tema);
+    if (modo == state) return;
+    state = modo;
+    await _cofre.gravar(chaveDoTema, modo.name);
+  }
+
+  /// A escolha em `16d`. Pinta na hora e guarda o cache; quem manda para o servidor é a tela,
+  /// que sabe desfazer a escolha se o servidor recusar.
   Future<void> escolher(ThemeMode modo) async {
     state = modo;
     await _cofre.gravar(chaveDoTema, modo.name);

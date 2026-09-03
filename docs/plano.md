@@ -11,17 +11,18 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e ramo | 600 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 649 | analyze limpo | — |
+| API | **100%** linha e ramo | 605 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 725 | analyze limpo | — |
 
-Dez rodadas de revisão adversarial, 421 achados fechados. O relatório de entrega está em
+Onze rodadas de revisão adversarial, 441 achados fechados. O relatório de entrega está em
 `docs/relatorio-final.md`.
 
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
 passando — e o smoke escreve: cria conta descartável, anota dívida, registra pagamento, lê o
-resumo e apaga tudo. Suíte da API verde em seeds diferentes de `pytest-randomly`. Goldens
-gerados no container com o Flutter fixado, incluindo os estados de carregando, erro e os três
-do card. Mutação rodando no noturno, com o número de mutantes vivos versionado.
+resumo e apaga tudo. Suíte da API verde em seeds diferentes de `pytest-randomly`. 33 goldens
+gerados no container com o Flutter fixado, incluindo os estados de carregando, erro, os três
+do card, as quatro telas do modo escuro e os dez momentos do Téo. Mutação rodando no noturno,
+com o número de mutantes vivos versionado.
 
 ---
 
@@ -104,6 +105,18 @@ do card. Mutação rodando no noturno, com o número de mutantes vivos versionad
 - [x] `3b` Conversa com o Téo · `3c` Ouvindo
 - [x] `4b` `4c` `4d` `4f` Fluxos do Téo · `12c` Entradas sem Pro e sem microfone
 - [x] `12e` Ícones com nome acessível (convenção definida, aplicada nas telas prontas)
+
+### O handoff de design de setembro (`t13` a `t24`)
+
+- [x] `16a`–`16f` Modo escuro "Verde Noite": tokens claro→escuro com contraste medido, Início,
+      detalhe e conversa no escuro, e o card "Aparência" no topo de Ajustes (`16d`)
+- [x] `13g`/`14a`–`14h`/`22b` O Téo: o orbe de dois anéis, respiração de 3,4s e 1,4s com aviso
+- [x] `15a`–`15k` Os dez momentos animados — repouso, escuta, pensar, chegada, pulo, tremida,
+      piscada — com o gate que os mede **com movimento ligado**
+- [x] `20a`/`24b` A barra de abas a 76dp com o orbe de 56dp inteiro dentro dela
+- [x] `11d` reconstruída: `[valor] [data] Remover` numa linha, um pedido só para dívida e
+      pagamento, "Trocar" alcançando todas as pessoas, prazo removível
+- [x] RN-149 — a aparência escolhida vive **na conta**, não no cofre do aparelho
 
 ### Navegação e integração das telas
 - [x] Casca com as três abas, empilhamento de telas e recarga do Início no retorno

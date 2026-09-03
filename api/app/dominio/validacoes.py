@@ -23,6 +23,9 @@ TAMANHO_MAXIMO_EMAIL = 320
 #: virava 180 e estourava a coluna.
 TAMANHO_MAXIMO_NOME_NORMALIZADO = 120
 TAMANHO_MAXIMO_DESCRICAO = 120
+#: As três opções de `16d`. Em português como o resto do domínio; o app traduz para o
+#: `ThemeMode` do Flutter na borda.
+APARENCIAS = frozenset({"sistema", "claro", "escuro"})
 TAMANHO_MINIMO_SENHA = 6
 TAMANHO_MAXIMO_SENHA = 128
 
@@ -212,3 +215,15 @@ def exigir_novo_valor_da_divida(divida: Divida, novo_valor_centavos: int) -> int
             "valor",
         )
     return novo_valor_centavos
+
+
+def exigir_aparencia(bruta: str) -> str:
+    """RN-149 — a aparência escolhida em `16d` é uma das três, e vive na conta.
+
+    Recusar o desconhecido é o que impede o app de gravar um valor que ele mesmo não sabe pintar:
+    um cliente de versão futura mandando `"contraste-alto"` deixaria a conta num estado que as
+    versões instaladas leem como nada.
+    """
+    if bruta not in APARENCIAS:
+        raise ErroDeRegra("RN-149", "Essa aparência não existe", "tema")
+    return bruta

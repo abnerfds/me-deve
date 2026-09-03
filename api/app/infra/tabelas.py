@@ -52,6 +52,9 @@ class Usuario(Base):
 
     lembrete_atraso: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     lembrete_diario: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    #: RN-149 — a aparência de `16d` mora na conta, não no aparelho: quem escolhe escuro no
+    #: celular e entra no tablet não escolhe de novo, e reinstalar não devolve o tema anterior.
+    tema: Mapped[str] = mapped_column(String(8), nullable=False, default="sistema")
     pro_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     criado_em: Mapped[datetime] = _criado_em()
@@ -70,6 +73,8 @@ class Usuario(Base):
         # RN-003: o e-mail já chega normalizado, mas o banco é a última linha de defesa.
         CheckConstraint("email = lower(email)", name="ck_usuarios_email_minusculo"),
         CheckConstraint("char_length(nome) between 1 and 60", name="ck_usuarios_nome"),
+        # RN-149: o banco também recusa aparência que o app não sabe pintar.
+        CheckConstraint("tema IN ('sistema', 'claro', 'escuro')", name="ck_usuarios_tema"),
     )
 
 

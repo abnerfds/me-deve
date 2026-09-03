@@ -14,8 +14,9 @@ Fontes-mãe: `design/Me Deve.dc.html` (layout), `docs/estrategia-de-testes.html`
 Play Store. `br.com.medeve` é o domínio do produto; `app` separa o aplicativo de um eventual
 serviço futuro no mesmo domínio.
 
-**Tema escuro fora do v1.** Já era decisão consciente registrada em `12f`. Os pares de token de
-`1b` deixam a derivação pronta para quando entrar.
+**Tema escuro fora do v1.** Era decisão consciente registrada em `12f`, e **caiu** quando o
+desenho ganhou o turno `t16` — veja "Tema escuro: a decisão anterior caiu", mais abaixo. Fica
+aqui porque o registro é da decisão, não do estado.
 
 **Fonte Figtree empacotada, não baixada em tempo de execução.** Cinco pesos estáticos (400, 500,
 600, 700, 800) em `app/assets/fontes`. Baixar do Google Fonts na primeira abertura deixaria o
@@ -313,6 +314,13 @@ As regras que o desenho fixou, e que valem mais que a lista de cores:
 - **O vermelho de atraso suaviza** para `#F28B82`: o saturado vibra no escuro.
 - **Layout, medidas e raios são idênticos ao claro.** Só a paleta muda.
 - **Segue o sistema por padrão**, com escolha manual em Ajustes (`16d`).
+
+**Onde a escolha mora — mudou depois.** A primeira implementação guardou a escolha no cofre do
+aparelho, que era o armazenamento que já existia. Dois defeitos que só aparecem fora do aparelho
+de teste: quem entra na conta noutro aparelho escolhe de novo, e reinstalar devolve o tema do
+sistema — o cofre seguro do Android não sobrevive à desinstalação. A escolha passou para a conta
+(RN-149), e o cofre virou **cache**: ele existe para pintar a pele certa no primeiro quadro, antes
+de o perfil chegar do servidor, e nada mais.
 
 O contraste de cada par foi medido no desenho contra o card `#1E2124`, que é o pior caso — os
 mesmos tokens contra o fundo `#121417` dão razões maiores. O texto principal fica em 13,6:1 e
