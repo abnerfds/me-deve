@@ -338,37 +338,56 @@ class _BalaoDoTeoState extends State<BalaoDoTeo> with SingleTickerProviderStateM
 
 /// Envelope de uma resposta do Téo: balão e cards, alinhados à esquerda (`3b`).
 class RespostaDoTeoNaConversa extends StatelessWidget {
-  const RespostaDoTeoNaConversa({required this.filhos, this.comBloco = false, super.key});
+  const RespostaDoTeoNaConversa({
+    required this.filhos,
+    this.larga = false,
+    this.aoConteudo = false,
+    super.key,
+  });
 
   final List<Widget> filhos;
 
-  /// A resposta traz um cartão (devedor, proposta, gráfico) e não só texto.
-  final bool comBloco;
+  /// Os blocos do turno 4 — proposta, confirmação e resumo — que o desenho abre a 90%. O cartão
+  /// de devedor de `3b` fica nos 88% do balão: os dois valores convivem no desenho, e é o tipo
+  /// do bloco que decide, não a existência dele.
+  final bool larga;
+
+  /// A coluna encolhe ao conteúdo, com o teto acima como limite — o `fit-content` do desenho. O
+  /// cartão da proposta (`4b`) mede 252 no artboard, e esticado até o teto ele espalhava "dos
+  /// contatos" para longe do nome e jogava os valores para a beira direita.
+  ///
+  /// Só onde o conteúdo tem largura própria: o gráfico de `4d` se declara da largura toda, e
+  /// medir o intrínseco dele não faria sentido.
+  final bool aoConteudo;
 
   @override
   Widget build(BuildContext context) {
-    // A resposta do Téo é um pouco mais larga que a fala da pessoa: 88% de balão (`3b`, `4c`).
-    // Onde a resposta carrega um cartão, o desenho abre para 90% — a mesma linha convive com os
-    // dois valores dentro de `4b`, `4c` e `4d`, e o mais largo é sempre o da coluna com bloco.
+    // A resposta do Téo é um pouco mais larga que a fala da pessoa: 88% (`3b`), e 90% nas
+    // respostas do turno 4 (`4b`, `4c`, `4d`). Ter cartão não bastava como critério: com ele,
+    // `3b` — que tem o cartão do devedor — ia a 90% e ficava 7dp mais largo que o desenho.
     return LayoutBuilder(
       builder: (context, limites) => Align(
         alignment: Alignment.centerLeft,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: limites.maxWidth * (comBloco ? 0.90 : 0.88)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (var i = 0; i < filhos.length; i++) ...[
-                if (i > 0) const SizedBox(height: Medidas.espaco8),
-                filhos[i],
+          constraints: BoxConstraints(maxWidth: limites.maxWidth * (larga ? 0.90 : 0.88)),
+          child: _talvezAoConteudo(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < filhos.length; i++) ...[
+                  if (i > 0) const SizedBox(height: Medidas.espaco8),
+                  filhos[i],
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+
+  Widget _talvezAoConteudo(Widget filho) => aoConteudo ? IntrinsicWidth(child: filho) : filho;
 }
 
 /// Chip de ação da conversa: "Cobrar no WhatsApp", "Criar dívida", "Cancelar" (`3b`, `4b`, `4c`).
@@ -451,7 +470,10 @@ class ChipDaConversa extends StatelessWidget {
                       child: Text(
                         rotulo,
                         style: Tipos.chipDaConversa.copyWith(
-                          color: preenchido ? context.cores.branco : cor,
+                          // `corDoChip`, e não `cor`: nulo aqui herdava o texto principal do
+                          // tema, e "Ver detalhe", "Corrigir" e "Ver resumo completo" saíam em
+                          // preto onde o desenho os pinta no cinza secundário.
+                          color: preenchido ? context.cores.branco : corDoChip,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

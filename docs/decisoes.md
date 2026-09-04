@@ -483,15 +483,26 @@ português esse par não cabe. O cartão tem 153dp de conteúdo, e "R$ 320" (71)
 seta, mais "melhor mês" em 13/700 (85) somam 165. Nem baixando o rodapé para 12 e o espaço para 6
 ele entra.
 
-O que fiz: o rodapé desce para uma segunda linha quando não couber, com o texto rígido para não
-partir "melhor mês" ao meio. O cartão então tem 89dp em vez de 72, e os dois cartões do topo ficam
-dessa altura, porque o `IntrinsicHeight` os iguala.
+O que fiz: o rodapé desce para uma segunda linha quando não couber, e nenhum dos dois perde
+caractere. O cartão então tem **91dp** em vez de 72, e os dois cartões do topo ficam dessa altura,
+porque o `IntrinsicHeight` os iguala.
 
 O que espera você, e é decisão de desenho:
 - **manter assim** — o cartão cresce quando o rodapé é longo, e encolhe sozinho quando não é;
 - **encurtar o rodapé** para uma palavra ("melhor"), que cabe na linha e devolve os 72dp;
 - **tirar o rodapé do cartão da esquerda**, que é literalmente o que `26a` desenha — a informação
   continua na fala do Téo ("seu melhor mês até agora").
+
+## O cartão da rosca e a linha do atrasado seguem `26a`, e `1h`/`7b`/`16b` encolheram junto
+
+Os tokens do app nasceram todos com entrelinha 1,3. O artboard desenha caixas menores — 14 para
+um rótulo de 12, 27 para um título de 22 — e a diferença ia se somando: cada item da legenda
+ganhava 3dp, o cartão da rosca terminava 9dp mais alto, a coluna de cada atrasado 6dp.
+
+Ajustei os tokens para a caixa do artboard. Três deles são compartilhados, então `1h`, `7b` e
+`16b` encolheram cerca de 2dp cada: `rotuloDoSaldo` é o "Falta receber" do detalhe **e** o rótulo
+da legenda do Resumo, e os três artboards desenham a mesma caixa de 14. Se em alguma dessas telas
+a intenção era outra, é aqui que se separa o token.
 
 ## A barra de abas tem 76dp, e `26a` desenha 68
 

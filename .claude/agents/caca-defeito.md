@@ -49,6 +49,16 @@ nova de cada um antes de procurar qualquer outra coisa.
 - **Segredo.** Senha em linha de comando, em log, em artefato de CI, interpolada direto no shell.
 - **Permissão de arquivo.** Dump com hash de senha dentro nasce 0644 se ninguém puser umask.
 
+## Como desfazer o que você mexeu
+
+Você pode editar para provar um achado. Para desfazer, **guarde uma cópia do arquivo antes de
+mexer e reponha essa cópia** — nunca `git checkout`, `git restore`, `git stash` ou qualquer
+comando que ande na árvore inteira. A árvore quase nunca está limpa: alguém está corrigindo os
+seus achados anteriores enquanto você mede, e um `git checkout` apaga esse trabalho sem aviso.
+
+Antes de terminar, confira que os arquivos que você tocou voltaram ao que eram — pelo conteúdo,
+não pelo `git status` — e remova os arquivos de sonda que criou.
+
 ## Como responder
 
 Lista numerada. Cada achado com severidade `[CRÍTICA/ALTA/MÉDIA/BAIXA]`, `arquivo:linha` e um

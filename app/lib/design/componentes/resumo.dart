@@ -83,53 +83,75 @@ class CartaoDeNumero extends StatelessWidget {
           // um `CustomPaint`, que não tem. Dentro de um `Text.rich` a base é a mesma por
           // construção, e a marca de alta entra como `WidgetSpan`.
           //
-          // O rodapé vai com espaço **rígido** dentro dele: "R$ 320 ▲ melhor mês" não cabe nos
-          // 153 do cartão, e sem isso a linha quebrava entre "melhor" e "mês", deixando uma
-          // palavra órfã. Rígido, a única quebra possível é antes do rodapé inteiro — que é
-          // como `1k` desenha o mesmo cartão quando o texto é longo.
-          Text.rich(
-            TextSpan(
-              style: Tipos.numeroDoResumo.copyWith(color: corDoNumero),
-              children: [
-                TextSpan(text: numero),
-                if (rodape.isNotEmpty) ...[
-                  const TextSpan(text: ' '),
-                  // Marca e texto num `WidgetSpan` só, e não em spans irmãos: separados, a
-                  // quebra caía **entre** eles e o ▲ ficava sozinho no fim da primeira linha.
-                  // A base é a do parágrafo, então o rodapé assenta na do número.
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.baseline,
-                    baseline: TextBaseline.alphabetic,
-                    // Um parágrafo dentro do outro, e não uma `Row`: `Row` alinhada pela base
-                    // não sabe calcular tamanho a seco, e o `IntrinsicHeight` que iguala os
-                    // dois cartões pede exatamente isso.
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          if (comMarcaDeAlta) ...[
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: MarcaDeAlta(cor: corDoRodape),
-                            ),
-                            const WidgetSpan(child: SizedBox(width: Medidas.espaco4)),
-                          ],
-                          TextSpan(text: rodape),
-                        ],
-                      ),
-                      style: Tipos.rodapeDoCartao.copyWith(color: corDoRodape),
-                      maxLines: 1,
-                    ),
+          // `Wrap`, e o rodapé como widget irmão — não como `WidgetSpan` dentro do parágrafo
+          // do número. Duas montagens foram tentadas e as duas cortavam texto: um `WidgetSpan`
+          // é medido com a largura **dividida pela escala da fonte** enquanto o que está dentro
+          // dele escala junto, e em 360dp com a fonte em 1,3× "12 atrasados" virava "12" — dois
+          // números nus, sem nada dizendo o que são.
+          //
+          // O que o `Wrap` não dá é a base comum: ele alinha o **fundo das caixas**, e o rodapé
+          // assentava 4dp abaixo do número. Daí a descida calculada logo abaixo.
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: Medidas.espaco8,
+            children: [
+              Text(
+                numero,
+                style: Tipos.numeroDoResumo.copyWith(color: corDoNumero),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (rodape.isNotEmpty)
+                Padding(
+                  // O que separa a base do número da base do rodapé: as duas caixas terminam
+                  // juntas, então a diferença é só a descida de cada fonte.
+                  padding: EdgeInsets.only(
+                    bottom:
+                        _descidaDaLinha(context, Tipos.numeroDoResumo) -
+                        _descidaDaLinha(context, Tipos.rodapeDoCartao),
                   ),
-                ],
-              ],
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+                  // A marca entra **dentro** do texto, e não como irmã dele: um `CustomPaint`
+                  // solto numa linha alinhada pela base não tem base para oferecer, e derruba o
+                  // `IntrinsicHeight` que iguala a altura dos dois cartões.
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        if (comMarcaDeAlta) ...[
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: MarcaDeAlta(cor: corDoRodape),
+                          ),
+                          const WidgetSpan(child: SizedBox(width: Medidas.espaco4)),
+                        ],
+                        TextSpan(text: rodape),
+                      ],
+                    ),
+                    style: Tipos.rodapeDoCartao.copyWith(color: corDoRodape),
+                    maxLines: 1,
+                    // Sem isto o corte é mudo: `clip` é o padrão, e "12 atrasad" pareceria o
+                    // texto todo.
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+/// O quanto a linha desce abaixo da base, nesta fonte e nesta escala do sistema. Duas caixas
+/// alinhadas pelo fundo diferem exatamente nisso, e é o que o `Wrap` precisa devolver para as
+/// bases coincidirem como o desenho as põe.
+double _descidaDaLinha(BuildContext context, TextStyle estilo) {
+  final medida = TextPainter(
+    // Um dígito qualquer: a métrica é da fonte, não do texto.
+    text: TextSpan(text: '0', style: estilo),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout();
+  return medida.height - medida.computeDistanceToActualBaseline(TextBaseline.alphabetic);
 }
 
 /// Um item da legenda da rosca (`26a`): rótulo pequeno em cima, valor grande embaixo.
@@ -144,7 +166,7 @@ class ItemDaLegenda extends StatelessWidget {
     this.cor,
     this.aoTocar,
     this.rotuloDeAcao,
-    this.recuoDeToque = EdgeInsets.zero,
+    this.centralizado = false,
     super.key,
   });
 
@@ -162,9 +184,8 @@ class ItemDaLegenda extends StatelessWidget {
   final VoidCallback? aoTocar;
   final String? rotuloDeAcao;
 
-  /// O respiro **abaixo** do texto dentro do alvo. O de cima não é número fixo: o item tocável
-  /// tem altura mínima de [Medidas.alvoMinimo] e o conteúdo assenta no fim dela, então a folga
-  /// de cima é o que sobrar.
+  /// O item tocável tem altura mínima de [Medidas.alvoMinimo] e o conteúdo fica **no meio**
+  /// dela, com a folga dividida em cima e embaixo.
   ///
   /// Foram três tentativas até aqui, e as duas primeiras mentiam para o gate:
   /// - esticar o alvo por fora, com `Positioned` negativo, deixava o retângulo de semântica em
@@ -174,8 +195,10 @@ class ItemDaLegenda extends StatelessWidget {
   ///   `withClampedTextScaling` limita apenas o teto: na fonte "Pequeno" do Android (0,85×) o
   ///   alvo voltava a 42dp, e o gate — que roda em 1,0 — continuava verde.
   ///
-  /// Mínimo, e não soma: a conta se refaz sozinha em qualquer escala.
-  final EdgeInsets recuoDeToque;
+  /// Mínimo, e não soma: a conta se refaz sozinha em qualquer escala. E no meio, e não no fim:
+  /// assentado no fim, todo o crescimento do texto saía da folga de cima, que ia de 15dp na
+  /// fonte pequena a zero na grande — o item ora se soltava do vizinho, ora colava nele.
+  final bool centralizado;
 
   @override
   Widget build(BuildContext context) {
@@ -233,13 +256,8 @@ class ItemDaLegenda extends StatelessWidget {
           excludeFromSemantics: true,
           borderRadius: Medidas.raioCampoBorda,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-            // No fim, e não no meio: o texto tem de ficar onde o desenho o pôs, e quem cede é o
-            // espaço vazio acima dele — que já era espaço vazio.
-            child: Align(
-              alignment: Alignment.bottomLeft,
-              child: Padding(padding: recuoDeToque, child: corpo),
-            ),
+            constraints: BoxConstraints(minHeight: centralizado ? Medidas.alvoMinimo : 0),
+            child: Align(alignment: Alignment.centerLeft, child: corpo),
           ),
         ),
       ),
@@ -272,16 +290,22 @@ class RoscaDoResumo extends StatelessWidget {
             corDoArco: context.cores.acao,
           ),
           child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('$percentual%', style: Tipos.percentualDaRosca),
-                Text(
-                  'recebido',
-                  // `26a` — 11 dentro do `viewBox` de 110, que a 104 dá 10,4.
-                  style: Tipos.legendaDaRosca.copyWith(color: context.cores.textoSecundario),
-                ),
-              ],
+            // O desenho posiciona os dois textos pela linha de base (`y=53` e `y=69` num
+            // `viewBox` de 110), o que deixa o par 3dp acima do centro geométrico. Centrada, a
+            // coluna descia o "38%" — dentro de um anel, o olho compara com o vazio de cima.
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$percentual%', style: Tipos.percentualDaRosca),
+                  Text(
+                    'recebido',
+                    // `26a` — 11 dentro do `viewBox` de 110, que a 104 dá 10,4.
+                    style: Tipos.legendaDaRosca.copyWith(color: context.cores.textoSecundario),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -365,7 +389,10 @@ class MesDoGrafico {
   /// do nó, que é onde o "R$" importa.
   final String valorFormatado;
 
-  /// A forma curta que vai **em cima** da barra (`26a`): "16.400", sem "R$" e sem centavo.
+  /// A forma curta que vai **em cima** da barra (`26a`): "16.400", sem o "R$" e sem o centavo —
+  /// com a exceção de RN-135, que devolve o valor inteiro abaixo de um real. Um mês em que
+  /// entraram noventa e nove centavos escreve "0,99" ali, e é a única leitura verdadeira: "0"
+  /// diria que o mês foi vazio.
   String get valorSobreABarra => numeroSemCentavos(centavos);
 
   final int centavos;
@@ -439,6 +466,10 @@ class GraficoDeMeses extends StatelessWidget {
   }
 }
 
+/// `26a` — 4% dos 96dp do corpo do gráfico. É o fio que diz "este mês existe e ficou em zero";
+/// abaixo disso ele some no fundo do cartão escuro.
+const _minimoDaBarra = 96 * 0.04;
+
 class _Barra extends StatelessWidget {
   const _Barra({required this.mes, required this.maior, this.compacto = false});
 
@@ -483,16 +514,22 @@ class _Barra extends StatelessWidget {
           // barra: a mais alta saía com 42 onde `4d` desenha 47.
           if (!compacto) const SizedBox(height: 5),
           Flexible(
-            child: FractionallySizedBox(
-              // 4% do desenho, e não 2%: a 2 o mês zerado saía com 1,2dp — um fio de tinta
-              // quase invisível sobre o cartão escuro. `26a` desenha 3,8 para a menor barra.
-              heightFactor: fracao.clamp(0.04, 1.0),
-              child: Container(
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: cor,
-                  // `26a` — 6 nos quatro cantos, e não o topo mais redondo que a base.
-                  borderRadius: BorderRadius.circular(6),
+            // O mínimo do desenho é 4% **do corpo do gráfico** (96dp), e não da sobra depois do
+            // valor e do rótulo: medido na sobra, o mês zerado saía com 2,4dp em vez de 3,8.
+            // Daí a conta em dp.
+            child: LayoutBuilder(
+              builder: (context, limites) => Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  height: math.max(limites.maxHeight * fracao, _minimoDaBarra),
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: cor,
+                      // `26a` — 6 nos quatro cantos, e não o topo mais redondo que a base.
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -571,51 +608,57 @@ class LinhaDeAtrasado extends StatelessWidget {
                     onTap: aoAbrir ?? aoCobrar,
                     excludeFromSemantics: true,
                     borderRadius: Medidas.raioCampoBorda,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: context.cores.containerVermelho,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            inicial,
-                            style: Tipos.inicialMenor.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: context.cores.erro,
+                    // Os 48 do Material, que a linha alcança sozinha na escala 1,0 e perde na
+                    // fonte "Pequeno" do Android — ali o conteúdo desce a 44. Mínimo, e não
+                    // altura fixa: com a fonte grande a linha cresce e o alvo cresce junto.
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: context.cores.containerVermelho,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              inicial,
+                              style: Tipos.inicialMenor.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: context.cores.erro,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: Medidas.espaco12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                nome,
-                                style: Tipos.itemDeMenu.copyWith(fontWeight: FontWeight.w700),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                valor,
-                                style: Tipos.valorDoAtrasado,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                atraso,
-                                style: Tipos.atrasoDoDevedor.copyWith(color: context.cores.erro),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                          const SizedBox(width: Medidas.espaco12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  nome,
+                                  style: Tipos.itemDeMenu.copyWith(fontWeight: FontWeight.w700),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  valor,
+                                  style: Tipos.valorDoAtrasado,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  atraso,
+                                  style: Tipos.atrasoDoDevedor.copyWith(color: context.cores.erro),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

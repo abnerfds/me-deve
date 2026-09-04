@@ -12,6 +12,11 @@ abstract final class Tipos {
   /// Números sempre tabulares — sem isso o valor "dança" quando o dígito muda.
   static const _tabular = [FontFeature.tabularFigures()];
 
+  /// A altura de linha de cada token é a caixa que o artboard desenha, dividida pelo tamanho —
+  /// `18 / 15`, `27 / 22`. O 1,3 de [_base] é o padrão de quem não declarou nada, e onde o
+  /// desenho declara, ele manda: com 1,3 em toda parte, cada linha ganhava 1 ou 2dp e as telas
+  /// terminavam alguns pontos mais baixas que o artboard.
+  ///
   /// `letterSpacing: 0` não é redundante: sem ele, o Material empurra **0,3** por caractere por
   /// baixo de todo token daqui, e o desenho não pede espaçamento nenhum fora dos três lugares em
   /// que ele está escrito. Numa manchete de 45 caracteres isso são 13,5dp a mais — o bastante
@@ -73,7 +78,11 @@ abstract final class Tipos {
   );
 
   /// 22/800 — título de tela.
-  static final tituloTela = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
+  static final tituloTela = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    height: 27 / 22,
+  );
 
   /// 20/800 — título de seção e de sheet.
   static final tituloSecao = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
@@ -107,7 +116,11 @@ abstract final class Tipos {
   static final legendaDaBarra = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
 
   /// 14/700 — "Quem me deve" (`5a`).
-  static final tituloDaLista = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+  static final tituloDaLista = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 17 / 14,
+  );
 
   /// 12/700 — "Quitados (1) →" (`5a`).
   static final linkDaLista = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
@@ -119,7 +132,11 @@ abstract final class Tipos {
   static final nomeDoDevedor = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
 
   /// 12/700 — "Atrasado · era pra 15/08" abaixo do nome (`1h`).
-  static final resumoDoDevedor = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
+  static final resumoDoDevedor = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 14 / 12,
+  );
 
   /// 12/600 — "Falta receber" acima do número (`1h`).
   // A altura de linha vem do desenho, e não do 1,3 da casa: `26a` desenha a caixa deste rótulo
@@ -241,20 +258,25 @@ abstract final class Tipos {
     fontSize: 17,
     fontWeight: FontWeight.w800,
     fontFeatures: _tabular,
+    height: 20 / 17,
   );
 
   /// 12/600 — "122 dias de atraso", embaixo do valor (`26a`).
-  static final atrasoDoDevedor = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+  static final atrasoDoDevedor = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 14 / 12,
+  );
 
   /// 10/400 — o valor acima de cada barra (`26a`). O mês corrente usa o mesmo em 800.
   static final valorSobreABarra = _base.copyWith(fontSize: 10, fontFeatures: _tabular);
 
   /// 11/400 — o rótulo do mês embaixo da barra (`26a`); o corrente sai em 700.
-  static final rotuloDoMes = _base.copyWith(fontSize: 11);
+  static final rotuloDoMes = _base.copyWith(fontSize: 11, height: 13 / 11);
 
   /// 12 — o mesmo rótulo no gráfico da conversa (`4d`), onde a coluna é mais larga e o desenho
   /// escreve o mês um ponto maior.
-  static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12);
+  static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12, height: 14 / 12);
 
   /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
@@ -266,7 +288,11 @@ abstract final class Tipos {
   static final nomeNoMenu = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w800);
 
   /// 15/600 — o título de cada item do menu (`4e`).
-  static final itemDeMenu = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
+  static final itemDeMenu = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 18 / 15,
+  );
 
   /// 13/400 — o texto da celebração de quitação (`1t`).
   static final avisoDeQuitacao = _base.copyWith(fontSize: 13, height: 1.45);

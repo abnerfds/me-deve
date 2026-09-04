@@ -746,7 +746,7 @@ void main() {
                       valor: r'R$ 1.240',
                       aoTocar: () => tocou++,
                       rotuloDeAcao: 'Ver quem me deve',
-                      recuoDeToque: const EdgeInsets.only(bottom: 2),
+                      centralizado: true,
                     ),
                   ),
                 ],
@@ -767,9 +767,16 @@ void main() {
         await tester.pump();
         expect(tocou, 1, reason: 'o dedo na folga em ${escala}x');
 
-        // E o valor continua no fim da caixa — a folga cresce para cima, não empurra o texto.
+        // E o texto fica no meio da caixa: a folga se reparte igual em cima e embaixo, em vez
+        // de toda ela sair de cima — foi assim que o respiro entre "Recebi" e "Em aberto" ia a
+        // zero na fonte grande e a 15 na pequena.
         final valor = tester.getRect(find.text(r'R$ 1.240'));
-        expect(caixa.bottom - valor.bottom, lessThan(6), reason: 'o valor subiu em ${escala}x');
+        final rotulo = tester.getRect(find.text('Em aberto'));
+        expect(
+          (rotulo.top - caixa.top) - (caixa.bottom - valor.bottom),
+          closeTo(0, 1),
+          reason: 'a folga ficou torta em ${escala}x',
+        );
       }
     });
   });

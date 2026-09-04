@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -8,6 +9,8 @@ import 'package:medeve/design/componentes/resumo.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/resumo/tela_resumo.dart';
+
+import '../apoio/fontes.dart';
 import 'package:medeve_api/api.dart' as api;
 import '../flutter_test_config.dart';
 
@@ -114,17 +117,14 @@ void main() {
       expect(find.text('Resumo'), findsNWidgets(2));
       expect(find.text('Recebi em agosto'), findsOneWidget);
       // Uma vez, e não "pelo menos uma": no gráfico o mesmo valor aparece sem o "R$" ("320").
-      // `findRichText`: o número e o rodapé viraram um parágrafo só, para a base do "melhor
-      // mês" assentar na do valor.
-      expect(find.textContaining(r'R$ 320', findRichText: true), findsOneWidget);
-      // O `▲` é forma desenhada, não texto: a Figtree não tem o glifo.
+      expect(find.text(r'R$ 320'), findsOneWidget);
+      // O `▲` é forma desenhada, não texto: a Figtree não tem o glifo, e ele vive dentro do
+      // parágrafo do rodapé.
       expect(find.textContaining('melhor mês', findRichText: true), findsOneWidget);
       expect(find.byType(MarcaDeAlta), findsOneWidget);
       expect(find.text('Devedores ativos'), findsOneWidget);
-      // O número vive no mesmo parágrafo do rodapé, que é como `26a` alinha os dois pela base.
-      expect(find.textContaining('4 ', findRichText: true), findsOneWidget);
-      // Rígido no meio: o rodapé não pode quebrar ao meio, e "1 atrasado" é uma coisa só.
-      expect(find.text('1 atrasado', findRichText: true), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.textContaining('1 atrasado', findRichText: true), findsOneWidget);
     });
 
     testWidgets('a rosca mostra 38% e as três linhas', (tester) async {
@@ -187,6 +187,61 @@ void main() {
 
       await tester.tap(find.text('Cobrar'));
       expect(cobrado?.nome, 'Carlos Silva');
+    });
+
+    testWidgets('o bloco tocável diz o conteúdo antes da ação', (tester) async {
+      // Sem isto o TalkBack anunciava "Ver quem me deve, botão" e o número só aparecia na
+      // parada seguinte, que não faz nada. A correção anterior nasceu sem gate: apagá-la
+      // deixava a suíte inteira verde.
+      usarFrameDoDesign(tester);
+      final semantica = tester.ensureSemantics();
+      await tester.pumpWidget(tela());
+
+      expect(
+        find.bySemanticsLabel('Devedores ativos: 4, 1 atrasado. Ver quem me deve'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(r'Em aberto: R$ 1.240. Ver quem me deve'), findsOneWidget);
+      // E o conteúdo não é anunciado duas vezes, uma delas sem ação.
+      expect(find.bySemanticsLabel('Devedores ativos: 4, 1 atrasado'), findsNothing);
+
+      semantica.dispose();
+    });
+
+    testWidgets('o rodapé do cartão não é cortado no meio da palavra', (tester) async {
+      // Com as fontes de verdade: a fonte do teste desenha cada glifo como um quadrado de um
+      // `em`, e "melhor mês" pediria 169dp onde a Figtree pede 99 — o teste reprovaria a tela
+      // certa e passaria a medir a fonte falsa.
+      await carregarFontes();
+      // 360dp com a fonte do sistema em 1,3× — a largura mais comum do Android com a fonte
+      // "Grande". O rodapé já morou dentro de um `WidgetSpan`, que é medido com a largura
+      // dividida pela escala enquanto o texto lá dentro escala junto: "12 atrasados" virava
+      // "12", dois números nus, e sem `ellipsis` nada dizia que faltava palavra.
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MediaQuery(
+          // Sem desligar o movimento, o orbe do Téo respira para sempre e `pumpAndSettle` não
+          // volta — este `MediaQuery` substitui o da suíte, que já o desligava.
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.3), disableAnimations: true),
+          child: tela(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final trecho in ['melhor mês', '1 atrasado']) {
+        // O parágrafo já montado na árvore, e não um `TextPainter` novo: com `WidgetSpan` a
+        // medida de fora não sabe o tamanho do que está dentro dele.
+        final paragrafo = tester.renderObject<RenderParagraph>(
+          find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains(trecho)),
+        );
+        expect(paragrafo.didExceedMaxLines, isFalse, reason: '"$trecho" foi cortado');
+      }
     });
 
     testWidgets('RN-136 — só os três blocos com destino abrem a lista', (tester) async {
@@ -339,7 +394,7 @@ void main() {
       await tester.pumpWidget(tela(resumo: varios));
       await rolarAte(tester, find.text('Quem está atrasado'));
 
-      expect(find.text('2 atrasados', findRichText: true), findsOneWidget);
+      expect(find.textContaining('2 atrasados', findRichText: true), findsOneWidget);
       expect(find.text('Recebi em janeiro'), findsOneWidget);
       expect(find.text('2 pessoas'), findsOneWidget);
       // Um dia de atraso fica no singular.

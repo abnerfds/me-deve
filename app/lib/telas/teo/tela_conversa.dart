@@ -310,7 +310,10 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     // o desenho o pinta de verde. Nas outras (`3b`), o mesmo negrito sai em preto.
     final comResumo = mensagem.blocos.any((b) => b.tipo == 'resumo');
     return RespostaDoTeoNaConversa(
-      comBloco: mensagem.blocos.isNotEmpty,
+      larga: mensagem.blocos.any((b) => b.tipo != 'devedor'),
+      // `4b` — a proposta tem largura própria e para nos 252 do desenho; o gráfico e a
+      // confirmação preenchem o teto.
+      aoConteudo: mensagem.blocos.every((b) => b.tipo == 'proposta'),
       filhos: [
         if (mensagem.texto.isNotEmpty)
           BalaoDoTeo(

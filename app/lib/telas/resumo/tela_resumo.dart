@@ -210,9 +210,9 @@ class TelaResumo extends StatelessWidget {
   /// "Emprestei" e "Recebi" tocáveis, que é o oposto do que a regra manda.
   Widget _rosca(BuildContext context, api.Resumo dados) {
     return Container(
-      // 14 embaixo, e não 16: os outros 2 são o recuo de toque de "Em aberto". O desenho vê 16
-      // dos dois jeitos.
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      // 10 embaixo, e não 16: os outros 6 são a folga do alvo de "Em aberto", que fica por
+      // dentro do item. O desenho vê 16 dos dois jeitos.
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
       decoration: BoxDecoration(
         color: context.cores.superficie,
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
@@ -236,18 +236,25 @@ class TelaResumo extends StatelessWidget {
                   valor: dinheiroSemCentavos(dados.totalRecebidoCentavos),
                   cor: context.cores.acao,
                 ),
-                // Sem espaço aqui: o alvo de "Em aberto" tem 48 de altura mínima e assenta o
-                // texto no fim, então os 10 do desenho estão dentro dele. O respiro continua o
-                // mesmo — só mudou de dono, e agora acompanha a fonte do sistema.
-                const SizedBox(height: 0),
+                // 4, e o resto vem de dentro do alvo: o item tocável tem 48 de altura mínima e
+                // centra o texto, então sobram 6 acima e 6 abaixo na escala 1,0 — 4 + 6 são os
+                // 10 do desenho.
+                //
+                // Em fonte grande a folga de cima encolhe, porque o alvo é fixo e o texto
+                // cresce dentro dele. Assentar o texto no fim era pior: aí a folga ia a zero em
+                // 1,3× e a 15 em 0,85×, e "Em aberto" ora colava em "Recebi", ora se soltava.
+                const SizedBox(height: 4),
                 ItemDaLegenda(
                   rotulo: 'Em aberto',
-                  ponto: PontoDaLegenda(cor: context.cores.borda, cheio: false),
+                  // `dica`, e não `borda`: o anel vazado a #3C4144 sobre o cartão dava 1,6:1 de
+                  // contraste e sumia. O desenho pinta um cinza mais claro, e o token de `16e`
+                  // na mesma luminância é este.
+                  ponto: PontoDaLegenda(cor: context.cores.dica, cheio: false),
                   valor: dinheiroSemCentavos(dados.totalAbertoCentavos),
                   aoTocar: aoVerEmAberto,
                   rotuloDeAcao: 'Ver quem me deve',
-                  // Os 2 que faltam embaixo saem do respiro do card, que cai de 16 para 14.
-                  recuoDeToque: const EdgeInsets.only(bottom: 2),
+                  // Os 6 de baixo saem do respiro do card, que cai de 16 para 10.
+                  centralizado: true,
                 ),
               ],
             ),

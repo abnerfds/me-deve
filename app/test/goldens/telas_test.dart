@@ -1,10 +1,7 @@
 @Tags(['golden'])
 library;
 
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -30,6 +27,7 @@ import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve/telas/resumo/tela_resumo.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
+import '../apoio/fontes.dart';
 
 import '../telas/ajustes_test.dart' show perfil;
 import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
@@ -39,23 +37,6 @@ import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje;
 import '../telas/editar_divida_test.dart' show conserto;
 import '../telas/quitados_test.dart' show rafael;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
-
-/// Todas as fontes do app entram no teste — a Figtree e a dos ícones.
-///
-/// Sem elas o golden vira uma parede de caixas e deixa de contar qualquer coisa sobre a
-/// tipografia e os ícones do desenho. A lista sai do `FontManifest.json`, que é o que o próprio
-/// app usa em produção: assim ninguém precisa lembrar de acrescentar a fonte nova aqui.
-Future<void> carregarFontes() async {
-  final manifesto = jsonDecode(await rootBundle.loadString('FontManifest.json')) as List<dynamic>;
-
-  for (final familia in manifesto.cast<Map<String, dynamic>>()) {
-    final carregador = FontLoader(familia['family'] as String);
-    for (final fonte in (familia['fonts'] as List<dynamic>).cast<Map<String, dynamic>>()) {
-      carregador.addFont(rootBundle.load(fonte['asset'] as String));
-    }
-    await carregador.load();
-  }
-}
 
 /// O frame do desenho: 412×880, densidade 1. Qualquer outro tamanho muda o retrato inteiro.
 ///
