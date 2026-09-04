@@ -4,6 +4,7 @@ import 'package:medeve/dados/anuncios.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/design/componentes/pro.dart';
 import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
@@ -184,13 +185,19 @@ void main() {
   });
 
   group('12b — assinatura ativa', () {
-    Widget tela({bool emCarencia = false, VoidCallback? aoGerenciar, VoidCallback? aoVoltar}) {
+    Widget tela({
+      bool emCarencia = false,
+      int relatorios = 4,
+      VoidCallback? aoGerenciar,
+      VoidCallback? aoVoltar,
+    }) {
       return MaterialApp(
         theme: construirTema(),
         home: TelaAssinaturaAtiva(
           nome: 'Marina',
           assinanteDesde: '27/08',
           proximaCobranca: '27/09',
+          relatoriosNoMes: relatorios,
           emCarencia: emCarencia,
           aoGerenciarNoPlay: aoGerenciar ?? () {},
           aoVoltar: aoVoltar ?? () {},
@@ -198,39 +205,57 @@ void main() {
       );
     }
 
-    testWidgets('mostra a assinatura ativa com datas e valor', (tester) async {
+    testWidgets('o topo é o de `2a`, com o chip e a manchete da confirmação', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
-      expect(find.text('Me Deve Pro'), findsOneWidget);
-      expect(find.text('ATIVA'), findsOneWidget);
-      expect(find.text('Você é Pro, Marina'), findsOneWidget);
-      expect(
-        find.text(r'Assinante desde 27/08 · próxima cobrança 27/09 · R$ 7,99'),
-        findsOneWidget,
-      );
+      // A marca do topo é o selo do produto, e não o Téo — ele aparece no card de benefício.
+      expect(find.byType(SeloDoProduto), findsOneWidget);
+      expect(find.text('ME DEVE PRO · ATIVA'), findsOneWidget);
+      // A data entra **na manchete**, e não numa linha de detalhe embaixo do título.
+      expect(find.text('Você é Pro, Marina — tudo liberado desde 27/08'), findsOneWidget);
+      expect(find.text('Me Deve Pro'), findsNothing);
     });
 
-    testWidgets('lista os três benefícios já inclusos', (tester) async {
+    testWidgets('os três cards de benefício, com dado real e o ✓', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(relatorios: 4));
+
+      final cards = tester.widgetList<CardDeBeneficio>(find.byType(CardDeBeneficio)).toList();
+      expect(cards.map((c) => c.titulo), [
+        'Téo, o assistente de voz',
+        'Zero anúncios',
+        'CSV e PDF ilimitados',
+      ]);
+      // `12b` não põe ✓ no card do Téo: ali o benefício é o próprio orbe.
+      expect(cards.map((c) => c.confirmado), [false, true, true]);
+      expect(cards.first.destaque, isTrue);
+      expect(find.byIcon(Icones.confirmado.desenho), findsNWidgets(2));
+
+      // O que separa `12b` de `2a` é o conteúdo: cada card fala da conta, não da oferta.
+      expect(find.text('Banner e intersticial desligados nesta conta'), findsOneWidget);
+      expect(find.text('4 relatórios gerados este mês'), findsOneWidget);
+      expect(find.textContaining('Ativo na barra do Início'), findsOneWidget);
+    });
+
+    testWidgets('RN-145 — um relatório só não vira "1 relatórios"', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(relatorios: 1));
+      expect(find.text('1 relatório gerado este mês'), findsOneWidget);
+
+      await tester.pumpWidget(tela(relatorios: 0));
+      expect(find.text('0 relatórios gerados este mês'), findsOneWidget);
+    });
+
+    testWidgets('a faixa de preço traz a próxima cobrança', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
-      expect(find.byType(LinhaDeBeneficioAtivo), findsNWidgets(3));
-      // A última linha não tem divisor embaixo — é o que fecha o bloco.
-      final linhas = tester.widgetList<LinhaDeBeneficioAtivo>(find.byType(LinhaDeBeneficioAtivo));
-      expect(linhas.map((l) => l.ultima), [false, false, true]);
-      expect(
-        tester
-            .widgetList<DecoratedBox>(
-              find.descendant(
-                of: find.byType(LinhaDeBeneficioAtivo).last,
-                matching: find.byType(DecoratedBox),
-              ),
-            )
-            .map((d) => (d.decoration as BoxDecoration).border),
-        everyElement(isNull),
-      );
-      expect(find.bySemanticsLabel('Zero anúncios, incluído'), findsOneWidget);
+      final faixa = tester.widget<FaixaDePreco>(find.byType(FaixaDePreco));
+      expect(faixa.oferta, 'PRÓXIMA COBRANÇA 27/09');
+      expect(faixa.condicao, 'cancele quando quiser');
+      expect(faixa.valor, r'R$ 7,99');
+      expect(faixa.periodo, '/mês');
     });
 
     testWidgets('RN-142 — cancelar e pausar acontecem no Play', (tester) async {
@@ -255,15 +280,13 @@ void main() {
       await tester.pumpWidget(tela(emCarencia: true, aoGerenciar: () => gerenciou = true));
 
       expect(find.byType(FaixaDeCarencia), findsOneWidget);
-      // O selo continua "ATIVA": os benefícios seguem por até 7 dias, e quem avisa é a faixa.
-      expect(find.text('ATIVA'), findsOneWidget);
+      // O chip continua "ATIVA": os benefícios seguem por até 7 dias, e quem avisa é a faixa.
+      expect(find.text('ME DEVE PRO · ATIVA'), findsOneWidget);
       expect(find.text('EM CARÊNCIA'), findsNothing);
-      expect(find.text('Você é Pro, Marina'), findsOneWidget);
-      expect(find.byType(LinhaDeBeneficioAtivo), findsNWidgets(3));
-      expect(
-        find.text(r'Assinante desde 27/08 · tentaremos cobrar de novo · R$ 7,99'),
-        findsOneWidget,
-      );
+      expect(find.byType(CardDeBeneficio), findsNWidgets(3));
+      // E não há "próxima cobrança" a prometer: a que havia falhou.
+      final faixa = tester.widget<FaixaDePreco>(find.byType(FaixaDePreco));
+      expect(faixa.oferta, 'TENTAREMOS COBRAR DE NOVO');
 
       // A faixa é o atalho para consertar o pagamento.
       await tester.tap(find.text('Não conseguimos cobrar — atualize o pagamento no Play'));

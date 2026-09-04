@@ -865,6 +865,26 @@ void main() {
     ThemeMode peleNaTela(WidgetTester tester) =>
         tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
 
+    testWidgets('RN-145 — o número de relatórios vem da conta, não da tela', (tester) async {
+      // A ligação `perfil.relatoriosNoMes → TelaAssinaturaAtiva` é uma linha só, e é a única
+      // que faz o número ser real. Trocá-la por um literal deixava toda a suíte verde, porque
+      // os testes de tela montavam a `12b` com o número na mão.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true, relatorios: 7));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Gerenciar assinatura'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerenciar assinatura'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('7 relatórios gerados este mês'), findsOneWidget);
+    });
+
     testWidgets('RN-149 — mexer num lembrete depois não desfaz a aparência', (tester) async {
       // O perfil em memória guardava o `tema` da abertura, e `_mudarLembretes` o remontava com
       // esse valor velho. A raiz sincroniza a pele pelo perfil, então o toque no interruptor
@@ -1081,7 +1101,7 @@ void main() {
       expect(loja.compras, 1);
       expect(api.corpos.last['token_de_compra'], 'token-do-play');
       // Virou Pro: a tela troca para `12b`.
-      expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
       // Validado, o token guardado sai do cofre — não há o que retentar.
       expect(await montado.cofre.ler('compra_a_validar'), isNull);
     });
@@ -1130,7 +1150,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(loja.compras, 1);
-      expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
       expect(await montado.cofre.ler('compra_a_validar'), isNull);
     });
 
@@ -1185,7 +1205,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Me Deve Pro'));
       await tester.pumpAndSettle();
-      expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
       expect(find.text('Gerenciar no Google Play'), findsOneWidget);
     });
   });
@@ -3165,14 +3185,14 @@ void main() {
       await tester.tap(find.text('Lembretes de cobrança'));
       await tester.pumpAndSettle();
 
-      // `12b` mostra desde quando a pessoa assina. Remontar o perfil sem esse campo trocava a
-      // data por "—" no primeiro toque em qualquer interruptor.
+      // A manchete de `12b` traz desde quando a pessoa assina. Remontar o perfil sem esse campo
+      // apagava o "desde 27/08" no primeiro toque em qualquer interruptor.
       await tester.ensureVisible(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Assinante desde 27/08'), findsOneWidget);
+      expect(find.textContaining('tudo liberado desde 27/08'), findsOneWidget);
     });
 
     testWidgets('9c — o Play exige a exclusão pelo site, e ela está linkada em Ajustes', (
@@ -3263,7 +3283,7 @@ void main() {
       expect(montado.saidas.enderecos.single, contains('suporte'));
     });
 
-    testWidgets('12b — sem data de início, o cartão mostra o travessão', (tester) async {
+    testWidgets('12b — sem data de início, a manchete perde o rabo', (tester) async {
       usarFrameDoDesign(tester);
       // Assinatura antiga, de antes de o servidor guardar a data de início.
       final semData = perfil(pro: true)..['assinante_desde'] = null;
@@ -3281,7 +3301,9 @@ void main() {
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Assinante desde —'), findsOneWidget);
+      // Sem data, a manchete fica só com o nome — e não com "desde —".
+      expect(find.text('Você é Pro, Marina'), findsOneWidget);
+      expect(find.textContaining('tudo liberado desde'), findsNothing);
     });
 
     testWidgets('9a — o assinante abre "Alterar senha" e volta para Ajustes', (tester) async {
@@ -3591,18 +3613,44 @@ void main() {
       expect(api.chamadas, contains('GET /exportacoes/dev-1.csv'));
     });
 
-    testWidgets('trocar o formato duas vezes rápido entrega o último pedido', (tester) async {
+    testWidgets('a resposta atrasada não entra na tela depois da troca de formato', (tester) async {
       usarFrameDoDesign(tester);
       final api = ApiDeTeste()
         ..responder('GET /devedores', 200, lista)
         ..responder('GET /configuracoes', 200, perfil(pro: true))
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
+        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'));
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+
+      // O CSV fica preso; voltar para PDF mostra o que já veio. Sem descartar a resposta velha,
+      // o selo diria "PDF" com o arquivo do CSV carregado.
+      final csv = api.segurar('GET /exportacoes/dev-1.csv');
+      await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
+      await tester.pumpAndSettle();
+      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+
+      csv.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+      expect(find.text('Carlos-Silva-historico.csv'), findsNothing);
+    });
+
+    testWidgets('nem a falha atrasada entra na tela depois da troca', (tester) async {
+      // Uma resposta velha que **falha** é o mesmo caso: ela não pode virar mensagem de erro
+      // sobre o arquivo que está carregado e certo.
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
-        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'))
-        // O segundo CSV volta falhando: nem o arquivo atrasado nem o erro atrasado podem entrar
-        // na tela depois que outro formato foi pedido.
         ..responder('GET /exportacoes/dev-1.csv', 500, {
           'mensagem': 'Algo deu errado',
           'campo': null,
@@ -3614,33 +3662,49 @@ void main() {
       await tester.pumpAndSettle();
       await abrirCompartilhar(tester, api, montado.saidas);
 
-      Future<void> trocarDuasVezes() async {
-        await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
-        await tester.pump();
-        await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
-        await tester.pumpAndSettle();
-      }
-
-      // O CSV fica preso; o PDF pedido depois volta primeiro. Sem descartar a resposta velha, o
-      // selo diria "PDF" com o arquivo do CSV carregado.
-      var csv = api.segurar('GET /exportacoes/dev-1.csv');
-      await trocarDuasVezes();
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-
-      csv.complete();
+      final csv = api.segurar('GET /exportacoes/dev-1.csv');
+      await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
       await tester.pumpAndSettle();
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-      expect(find.text('Carlos-Silva-historico.csv'), findsNothing);
 
-      // E o mesmo vale quando a resposta atrasada é uma falha: ela não pode virar mensagem de
-      // erro sobre um arquivo que carregou.
-      csv = api.segurar('GET /exportacoes/dev-1.csv');
-      await trocarDuasVezes();
       csv.complete();
       await tester.pumpAndSettle();
 
       expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
       expect(find.textContaining('Algo deu errado'), findsNothing);
+    });
+
+    testWidgets('RN-145 — voltar a um formato já gerado não pede o arquivo de novo', (
+      tester,
+    ) async {
+      // Cada pedido conta um relatório no mês (RN-145). Ir e voltar entre PDF e CSV somava três
+      // "relatórios gerados" para quem fechou o sheet sem mandar nada.
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
+        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'));
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await abrirCompartilhar(tester, api, montado.saidas);
+
+      for (var volta = 0; volta < 2; volta++) {
+        await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
+        await tester.pumpAndSettle();
+        expect(find.text('Carlos-Silva-historico.csv'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
+        await tester.pumpAndSettle();
+        expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
+      }
+
+      // Uma vez cada, e não uma por toque.
+      expect(api.chamadas.where((c) => c == 'GET /exportacoes/dev-1.pdf').length, 1);
+      expect(api.chamadas.where((c) => c == 'GET /exportacoes/dev-1.csv').length, 1);
     });
 
     testWidgets('RN-145 — sem Pro, o sheet dá lugar ao convite do plano', (tester) async {

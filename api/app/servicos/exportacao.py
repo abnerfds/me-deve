@@ -18,11 +18,13 @@ from datetime import date, datetime
 
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import dinheiro
 from app.dominio.erros import ErroDeRegra, PrecisaSerPro
 from app.dominio.modelos import Devedor
+from app.dominio.relogio import FUSO
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
 
@@ -77,6 +79,42 @@ def exigir_pro(usuario: tabelas.Usuario, agora: datetime) -> None:
     """RN-141 e RN-145."""
     if usuario.pro_ate is None or usuario.pro_ate <= agora:
         raise PrecisaSerPro
+
+
+async def registrar(
+    sessao: AsyncSession, usuario: tabelas.Usuario, formato: str, agora: datetime
+) -> None:
+    """RN-145 — a linha que `12b` conta para dizer quantos relatórios saíram no mês.
+
+    Quem chama é a **rota**, e não este módulo, por dois motivos que só aparecem juntos:
+
+    1. O arquivo só é um relatório gerado quando **chega na pessoa**. `exportar_mes` também é
+       chamado por dentro, pela ferramenta do Téo, que joga o PDF fora e usa só a linha de
+       resumo do card — registrar no serviço contava um relatório que ninguém recebeu.
+    2. A rota é quem commita. Registrado aqui e não commitado lá, o `close()` da sessão revertia
+       a linha: a pessoa recebia o arquivo e o contador continuava zerado, para sempre.
+    """
+    sessao.add(tabelas.Exportacao(usuario_id=usuario.id, formato=formato, criado_em=agora))
+    await sessao.flush()
+
+
+async def relatorios_no_mes(sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime) -> int:
+    """Quantos saíram no mês corrente, no fuso de São Paulo (RN-060).
+
+    O corte é o mês **civil daqui**: uma exportação às 22h de 31/01 em São Paulo é de janeiro,
+    ainda que em UTC já seja fevereiro.
+    """
+    aqui = agora.astimezone(FUSO)
+    comeco = datetime(aqui.year, aqui.month, 1, tzinfo=FUSO)
+    total = await sessao.scalar(
+        select(func.count())
+        .select_from(tabelas.Exportacao)
+        .where(
+            tabelas.Exportacao.usuario_id == usuario_id,
+            tabelas.Exportacao.criado_em >= comeco,
+        )
+    )
+    return total or 0
 
 
 async def exportar(

@@ -12,7 +12,11 @@ abstract final class Tipos {
   /// Números sempre tabulares — sem isso o valor "dança" quando o dígito muda.
   static const _tabular = [FontFeature.tabularFigures()];
 
-  static const TextStyle _base = TextStyle(fontFamily: familia, height: 1.3);
+  /// `letterSpacing: 0` não é redundante: sem ele, o Material empurra **0,3** por caractere por
+  /// baixo de todo token daqui, e o desenho não pede espaçamento nenhum fora dos três lugares em
+  /// que ele está escrito. Numa manchete de 45 caracteres isso são 13,5dp a mais — o bastante
+  /// para `12b` quebrar em três linhas onde o desenho faz duas, e para deslocar tudo abaixo dela.
+  static const TextStyle _base = TextStyle(fontFamily: familia, height: 1.3, letterSpacing: 0);
 
   /// 38/800 — o número-herói do topo do Início (`5a`).
   static final heroi = _base.copyWith(
@@ -355,17 +359,6 @@ abstract final class Tipos {
 
   /// 14/600 — o "/mês" ao lado do preço (`2a`).
   static final periodoDoPreco = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
-
-  /// 16/700 — o botão contornado de `12b`.
-
-  /// 15/600 — benefício já incluso na assinatura (`12b`).
-  static final beneficioAtivo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w600);
-
-  /// 22/800 — "Você é Pro, Marina" (`12b`).
-  static final tituloDaAssinatura = _base.copyWith(fontSize: 22, fontWeight: FontWeight.w800);
-
-  /// 13/400 — a linha de datas e valor da assinatura (`12b`).
-  static final detalheDaAssinatura = _base.copyWith(fontSize: 13, height: 1.5);
 
   /// 15/400 — o texto dentro do balão da conversa (`3b`).
   static final balao = _base.copyWith(fontSize: 15, height: 1.45);

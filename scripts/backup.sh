@@ -10,7 +10,7 @@
 # problema que ele resolve.
 #
 # **Backup não verificado não é backup.** O segundo comando existe para isso: ele sobe um
-# Postgres limpo, restaura o dump ali e confere que as onze tabelas voltaram — e que as que não
+# Postgres limpo, restaura o dump ali e confere que as doze tabelas voltaram — e que as que não
 # podem estar vazias não estão. Rodar uma vez depois de configurar, e de novo sempre que a
 # estrutura mudar de forma.
 #
@@ -33,8 +33,8 @@ ESQUEMA=medeve
 #: As tabelas que precisam voltar. Se uma migration acrescentar tabela, a conferência abaixo
 #: reprova até esta lista ser atualizada — que é o ponto: um backup que perdeu uma tabela nova
 #: em silêncio é pior que não ter backup, porque dá confiança falsa.
-TABELAS=(usuarios devedores dividas pagamentos assinaturas sessoes tokens_de_redefinicao
-         journal_acoes teo_mensagens teo_comandos teo_propostas)
+TABELAS=(usuarios devedores dividas pagamentos assinaturas exportacoes sessoes
+         tokens_de_redefinicao journal_acoes teo_mensagens teo_comandos teo_propostas)
 
 # A senha sai da URL e vai para `PGPASSWORD`.
 #

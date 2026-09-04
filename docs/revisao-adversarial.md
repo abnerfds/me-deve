@@ -1193,3 +1193,88 @@ pele era inobservável; a conferência da assinatura lia a keystore em vez do bu
 fallback de debug passaria. Nos dois casos havia teste, os dois estavam verdes, e nenhum dos dois
 podia ficar vermelho nem em princípio. Todo gate desta rodada foi visto reprovando com o defeito
 de volta antes de ser dado por pronto.
+
+
+---
+
+## AC. Décima terceira rodada — `12b` contra o desenho
+
+O usuário abriu `12b` e disse que estava diferente do layout. Estava — e a comparação foi feita
+renderizando o artboard do Claude Design no navegador e medindo elemento por elemento, em vez de
+conferir de olho. Dois revisores depois: um de fidelidade, um de funcionamento.
+
+### O que estava errado antes de qualquer revisor
+
+- [x] AC01 [ALTA] **A tela tinha outra estrutura.** O desenho diz que `12b` é o `2a` com o
+  conteúdo trocado de oferta para confirmação — selo e chip, manchete, três cards de benefício,
+  faixa de preço. O app tinha um card verde com selo e uma lista de linhas, e a `LinhaDeBeneficioAtivo`
+  era um componente que eu inventei: o desenho não o tem.
+- [x] AC02 [ALTA] **Faltava um dado que o servidor não guardava.** O card "CSV e PDF ilimitados"
+  mostra "4 relatórios gerados este mês" — a nota do desenho diz "um dado real da conta". Não
+  havia contador nenhum, e sem ele o número teria de ser inventado na tela.
+- [x] AC03 [MÉDIA] **`12b` não tinha retrato.** É por isso que a divergência viveu tanto tempo:
+  nenhum gate olhava para essa tela.
+
+### O achado que valia para o app inteiro
+
+- [x] AC04 [ALTA] **A tipografia do Material empurrava `letterSpacing: 0.3` por baixo de todo
+  token do desenho.** O `Text` mescla o estilo do tema por baixo do que a tela passa, e sem um
+  zero explícito nos tokens esse 0,3 entrava em toda linha do app. Medido: a linha "tudo liberado
+  desde 27/08" ocupa 370,5 de 372 no desenho — folga de um pixel e meio; com o 0,3 ela ia a
+  376,8, quebrava numa terceira linha e empurrava tudo abaixo dela em 35dp. **Os 33 goldens foram
+  regravados**: o desvio estava em todas as telas, sempre pequeno demais para alguém notar.
+  Efeito colateral bom: o rodapé legal de `2a`, que vivia dentro da lista porque com a fonte
+  grande do sistema as três linhas empurravam a coluna para fora da tela, voltou para o fim da
+  coluna, onde o desenho o põe — a folga que faltava era a que o espaçamento comia.
+
+### O que o revisor de fidelidade achou (medindo o golden pixel a pixel)
+
+- [x] AC05 [ALTA] Descrição dos cards 2 e 3, "cancele quando quiser", o "/mês" e o rodapé saíam
+  em `#202124` — a cor do texto principal. O desenho pede `#5F6368` nos três primeiros e
+  `#6B7570` no rodapé. Os tokens não trazem cor e o `bodyColor` do tema é o texto principal;
+  faltava a cor no lugar de uso, como o resto do app faz. Valia igual em `2a`: nos dois goldens
+  não havia **um único pixel** `#5F6368` ou `#6B7570`.
+- [x] AC06 [MÉDIA] Faltava o `gap:12` entre o texto e o ✓ — com descrição mais longa ou fonte
+  ampliada, o texto encostava na marca.
+- [x] AC07 [BAIXA] O ✓ saía em 20 onde o desenho pede 17.
+- [x] AC08 [MÉDIA] O rodapé legal de `2a` estava dentro da lista, e o desenho o põe por último,
+  depois do botão — a mesma peça montada de dois jeitos nas duas telas.
+- [x] AC09 [BAIXA] Comentário de doc órfão em `tipografia.dart`, documentando um token que não
+  existia mais.
+
+### O que o revisor de funcionamento achou — e os dois críticos
+
+- [x] AC10 [CRÍTICA] **As três rotas de exportação não commitavam.** O registro do contador ia
+  para o lixo no `close()` da sessão: a pessoa recebia o arquivo e `12b` dizia "0 relatórios
+  gerados este mês", para sempre. Provado rodando contra o Postgres com o ciclo de vida real da
+  sessão. A suíte não podia ver: o conftest injeta **uma** sessão para o teste inteiro, então
+  "gravado" e "gravado e commitado" são indistinguíveis ali.
+- [x] AC11 [CRÍTICA] **E o registro contava o relatório que ninguém recebeu.** A ferramenta do
+  Téo chama `exportar_mes` por dentro só para montar a linha de resumo do card, e **joga o PDF
+  fora** — e essa rota commita. Somando os dois: o contador registrava exatamente as exportações
+  que a pessoa não recebeu, e descartava todas as que ela recebeu. O oposto literal do que RN-145
+  promete. O registro saiu do serviço e foi para a **rota**, que é quem entrega e quem commita.
+- [x] AC12 [ALTA] **O sheet de `11f` pedia o arquivo ao abrir e a cada troca de formato.** Abrir,
+  ver o CSV e voltar ao PDF somava três "relatórios gerados" para quem fechou sem mandar nada.
+  Agora cada formato é pedido uma vez por abertura.
+- [x] AC13 [MÉDIA] **A ligação `perfil.relatoriosNoMes → tela` não tinha teste.** Trocar a linha
+  por um literal deixava a suíte inteira verde, inclusive os goldens — que também passam o número
+  na mão.
+- [x] AC14 [BAIXA] O contador não tinha teste de isolamento entre contas, e `TABELAS_ESPERADAS`
+  de `test_escopo.py` estava dois nomes atrás com asserção de superconjunto: uma migration que
+  não criasse a tabela nova passava. A lista agora sai do metadata, e a comparação é exata.
+
+### Gates que nasceram desta rodada
+
+- `tests/qualidade/test_transacao.py` — rota que escreve e não commita reprova. Visto vermelho
+  com o `commit()` removido de uma das três.
+- Dois em `tokens_test.dart` — o estilo efetivo dentro de um `Material` não pode trazer
+  espaçamento herdado, e só os tokens que o desenho aperta têm espaçamento próprio.
+- Retratos de `12b` nas duas peles, e o teste que abre a tela pelo fluxo real com o número vindo
+  do perfil.
+
+**O que a rodada ensinou.** Duas coisas, e as duas sobre onde o gate mede. O `letterSpacing`
+mostrou que medir o token solto não vê o que o tema faz com ele — a conferência tem de ser do
+**estilo efetivo, dentro de um `Material`**. E o commit ausente mostrou que uma suíte que usa uma
+transação por teste não distingue gravar de gravar-e-commitar: essa diferença só existe na camada
+do código, e por isso o gate novo é sobre o código.

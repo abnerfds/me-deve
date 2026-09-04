@@ -1415,6 +1415,11 @@
             ],
             "title": "Pro Ate"
           },
+          "relatorios_no_mes": {
+            "default": 0,
+            "title": "Relatorios No Mes",
+            "type": "integer"
+          },
           "tema": {
             "default": "sistema",
             "title": "Tema",

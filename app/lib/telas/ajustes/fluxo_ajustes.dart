@@ -93,8 +93,6 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   /// Os toggles de `1l` mudam na hora e voltam sozinhos se a chamada falhar.
   Future<void> _mudarLembretes(Perfil atual, {bool? atraso, bool? diario}) async {
-    // ignore: avoid_print
-    print('MUDAR LEMBRETES COM TEMA ${atual.tema}');
     final antes = atual;
     // Remontar o perfil campo a campo esquecia o que não fosse citado: `assinanteDesde` sumia e
     // `12b` passava a mostrar "Assinante desde —" depois de qualquer toque num interruptor.
@@ -109,6 +107,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       proAte: atual.proAte,
       assinanteDesde: atual.assinanteDesde,
       emCarencia: atual.emCarencia,
+      relatoriosNoMes: atual.relatoriosNoMes,
     );
 
     try {

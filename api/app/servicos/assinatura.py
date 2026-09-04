@@ -126,7 +126,8 @@ async def validar(
     usuario.pro_ate = compra.expira_em if atual is None else max(atual, compra.expira_em)
     await sessao.flush()
 
-    return autenticacao.montar_perfil(
+    return await autenticacao.perfil_da_conta(
+        sessao,
         usuario,
         agora,
         em_carencia=compra.em_carencia,

@@ -265,6 +265,35 @@ class PropostaDoTeo(Base):
     __table_args__ = (UniqueConstraint("id", "usuario_id", name="uq_teo_propostas_id_usuario"),)
 
 
+class Exportacao(Base):
+    """Cada relatório que saiu (RN-145).
+
+    Existe por causa de `12b`, que mostra "N relatórios gerados este mês" — um dado real da
+    conta, e não um número inventado na tela. Guardar a linha, e não um contador, é o que faz
+    "este mês" continuar certo na virada do mês sem ninguém zerar nada.
+
+    Não tem conteúdo: o arquivo é gerado na hora e nunca fica no servidor.
+    """
+
+    __tablename__ = "exportacoes"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    #: `pdf` ou `csv`. Guardado porque a ficha do Play distingue os dois, e um dia a tela pode.
+    formato: Mapped[str] = mapped_column(String(3), nullable=False)
+    criado_em: Mapped[datetime] = _criado_em()
+
+    __table_args__ = (
+        CheckConstraint("formato IN ('pdf', 'csv')", name="ck_exportacoes_formato"),
+        # A contagem é sempre "deste usuário, neste mês": o índice cobre as duas colunas na
+        # ordem em que a consulta filtra. Um índice só de `usuario_id` deixaria o Postgres
+        # varrer todas as exportações da conta para contar as do mês.
+        Index("ix_exportacoes_usuario_criado", "usuario_id", "criado_em"),
+    )
+
+
 class Assinatura(Base):
     """Assinatura Pro validada no servidor (RN-140)."""
 

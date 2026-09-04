@@ -365,7 +365,10 @@ faixa âmbar de `12b`.
 **RN-144** — sem Pro, o Téo dá **3 comandos grátis por dia**, contados no fuso de São Paulo, com o
 contador zerando à meia-noite. O 4º comando responde `402` e o app abre o convite de `4f`.
 
-**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`.
+**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`. Cada exportação que
+**terminou** é registrada, e `12b` mostra quantas saíram no mês corrente, no fuso de São Paulo —
+o desenho pede ali um dado real da conta, e não uma frase fixa. Uma exportação que falhou no meio
+não conta: o número na tela desmentiria o que a pessoa recebeu.
 
 **RN-146** — os dois interruptores de `1l` valem juntos: sem "avisar quando alguém atrasar" não
 há lembrete nenhum; com ele e sem "lembrar todo dia", o aviso sai uma vez e não se repete.

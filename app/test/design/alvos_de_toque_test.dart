@@ -775,6 +775,7 @@ void main() {
         nome: 'Marina',
         assinanteDesde: '27/08',
         proximaCobranca: '27/09',
+        relatoriosNoMes: 4,
         // A carência traz a faixa de RN-143, que é tocável e não aparece em nenhuma outra tela.
         emCarencia: true,
         aoGerenciarNoPlay: () {},

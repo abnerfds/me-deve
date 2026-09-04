@@ -22,11 +22,33 @@ from app.dominio.relogio import Relogio
 from app.esquemas import autenticacao as esquemas
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, FalhaAoEnviar
-from app.servicos import journal
+from app.servicos import exportacao, journal
 
 _log = logging.getLogger(__name__)
 
 _CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha senha", "senha")
+
+
+async def perfil_da_conta(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    agora: datetime,
+    em_carencia: bool = False,
+    assinante_desde: datetime | None = None,
+) -> esquemas.Perfil:
+    """O perfil com tudo que precisa do banco — hoje, a contagem de relatórios de `12b`.
+
+    Existe para o número não depender de qual rota montou o perfil: sem ele, entrar na conta
+    devolvia `0 relatórios` e só a carga seguinte do Início corrigia, o que faz `12b` mostrar
+    um número errado para quem abre o plano logo depois de entrar.
+    """
+    return montar_perfil(
+        usuario,
+        agora,
+        em_carencia=em_carencia,
+        assinante_desde=assinante_desde,
+        relatorios_no_mes=await exportacao.relatorios_no_mes(sessao, usuario.id, agora),
+    )
 
 
 def montar_perfil(
@@ -34,6 +56,7 @@ def montar_perfil(
     agora: datetime,
     em_carencia: bool = False,
     assinante_desde: datetime | None = None,
+    relatorios_no_mes: int = 0,
 ) -> esquemas.Perfil:
     """O card de conta de `1l` e o estado Pro de `12b` (RN-141, RN-143).
 
@@ -53,6 +76,7 @@ def montar_perfil(
         pro_ate=usuario.pro_ate,
         assinante_desde=assinante_desde if pro else None,
         em_carencia=pro and em_carencia,
+        relatorios_no_mes=relatorios_no_mes,
     )
 
 
@@ -104,7 +128,7 @@ async def cadastrar(
 
     return esquemas.ContaCriada(
         sessao=await _abrir_sessao(sessao, usuario, relogio, cfg),
-        perfil=montar_perfil(usuario, relogio.agora()),
+        perfil=await perfil_da_conta(sessao, usuario, relogio.agora()),
     )
 
 
@@ -132,7 +156,7 @@ async def entrar(
 
     return esquemas.ContaCriada(
         sessao=await _abrir_sessao(sessao, usuario, relogio, cfg),
-        perfil=montar_perfil(usuario, relogio.agora()),
+        perfil=await perfil_da_conta(sessao, usuario, relogio.agora()),
     )
 
 
@@ -358,5 +382,6 @@ async def atualizar_configuracoes(
         journal_id = str(acao.id)
 
     return esquemas.ConfiguracoesAtualizadas(
-        perfil=montar_perfil(usuario, relogio.agora()), journal_id=journal_id
+        perfil=await perfil_da_conta(sessao, usuario, relogio.agora()),
+        journal_id=journal_id,
     )

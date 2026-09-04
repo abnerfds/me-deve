@@ -21,6 +21,7 @@ import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve/telas/dividas/tela_editar_divida.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
+import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
 import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
@@ -414,6 +415,17 @@ void main() {
     await retratar(tester, TelaPlanoPro(aoAssinar: () {}, aoVoltar: () {}), '2a-plano-pro');
   });
 
+  testWidgets('12b — assinatura ativa', (tester) async {
+    // `12b` é `2a` com o conteúdo trocado de oferta para confirmação, e a única prova de que as
+    // duas continuam a mesma tela é o retrato lado a lado. Foi por não existir que a tela
+    // passou tanto tempo com outra estrutura.
+    await retratar(tester, _assinaturaAtiva(), '12b-assinatura-ativa');
+  });
+
+  testWidgets('12b — assinatura ativa em carência (RN-143)', (tester) async {
+    await retratar(tester, _assinaturaAtiva(emCarencia: true), '12b-assinatura-em-carencia');
+  });
+
   testWidgets('3b — conversa com o Téo', (tester) async {
     await retratar(
       tester,
@@ -795,4 +807,16 @@ Widget get _edicao => TelaEditarDivida(
   aoTrocarPessoa: () {},
   aoRegistrarPagamento: () {},
   aoRemoverPagamento: (_) {},
+);
+
+/// `12b` com o cenário canônico do desenho: Marina, assinante desde 27/08, cobrança em 27/09.
+TelaAssinaturaAtiva _assinaturaAtiva({bool emCarencia = false}) => TelaAssinaturaAtiva(
+  nome: 'Marina',
+  assinanteDesde: '27/08',
+  proximaCobranca: '27/09',
+  // O número do desenho, para o retrato bater com ele letra por letra.
+  relatoriosNoMes: 4,
+  emCarencia: emCarencia,
+  aoGerenciarNoPlay: () {},
+  aoVoltar: () {},
 );

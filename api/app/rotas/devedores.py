@@ -204,7 +204,11 @@ async def exportar_mes_em_pdf(
     Vem antes das rotas por devedor: `mensal` não é um UUID, e com a ordem invertida o
     roteador tentava casar `{devedor_id}.pdf` primeiro e respondia 422.
     """
-    return await exportacao.exportar_mes(sessao, usuario, ano, mes, relogio.agora())
+    agora = relogio.agora()
+    arquivo = await exportacao.exportar_mes(sessao, usuario, ano, mes, agora)
+    await exportacao.registrar(sessao, usuario, "pdf", agora)
+    await sessao.commit()
+    return arquivo
 
 
 @rotas.get("/exportacoes/{devedor_id}.csv")
@@ -212,7 +216,11 @@ async def exportar_historico(
     devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
 ) -> esquemas.ArquivoExportado:
     """`11f` — "Compartilhar histórico" em CSV. Recurso Pro (RN-145)."""
-    return await exportacao.exportar(sessao, usuario, devedor_id, relogio.agora(), "csv")
+    agora = relogio.agora()
+    arquivo = await exportacao.exportar(sessao, usuario, devedor_id, agora, "csv")
+    await exportacao.registrar(sessao, usuario, "csv", agora)
+    await sessao.commit()
+    return arquivo
 
 
 @rotas.get("/exportacoes/{devedor_id}.pdf")
@@ -220,4 +228,8 @@ async def exportar_historico_em_pdf(
     devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
 ) -> esquemas.ArquivoExportado:
     """`11f` — o PDF que vai no WhatsApp. Recurso Pro (RN-145)."""
-    return await exportacao.exportar(sessao, usuario, devedor_id, relogio.agora(), "pdf")
+    agora = relogio.agora()
+    arquivo = await exportacao.exportar(sessao, usuario, devedor_id, agora, "pdf")
+    await exportacao.registrar(sessao, usuario, "pdf", agora)
+    await sessao.commit()
+    return arquivo

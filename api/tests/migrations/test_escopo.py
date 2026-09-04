@@ -54,18 +54,16 @@ def violacoes_destrutivas(corpo: str) -> list[str]:
     return achados
 
 
-TABELAS_ESPERADAS = {
-    "usuarios",
-    "devedores",
-    "dividas",
-    "pagamentos",
-    "journal_acoes",
-    "sessoes",
-    "tokens_de_redefinicao",
-    "teo_mensagens",
-    "teo_comandos",
-    "assinaturas",
-}
+def _tabelas_dos_modelos() -> set[str]:
+    """O que os modelos declaram, sem o schema na frente.
+
+    Escrita à mão, esta lista envelhecia calada: ficou dois nomes atrás (`teo_propostas` e
+    `exportacoes`) sem nada acusar, porque a asserção pedia **superconjunto** — uma migration
+    que não criasse a tabela nova passava. Agora a fonte é o metadata, e a comparação é exata.
+    """
+    from app.infra.tabelas import Base
+
+    return {nome.split(".")[-1] for nome in Base.metadata.tables}
 
 
 def _arquivos_de_migration() -> list[Path]:
@@ -153,7 +151,7 @@ def test_sobe_do_zero_em_banco_vazio() -> None:
         finally:
             await motor.dispose()
 
-        assert tabelas >= TABELAS_ESPERADAS
+        assert tabelas - {"alembic_version"} == _tabelas_dos_modelos()
         assert "alembic_version" in tabelas
         assert no_public == set(), f"a migration criou tabela no public: {no_public}"
 

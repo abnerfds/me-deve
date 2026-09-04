@@ -14,6 +14,7 @@ Map<String, dynamic> perfil({
   bool carencia = false,
   String tema = 'sistema',
   bool diario = false,
+  int relatorios = 0,
 }) => {
   'id': '00000000-0000-0000-0000-000000000001',
   'nome': 'Marina Souza',
@@ -24,6 +25,7 @@ Map<String, dynamic> perfil({
   'pro': pro,
   'pro_ate': pro ? '2026-09-27T03:00:00Z' : null,
   'assinante_desde': pro ? '2026-08-27T03:00:00Z' : null,
+  'relatorios_no_mes': relatorios,
   'em_carencia': carencia,
 };
 

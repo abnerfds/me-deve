@@ -775,9 +775,17 @@ class _SheetDeExportacao extends StatefulWidget {
 
 class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
   String _formato = 'PDF';
-  ArquivoExportado? _arquivo;
   bool _gerando = false;
   String? _erro;
+
+  /// O que já foi gerado nesta abertura, por formato.
+  ///
+  /// Voltar a um formato que já veio não pede o arquivo de novo: além da espera e do tráfego,
+  /// cada pedido conta um relatório em RN-145, e ir e voltar entre PDF e CSV somava três
+  /// "relatórios gerados este mês" para quem fechou o sheet sem mandar nada.
+  final Map<String, ArquivoExportado> _prontos = {};
+
+  ArquivoExportado? get _arquivo => _prontos[_formato];
 
   @override
   void initState() {
@@ -790,15 +798,25 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
   int _geracao = 0;
 
   Future<void> _gerar() async {
+    final pedido = _formato;
+    if (_prontos.containsKey(pedido)) {
+      // Já veio antes. A geração que estiver no ar deixa de valer aqui e não só quando
+      // responder: sem isto o sheet ficava girando para sempre em cima de um arquivo pronto,
+      // esperando o outro formato que ninguém mais quer.
+      _geracao++;
+      if (_gerando) setState(() => _gerando = false);
+      return;
+    }
+
     final minha = ++_geracao;
     setState(() {
       _gerando = true;
       _erro = null;
     });
     try {
-      final arquivo = await widget.exportar(_formato);
-      if (!mounted || minha != _geracao) return;
-      setState(() => _arquivo = arquivo);
+      final arquivo = await widget.exportar(pedido);
+      if (!mounted || minha != _geracao || arquivo == null) return;
+      setState(() => _prontos[pedido] = arquivo);
     } catch (bruto) {
       if (!mounted || minha != _geracao) return;
       final falha = FalhaNaTela.de(bruto);
@@ -841,7 +859,7 @@ class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
       aoTrocarFormato: (formato) {
         setState(() {
           _formato = formato;
-          _arquivo = null;
+          _erro = null;
         });
         unawaited(_gerar());
       },

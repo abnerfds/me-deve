@@ -1127,34 +1127,45 @@ void main() {
     });
   });
 
-  group('12b — linha de benefício da assinatura ativa', () {
-    testWidgets('só a última fecha o bloco, sem divisor embaixo', (tester) async {
-      // Sem `const`: o construtor roda de verdade, como roda quando os rótulos vêm de uma lista.
+  group('12b — o ✓ do benefício já cumprido', () {
+    testWidgets('só quem tem `confirmado` mostra a marca, e ela entra na semântica', (
+      tester,
+    ) async {
+      // Sem `const`: o construtor roda de verdade, como roda na tela.
       await tester.pumpWidget(
         montar(
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              LinhaDeBeneficioAtivo(rotulo: 'Zero anúncios'),
-              LinhaDeBeneficioAtivo(rotulo: 'CSV e PDF ilimitados', ultima: true),
+              CardDeBeneficio(
+                marca: MarcaDeBeneficio(fundo: paletaClara.containerVermelho, miolo: SizedBox()),
+                titulo: 'Zero anúncios',
+                descricao: 'Banner e intersticial desligados nesta conta',
+                confirmado: true,
+              ),
+              CardDeBeneficio(
+                marca: MarcaDeBeneficio(fundo: paletaClara.containerVerde, miolo: SizedBox()),
+                titulo: 'Téo, o assistente de voz',
+                descricao: 'Ativo na barra do Início.',
+                destaque: true,
+              ),
             ],
           ),
         ),
       );
 
-      Iterable<Border?> bordasDa(int indice) => tester
-          .widgetList<DecoratedBox>(
-            find.descendant(
-              of: find.byType(LinhaDeBeneficioAtivo).at(indice),
-              matching: find.byType(DecoratedBox),
-            ),
-          )
-          .map((c) => (c.decoration as BoxDecoration).border as Border?);
-
-      expect(bordasDa(0).first?.bottom.color, paletaClara.superficieApoio);
-      // A última não tem caixa decorada nenhuma: o divisor é o que separa, e embaixo dela não há
-      // o que separar.
-      expect(bordasDa(1), isEmpty);
+      expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
+      // O ✓ não é decoração: quem ouve a tela precisa saber que o benefício já vale.
+      expect(
+        find.bySemanticsLabel(
+          'Zero anúncios. Banner e intersticial desligados nesta conta. Incluído no seu plano',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Téo, o assistente de voz. Ativo na barra do Início.'),
+        findsOneWidget,
+      );
     });
   });
 

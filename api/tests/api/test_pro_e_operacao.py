@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import io
+import uuid
 from datetime import datetime, timedelta
 
 from httpx import AsyncClient, Response
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.dominio.relogio import FUSO
 from app.infra import seguranca, tabelas
 from tests.api.conftest import Conta
+from tests.dominio import cenario
 
 
 def _texto_do_pdf(conteudo: bytes) -> str:
@@ -195,6 +197,111 @@ async def test_exportar_com_pro_devolve_o_csv(
     assert linhas[0].startswith("pessoa;divida")
     assert "Carlos Silva;Conserto do carro;R$ 600,00;2026-06-02;2026-08-15" in linhas[1]
     assert "R$ 150,00;2026-07-10;R$ 450,00" in linhas[1]
+
+
+async def test_o_perfil_conta_os_relatorios_do_mes(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-145 — `12b` mostra "N relatórios gerados este mês", e o N é da conta.
+
+    Sem esta contagem o card "CSV e PDF ilimitados" teria de mostrar uma frase fixa, e o desenho
+    pede ali um dado real.
+    """
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await _virar_pro(sessao_da_api, marina)
+
+    antes = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert antes["relatorios_no_mes"] == 0
+
+    await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+    await cliente.get(f"/exportacoes/{carlos['id']}.pdf", headers=marina.cabecalho)
+    await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
+
+    depois = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert depois["relatorios_no_mes"] == 3
+
+
+async def test_o_contador_e_de_quem_exportou(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta, bob: Conta
+) -> None:
+    """RN-145 com RN-091 — o número é da conta, e de mais nenhuma.
+
+    Sem o filtro por dono, `12b` somaria as exportações do app inteiro e contaria para a Marina
+    o que o Bob gerou.
+    """
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=bob.cabecalho)).json()
+    await _virar_pro(sessao_da_api, bob)
+    await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=bob.cabecalho)
+    await cliente.get(f"/exportacoes/{carlos['id']}.pdf", headers=bob.cabecalho)
+
+    dela = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    dele = (await cliente.get("/configuracoes", headers=bob.cabecalho)).json()
+    assert dela["relatorios_no_mes"] == 0
+    assert dele["relatorios_no_mes"] == 2
+
+
+async def test_o_teo_gerando_o_resumo_nao_conta_relatorio(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-145 — o Téo monta o card com a linha de resumo e **joga o PDF fora**.
+
+    Contar ali daria o oposto do que a regra promete: o número subiria por um arquivo que a
+    pessoa nunca recebeu, e ficaria parado quando ela recebesse um de verdade.
+    """
+    from app.servicos import exportacao
+
+    await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)
+    await _virar_pro(sessao_da_api, marina)
+    usuario = await sessao_da_api.get(tabelas.Usuario, uuid.UUID(marina.id))
+    assert usuario is not None
+
+    # O mesmo caminho que a ferramenta do Téo usa por dentro.
+    await exportacao.exportar_mes(sessao_da_api, usuario, 2026, 8, cenario.RELOGIO.agora())
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["relatorios_no_mes"] == 0
+
+
+async def test_a_exportacao_recusada_nao_entra_na_conta(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-145 — o que não saiu não é relatório gerado.
+
+    Contar a tentativa faria o número da tela desmentir o que a pessoa recebeu — e quem não é
+    Pro veria o contador subir sem nunca ter tido um arquivo na mão.
+    """
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+
+    recusada = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+    assert recusada.status_code == 402
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["relatorios_no_mes"] == 0
+
+
+async def test_o_contador_e_do_mes_corrente_no_fuso_daqui(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-145 com RN-060 — o corte é o mês civil de São Paulo, não o de UTC.
+
+    O relógio do teste está em 27/08. Uma exportação de julho não conta, e uma das 22h de 31/07
+    em São Paulo — que em UTC já é agosto — também não: ela é de julho aqui.
+    """
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await _virar_pro(sessao_da_api, marina)
+    await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
+
+    sessao_da_api.add(
+        tabelas.Exportacao(
+            usuario_id=uuid.UUID(marina.id),
+            formato="pdf",
+            criado_em=datetime(2026, 7, 31, 22, 0, tzinfo=FUSO),
+        )
+    )
+    await sessao_da_api.flush()
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["relatorios_no_mes"] == 1
 
 
 async def test_exportacao_de_divida_sem_pagamento_traz_o_saldo_cheio(

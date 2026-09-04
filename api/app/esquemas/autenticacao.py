@@ -78,8 +78,13 @@ class Perfil(BaseModel):
     pro: bool
     pro_ate: datetime | None
 
-    #: Quando a assinatura começou (`12b`: "Assinante desde 27/08"). Nulo em quem nunca assinou.
+    #: Quando a assinatura começou (`12b`: "tudo liberado desde 27/08"). Nulo em quem nunca
+    #: assinou.
     assinante_desde: datetime | None = None
+
+    #: RN-145 — quantos relatórios saíram no mês corrente. `12b` mostra este número no card
+    #: "CSV e PDF ilimitados": o desenho pede um dado real da conta, não uma frase fixa.
+    relatorios_no_mes: int = 0
 
     em_carencia: bool
 

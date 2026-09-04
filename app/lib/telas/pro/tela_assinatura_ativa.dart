@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../design/componentes/botoes.dart';
-import '../../design/componentes/formulario.dart';
+import '../../design/componentes/onboarding.dart';
+import '../../design/componentes/orbe_do_teo.dart';
 import '../../design/componentes/pro.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
@@ -9,12 +10,17 @@ import '../../design/tipografia.dart';
 
 /// `12b` — assinatura ativa. Substitui o convite de `2a` em quem já é Pro (RN-141).
 ///
+/// É a **mesma estrutura de `2a`** — selo e chip, manchete, três cards de benefício e a faixa de
+/// preço —, com o conteúdo trocado de oferta para confirmação: cada card ganha um dado real da
+/// conta, e os dois que não são o Téo ganham o ✓.
+///
 /// Cancelar e pausar acontecem no Play, não aqui (RN-142): o app só leva a pessoa até lá.
 class TelaAssinaturaAtiva extends StatelessWidget {
   const TelaAssinaturaAtiva({
     required this.nome,
     required this.assinanteDesde,
     required this.proximaCobranca,
+    required this.relatoriosNoMes,
     required this.aoGerenciarNoPlay,
     required this.aoVoltar,
     this.preco = r'R$ 7,99',
@@ -25,8 +31,14 @@ class TelaAssinaturaAtiva extends StatelessWidget {
   final String nome;
 
   /// Já formatadas como no desenho: `27/08`, `27/09`.
-  final String assinanteDesde;
+  ///
+  /// `assinanteDesde` é nulo em assinatura antiga, de antes de o servidor guardar a data. Aí a
+  /// manchete perde o rabo em vez de dizer "tudo liberado desde —", que não é frase.
+  final String? assinanteDesde;
   final String proximaCobranca;
+
+  /// RN-145 — quantos relatórios saíram no mês. O desenho pede um dado real da conta aqui.
+  final int relatoriosNoMes;
 
   final VoidCallback aoGerenciarNoPlay;
   final VoidCallback aoVoltar;
@@ -38,15 +50,15 @@ class TelaAssinaturaAtiva extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.cores.fundo,
+      backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(titulo: 'Me Deve Pro', aoVoltar: aoVoltar, circuloBranco: true),
-              const SizedBox(height: Medidas.espaco12),
+              BotaoVoltar(aoTocar: aoVoltar, circular: true),
+              const SizedBox(height: Medidas.espaco16),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -55,11 +67,24 @@ class TelaAssinaturaAtiva extends StatelessWidget {
                       FaixaDeCarencia(aoAtualizarPagamento: aoGerenciarNoPlay),
                       const SizedBox(height: Medidas.espaco12),
                     ],
-                    _cartaoDaAssinatura(context),
-                    const SizedBox(height: Medidas.espaco12),
+                    _cabecalho(context),
+                    // O mesmo 18 de `2a`: 12 do bloco mais os 6 que o desenho abre antes do
+                    // primeiro card.
+                    const SizedBox(height: 18),
                     _beneficios(context),
                   ],
                 ),
+              ),
+              const SizedBox(height: Medidas.espaco12),
+              FaixaDePreco(
+                // Na carência não há "próxima cobrança" a prometer: a que havia falhou, e quem
+                // explica isso é a faixa âmbar lá em cima.
+                oferta: emCarencia
+                    ? 'TENTAREMOS COBRAR DE NOVO'
+                    : 'PRÓXIMA COBRANÇA $proximaCobranca',
+                condicao: 'cancele quando quiser',
+                valor: preco,
+                periodo: '/mês',
               ),
               const SizedBox(height: Medidas.espaco12),
               BotaoMeDeve.contornado(
@@ -72,7 +97,7 @@ class TelaAssinaturaAtiva extends StatelessWidget {
               Text(
                 'Pausar ou cancelar acontece no Play. Cancelou? '
                 'O Pro segue até o fim do período já pago.',
-                style: Tipos.minimo.copyWith(height: 1.5),
+                style: Tipos.minimo.copyWith(height: 1.5, color: context.cores.dica),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -82,53 +107,79 @@ class TelaAssinaturaAtiva extends StatelessWidget {
     );
   }
 
-  Widget _cartaoDaAssinatura(BuildContext context) {
-    final linha = emCarencia
-        ? 'Assinante desde $assinanteDesde · tentaremos cobrar de novo · $preco'
-        : 'Assinante desde $assinanteDesde · próxima cobrança $proximaCobranca · $preco';
-
-    return Semantics(
-      container: true,
-      label:
-          'Assinatura ${emCarencia ? "em carência" : "ativa"}. '
-          'Você é Pro, $nome. $linha',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: context.cores.containerVerde,
-          borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _cabecalho(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // `Wrap`, e não `Row` como em `2a`: o chip daqui é mais longo — "ME DEVE PRO · ATIVA"
+        // contra "ME DEVE PRO" — e com a fonte do sistema em 1,3× ele estourava 15dp num A25.
+        // Encolher o texto cortaria a palavra que diz que a assinatura está viva; descer o chip
+        // para a linha de baixo não custa nada.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: Medidas.espaco8,
+          runSpacing: Medidas.espaco8,
           children: [
-            // O selo continua "ATIVA" na carência: os benefícios seguem valendo por até 7
-            // dias (RN-143), e quem avisa da cobrança é a faixa âmbar acima do card.
-            SeloDoPro(rotulo: 'ATIVA', fundo: context.cores.acao, cor: context.cores.branco),
-            const SizedBox(height: Medidas.espaco8),
-            Text('Você é Pro, $nome', style: Tipos.tituloDaAssinatura),
-            const SizedBox(height: Medidas.espaco8),
-            Text(linha, style: Tipos.detalheDaAssinatura),
+            const SeloDoProduto(),
+            // O selo continua "ATIVA" na carência: os benefícios seguem valendo por até 7 dias
+            // (RN-143), e quem avisa da cobrança é a faixa âmbar.
+            SeloDoPro(
+              rotulo: 'ME DEVE PRO · ATIVA',
+              fundo: context.cores.containerVerde,
+              cor: context.cores.acaoEscura,
+            ),
           ],
         ),
-      ),
+        const SizedBox(height: Medidas.espaco8),
+        Text(
+          assinanteDesde == null
+              ? 'Você é Pro, $nome'
+              : 'Você é Pro, $nome — tudo liberado desde $assinanteDesde',
+          style: Tipos.manchete,
+        ),
+      ],
     );
   }
 
   Widget _beneficios(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-      decoration: BoxDecoration(
-        color: context.cores.superficie,
-        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
-      ),
-      child: const Column(
-        children: [
-          LinhaDeBeneficioAtivo(rotulo: 'Téo, o assistente de voz'),
-          LinhaDeBeneficioAtivo(rotulo: 'Zero anúncios'),
-          LinhaDeBeneficioAtivo(rotulo: 'CSV e PDF ilimitados', ultima: true),
-        ],
-      ),
+    return Column(
+      children: [
+        CardDeBeneficio(
+          // Como em `2a`, a marca deste benefício é o próprio Téo: o orbe já tem o corpo
+          // redondo que os outros dois pedem emprestado.
+          marca: const MarcaDeBeneficio(
+            fundo: Colors.transparent,
+            miolo: OrbeDoTeo(estado: EstadoDoTeo.repouso, lado: 38),
+          ),
+          titulo: 'Téo, o assistente de voz',
+          descricao:
+              'Ativo na barra do Início. "Téo, anota que o Carlos pagou 100" — '
+              'fale e o app faz.',
+          destaque: true,
+        ),
+        const SizedBox(height: Medidas.espaco8),
+        CardDeBeneficio(
+          marca: MarcaDeBeneficio(
+            fundo: context.cores.containerVermelho,
+            miolo: PastilhaDeBeneficio(cor: context.cores.erro, lado: 14),
+          ),
+          titulo: 'Zero anúncios',
+          descricao: 'Banner e intersticial desligados nesta conta',
+          confirmado: true,
+        ),
+        const SizedBox(height: Medidas.espaco8),
+        CardDeBeneficio(
+          marca: MarcaDeBeneficio(
+            fundo: context.cores.containerAviso,
+            miolo: PastilhaDeBeneficio(cor: context.cores.aviso, lado: 13, girada: true),
+          ),
+          titulo: 'CSV e PDF ilimitados',
+          descricao: relatoriosNoMes == 1
+              ? '1 relatório gerado este mês'
+              : '$relatoriosNoMes relatórios gerados este mês',
+          confirmado: true,
+        ),
+      ],
     );
   }
 }

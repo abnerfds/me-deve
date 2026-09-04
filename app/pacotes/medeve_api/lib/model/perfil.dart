@@ -22,6 +22,7 @@ class Perfil {
     required this.nome,
     required this.pro,
     required this.proAte,
+    this.relatoriosNoMes = 0,
     this.tema = 'sistema',
   });
 
@@ -43,6 +44,8 @@ class Perfil {
 
   DateTime? proAte;
 
+  int relatoriosNoMes;
+
   String tema;
 
   @override
@@ -56,6 +59,7 @@ class Perfil {
     other.nome == nome &&
     other.pro == pro &&
     other.proAte == proAte &&
+    other.relatoriosNoMes == relatoriosNoMes &&
     other.tema == tema;
 
   @override
@@ -70,10 +74,11 @@ class Perfil {
     (nome.hashCode) +
     (pro.hashCode) +
     (proAte == null ? 0 : proAte!.hashCode) +
+    (relatoriosNoMes.hashCode) +
     (tema.hashCode);
 
   @override
-  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte, tema=$tema]';
+  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte, relatoriosNoMes=$relatoriosNoMes, tema=$tema]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -94,6 +99,7 @@ class Perfil {
     } else {
       json[r'pro_ate'] = null;
     }
+      json[r'relatorios_no_mes'] = this.relatoriosNoMes;
       json[r'tema'] = this.tema;
     return json;
   }
@@ -137,6 +143,7 @@ class Perfil {
         nome: mapValueOfType<String>(json, r'nome')!,
         pro: mapValueOfType<bool>(json, r'pro')!,
         proAte: mapDateTime(json, r'pro_ate', r''),
+        relatoriosNoMes: mapValueOfType<int>(json, r'relatorios_no_mes') ?? 0,
         tema: mapValueOfType<String>(json, r'tema') ?? 'sistema',
       );
     }

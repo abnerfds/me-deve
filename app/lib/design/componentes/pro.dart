@@ -50,6 +50,7 @@ class CardDeBeneficio extends StatelessWidget {
     required this.titulo,
     required this.descricao,
     this.destaque = false,
+    this.confirmado = false,
     super.key,
   });
 
@@ -60,11 +61,15 @@ class CardDeBeneficio extends StatelessWidget {
   /// O Téo é o benefício que paga a mensalidade — ganha o fundo verde.
   final bool destaque;
 
+  /// `12b` — o ✓ à direita, em quem já é Pro. O card do Téo não leva: ali o benefício é o
+  /// próprio orbe, e o desenho o deixa sem marca de conferido.
+  final bool confirmado;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      label: '$titulo. $descricao',
+      label: '$titulo. $descricao${confirmado ? '. Incluído no seu plano' : ''}',
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 14),
@@ -98,15 +103,79 @@ class CardDeBeneficio extends StatelessWidget {
                         ? Tipos.descricaoDeBeneficio.copyWith(
                             color: context.cores.acaoEscura.withValues(alpha: 0.85),
                           )
-                        : Tipos.descricaoDeBeneficio,
+                        : Tipos.descricaoDeBeneficio.copyWith(color: context.cores.textoSecundario),
                   ),
                 ],
               ),
             ),
+            // O ✓ do desenho vem do set de `12e`, e não do caractere U+2713: a Figtree não
+            // desenha esse glifo, e no aparelho ele viraria um quadrado vazio. O 17 é o mesmo
+            // do desenho, e o espaço antes dele é o `gap:12` que o card usa entre as colunas —
+            // sem ele, uma descrição mais longa encosta na marca.
+            if (confirmado) ...[
+              const SizedBox(width: Medidas.espaco12),
+              Icon(Icones.confirmado.desenho, size: 17, color: context.cores.acao),
+            ],
           ],
         ),
       ),
     );
+  }
+}
+
+/// A marca do topo de `2a` e `12b`: quadrado verde de 34, raio 12, com a cápsula branca de 9×14.
+///
+/// Aqui a marca é o **selo do produto**, e não o Téo: o Téo aparece logo abaixo, no card de
+/// benefício, e usá-lo nos dois lugares tirava do topo a única aparição da marca.
+class SeloDoProduto extends StatelessWidget {
+  const SeloDoProduto({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: context.cores.acao,
+        borderRadius: BorderRadius.circular(Medidas.raioApoio),
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        width: 9,
+        height: 14,
+        decoration: BoxDecoration(
+          color: context.cores.sobreAcao,
+          borderRadius: const BorderRadius.all(Radius.circular(5)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A pastilha colorida dos benefícios que não são o Téo — losango quando girada (`2a`, `12b`).
+class PastilhaDeBeneficio extends StatelessWidget {
+  const PastilhaDeBeneficio({
+    required this.cor,
+    required this.lado,
+    this.girada = false,
+    super.key,
+  });
+
+  final Color cor;
+  final double lado;
+  final bool girada;
+
+  @override
+  Widget build(BuildContext context) {
+    final forma = Container(
+      width: lado,
+      height: lado,
+      decoration: BoxDecoration(
+        color: cor,
+        borderRadius: BorderRadius.all(Radius.circular(girada ? 4 : 5)),
+      ),
+    );
+    return girada ? Transform.rotate(angle: 0.7853981633974483, child: forma) : forma;
   }
 }
 
@@ -146,7 +215,10 @@ class FaixaDePreco extends StatelessWidget {
                 children: [
                   // Aqui é texto, não o selo em pílula de `1l`: 12/700.
                   Text(oferta, style: Tipos.minimoForte.copyWith(color: context.cores.acao)),
-                  Text(condicao, style: Tipos.status),
+                  Text(
+                    condicao,
+                    style: Tipos.status.copyWith(color: context.cores.textoSecundario),
+                  ),
                 ],
               ),
             ),
@@ -158,45 +230,17 @@ class FaixaDePreco extends StatelessWidget {
                 TextSpan(
                   text: valor,
                   style: Tipos.precoDoPro,
-                  children: [TextSpan(text: periodo, style: Tipos.periodoDoPreco)],
+                  children: [
+                    TextSpan(
+                      text: periodo,
+                      style: Tipos.periodoDoPreco.copyWith(color: context.cores.textoSecundario),
+                    ),
+                  ],
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Linha "✓ benefício" da assinatura ativa (`12b`).
-class LinhaDeBeneficioAtivo extends StatelessWidget {
-  const LinhaDeBeneficioAtivo({required this.rotulo, this.ultima = false, super.key});
-
-  final String rotulo;
-  final bool ultima;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: '$rotulo, incluído',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 13),
-        decoration: ultima
-            ? null
-            : BoxDecoration(
-                border: Border(bottom: BorderSide(color: context.cores.superficieApoio)),
-              ),
-        child: Row(
-          children: [
-            // `✓` desenhado, não escrito: a Figtree não tem o glifo (ver `marcas.dart`).
-            Icon(Icones.confirmado.desenho, size: 17, color: context.cores.acao),
-            const SizedBox(width: Medidas.espaco12),
-            Expanded(child: Text(rotulo, style: Tipos.beneficioAtivo)),
           ],
         ),
       ),

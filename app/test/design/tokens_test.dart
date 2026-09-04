@@ -312,6 +312,53 @@ void main() {
       expect(paletaClara.lerp(null, 0.9), same(paletaClara));
     });
 
+    testWidgets('o Material não empurra espaçamento por baixo dos tokens', (tester) async {
+      // A tipografia do Material traz `letterSpacing: 0.3` no estilo padrão, e o `Text` **mescla**
+      // o estilo do tema por baixo do que a tela passa. Isso alargava toda linha do app em 0,3 por
+      // caractere: numa manchete de 45, 13,5dp — o bastante para `12b` quebrar em três linhas onde
+      // o desenho faz duas, e deslocar tudo abaixo dela em 35dp.
+      //
+      // A conferência é do estilo **efetivo**, dentro de um `Material` como o das telas: medir o
+      // token solto não veria o vazamento, que é justamente o que aconteceu.
+      late TextStyle efetivo;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                efetivo = DefaultTextStyle.of(context).style.merge(Tipos.manchete);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(efetivo.letterSpacing, 0, reason: 'o espaçamento do Material voltou a vazar');
+      expect(efetivo.fontFamily, Tipos.familia);
+      expect(efetivo.fontSize, 30);
+    });
+
+    test('só os tokens que o desenho aperta trazem espaçamento', () {
+      // Os dois números-herói de `1b`/`5a` pedem -1, e "TÉO ESTÁ OUVINDO…" de `3c` pede 0,5.
+      // Todo o resto nasce zero — de propósito, escrito no token, e não por sorte de o Material
+      // não ter mexido. Quem precisa de aperto pede no lugar de uso: o chip de `2a`/`12b` faz
+      // `Tipos.selo.copyWith(letterSpacing: 0.5)`, que é o `.5` do desenho.
+      expect(Tipos.heroi.letterSpacing, -1);
+      expect(Tipos.heroiMenor.letterSpacing, -1);
+      expect(Tipos.estadoDeEscuta.letterSpacing, 0.5);
+      for (final token in [
+        Tipos.manchete,
+        Tipos.corpo,
+        Tipos.tituloDeBeneficio,
+        Tipos.minimo,
+        Tipos.selo,
+      ]) {
+        expect(token.letterSpacing, 0);
+      }
+    });
+
     test('copyWith devolve a mesma paleta', () {
       // A paleta é escolhida inteira, nunca remendada: trocar uma cor solta romperia os pares
       // de contraste que `1b` e `16e` mediram juntos.

@@ -326,6 +326,28 @@ O contraste de cada par foi medido no desenho contra o card `#1E2124`, que é o 
 mesmos tokens contra o fundo `#121417` dão razões maiores. O texto principal fica em 13,6:1 e
 nenhum par declarado cai abaixo de 4,5:1.
 
+## O espaçamento de letra é do desenho, não do Material
+
+**Decisão.** `Tipos._base` fixa `letterSpacing: 0`. Só três tokens trazem espaçamento próprio: os
+dois números-herói de `1b`/`5a` (−1) e o "TÉO ESTÁ OUVINDO…" de `3c` (0,5).
+
+**Por quê.** O `Text` do Flutter **mescla** o estilo do tema por baixo do que a tela passa, e a
+tipografia do Material traz `letterSpacing: 0.3`. Sem um zero explícito, esse 0,3 entrava por
+baixo de **todo** token do desenho: 0,3 por caractere, em toda linha do app. Numa manchete de 45
+caracteres são 13,5dp.
+
+**Como apareceu.** Em `12b`. A linha "tudo liberado desde 27/08" ocupa 370,5 de 372 no desenho —
+uma folga de um pixel e meio. Com o 0,3 herdado ela passava a 376,8, quebrava numa terceira
+linha, e empurrava tudo abaixo dela em 35dp. Foi o usuário quem viu; nenhum teste podia ver,
+porque não havia retrato de `12b` e porque medir o token solto não mostra o vazamento — ele só
+existe dentro de um `Material`.
+
+**O que isso custou.** Os 33 goldens foram regravados: o desvio estava em todas as telas, sempre
+pequeno demais para alguém notar de olho. E o rodapé legal de `2a`, que vivia dentro da lista
+porque com a fonte grande do sistema as três linhas empurravam a coluna para fora da tela, voltou
+para o fim da coluna, onde o desenho o põe — a folga que faltava era exatamente a que o
+espaçamento comia.
+
 ## O backup do sistema não leva os dados do app
 
 **Decisão.** `android:allowBackup="false"`, e a transferência entre aparelhos fechada junto

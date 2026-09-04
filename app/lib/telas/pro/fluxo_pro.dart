@@ -111,8 +111,8 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
     }
   }
 
-  String _data(DateTime? quando) {
-    if (quando == null) return '—';
+  String? _data(DateTime? quando) {
+    if (quando == null) return null;
     final local = quando.toLocal();
     return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}';
   }
@@ -127,7 +127,8 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
         // A data vem do servidor (`Assinatura.inicia_em`): calcular "pro_ate menos 30 dias" aqui
         // dava uma data inventada, errada em quem renovou ou trocou de plano.
         assinanteDesde: _data(perfil.assinanteDesde),
-        proximaCobranca: _data(perfil.proAte),
+        proximaCobranca: _data(perfil.proAte) ?? '—',
+        relatoriosNoMes: perfil.relatoriosNoMes,
         preco: _oferta?.preco ?? r'R$ 7,99',
         emCarencia: perfil.emCarencia,
         aoGerenciarNoPlay: () =>

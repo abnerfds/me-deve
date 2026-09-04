@@ -11,10 +11,10 @@ Fontes: `design/Me Deve.dc.html`, `docs/estrategia-de-testes.html`, `docs/regras
 
 | | Cobertura | Testes | Lint | Tipos |
 |---|---|---|---|---|
-| API | **100%** linha e ramo | 700 | ruff limpo | mypy strict limpo |
-| App | **100%** linha e ramo | 739 | analyze limpo | — |
+| API | **100%** linha e ramo | 747 | ruff limpo | mypy strict limpo |
+| App | **100%** linha e ramo | 746 | analyze limpo | — |
 
-Doze rodadas de revisão adversarial, 472 achados fechados. O relatório de entrega está em
+Treze rodadas de revisão adversarial, 486 achados fechados. O relatório de entrega está em
 `docs/relatorio-final.md`.
 
 APK de debug construindo, API rodando em container com as migrations aplicadas e o smoke test
@@ -178,6 +178,18 @@ com o número de mutantes vivos versionado.
 - [x] `PROXIES_CONFIAVEIS` com valor estável: o Caddy tem endereço fixo numa sub-rede própria, e
       a configuração aceita faixa além de endereço solto (RN-165)
 - [x] Rodada adversarial sobre tudo isto: 31 achados, 5 críticos, em `docs/revisao-adversarial.md`
+
+## Fase 8 — `12b` refeita contra o desenho
+
+- [x] `12b` reconstruída com a estrutura de `2a`, que é o que o desenho pede: selo e chip,
+      manchete, três cards de benefício com ✓ e faixa de preço — no lugar do card verde com lista
+      que eu tinha inventado
+- [x] RN-145 ganhou o contador: tabela `exportacoes`, registro **na rota** (que é quem entrega e
+      quem commita) e a contagem do mês civil de São Paulo em `12b`
+- [x] `letterSpacing: 0` nos tokens: o Material empurrava 0,3 por caractere por baixo do desenho,
+      em toda tela do app
+- [x] Retratos de `12b` nas duas peles — a tela não tinha, e é por isso que a divergência viveu
+- [x] Gate novo: rota que escreve e não commita reprova (`tests/qualidade/test_transacao.py`)
 
 ## Pendências de infra (dependem do usuário)
 
