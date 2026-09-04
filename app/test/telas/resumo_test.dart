@@ -81,10 +81,16 @@ Widget tela({
   ValueChanged<api.DevedorAtrasado>? aoCobrar,
   ValueChanged<Aba>? aoTrocarAba,
   VoidCallback? aoTentarDeNovo,
+  List<String>? idas,
 }) {
   return MaterialApp(
     theme: construirTema(),
     home: TelaResumo(
+      // Um callback por destino: o teste precisa distinguir **qual** bloco chamou qual, senão
+      // trocar a fiação entre eles passaria despercebido.
+      aoVerEmAberto: () => idas?.add('em aberto'),
+      aoVerDevedoresAtivos: () => idas?.add('devedores ativos'),
+      aoVerAtrasados: () => idas?.add('atrasados'),
       estado: estado,
       resumo: resumo ?? (estado == EstadoDoInicio.comDados ? retrato : null),
       mostrarAnuncio: mostrarAnuncio,
@@ -107,13 +113,14 @@ void main() {
       // "Resumo" aparece duas vezes: o título da tela e o rótulo da aba ativa.
       expect(find.text('Resumo'), findsNWidgets(2));
       expect(find.text('Recebi em agosto'), findsOneWidget);
-      expect(find.text(r'R$ 320'), findsWidgets);
+      // Uma vez, e não "pelo menos uma": no gráfico o mesmo valor aparece sem o "R$" ("320").
+      expect(find.text(r'R$ 320'), findsOneWidget);
       // O `▲` é forma desenhada, não texto: a Figtree não tem o glifo.
-      expect(find.text('melhor mês'), findsOneWidget);
+      expect(find.textContaining('melhor mês', findRichText: true), findsOneWidget);
       expect(find.byType(MarcaDeAlta), findsOneWidget);
       expect(find.text('Devedores ativos'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('1 atrasado'), findsOneWidget);
+      expect(find.text('1 atrasado', findRichText: true), findsOneWidget);
     });
 
     testWidgets('a rosca mostra 38% e as três linhas', (tester) async {
@@ -150,9 +157,14 @@ void main() {
       for (final rotulo in ['mar', 'abr', 'mai', 'jun', 'jul', 'ago']) {
         expect(find.text(rotulo), findsOneWidget, reason: rotulo);
       }
-      // Só o mês corrente mostra o valor acima da barra.
+      // `26a` — o valor fica sobre **todas** as barras, sem o "R$": ali o cifrão seis vezes
+      // seria ruído, e o leitor de tela recebe o valor cheio pelo rótulo do nó.
       expect(find.bySemanticsLabel(r'ago: R$ 320'), findsOneWidget);
       expect(find.bySemanticsLabel(r'mai: R$ 0'), findsOneWidget);
+      expect(find.text('320'), findsOneWidget);
+      // Três meses zerados na amostra, e os três escrevem o zero: a barra mínima de RN-134
+      // sozinha não diz se o mês foi fraco ou vazio.
+      expect(find.text('0'), findsNWidgets(3));
     });
 
     testWidgets('quem está atrasado aparece com o atalho de cobrança', (tester) async {
@@ -162,13 +174,71 @@ void main() {
       await rolarAte(tester, find.text('Quem está atrasado'));
 
       expect(find.text('Quem está atrasado'), findsOneWidget);
-      expect(find.text(r'R$ 450 · 36% do aberto'), findsOneWidget);
+      // `26a` — o cabeçalho conta gente, não dinheiro: o total já está no bloco de cima.
+      expect(find.text('1 pessoa'), findsOneWidget);
       expect(find.text('Carlos Silva'), findsOneWidget);
-      expect(find.text(r'R$ 450 · 12 dias de atraso'), findsOneWidget);
-      expect(find.text('Cobrar →'), findsOneWidget);
+      // E o valor virou a linha do meio, sozinho e em negrito.
+      expect(find.text(r'R$ 450'), findsOneWidget);
+      expect(find.text('12 dias de atraso'), findsOneWidget);
 
-      await tester.tap(find.text('Cobrar →'));
+      await tester.tap(find.text('Cobrar'));
       expect(cobrado?.nome, 'Carlos Silva');
+    });
+
+    testWidgets('RN-136 — só os três blocos com destino abrem a lista', (tester) async {
+      // E cada um chama o **seu** destino: contar toques deixaria passar a fiação trocada.
+      usarFrameDoDesign(tester);
+      final idas = <String>[];
+      await tester.pumpWidget(tela(idas: idas));
+
+      await rolarAte(tester, find.text('Em aberto'));
+      await tester.tap(find.text('Em aberto'));
+      await tester.pumpAndSettle();
+      expect(idas, ['em aberto']);
+
+      await rolarAte(tester, find.text('Devedores ativos'));
+      await tester.tap(find.text('Devedores ativos'));
+      await tester.pumpAndSettle();
+      expect(idas, ['em aberto', 'devedores ativos']);
+
+      await rolarAte(tester, find.text('Carlos Silva'));
+      await tester.tap(find.text('Carlos Silva'));
+      await tester.pumpAndSettle();
+      expect(idas, ['em aberto', 'devedores ativos', 'atrasados']);
+    });
+
+    testWidgets('RN-136 — o que não tem lista não vira botão', (tester) async {
+      // "Emprestei", "Recebi", "Recebi em {mês}" e as barras ficam parados até as telas que
+      // eles pediriam existirem. O teste anterior tocava em "Emprestei" e afirmava que
+      // navegava — carimbava a violação em vez de pegá-la.
+      //
+      // A conferência é sobre a **semântica**, e não sobre o toque: um bloco novo ligado a um
+      // callback novo passaria pelo contador de idas, mas não passa por aqui.
+      usarFrameDoDesign(tester);
+      final idas = <String>[];
+      final semantica = tester.ensureSemantics();
+      await tester.pumpWidget(tela(idas: idas));
+
+      for (final parado in ['Emprestei', 'Recebi', 'Recebi em agosto', 'jul']) {
+        await rolarAte(tester, find.text(parado));
+        await tester.tap(find.text(parado));
+        await tester.pumpAndSettle();
+        expect(idas, isEmpty, reason: '"$parado" não devia levar a lugar nenhum');
+
+        // E nenhum deles se anuncia como botão para quem usa leitor de tela.
+        expect(
+          find.ancestor(of: find.text(parado), matching: find.byType(Semantics)).evaluate().any((
+            e,
+          ) {
+            final w = e.widget as Semantics;
+            return w.properties.button ?? false;
+          }),
+          isFalse,
+          reason: '"$parado" está anunciado como botão',
+        );
+      }
+
+      semantica.dispose();
     });
 
     testWidgets('a aba Resumo fica ativa e o banner aparece', (tester) async {
@@ -213,7 +283,7 @@ void main() {
 
       await tester.pumpWidget(tela(resumo: caindo));
 
-      expect(find.text('melhor mês'), findsNothing);
+      expect(find.textContaining('melhor mês', findRichText: true), findsNothing);
       expect(find.byType(MarcaDeAlta), findsNothing);
       // Sem ninguém atrasado, o cartão de atrasados some inteiro.
       expect(find.text('Quem está atrasado'), findsNothing);
@@ -265,12 +335,11 @@ void main() {
       await tester.pumpWidget(tela(resumo: varios));
       await rolarAte(tester, find.text('Quem está atrasado'));
 
-      expect(find.text('2 atrasados'), findsOneWidget);
+      expect(find.text('2 atrasados', findRichText: true), findsOneWidget);
       expect(find.text('Recebi em janeiro'), findsOneWidget);
-      // Com mais de um atrasado, o total vem do somatório em centavos — com separador.
-      expect(find.text(r'R$ 1.505 · 50% do aberto'), findsOneWidget);
+      expect(find.text('2 pessoas'), findsOneWidget);
       // Um dia de atraso fica no singular.
-      expect(find.text(r'R$ 55 · 1 dia de atraso'), findsOneWidget);
+      expect(find.text('1 dia de atraso'), findsOneWidget);
     });
 
     testWidgets('sem nada emprestado, mostra o estado vazio', (tester) async {

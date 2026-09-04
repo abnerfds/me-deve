@@ -523,6 +523,9 @@ void main() {
     await conferirAlvos(
       tester,
       TelaResumo(
+        aoVerEmAberto: () {},
+        aoVerDevedoresAtivos: () {},
+        aoVerAtrasados: () {},
         estado: EstadoDoInicio.comDados,
         resumo: resumo.retrato,
         aoCobrar: (_) {},

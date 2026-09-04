@@ -116,6 +116,20 @@ O que é **gate** (bloqueia merge) está no `.github/workflows/ci.yml`; o que é
 (mutantes e a avaliação do Téo contra o modelo real) roda de madrugada em `noturno.yml` e nunca
 reprova ninguém.
 
+### Os dois revisores
+
+Gate pega o que alguém já soube expressar em teste. O que sobra são os dois revisores
+adversariais em `.claude/agents/`, invocáveis pelo nome:
+
+| | O que faz |
+|---|---|
+| `olho-no-desenho` | Mede a tela implementada contra o artboard do Claude Design — renderiza o desenho no navegador, mede o golden pixel a pixel, e não aceita "parece igual". |
+| `caca-defeito` | Caça o defeito que a suíte verde não vê: o gate que mede a forma da correção em vez do efeito, a escrita que não commita, o que só quebra fora do ambiente de teste. |
+
+Nenhum dos dois revisa o que escreveu, e nenhum corrige — os dois só relatam, com `arquivo:linha`
+e um cenário concreto. As treze rodadas que eles renderam estão em `docs/revisao-adversarial.md`,
+achado a achado.
+
 ---
 
 ## Publicar

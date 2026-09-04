@@ -196,7 +196,9 @@ const paletaEscura = Paleta(
   containerVermelho: Color(0xFF3A1F1F),
   bordaDoAtrasado: Color(0xFF5A2E2A),
   containerAviso: Color(0xFF3A3020),
-  barraGrafico: Color(0xFF6FCB80),
+  // `16e` não tem linha para a barra do gráfico, e ela nascera igual ao verde cheio — com isso
+  // o mês corrente ficava indistinguível dos outros cinco. `26a` fixa o verde fraco.
+  barraGrafico: Color(0xFF3E7A52),
   pontoInativo: Color(0xFF3C4144),
   // O scrim sobe de 55% para 60% no escuro.
   veuDoSheet: Color(0x99000000),

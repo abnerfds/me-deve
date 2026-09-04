@@ -76,6 +76,11 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
       falhasSeguidas: _falhasSeguidas,
       aoCobrar: widget.aoCobrar,
       aoTrocarAba: widget.aoTrocarAba,
+      // `26a`, regra 2 — os três blocos que têm destino abrem a lista. É o Início: RN-071 já
+      // ordena atrasados primeiro, então quem chega por "Quem está atrasado" cai em cima deles.
+      aoVerEmAberto: () => widget.aoTrocarAba(Aba.inicio),
+      aoVerDevedoresAtivos: () => widget.aoTrocarAba(Aba.inicio),
+      aoVerAtrasados: () => widget.aoTrocarAba(Aba.inicio),
       aoAbrirTeo: widget.aoAbrirTeo,
       aoTentarDeNovo: () => unawaited(_carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),

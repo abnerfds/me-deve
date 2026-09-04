@@ -53,6 +53,161 @@ a{color:#197A34}a:hover{color:#15662D}
   </div>
 </section>
 
+<section class="dv-turn" id="t26">
+  <div class="dv-thd"><a class="dv-tid" href="#t26">Novo</a><span class="dv-tname">Resumo — refeito</span></div>
+  <p class="dv-note" style="max-width:860px;margin-bottom:20px">O que quebrou na tela real: <b>todo valor grande está cortado</b> ("R$ 1.008.8…"), o donut mostra <b>2%</b> — um número que não ajuda ninguém a decidir nada —, o gráfico por mês tem um mês gigante que achata os outros cinco, e <b>nada é tocável</b>: você vê os números e não consegue abrir nenhum. Mesmas funcionalidades de hoje (recebi no mês, devedores ativos, emprestado/recebido/aberto, histórico por mês, quem está atrasado), só arrumando a UI. No escuro, porque foi assim que você mandou. <b>O gráfico de pizza fica</b> — o problema dele nunca foi o anel, foi a legenda ao lado tentando caber rótulo e valor de sete dígitos na mesma linha.</p>
+  <div class="dv-note" style="max-width:860px;margin-bottom:20px;border-left:3px solid #197A34;padding-left:14px"><b>Decidido (vale como especificação, não como sugestão):</b><br>
+<b>1. Cores.</b> O escuro do Resumo usa o <a href="#16e">16e</a> sem exceção — fundo <b>#121417</b>, cartão <b>#1E2124</b>, divisória #2A2E31. Os #1F2326/#262C2E que apareceram no primeiro rascunho foram erro meu de tinta, não uma proposta: a tela abaixo já está repintada. Nenhuma tela escura tem paleta própria.<br>
+<b>2. Toque.</b> Vale só o que já existe: <b>Devedores ativos</b>, <b>Em aberto</b> e cada linha de <b>Quem está atrasado</b> abrem o Início (a última com o filtro de atraso já aplicado, que a lista do Início suporta). <b>Emprestei</b>, <b>Recebi</b>, <b>Recebi em setembro</b> e as barras do gráfico ficam <b>sem toque</b> por enquanto — não invente lista para eles. Quando eu desenhar "pagamentos do mês" e "tudo que já voltou", eles ligam.</div>
+<p class="dv-note" style="max-width:860px;margin-bottom:20px"><b>Duas regras da tela:</b> (1) valor grande nunca divide linha com rótulo — o rótulo vai em cima, o número tem a largura toda e some o centavo em visão geral (R$ 1.008.800, não R$ 1.008.800,00; o centavo aparece no detalhe da pessoa). (2) Todo bloco é tocável e leva a uma lista já filtrada — o Resumo vira porta de entrada, não um pôster.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="26a" data-screen-label="Resumo A — uma coisa por linha">
+      <div class="dv-olabel"><a class="dv-oid" href="#26a">26a</a>Uma coisa por linha — pizza mantida, legenda destravada</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#121417;font-family:Figtree,sans-serif">
+          <div style="padding:18px 20px 2px;font-size:22px;font-weight:800;color:#E8EAED">Resumo</div>
+          <div style="flex:1;overflow:hidden;padding:10px 20px 0;display:flex;flex-direction:column;gap:10px">
+            <div style="background:#1E2124;border-radius:20px;padding:16px 18px;display:flex;align-items:center;gap:16px">
+              <svg width="104" height="104" viewBox="0 0 110 110" style="flex-shrink:0"><circle cx="55" cy="55" r="45" fill="none" stroke="#3B4245" stroke-width="13"></circle><circle cx="55" cy="55" r="45" fill="none" stroke="#6FCB80" stroke-width="13" stroke-dasharray="6 277" stroke-linecap="round" transform="rotate(-90 55 55)"></circle><text x="55" y="53" text-anchor="middle" font-family="Figtree" font-size="22" font-weight="800" fill="#E8EAED">2%</text><text x="55" y="69" text-anchor="middle" font-family="Figtree" font-size="11" fill="#9AA0A6">recebido</text></svg>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px">
+                <div style="min-width:0"><div style="font-size:12px;color:#9AA0A6;font-weight:600">Emprestei</div><div style="font-size:18px;font-weight:800;color:#E8EAED;letter-spacing:-.3px">R$ 1.008.800</div></div>
+                <div style="min-width:0"><div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#6FCB80;flex-shrink:0"></span><span style="font-size:12px;color:#9AA0A6;font-weight:600">Recebi</span></div><div style="font-size:18px;font-weight:800;color:#6FCB80;letter-spacing:-.3px">R$ 19.498</div></div>
+                <div style="min-width:0"><div style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;border:2px solid #5F6A6D;box-sizing:border-box;flex-shrink:0"></span><span style="font-size:12px;color:#9AA0A6;font-weight:600">Em aberto</span></div><div style="font-size:18px;font-weight:800;color:#E8EAED;letter-spacing:-.3px">R$ 989.302</div></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <div style="flex:1;background:#1E2124;border-radius:18px;padding:14px 16px"><div style="font-size:13px;color:#9AA0A6;font-weight:600">Recebi em setembro</div><div style="font-size:22px;font-weight:800;color:#6FCB80;margin-top:2px">R$ 2,22</div></div>
+              <div style="flex:1;background:#1E2124;border-radius:18px;padding:14px 16px"><div style="font-size:13px;color:#9AA0A6;font-weight:600">Devedores ativos</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:2px"><span style="font-size:22px;font-weight:800;color:#E8EAED">36</span><span style="font-size:13px;font-weight:700;color:#F28B82">19 atrasados</span></div></div>
+            </div>
+            <div style="background:#1E2124;border-radius:20px;padding:16px 18px 14px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px"><span style="font-size:14px;font-weight:700;color:#E8EAED">Recebi por mês</span><span style="font-size:12px;color:#9AA0A6">últimos 6</span></div>
+              <div style="display:flex;align-items:flex-end;gap:8px;height:96px">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><span style="font-size:10px;color:#9AA0A6">180</span><div style="width:100%;height:8%;border-radius:6px;background:#3E7A52"></div><span style="font-size:11px;color:#9AA0A6">abr</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><span style="font-size:10px;color:#9AA0A6">16.400</span><div style="width:100%;height:74%;border-radius:6px;background:#3E7A52"></div><span style="font-size:11px;color:#9AA0A6">mai</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><span style="font-size:10px;color:#9AA0A6">120</span><div style="width:100%;height:6%;border-radius:6px;background:#3E7A52"></div><span style="font-size:11px;color:#9AA0A6">jun</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><span style="font-size:10px;color:#9AA0A6">300</span><div style="width:100%;height:9%;border-radius:6px;background:#3E7A52"></div><span style="font-size:11px;color:#9AA0A6">jul</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><span style="font-size:10px;color:#9AA0A6">2.490</span><div style="width:100%;height:18%;border-radius:6px;background:#3E7A52"></div><span style="font-size:11px;color:#9AA0A6">ago</span></div>
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end"><span style="font-size:10px;font-weight:800;color:#6FCB80">2</span><div style="width:100%;height:4%;border-radius:6px;background:#6FCB80"></div><span style="font-size:11px;font-weight:700;color:#6FCB80">set</span></div>
+              </div>
+            </div>
+            <div style="background:#1E2124;border-radius:20px;padding:16px 18px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><span style="font-size:14px;font-weight:700;color:#F28B82">Quem está atrasado</span><span style="font-size:12px;color:#9AA0A6">19 pessoas</span></div>
+              <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid #33383B"><div style="width:38px;height:38px;border-radius:50%;background:#4A2320;color:#F28B82;display:flex;align-items:center;justify-content:center;font-weight:800">C</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;color:#E8EAED;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Construtora Horizonte</div><div style="font-size:17px;font-weight:800;color:#E8EAED">R$ 982.654</div><div style="font-size:12px;color:#F28B82;font-weight:600">122 dias de atraso</div></div><span style="font-size:13px;font-weight:800;color:#6FCB80">Cobrar</span></div>
+              <div style="display:flex;align-items:center;gap:12px;padding-top:12px"><div style="width:38px;height:38px;border-radius:50%;background:#4A2320;color:#F28B82;display:flex;align-items:center;justify-content:center;font-weight:800">D</div><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700;color:#E8EAED">Douglas do Ano Passado</div><div style="font-size:17px;font-weight:800;color:#E8EAED">R$ 2.497</div><div style="font-size:12px;color:#F28B82;font-weight:600">382 dias de atraso</div></div><span style="font-size:13px;font-weight:800;color:#6FCB80">Cobrar</span></div>
+            </div>
+          </div>
+          <div style="height:68px;background:#1E2124;border-top:1px solid #33383B;display:flex;align-items:center">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:17px;height:17px;border-radius:50%;background:#9AA0A6"></div><span style="font-size:11px;font-weight:600;color:#9AA0A6">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="width:17px;height:17px;border-radius:50%;border:3px solid #6FCB80;box-sizing:border-box"></div><span style="font-size:11px;font-weight:700;color:#6FCB80">Resumo</span></div>
+            <div style="flex:1;display:flex;justify-content:center"><svg width="52" height="52" viewBox="0 0 100 100" aria-label="Téo"><circle cx="50" cy="50" r="42" fill="none" stroke="#6FCB80" stroke-width="4" opacity=".45"></circle><circle cx="50" cy="50" r="32" fill="none" stroke="#6FCB80" stroke-width="4" opacity=".7"></circle><circle cx="50" cy="50" r="23" fill="#6FCB80"></circle><rect x="41" y="43" width="5" height="14" rx="2.5" fill="#0B2612"></rect><rect x="54" y="43" width="5" height="14" rx="2.5" fill="#0B2612"></rect></svg></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:17px;height:3px;border-radius:2px;background:#9AA0A6"></div><div style="width:17px;height:3px;border-radius:2px;background:#9AA0A6"></div><div style="width:17px;height:3px;border-radius:2px;background:#9AA0A6"></div></div><span style="font-size:11px;font-weight:600;color:#9AA0A6">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Mesmos blocos da tela de hoje, só que respirando. A pizza continua, do mesmo tamanho; o que mudou é a legenda ao lado: antes cada linha era <i>rótulo à esquerda, valor à direita</i> — duas coisas disputando 180px, e o valor perdia ("R$ 1.008.8…"). Agora cada item empilha <b>rótulo pequeno em cima, valor grande embaixo</b>, ocupando a largura inteira da coluna: cabe R$ 1.008.800 inteiro, e caberia um valor maior ainda. Some o centavo na visão geral (ele aparece no detalhe da pessoa), o que sozinho já devolve três caracteres. No gráfico, cada barra ganha o valor em cima: o mês gigante continua gigante (é a verdade), mas os outros deixam de ser traços sem sentido porque o número está escrito. Na lista de atrasados, o valor sai da linha do nome e vira a linha do meio, em negrito — é o dado que você procura ali.</p>
+    </div>
+
+      </div>
+</section>
+
+<section class="dv-turn" id="t25">
+  <div class="dv-thd"><a class="dv-tid" href="#t25">Novo</a><span class="dv-tname">Exportar CSV — o furo do plano</span></div>
+  <p class="dv-note" style="max-width:820px;margin-bottom:20px">O plano promete "CSV e PDF ilimitados", mas o único caminho de exportação no fluxo era o PDF de <b>uma pessoa</b> pelo menu do detalhe (<a href="#11f">11f</a>). Faltava a exportação <b>geral</b> — e o CSV não existia em lugar nenhum. Entra em <b>Ajustes</b>, que é onde o usuário procura "meus dados", com uma folha única que decide formato, período e quem, no mesmo padrão de sheet do <a href="#11f">11f</a>. Com isso o item "Compartilhar histórico" sai do menu do detalhe (<a href="#4e">4e</a>): um caminho só, e o filtro "Escolher pessoas" cobre o export de uma pessoa. <a href="#11f">11f</a> fica como referência histórica do sheet de saída, hoje representado por <a href="#25c">25c</a>.</p>
+  <div class="dv-opts">
+
+    <div class="dv-opt" id="25a" data-screen-label="Ajustes com exportar">
+      <div class="dv-olabel"><a class="dv-oid" href="#25a">25a</a>Ajustes — bloco "Seus dados"</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:#F8F9FA;font-family:Figtree,sans-serif">
+          <div style="padding:20px 20px 4px;font-size:22px;font-weight:800;color:#202124">Ajustes</div>
+          <div style="flex:1;padding:12px 20px;display:flex;flex-direction:column;gap:12px">
+            <div style="background:#fff;border-radius:20px;padding:6px 18px">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Lembretes de cobrança</div><div style="font-size:13px;color:#5F6368">Avisar quando alguém atrasar</div></div><div style="width:52px;height:30px;border-radius:999px;background:#197A34;position:relative"><div style="position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff"></div></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0"><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Lembrar todo dia</div><div style="font-size:13px;color:#5F6368">Às 9h, só se houver atraso</div></div><div style="width:52px;height:30px;border-radius:999px;background:#82898A;position:relative"><div style="position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff"></div></div></div>
+            </div>
+            <div style="background:#fff;border-radius:20px;padding:6px 18px">
+              <div style="font-size:12px;font-weight:800;color:#5F6368;letter-spacing:.4px;padding:12px 0 2px">SEUS DADOS</div>
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 0"><div style="width:40px;height:40px;border-radius:12px;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#197A34" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Exportar dados</div><div style="font-size:13px;color:#5F6368">Planilha CSV ou relatório PDF</div></div><span style="background:#E6F4EA;color:#15662D;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px">PRO</span><span style="color:#6B7570;font-size:18px">›</span></div>
+            </div>
+            <div style="background:#fff;border-radius:20px;padding:6px 18px">
+              <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="width:40px;height:40px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#15662D">M</div><div style="flex:1"><div style="font-size:16px;font-weight:600;color:#202124">Marina</div><div style="font-size:13px;color:#5F6368">marina@gmail.com · dados na nuvem</div></div></div>
+              <div style="display:flex;align-items:center;padding:14px 0;border-bottom:1px solid #F1F3F4"><div style="flex:1;font-size:16px;font-weight:600;color:#202124">Alterar senha</div><span style="color:#6B7570;font-size:18px">›</span></div>
+              <div style="display:flex;align-items:center;padding:14px 0"><div style="flex:1;font-size:16px;font-weight:600;color:#C5221F">Excluir conta</div><span style="color:#6B7570;font-size:18px">›</span></div>
+            </div>
+            <div style="background:#E6F4EA;border-radius:20px;padding:18px">
+              <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:800;color:#15662D">Me Deve Pro</span><span style="background:#197A34;color:#fff;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px">1º MÊS GRÁTIS</span></div>
+              <div style="font-size:13px;color:#15662D;line-height:1.5;margin-top:6px;opacity:.9">Sem anúncios · CSV e PDF ilimitados · Téo, o assistente de voz</div>
+            </div>
+          </div>
+          <div style="height:64px;background:#fff;border-top:1px solid #E8EAED;display:flex">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;background:#6B7570"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Início</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="width:18px;height:18px;border-radius:50%;border:3px solid #6B7570;box-sizing:border-box"></div><span style="font-size:12px;font-weight:600;color:#6B7570">Resumo</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px"><div style="display:flex;flex-direction:column;gap:3px"><div style="width:18px;height:3px;border-radius:2px;background:#197A34"></div><div style="width:18px;height:3px;border-radius:2px;background:#197A34"></div><div style="width:18px;height:3px;border-radius:2px;background:#197A34"></div></div><span style="font-size:12px;font-weight:700;color:#197A34">Ajustes</span></div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Uma linha nova em <a class="dv-oid" href="#1l">1l</a>, num bloco próprio "Seus dados" — separa "o que o app faz" de "o que é meu". O selo PRO aparece só pra quem não assina; assinante vê a linha limpa.</p>
+    </div>
+
+    <div class="dv-opt" id="25b" data-screen-label="Exportar — folha">
+      <div class="dv-olabel"><a class="dv-oid" href="#25b">25b</a>Folha de exportação — formato, período e quem</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:18px">
+            <div style="width:40px;height:4px;border-radius:2px;background:#DADCE0;align-self:center"></div>
+            <div style="font-size:18px;font-weight:800;color:#202124">Exportar dados</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:13px;font-weight:700;color:#5F6368">Formato</div>
+              <div style="display:flex;gap:10px">
+                <div style="flex:1;border:2px solid #197A34;background:#E6F4EA;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;font-weight:800;color:#15662D">CSV</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#197A34" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg></div><div style="font-size:12px;line-height:1.4;color:#15662D">Abre no Excel e no Google Planilhas</div></div>
+                <div style="flex:1;border:1.5px solid #DADCE0;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:4px"><span style="font-size:15px;font-weight:800;color:#202124">PDF</span><div style="font-size:12px;line-height:1.4;color:#5F6368">Relatório pronto pra imprimir</div></div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:13px;font-weight:700;color:#5F6368">Período</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <span style="background:#197A34;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:999px">Tudo</span>
+                <span style="border:1.5px solid #DADCE0;color:#202124;font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px">Este mês</span>
+                <span style="border:1.5px solid #DADCE0;color:#202124;font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px">2026</span>
+                <span style="border:1.5px solid #DADCE0;color:#202124;font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px">Escolher datas</span>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:13px;font-weight:700;color:#5F6368">Quem</div>
+              <div style="display:flex;gap:8px">
+                <span style="background:#197A34;color:#fff;font-size:14px;font-weight:700;padding:11px 16px;border-radius:999px">Todo mundo</span>
+                <span style="border:1.5px solid #DADCE0;color:#202124;font-size:14px;font-weight:600;padding:10px 16px;border-radius:999px">Escolher pessoas</span>
+              </div>
+            </div>
+            <div style="background:#F8F9FA;border-radius:16px;padding:14px 16px;font-size:13px;line-height:1.5;color:#5F6368">Vai sair <b style="color:#202124">1 planilha com 38 dívidas e 51 pagamentos</b> — nome, valor, data, o que foi pago, o que falta e sua observação.</div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700">Gerar planilha</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Três decisões, todas com um padrão já visto no app (chips do <a class="dv-oid" href="#2a">2a</a>). A frase acima do botão traduz a escolha em português antes de gerar — quem é leigo não sabe o que é CSV, mas sabe o que é "planilha com 38 dívidas". Sem Pro, o botão vira "Assinar pra exportar" e abre <a class="dv-oid" href="#4f">4f</a>.</p>
+    </div>
+
+    <div class="dv-opt" id="25c" data-screen-label="Arquivo pronto">
+      <div class="dv-olabel"><a class="dv-oid" href="#25c">25c</a>Arquivo pronto — mesma saída do 11f</div>
+      <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
+        <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
+          <div style="background:#fff;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:16px">
+            <div style="width:40px;height:4px;border-radius:2px;background:#DADCE0;align-self:center"></div>
+            <div style="font-size:18px;font-weight:800;color:#202124">Planilha pronta</div>
+            <div style="background:#F8F9FA;border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px"><div style="width:40px;height:48px;border-radius:8px;background:#E6F4EA;color:#15662D;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">CSV</div><div style="flex:1"><div style="font-size:15px;font-weight:700;color:#202124">me-deve-tudo-2026-09-04.csv</div><div style="font-size:12px;color:#5F6368">38 dívidas · 51 pagamentos · 24 KB</div></div></div>
+            <div style="height:56px;border-radius:999px;background:#197A34;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:700"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>Compartilhar</div>
+            <div style="height:48px;border-radius:999px;border:1.5px solid #82898A;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#202124">Salvar no celular</div>
+            <div style="font-size:12px;color:#5F6368;text-align:center;line-height:1.5">O arquivo fica no seu celular. A gente não envia pra ninguém.</div>
+          </div>
+        </div>
+      </x-import>
+      <p class="dv-note">Idêntico ao <a class="dv-oid" href="#11f">11f</a>, só troca o selo do arquivo — um componente de resultado só, usado pelos dois caminhos. Nome do arquivo carrega o recorte escolhido, então dois exports não se sobrescrevem.</p>
+    </div>
+
+  </div>
+</section>
+
 <section class="dv-turn" id="t24">
   <div class="dv-thd"><a class="dv-tid" href="#t24">Novo</a><span class="dv-tname">Onde o Téo mora — barra de 76dp</span></div>
   <p class="dv-note" style="max-width:820px;margin-bottom:20px">Posição escolhida. O disco vazava 26px acima da barra e empilhava três camadas no rodapé com o banner AdMob (largura × 50dp). Agora a barra cresce pra <b>76dp</b> e o Téo de 56dp fica 100% dentro dela — rodapé em duas camadas limpas. Recorte no escuro, com o banner no lugar real; no claro é idêntico com #197A34.</p>
@@ -852,7 +1007,7 @@ a{color:#197A34}a:hover{color:#15662D}
     </div>
 
     <div class="dv-opt" id="11f" data-screen-label="Compartilhar PDF">
-      <div class="dv-olabel"><a class="dv-oid" href="#11f">11f</a>Compartilhar histórico em PDF — sheet</div>
+      <div class="dv-olabel" style="opacity:.65"><a class="dv-oid" href="#11f">11f</a>Compartilhar histórico em PDF — sheet <span style="text-transform:none;font-weight:600">(descontinuado, ver <a href="#25b">25b</a>)</span></div>
       <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" hint-size="412px,880px">
         <div style="height:100%;display:flex;flex-direction:column;background:rgba(32,33,36,.55);font-family:Figtree,sans-serif;justify-content:flex-end">
           <div style="background:#fff;border-radius:28px 28px 0 0;padding:12px 20px 28px;display:flex;flex-direction:column;gap:16px">
@@ -864,7 +1019,7 @@ a{color:#197A34}a:hover{color:#15662D}
           </div>
         </div>
       </x-import>
-      <p class="dv-note">Item do menu <a class="dv-oid" href="#4e">4e</a>. Exportar PDF/CSV é recurso Pro — sem Pro, abre o convite do plano (<a class="dv-oid" href="#4f">4f</a>).</p>
+      <p class="dv-note" style="opacity:.65"><b>Descontinuado.</b> Era o item "Compartilhar histórico" do menu <a class="dv-oid" href="#4e">4e</a>. Substituído por <a class="dv-oid" href="#25b">25b</a> + <a class="dv-oid" href="#25c">25c</a> em Ajustes, que exportam CSV e PDF, de uma pessoa ou de todas. Mantido aqui só como registro.</p>
     </div>
 
   </div>
@@ -1364,12 +1519,11 @@ a{color:#197A34}a:hover{color:#15662D}
             <div style="display:flex;align-items:center;gap:12px;padding:15px 2px"><div style="width:36px;height:36px;border-radius:12px;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:13px;border-radius:4px;background:#197A34"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Editar dívida</div><div style="font-size:12px;color:#5F6368">valor, datas, observação e pagamentos</div></div></div>
             <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:13px;border-radius:50%;background:#197A34"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Marcar como quitada</div><div style="font-size:12px;color:#5F6368">encerra com o que já foi pago</div></div></div>
             <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#E6F4EA;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:3px;border-radius:2px;background:#197A34"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Renomear pessoa</div><div style="font-size:12px;color:#5F6368">corrige o nome em todas as dívidas dela</div></div></div>
-            <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#F1F3F4;display:flex;align-items:center;justify-content:center"><div style="width:12px;height:12px;background:#5F6368;transform:rotate(45deg);border-radius:3px"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:600;color:#202124">Compartilhar histórico</div><div style="font-size:12px;color:#5F6368">PDF com os pagamentos (Pro)</div></div></div>
             <div style="display:flex;align-items:center;gap:12px;padding:15px 2px;border-top:1px solid #F8F9FA"><div style="width:36px;height:36px;border-radius:12px;background:#FCE8E6;display:flex;align-items:center;justify-content:center"><div style="width:13px;height:3px;border-radius:2px;background:#C5221F"></div></div><div style="flex:1"><div style="font-size:15px;font-weight:700;color:#C5221F">Apagar dívida</div><div style="font-size:12px;color:#5F6368">pede confirmação · não tem volta</div></div></div>
           </div>
         </div>
       </x-import>
-      <p class="dv-note">Quando abre: detalhe do devedor (<a class="dv-oid" href="#1h">1h</a>) → toque no "⋯" no canto do topo (adicionei o botão lá) → este menu sobe. Fecha o buraco de edição/exclusão que o fluxo original não cobria.</p>
+      <p class="dv-note">Quando abre: detalhe do devedor (<a class="dv-oid" href="#1h">1h</a>) → toque no "⋯" no canto do topo (adicionei o botão lá) → este menu sobe. Fecha o buraco de edição/exclusão que o fluxo original não cobria. <b>Atualizado:</b> "Compartilhar histórico" saiu daqui — exportação agora é uma coisa só, em Ajustes (<a class="dv-oid" href="#25a">25a</a>), com "Escolher pessoas" cobrindo o caso de uma pessoa. O menu volta a ser só ações sobre <i>esta</i> dívida.</p>
     </div>
 
     <div class="dv-opt" id="4f" data-screen-label="Agente sem Pro">

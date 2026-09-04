@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart' as api;
 
 import '../../dados/dinheiro.dart';
+import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
@@ -21,6 +22,9 @@ class TelaResumo extends StatelessWidget {
     required this.estado,
     required this.aoCobrar,
     required this.aoTrocarAba,
+    required this.aoVerEmAberto,
+    required this.aoVerDevedoresAtivos,
+    required this.aoVerAtrasados,
     required this.aoAbrirTeo,
     required this.aoTentarDeNovo,
     this.resumo,
@@ -39,6 +43,15 @@ class TelaResumo extends StatelessWidget {
 
   final ValueChanged<api.DevedorAtrasado> aoCobrar;
   final ValueChanged<Aba> aoTrocarAba;
+
+  /// `26a`, regra 2 — os três blocos que já têm para onde ir abrem o Início.
+  ///
+  /// "Emprestei", "Recebi", "Recebi em {mês}" e as barras ficam sem toque: as listas que eles
+  /// pediriam ("pagamentos do mês", "tudo que já voltou") ainda não existem no desenho, e
+  /// inventá-las aqui seria pior que deixar o bloco parado.
+  final VoidCallback aoVerEmAberto;
+  final VoidCallback aoVerDevedoresAtivos;
+  final VoidCallback aoVerAtrasados;
 
   /// `22a` — o Téo vive na barra de abas, e por isso está nas três telas que a têm.
   final VoidCallback aoAbrirTeo;
@@ -74,7 +87,7 @@ class TelaResumo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
               child: Text('Resumo', style: Tipos.tituloTela),
             ),
             Expanded(child: _miolo(context)),
@@ -102,13 +115,17 @@ class TelaResumo extends StatelessWidget {
     if (_semDados) return _vazio(context);
     final dados = resumo!;
 
+    // `26a` — a rosca abre a tela, e o gap entre blocos é 10.
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+      // `26a` fecha o corpo em 0 embaixo, mas ali a coluna não rola. Aqui rola, e com 0 o
+      // último card encosta na faixa de anúncio quando se chega ao fim. 10 é o mesmo respiro
+      // que separa os blocos.
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       children: [
-        _cartoesDoTopo(context, dados),
-        const SizedBox(height: Medidas.espaco12),
         _rosca(context, dados),
-        const SizedBox(height: Medidas.espaco12),
+        const SizedBox(height: 10),
+        _cartoesDoTopo(context, dados),
+        const SizedBox(height: 10),
         GraficoDeMeses(
           meses: [
             for (final mes in dados.grafico)
@@ -120,10 +137,7 @@ class TelaResumo extends StatelessWidget {
               ),
           ],
         ),
-        if (dados.atrasados.isNotEmpty) ...[
-          const SizedBox(height: Medidas.espaco12),
-          _atrasados(context, dados),
-        ],
+        if (dados.atrasados.isNotEmpty) ...[const SizedBox(height: 10), _atrasados(context, dados)],
       ],
     );
   }
@@ -156,18 +170,27 @@ class TelaResumo extends StatelessWidget {
               corDoRodape: context.cores.acao,
             ),
           ),
-          const SizedBox(width: Medidas.espaco8),
+          const SizedBox(width: 10),
           Expanded(
-            child: CartaoDeNumero(
-              rotulo: 'Devedores ativos',
-              numero: '${dados.devedoresAtivos}',
-              rodape: atrasados == 0
-                  ? ''
-                  : atrasados == 1
-                  ? '1 atrasado'
-                  : '$atrasados atrasados',
-              corDoNumero: context.cores.texto,
-              corDoRodape: context.cores.erro,
+            child: BlocoDoResumo(
+              aoTocar: aoVerDevedoresAtivos,
+              rotuloDeAcao: 'Ver quem me deve',
+              // `26a` pede 18 nos dois cartões do topo; o bloco nasce com o 20 dos cards
+              // grandes, e sem isto o da direita ficava com o canto mais aberto que o da
+              // esquerda.
+              raio: Medidas.raioCard,
+              child: CartaoDeNumero(
+                fundo: Colors.transparent,
+                rotulo: 'Devedores ativos',
+                numero: '${dados.devedoresAtivos}',
+                rodape: atrasados == 0
+                    ? ''
+                    : atrasados == 1
+                    ? '1 atrasado'
+                    : '$atrasados atrasados',
+                corDoNumero: context.cores.texto,
+                corDoRodape: context.cores.erro,
+              ),
             ),
           ),
         ],
@@ -175,33 +198,47 @@ class TelaResumo extends StatelessWidget {
     );
   }
 
+  /// `26a` — a rosca e os três valores empilhados.
+  ///
+  /// RN-136 — quem abre a lista é **"Em aberto"**, e só ele. Embrulhar o card inteiro tornava
+  /// "Emprestei" e "Recebi" tocáveis, que é o oposto do que a regra manda.
   Widget _rosca(BuildContext context, api.Resumo dados) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: context.cores.superficie,
-        borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
+        borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
       ),
       child: Row(
         children: [
-          RoscaDoResumo(percentual: dados.percentualRecebido),
+          RoscaDoResumo(percentual: dados.percentualRecebido, lado: 104),
           const SizedBox(width: Medidas.espaco16),
           Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _LinhaDaRosca(rotulo: 'Emprestei', valor: dados.totalEmprestadoFormatado),
-                const SizedBox(height: Medidas.espaco8),
-                _LinhaDaRosca(
+                ItemDaLegenda(
+                  rotulo: 'Emprestei',
+                  valor: dinheiroSemCentavos(dados.totalEmprestadoCentavos),
+                ),
+                const SizedBox(height: 10),
+                ItemDaLegenda(
                   rotulo: 'Recebi',
                   ponto: PontoDaLegenda(cor: context.cores.acao),
-                  valor: dados.totalRecebidoFormatado,
+                  valor: dinheiroSemCentavos(dados.totalRecebidoCentavos),
                   cor: context.cores.acao,
                 ),
-                const SizedBox(height: Medidas.espaco8),
-                _LinhaDaRosca(
+                // 1, e não 10: os outros 9 estão dentro do item, que precisa dos 48dp de alvo
+                // e põe o texto embaixo deles. O respiro entre "Recebi" e "Em aberto" continua
+                // o mesmo — só mudou de dono.
+                const SizedBox(height: 1),
+                ItemDaLegenda(
                   rotulo: 'Em aberto',
-                  ponto: PontoDaLegenda(cor: context.cores.textoSecundario, cheio: false),
-                  valor: dados.totalAbertoFormatado,
+                  ponto: PontoDaLegenda(cor: context.cores.borda, cheio: false),
+                  valor: dinheiroSemCentavos(dados.totalAbertoCentavos),
+                  aoTocar: aoVerEmAberto,
+                  rotuloDeAcao: 'Ver quem me deve',
+                  folgaDeToque: const EdgeInsets.only(top: 9),
                 ),
               ],
             ),
@@ -211,7 +248,9 @@ class TelaResumo extends StatelessWidget {
     );
   }
 
+  /// `26a` — "Quem está atrasado", com o valor virando a linha do meio de cada pessoa.
   Widget _atrasados(BuildContext context, api.Resumo dados) {
+    final quantos = dados.devedoresAtrasados;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
@@ -233,40 +272,30 @@ class TelaResumo extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Medidas.espaco8),
-              // `Flexible` com truncamento: o lado esquerdo já tinha, este não. Com fonte
-              // grande do sistema, ou com carteira grande em escala normal (três atrasados
-              // somando R$ 100.000), a linha estourava para fora do card.
-              Flexible(
-                child: Text(
-                  '${_compacto(dados.totalAtrasadoCentavos, dados.atrasados)} · '
-                  '${dados.percentualAtrasadoDoAberto}% do aberto',
-                  style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                ),
+              // `26a` trocou "total · % do aberto" por quantas pessoas são: o total já está
+              // dito no bloco de cima, e quem lê aqui quer saber de gente, não de dinheiro.
+              Text(
+                quantos == 1 ? '1 pessoa' : '$quantos pessoas',
+                style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+                maxLines: 1,
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          for (final atrasado in dados.atrasados)
+          const SizedBox(height: Medidas.espaco12),
+          for (final (indice, atrasado) in dados.atrasados.indexed)
             LinhaDeAtrasado(
               nome: atrasado.nome,
               inicial: atrasado.inicial,
-              detalhe:
-                  '${atrasado.saldoFormatado} · '
-                  '${_textoDeAtraso(atrasado.diasDeAtraso)}',
+              valor: dinheiroSemCentavos(atrasado.saldoCentavos),
+              atraso: _textoDeAtraso(atrasado.diasDeAtraso),
               aoCobrar: () => aoCobrar(atrasado),
+              aoAbrir: aoVerAtrasados,
+              ultima: indice == dados.atrasados.length - 1,
             ),
         ],
       ),
     );
   }
-
-  /// A API manda o total atrasado em centavos; com um atrasado só, o formatado dele já é o texto.
-  String _compacto(int centavos, List<api.DevedorAtrasado> atrasados) => atrasados.length == 1
-      ? compactarDinheiro(atrasados.first.saldoFormatado)
-      : dinheiroCompacto(centavos);
 
   String _textoDeAtraso(int dias) => dias == 1 ? '1 dia de atraso' : '$dias dias de atraso';
 
@@ -289,51 +318,49 @@ class TelaResumo extends StatelessWidget {
       curto;
 }
 
-class _LinhaDaRosca extends StatelessWidget {
-  const _LinhaDaRosca({required this.rotulo, required this.valor, this.ponto, this.cor});
+/// `26a` — um bloco do Resumo. Tocável leva ao Início; sem [aoTocar] é só o card.
+///
+/// A regra 2 do desenho manda todo bloco abrir uma lista filtrada. Só três têm para onde ir
+/// hoje: "Em aberto", "Devedores ativos" e cada linha de "Quem está atrasado". Os outros ficam
+/// sem toque até a tela existir — bloco que parece tocável e não faz nada é pior que bloco
+/// parado.
+class BlocoDoResumo extends StatelessWidget {
+  const BlocoDoResumo({
+    required this.child,
+    required this.aoTocar,
+    required this.rotuloDeAcao,
+    this.raio = Medidas.raioCardGrande,
+    super.key,
+  });
 
-  final String rotulo;
-  final String valor;
-
-  /// O `●`/`○` da legenda, desenhado — a Figtree não tem nenhum dos dois (ver `marcas.dart`).
-  final Widget? ponto;
-
-  final Color? cor;
+  final Widget child;
+  final VoidCallback aoTocar;
+  final String rotuloDeAcao;
+  final double raio;
 
   @override
   Widget build(BuildContext context) {
-    final marca = ponto;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        // Marca e rótulo andam juntos: com o `spaceBetween` de fora, soltos, o ponto grudaria na
-        // borda esquerda e o texto fugiria para o meio.
-        Flexible(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (marca != null) ...[marca, const SizedBox(width: 6)],
-              Flexible(
-                child: Text(
-                  rotulo,
-                  style: Tipos.linhaDaRosca.copyWith(color: cor ?? context.cores.textoSecundario),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: Medidas.espaco8),
-        Flexible(
-          child: Text(
-            valor,
-            style: Tipos.valorDaRosca.copyWith(color: cor ?? context.cores.texto),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+    final corpo = Material(
+      color: context.cores.superficie,
+      borderRadius: BorderRadius.all(Radius.circular(raio)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: aoTocar,
+        // O nó de cima já carrega a ação: sem isto o `InkWell` abre um segundo nó, ativável e
+        // sem rótulo nenhum, e o leitor de tela pousa duas vezes no mesmo bloco.
+        excludeFromSemantics: true,
+        child: child,
+      ),
+    );
+
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotuloDeAcao,
+      onTap: aoTocar,
+      // **Sem** `excludeSemantics`: o bloco tem conteúdo que o leitor de tela precisa ler. O
+      // rótulo aqui é a ação; o conteúdo vem dos filhos, cada um no seu nó.
+      child: AnelDeFoco.aoRedorDe(raio: raio, child: corpo),
     );
   }
 }

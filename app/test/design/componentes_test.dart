@@ -14,6 +14,7 @@ import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/pro.dart';
+import 'package:medeve/design/componentes/resumo.dart';
 import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/design/componentes/teo.dart';
@@ -713,6 +714,38 @@ void main() {
       );
       expect(alvo.height, Medidas.alvoMinimo);
       expect(alturaPintadaDe(tester, 'Assinar Pro'), lessThan(40));
+    });
+
+    testWidgets('26a — o alvo de "Em aberto" recebe o dedo na folga, e não só na semântica', (
+      tester,
+    ) async {
+      // O gate de alvos mede o retângulo do nó de semântica. Uma tentativa anterior esticava
+      // esse retângulo por fora do fluxo, com `Positioned` negativo: o gate ficava verde e o
+      // toque três pontos acima do texto não acertava nada, porque o dedo não atravessa os
+      // limites do pai. Este teste toca em coordenada, que é o que o dedo faz.
+      var tocou = 0;
+      await tester.pumpWidget(
+        montar(
+          SizedBox(
+            width: 200,
+            child: ItemDaLegenda(
+              rotulo: 'Em aberto',
+              valor: r'R$ 1.240',
+              aoTocar: () => tocou++,
+              rotuloDeAcao: 'Ver quem me deve',
+              folgaDeToque: const EdgeInsets.only(top: 9),
+            ),
+          ),
+        ),
+      );
+
+      final caixa = tester.getRect(find.byType(ItemDaLegenda));
+      expect(caixa.height, Medidas.alvoMinimo);
+
+      // Dois pontos abaixo do topo: dentro da folga, longe do texto.
+      await tester.tapAt(Offset(caixa.center.dx, caixa.top + 2));
+      await tester.pump();
+      expect(tocou, 1);
     });
   });
 

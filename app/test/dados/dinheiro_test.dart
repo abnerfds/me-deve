@@ -67,4 +67,25 @@ void main() {
       expect(pedacos.single.valor, isFalse);
     });
   });
+
+  group('RN-135 — a visão geral do Resumo sem centavo', () {
+    test('o centavo cai sempre, e para baixo', () {
+      // "R$ 1.008.8…" era o valor cortado na tela real; três caracteres a menos resolvem.
+      expect(dinheiroSemCentavos(100880000), r'R$ 1.008.800');
+      // Com centavo de verdade, ele cai — a tela nunca mostra mais dinheiro do que existe.
+      expect(dinheiroSemCentavos(98930204), r'R$ 989.302');
+      expect(dinheiroSemCentavos(199), r'R$ 1');
+      expect(dinheiroSemCentavos(0), r'R$ 0');
+      // RN-135 — para **baixo**, e não para zero. Cortando na direção de zero, -123,45 vira
+      // "-R$ 123": vinte e três centavos a mais do que a pessoa tem, e para o lado errado.
+      expect(dinheiroSemCentavos(-12345), r'-R$ 124');
+      expect(dinheiroSemCentavos(-1), r'-R$ 1');
+      expect(dinheiroSemCentavos(-10000), r'-R$ 100');
+    });
+
+    test('em cima da barra o número vai sem o cifrão', () {
+      expect(numeroSemCentavos(1640000), '16.400');
+      expect(numeroSemCentavos(222), '2');
+    });
+  });
 }

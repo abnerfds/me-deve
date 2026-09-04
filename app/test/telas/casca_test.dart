@@ -522,6 +522,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Carlos Silva'), findsOneWidget);
     });
+
+    testWidgets('`26a` — do Resumo, o bloco com destino leva para a lista', (tester) async {
+      // Regra 2 do desenho: o Resumo é porta de entrada, não pôster. O destino é o Início, onde
+      // RN-071 já põe os atrasados em cima — é a "lista filtrada" que existe hoje.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /resumo', 200, resumo);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Resumo'));
+      await tester.pumpAndSettle();
+
+      // Os três caminhos ligados: a rosca ("Em aberto"), o cartão de devedores e a linha do
+      // atrasado. Cada um sai do Resumo e chega na lista.
+      for (final alvo in ['Em aberto', 'Devedores ativos', 'Carlos Silva']) {
+        // A aba, e não o título da tela: os dois dizem "Resumo".
+        await tester.tap(find.text('Resumo').last);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text(alvo),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text(alvo).first);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Carlos Silva'), findsOneWidget);
+        expect(find.text('Recebi em agosto'), findsNothing);
+      }
+    });
   });
 
   group('detalhe e pagamento', () {
@@ -1647,11 +1677,11 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
-        find.text('Cobrar →'),
+        find.text('Cobrar'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.tap(find.text('Cobrar →'));
+      await tester.tap(find.text('Cobrar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Registrar pagamento'), findsOneWidget);

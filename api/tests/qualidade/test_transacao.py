@@ -30,9 +30,12 @@ def _escreve(corpo: ast.AST) -> bool:
         if isinstance(no, ast.Attribute) and no.attr in _ESCRITAS:
             return True
         # `sessao.execute(delete(...))` e `update(...)`.
-        if isinstance(no, ast.Call) and isinstance(no.func, ast.Name):
-            if no.func.id in ("delete", "update", "insert"):
-                return True
+        if (
+            isinstance(no, ast.Call)
+            and isinstance(no.func, ast.Name)
+            and no.func.id in ("delete", "update", "insert")
+        ):
+            return True
     return False
 
 
@@ -66,7 +69,7 @@ def test_ha_rotas_para_conferir() -> None:
 @pytest.mark.parametrize(
     ("arquivo", "rota"),
     [(a, r) for a, r, _ in _rotas()],
-    ids=lambda x: x.name if isinstance(x, ast.AST) else str(x),
+    ids=lambda x: x.name if isinstance(x, ast.AsyncFunctionDef | ast.FunctionDef) else str(x),
 )
 def test_rota_que_escreve_commita(arquivo: str, rota: ast.AsyncFunctionDef) -> None:
     escrevem = _funcoes_que_escrevem()

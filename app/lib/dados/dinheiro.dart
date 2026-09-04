@@ -27,6 +27,27 @@ String compactarDinheiro(String formatado) =>
 /// A mesma forma curta a partir dos centavos.
 String dinheiroCompacto(int centavos) => compactarDinheiro(formatarDinheiro(centavos));
 
+/// RN-135 — a forma da visão geral (`26a`): "R$ 1.008.800", com o centavo fora.
+///
+/// Diferente de [dinheiroCompacto], que só some com o `,00`: aqui o centavo cai **sempre**, e
+/// para baixo. O desenho pede isso porque o valor de sete dígitos disputava a linha com o
+/// rótulo e perdia — "R$ 1.008.8…". Três caracteres a menos resolvem sozinhos.
+///
+/// Cortar, e não arredondar: a tela nunca mostra mais dinheiro do que existe. O centavo exato
+/// continua no detalhe da pessoa, que é onde ele importa.
+String dinheiroSemCentavos(int centavos) {
+  // Para **baixo**, e não para zero: `remainder` herda o sinal do dividendo, e com ele
+  // -123,45 virava "-R$ 123" — vinte e três centavos a mais do que existe, no sentido errado.
+  // Divisão de piso resolve os dois lados: -12345 vira -12400, que é "-R$ 124".
+  final chao = (centavos / 100).floor() * 100;
+  // O que sobra sempre termina em ",00", e o corte é fixo.
+  final cheio = formatarDinheiro(chao);
+  return cheio.substring(0, cheio.length - 3);
+}
+
+/// O mesmo número sem o "R\$" — é o que vai em cima de cada barra do gráfico (`26a`).
+String numeroSemCentavos(int centavos) => dinheiroSemCentavos(centavos).replaceFirst(r'R$ ', '');
+
 /// As palavras que a fala usa para dizer um número, em `3c`: "cem reais", "cinquenta e dois".
 const _numerosPorExtenso = {
   'um',

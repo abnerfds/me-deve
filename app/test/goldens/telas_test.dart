@@ -370,6 +370,9 @@ void main() {
     await retratar(
       tester,
       TelaResumo(
+        aoVerEmAberto: () {},
+        aoVerDevedoresAtivos: () {},
+        aoVerAtrasados: () {},
         estado: EstadoDoInicio.comDados,
         resumo: resumo.retrato,
         aoCobrar: (_) {},
@@ -378,6 +381,25 @@ void main() {
         aoTentarDeNovo: () {},
       ),
       '1k-resumo',
+    );
+  });
+
+  testWidgets('`26a` — o Resumo no escuro, que é como o desenho o mostra', (tester) async {
+    await retratar(
+      tester,
+      TelaResumo(
+        aoVerEmAberto: () {},
+        aoVerDevedoresAtivos: () {},
+        aoVerAtrasados: () {},
+        estado: EstadoDoInicio.comDados,
+        resumo: resumo.retrato,
+        aoCobrar: (_) {},
+        aoTrocarAba: (_) {},
+        aoAbrirTeo: () {},
+        aoTentarDeNovo: () {},
+      ),
+      '26a-resumo-escuro',
+      paleta: paletaEscura,
     );
   });
 
@@ -579,6 +601,37 @@ void main() {
         aoCompartilharMes: (_) {},
       ),
       '4c-teo-confirmacao',
+    );
+  });
+
+  testWidgets('4d — o resumo dentro da conversa', (tester) async {
+    // O gráfico compacto é o mesmo componente do Resumo com outra medida, e sem retrato ninguém
+    // via que mexer numa tela mudava a outra: o valor sobre a barra nasceu aqui e vazou para lá.
+    await retratar(
+      tester,
+      TelaDaConversa(
+        estado: EstadoDoInicio.comDados,
+        pro: true,
+        mensagens: [
+          daPessoa('como foi meu agosto?'),
+          doTeo(
+            r'Você recebeu R$ 320 em agosto — seu melhor mês até agora.',
+            blocos: [BlocoDaConversa(tipo: 'resumo', resumo: resumo.retrato)],
+          ),
+        ],
+        aoEnviar: (_) {},
+        aoFalar: () {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        aoDesfazer: (_) {},
+        aoConfirmarProposta: (_) {},
+        aoCancelarProposta: (_) {},
+        aoCobrarNoWhatsApp: (_) {},
+        aoVerDetalhe: (_) {},
+        aoVerResumo: () {},
+        aoCompartilharMes: (_) {},
+      ),
+      '4d-resumo-na-conversa',
     );
   });
 

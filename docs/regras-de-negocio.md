@@ -331,7 +331,7 @@ que nomeia a perda (`4c`, `9c`).
 
 ---
 
-## 11. Resumo (`1k`)
+## 11. Resumo (`1k`, refeito em `26a`)
 
 **RN-130** — "Recebi em {mês}" = soma dos pagamentos válidos com `pago_em` dentro do mês corrente
 em São Paulo. Cenário canônico: R$ 320 em agosto.
@@ -347,6 +347,19 @@ Cenário canônico: 760 de 2.000 = **38%**.
 
 **RN-134** — o gráfico "Recebi por mês" mostra os **6 últimos meses**, incluindo o corrente, com
 meses sem recebimento aparecendo com zero.
+
+**RN-135** — na visão geral do Resumo (`26a`) o **centavo não aparece**: "R$ 1.008.800", e não
+"R$ 1.008.800,00". Vale para os três valores da legenda da rosca, para o valor de cada atrasado e
+para o número em cima de cada barra. O corte é para baixo — a tela nunca mostra mais dinheiro do
+que existe —, e o centavo exato continua no detalhe da pessoa, que é onde ele importa. A razão é
+de espaço: com o rótulo na mesma linha, um valor de sete dígitos era truncado ("R$ 1.008.8…"), e
+o centavo sozinho devolve três caracteres.
+
+**RN-136** — os blocos do Resumo que **têm** uma lista para abrir são tocáveis e levam a ela:
+"Em aberto", "Devedores ativos" e cada linha de "Quem está atrasado" abrem o Início, onde RN-071
+já põe os atrasados em cima. "Emprestei", "Recebi", "Recebi em {mês}" e as barras do gráfico
+ficam **sem toque** enquanto as listas que eles pediriam não existirem: bloco que parece tocável
+e não faz nada é pior que bloco parado.
 
 ---
 

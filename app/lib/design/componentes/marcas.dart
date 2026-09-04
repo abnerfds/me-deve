@@ -59,7 +59,8 @@ class PontoDaLegenda extends StatelessWidget {
   final bool cheio;
 
   /// O tamanho vem do desenho: o ponto acompanha um texto de 13px.
-  static const _lado = 9.0;
+  // `26a` — 8dp, e a borda do vazado em 2.
+  static const _lado = 8.0;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +70,7 @@ class PontoDaLegenda extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: cheio ? cor : null,
-        border: cheio ? null : Border.all(color: cor, width: 1.5),
+        border: cheio ? null : Border.all(color: cor, width: 2),
       ),
     );
   }

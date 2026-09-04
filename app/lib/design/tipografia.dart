@@ -208,25 +208,42 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
-  /// 12/800 — o valor acima da barra do mês corrente (`1k`).
-  static final valorDoMes = _base.copyWith(
-    fontSize: 12,
+  /// 18/800 — os três valores da legenda da rosca (`26a`), embaixo do rótulo.
+  static final valorDaLegenda = _base.copyWith(
+    fontSize: 18,
+    fontWeight: FontWeight.w800,
+    fontFeatures: _tabular,
+    // O desenho aperta -0,3 aqui: é o que faz "R$ 1.008.800" caber na coluna de 216.
+    letterSpacing: -0.3,
+  );
+
+  /// 10,4/400 — "recebido", dentro da rosca (`26a`: 11 no `viewBox` de 110, a 104 na tela).
+  static final legendaDaRosca = _base.copyWith(fontSize: 10.4);
+
+  /// 13/700 — "19 atrasados", ao lado do número do cartão (`26a`).
+  static final rodapeDoCartao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
+
+  /// 13/600 — o rótulo dos dois cartões do topo (`26a`).
+  static final rotuloDoCartao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+
+  /// 17/800 — o valor do atrasado, que em `26a` virou a linha do meio.
+  static final valorDoAtrasado = _base.copyWith(
+    fontSize: 17,
     fontWeight: FontWeight.w800,
     fontFeatures: _tabular,
   );
 
+  /// 12/600 — "122 dias de atraso", embaixo do valor (`26a`).
+  static final atrasoDoDevedor = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 10/400 — o valor acima de cada barra (`26a`). O mês corrente usa o mesmo em 800.
+  static final valorSobreABarra = _base.copyWith(fontSize: 10, fontFeatures: _tabular);
+
+  /// 11/400 — o rótulo do mês embaixo da barra (`26a`); o corrente sai em 700.
+  static final rotuloDoMes = _base.copyWith(fontSize: 11);
+
   /// 13/700 — o atalho "Cobrar →" (`1k`), no verde do WhatsApp.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
-
-  /// 14/400 — as linhas "Emprestei · Recebi · Em aberto" ao lado da rosca (`1k`).
-  static final linhaDaRosca = _base.copyWith(fontSize: 14);
-
-  /// 14/700 — os valores dessas linhas.
-  static final valorDaRosca = _base.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w700,
-    fontFeatures: _tabular,
-  );
 
   /// 15/700 — o nome no cartão fixo de `11d`.
   static final nomeFixo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
