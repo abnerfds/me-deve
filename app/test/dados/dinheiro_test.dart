@@ -79,8 +79,14 @@ void main() {
       // RN-135 — para **baixo**, e não para zero. Cortando na direção de zero, -123,45 vira
       // "-R$ 123": vinte e três centavos a mais do que a pessoa tem, e para o lado errado.
       expect(dinheiroSemCentavos(-12345), r'-R$ 124');
-      expect(dinheiroSemCentavos(-1), r'-R$ 1');
       expect(dinheiroSemCentavos(-10000), r'-R$ 100');
+      // RN-135 — abaixo de um real o corte apagaria a dívida: quem deve R$ 0,99 e está 122 dias
+      // atrasado apareceria com "R$ 0" na linha em negrito do card de atrasados.
+      expect(dinheiroSemCentavos(99), r'R$ 0,99');
+      expect(dinheiroSemCentavos(1), r'R$ 0,01');
+      expect(dinheiroSemCentavos(-99), r'-R$ 0,99');
+      expect(dinheiroSemCentavos(100), r'R$ 1');
+      expect(numeroSemCentavos(99), '0,99');
     });
 
     test('em cima da barra o número vai sem o cifrão', () {

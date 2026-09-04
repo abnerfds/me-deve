@@ -154,6 +154,11 @@ class TelaResumo extends StatelessWidget {
 
   Widget _cartoesDoTopo(BuildContext context, api.Resumo dados) {
     final atrasados = dados.devedoresAtrasados;
+    // Uma vez só: o texto vai para o desenho e para o leitor de tela, e escrito duas vezes ele
+    // divergiria na primeira mudança.
+    final rodapeDosAtivos = atrasados == 0
+        ? ''
+        : '$atrasados ${atrasados == 1 ? 'atrasado' : 'atrasados'}';
     // `IntrinsicHeight` para os dois cartões ficarem da mesma altura mesmo quando um deles
     // não tem rodapé. Dentro de uma lista, `stretch` sozinho pediria altura infinita.
     return IntrinsicHeight(
@@ -175,6 +180,11 @@ class TelaResumo extends StatelessWidget {
             child: BlocoDoResumo(
               aoTocar: aoVerDevedoresAtivos,
               rotuloDeAcao: 'Ver quem me deve',
+              rotulo: CartaoDeNumero.etiqueta(
+                rotulo: 'Devedores ativos',
+                numero: '${dados.devedoresAtivos}',
+                rodape: rodapeDosAtivos,
+              ),
               // `26a` pede 18 nos dois cartões do topo; o bloco nasce com o 20 dos cards
               // grandes, e sem isto o da direita ficava com o canto mais aberto que o da
               // esquerda.
@@ -183,11 +193,7 @@ class TelaResumo extends StatelessWidget {
                 fundo: Colors.transparent,
                 rotulo: 'Devedores ativos',
                 numero: '${dados.devedoresAtivos}',
-                rodape: atrasados == 0
-                    ? ''
-                    : atrasados == 1
-                    ? '1 atrasado'
-                    : '$atrasados atrasados',
+                rodape: rodapeDosAtivos,
                 corDoNumero: context.cores.texto,
                 corDoRodape: context.cores.erro,
               ),
@@ -204,7 +210,9 @@ class TelaResumo extends StatelessWidget {
   /// "Emprestei" e "Recebi" tocáveis, que é o oposto do que a regra manda.
   Widget _rosca(BuildContext context, api.Resumo dados) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      // 14 embaixo, e não 16: os outros 2 são o recuo de toque de "Em aberto". O desenho vê 16
+      // dos dois jeitos.
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       decoration: BoxDecoration(
         color: context.cores.superficie,
         borderRadius: const BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
@@ -228,17 +236,18 @@ class TelaResumo extends StatelessWidget {
                   valor: dinheiroSemCentavos(dados.totalRecebidoCentavos),
                   cor: context.cores.acao,
                 ),
-                // 1, e não 10: os outros 9 estão dentro do item, que precisa dos 48dp de alvo
-                // e põe o texto embaixo deles. O respiro entre "Recebi" e "Em aberto" continua
-                // o mesmo — só mudou de dono.
-                const SizedBox(height: 1),
+                // Sem espaço aqui: o alvo de "Em aberto" tem 48 de altura mínima e assenta o
+                // texto no fim, então os 10 do desenho estão dentro dele. O respiro continua o
+                // mesmo — só mudou de dono, e agora acompanha a fonte do sistema.
+                const SizedBox(height: 0),
                 ItemDaLegenda(
                   rotulo: 'Em aberto',
                   ponto: PontoDaLegenda(cor: context.cores.borda, cheio: false),
                   valor: dinheiroSemCentavos(dados.totalAbertoCentavos),
                   aoTocar: aoVerEmAberto,
                   rotuloDeAcao: 'Ver quem me deve',
-                  folgaDeToque: const EdgeInsets.only(top: 9),
+                  // Os 2 que faltam embaixo saem do respiro do card, que cai de 16 para 14.
+                  recuoDeToque: const EdgeInsets.only(bottom: 2),
                 ),
               ],
             ),
@@ -329,6 +338,7 @@ class BlocoDoResumo extends StatelessWidget {
     required this.child,
     required this.aoTocar,
     required this.rotuloDeAcao,
+    required this.rotulo,
     this.raio = Medidas.raioCardGrande,
     super.key,
   });
@@ -336,6 +346,11 @@ class BlocoDoResumo extends StatelessWidget {
   final Widget child;
   final VoidCallback aoTocar;
   final String rotuloDeAcao;
+
+  /// O que o bloco diz — o conteúdo, não a ação. Vai junto no mesmo nó: sem ele o TalkBack
+  /// anunciava "Ver quem me deve, botão" e o número só aparecia na parada seguinte, que não é
+  /// acionável. Os outros dois destinos de RN-136 já diziam as duas coisas de uma vez.
+  final String rotulo;
   final double raio;
 
   @override
@@ -356,10 +371,11 @@ class BlocoDoResumo extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: rotuloDeAcao,
+      label: '$rotulo. $rotuloDeAcao',
       onTap: aoTocar,
-      // **Sem** `excludeSemantics`: o bloco tem conteúdo que o leitor de tela precisa ler. O
-      // rótulo aqui é a ação; o conteúdo vem dos filhos, cada um no seu nó.
+      // Um nó só, com conteúdo e ação: os filhos publicariam o mesmo texto de novo, e a pessoa
+      // ouviria o número numa parada que não faz nada.
+      excludeSemantics: true,
       child: AnelDeFoco.aoRedorDe(raio: raio, child: corpo),
     );
   }

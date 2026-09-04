@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:medeve_api/api.dart';
@@ -308,6 +310,7 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     // o desenho o pinta de verde. Nas outras (`3b`), o mesmo negrito sai em preto.
     final comResumo = mensagem.blocos.any((b) => b.tipo == 'resumo');
     return RespostaDoTeoNaConversa(
+      comBloco: mensagem.blocos.isNotEmpty,
       filhos: [
         if (mensagem.texto.isNotEmpty)
           BalaoDoTeo(
@@ -406,8 +409,11 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
     return [
       componentes.GraficoDeMeses(
         compacto: true,
+        // Os três últimos, e não os seis: `4d` desenha três colunas largas. O "últimos 6" é do
+        // Resumo, onde a tela é a tela toda; aqui a resposta é sobre o mês e os vizinhos dele,
+        // e seis colunas de 42dp deixavam os meses fracos em fio de tinta.
         meses: [
-          for (final mes in resumo.grafico)
+          for (final mes in resumo.grafico.sublist(max(0, resumo.grafico.length - 3)))
             componentes.MesDoGrafico(
               rotulo: mes.rotulo,
               valorFormatado: mes.recebidoFormatado,

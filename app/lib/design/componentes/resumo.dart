@@ -38,11 +38,17 @@ class CartaoDeNumero extends StatelessWidget {
   /// Nulo pinta a superfície. Dentro de um bloco tocável, transparente — ver acima.
   final Color? fundo;
 
+  /// O que o leitor de tela ouve no lugar das três peças soltas. Público porque um bloco
+  /// tocável precisa dizer o conteúdo **e** a ação no mesmo nó, e a montagem tem de ser a
+  /// mesma dos dois lados.
+  static String etiqueta({required String rotulo, required String numero, String rodape = ''}) =>
+      '$rotulo: $numero${rodape.isEmpty ? '' : ', $rodape'}';
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      label: '$rotulo: $numero${rodape.isEmpty ? '' : ', $rodape'}',
+      label: etiqueta(rotulo: rotulo, numero: numero, rodape: rodape),
       excludeSemantics: true,
       child: _corpo(context),
     );
@@ -68,45 +74,57 @@ class CartaoDeNumero extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
-          // `26a` — o número e o que o acompanha dividem a linha: eram três faixas empilhadas,
-          // e o cartão ficava 13dp mais alto que o desenho.
+          // `26a` — o número e o que o acompanha dividem a linha, alinhados pela **base**:
+          // "36 · 19 atrasados". Eram três faixas empilhadas, e o cartão ficava 13dp mais alto
+          // que o desenho.
           //
-          // `Wrap`, e não `Row`: o desenho mostra "36 · 19 atrasados", que cabe folgado, mas
-          // "R$ 320 · ▲ melhor mês" não cabe nos 149 do cartão — numa `Row` os dois saíam
-          // truncados ("R$ 3…", "▲ melhor …"). Aqui o rodapé desce quando não couber, e nenhum
-          // dos dois perde caractere.
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: Medidas.espaco8,
-            children: [
-              Text(
-                numero,
-                style: Tipos.numeroDoResumo.copyWith(color: corDoNumero),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (rodape.isNotEmpty)
-                // A marca entra **dentro** do texto, e não como irmã dele: um `CustomPaint`
-                // solto numa linha alinhada pela base não tem base para oferecer, e derruba o
-                // `IntrinsicHeight` que iguala a altura dos dois cartões.
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      if (comMarcaDeAlta) ...[
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: MarcaDeAlta(cor: corDoRodape),
-                        ),
-                        const WidgetSpan(child: SizedBox(width: Medidas.espaco4)),
-                      ],
-                      TextSpan(text: rodape),
-                    ],
+          // Um parágrafo só, e não duas caixas lado a lado. `Wrap` alinhava o fundo das caixas,
+          // e o rodapé assentava 4dp abaixo da base do número; `Row` com base pedia baseline de
+          // um `CustomPaint`, que não tem. Dentro de um `Text.rich` a base é a mesma por
+          // construção, e a marca de alta entra como `WidgetSpan`.
+          //
+          // O rodapé vai com espaço **rígido** dentro dele: "R$ 320 ▲ melhor mês" não cabe nos
+          // 153 do cartão, e sem isso a linha quebrava entre "melhor" e "mês", deixando uma
+          // palavra órfã. Rígido, a única quebra possível é antes do rodapé inteiro — que é
+          // como `1k` desenha o mesmo cartão quando o texto é longo.
+          Text.rich(
+            TextSpan(
+              style: Tipos.numeroDoResumo.copyWith(color: corDoNumero),
+              children: [
+                TextSpan(text: numero),
+                if (rodape.isNotEmpty) ...[
+                  const TextSpan(text: ' '),
+                  // Marca e texto num `WidgetSpan` só, e não em spans irmãos: separados, a
+                  // quebra caía **entre** eles e o ▲ ficava sozinho no fim da primeira linha.
+                  // A base é a do parágrafo, então o rodapé assenta na do número.
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.baseline,
+                    baseline: TextBaseline.alphabetic,
+                    // Um parágrafo dentro do outro, e não uma `Row`: `Row` alinhada pela base
+                    // não sabe calcular tamanho a seco, e o `IntrinsicHeight` que iguala os
+                    // dois cartões pede exatamente isso.
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          if (comMarcaDeAlta) ...[
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: MarcaDeAlta(cor: corDoRodape),
+                            ),
+                            const WidgetSpan(child: SizedBox(width: Medidas.espaco4)),
+                          ],
+                          TextSpan(text: rodape),
+                        ],
+                      ),
+                      style: Tipos.rodapeDoCartao.copyWith(color: corDoRodape),
+                      maxLines: 1,
+                    ),
                   ),
-                  style: Tipos.rodapeDoCartao.copyWith(color: corDoRodape),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-            ],
+                ],
+              ],
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -126,7 +144,7 @@ class ItemDaLegenda extends StatelessWidget {
     this.cor,
     this.aoTocar,
     this.rotuloDeAcao,
-    this.folgaDeToque = EdgeInsets.zero,
+    this.recuoDeToque = EdgeInsets.zero,
     super.key,
   });
 
@@ -144,16 +162,20 @@ class ItemDaLegenda extends StatelessWidget {
   final VoidCallback? aoTocar;
   final String? rotuloDeAcao;
 
-  /// O que falta para o alvo chegar aos 48dp do Material — o rótulo e o valor somam 39.
+  /// O respiro **abaixo** do texto dentro do alvo. O de cima não é número fixo: o item tocável
+  /// tem altura mínima de [Medidas.alvoMinimo] e o conteúdo assenta no fim dela, então a folga
+  /// de cima é o que sobrar.
   ///
-  /// Entra **dentro** do fluxo, ocupando espaço de verdade. Estender o alvo por fora, com um
-  /// `Positioned` negativo, deixava o retângulo de semântica em 48 enquanto o dedo dois pontos
-  /// acima do texto não acertava nada: o toque não atravessa os limites do pai. E o gate de
-  /// alvos lê o nó — ficava verde com o alvo real ainda em 39, que é pior do que vermelho.
+  /// Foram três tentativas até aqui, e as duas primeiras mentiam para o gate:
+  /// - esticar o alvo por fora, com `Positioned` negativo, deixava o retângulo de semântica em
+  ///   48 e o dedo dois pontos acima do texto não acertava nada — o toque não atravessa os
+  ///   limites do pai;
+  /// - somar 9dp fixos fechava 48 só na escala 1,0. O conteúdo escala com a fonte do sistema, e
+  ///   `withClampedTextScaling` limita apenas o teto: na fonte "Pequeno" do Android (0,85×) o
+  ///   alvo voltava a 42dp, e o gate — que roda em 1,0 — continuava verde.
   ///
-  /// Quem chama tira essa folga do espaço que já havia acima do item, e o texto fica onde
-  /// estava.
-  final EdgeInsets folgaDeToque;
+  /// Mínimo, e não soma: a conta se refaz sozinha em qualquer escala.
+  final EdgeInsets recuoDeToque;
 
   @override
   Widget build(BuildContext context) {
@@ -210,14 +232,24 @@ class ItemDaLegenda extends StatelessWidget {
           // rótulo e ativável, e o leitor de tela pousa duas vezes no mesmo item.
           excludeFromSemantics: true,
           borderRadius: Medidas.raioCampoBorda,
-          child: Padding(padding: folgaDeToque, child: corpo),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+            // No fim, e não no meio: o texto tem de ficar onde o desenho o pôs, e quem cede é o
+            // espaço vazio acima dele — que já era espaço vazio.
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Padding(padding: recuoDeToque, child: corpo),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// A rosca de "% recebido" do Resumo (`1k`): 110dp, traço de 14, cantos arredondados.
+/// A rosca de "% recebido" do Resumo (`26a`): 104dp na tela, traço proporcional, cantos
+/// arredondados. O desenho a define num `viewBox` de 110 e a renderiza a 104 — daí a proporção
+/// em vez de números fixos.
 class RoscaDoResumo extends StatelessWidget {
   const RoscaDoResumo({required this.percentual, this.lado = 110, super.key});
 
@@ -328,7 +360,9 @@ class MesDoGrafico {
   /// "abr", "mai"…
   final String rotulo;
 
-  /// "R$ 320" — só o mês corrente mostra o valor acima da barra.
+  /// "320" — o valor escrito sobre a barra, sem o "R$": `26a` o põe sobre **todas** as barras,
+  /// e seis cifrões numa linha seriam ruído. O leitor de tela recebe o valor cheio pelo rótulo
+  /// do nó, que é onde o "R$" importa.
   final String valorFormatado;
 
   /// A forma curta que vai **em cima** da barra (`26a`): "16.400", sem "R$" e sem centavo.
@@ -445,10 +479,14 @@ class _Barra extends StatelessWidget {
                 maxLines: 1,
               ),
             ),
-          SizedBox(height: compacto ? 3 : 5),
+          // O espaço só existe onde há valor em cima. No compacto não há, e ele roubava 3dp da
+          // barra: a mais alta saía com 42 onde `4d` desenha 47.
+          if (!compacto) const SizedBox(height: 5),
           Flexible(
             child: FractionallySizedBox(
-              heightFactor: fracao.clamp(0.02, 1.0),
+              // 4% do desenho, e não 2%: a 2 o mês zerado saía com 1,2dp — um fio de tinta
+              // quase invisível sobre o cartão escuro. `26a` desenha 3,8 para a menor barra.
+              heightFactor: fracao.clamp(0.04, 1.0),
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
@@ -460,11 +498,18 @@ class _Barra extends StatelessWidget {
             ),
           ),
           SizedBox(height: compacto ? 3 : 5),
-          Text(
-            mes.rotulo,
-            style: mes.corrente
-                ? Tipos.rotuloDoMes.copyWith(fontWeight: FontWeight.w700, color: context.cores.acao)
-                : Tipos.rotuloDoMes.copyWith(color: context.cores.textoSecundario),
+          Builder(
+            builder: (context) {
+              // `4d` escreve o mês um ponto maior que `26a`: a coluna da conversa é o dobro da
+              // largura, e o rótulo acompanha.
+              final estilo = compacto ? Tipos.rotuloDoMesCompacto : Tipos.rotuloDoMes;
+              return Text(
+                mes.rotulo,
+                style: mes.corrente
+                    ? estilo.copyWith(fontWeight: FontWeight.w700, color: context.cores.acao)
+                    : estilo.copyWith(color: context.cores.textoSecundario),
+              );
+            },
           ),
         ],
       ),
@@ -472,7 +517,7 @@ class _Barra extends StatelessWidget {
   }
 }
 
-/// Uma linha da lista "Quem está atrasado" (`1k`), com o atalho "Cobrar →".
+/// Uma linha da lista "Quem está atrasado" (`26a`), com o atalho "Cobrar".
 class LinhaDeAtrasado extends StatelessWidget {
   const LinhaDeAtrasado({
     required this.nome,

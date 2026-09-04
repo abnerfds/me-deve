@@ -471,3 +471,30 @@ nenhum aviso vindo dela aparecia — inclusive o "Desfazer" de RN-120 depois de 
 pagamento por "+ Registrar". Agora ele vive no `Overlay` da raiz da navegação, acima de qualquer
 rota, e sai de cena quando um sheet sobe: pairar sobre um sheet cobriria justamente a faixa dos
 botões dele.
+
+## "▲ melhor mês" não cabe na linha do número, e o cartão do topo cresce
+
+`26a` monta os dois cartões do topo com o número e o rodapé na **mesma linha**, alinhados pela
+base — "36 · 19 atrasados" — e o cartão fecha em 72dp. O cartão da esquerda, no artboard, não tem
+rodapé nenhum: é só "Recebi em setembro / R$ 2,22".
+
+No app o cartão da esquerda tem rodapé, porque `1k` o desenha: "▲ melhor mês". Com dados reais em
+português esse par não cabe. O cartão tem 153dp de conteúdo, e "R$ 320" (71) mais o espaço, mais a
+seta, mais "melhor mês" em 13/700 (85) somam 165. Nem baixando o rodapé para 12 e o espaço para 6
+ele entra.
+
+O que fiz: o rodapé desce para uma segunda linha quando não couber, com o texto rígido para não
+partir "melhor mês" ao meio. O cartão então tem 89dp em vez de 72, e os dois cartões do topo ficam
+dessa altura, porque o `IntrinsicHeight` os iguala.
+
+O que espera você, e é decisão de desenho:
+- **manter assim** — o cartão cresce quando o rodapé é longo, e encolhe sozinho quando não é;
+- **encurtar o rodapé** para uma palavra ("melhor"), que cabe na linha e devolve os 72dp;
+- **tirar o rodapé do cartão da esquerda**, que é literalmente o que `26a` desenha — a informação
+  continua na fala do Téo ("seu melhor mês até agora").
+
+## A barra de abas tem 76dp, e `26a` desenha 68
+
+`t24` decidiu 76 para o orbe do Téo caber inteiro dentro dela, e essa é a decisão mais nova. Os
+artboards do Resumo continuam desenhando a barra antiga de 68, porque foram recortados antes. O
+app segue o `t24`; não é divergência a corrigir.

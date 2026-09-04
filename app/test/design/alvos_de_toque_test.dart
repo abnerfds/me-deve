@@ -64,6 +64,10 @@ const _aparelhos = [
   _Aparelho('A25 com fonte grande', Size(393, 851), EdgeInsets.only(top: 32, bottom: 48), 1.3),
   _Aparelho('comum', Size(360, 800), EdgeInsets.only(top: 24, bottom: 48), 1.3),
   _Aparelho('pequeno', Size(360, 640), EdgeInsets.only(top: 24, bottom: 48), 1.0),
+  // A fonte "Pequeno" do Android. O clamp de `app.dart` só tem teto, então esta escala chega
+  // inteira à tela: alvo montado como "conteúdo mais folga fixa" encolhe com ela e cai abaixo
+  // dos 48. A malha rodava só de 1,0 para cima e não via nada disso.
+  _Aparelho('A25 com fonte pequena', Size(393, 851), EdgeInsets.only(top: 32, bottom: 48), 0.85),
 ];
 
 /// `1u` e a auditoria de `t11`: **todo** alvo de toque tem 48dp de lado.
@@ -113,8 +117,6 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
     }
   }
 
-  handle.dispose();
-
   // E a mesma tela nas geometrias que os aparelhos de verdade têm. A malha inteira rodava numa
   // janela só — 412×880, sem áreas do sistema —, e foi essa cegueira que deixou a barra de abas
   // ir parar debaixo da navegação do Android e o "Experimentar 1 mês grátis" de `2a` sair da
@@ -146,6 +148,10 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
       await tester.pump(const Duration(milliseconds: 300));
     }
     expect(tester.takeException(), isNull, reason: 'a tela estourou em $aparelho');
+
+    // E os alvos, em cada geometria: a auditoria acontecia só na janela de 412×880 a 1,0, e um
+    // alvo que só encolhe com a fonte do sistema passava por ela inteiro.
+    await _auditar(tester, onde: '$aparelho');
 
     // O que é **fixo** na base não pode cair debaixo da navegação do sistema. Um item de lista
     // pode: basta rolar para alcançá-lo. A barra de abas, não — ela é o rodapé permanente das
@@ -210,6 +216,8 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
       );
     }
   }
+
+  handle.dispose();
 }
 
 /// `12d` — o teclado percorre a tela inteira, e cada parada acende **um** anel.
@@ -265,8 +273,12 @@ Future<void> _percorrerComTab(WidgetTester tester, {required bool assentar}) asy
 }
 
 /// As três verificações, num quadro qualquer da tela.
-Future<void> _auditar(WidgetTester tester) async {
-  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+Future<void> _auditar(WidgetTester tester, {String onde = '412x880 a 1,0'}) async {
+  await expectLater(
+    tester,
+    meetsGuideline(androidTapTargetGuideline),
+    reason: 'alvo pequeno demais em $onde',
+  );
 
   // Todo nó anunciado como botão precisa **fazer** alguma coisa. `Semantics(excludeSemantics:
   // true)` sobre um `InkWell` apaga a ação de toque do nó: o TalkBack lê "botão", o duplo-toque

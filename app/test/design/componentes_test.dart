@@ -716,36 +716,61 @@ void main() {
       expect(alturaPintadaDe(tester, 'Assinar Pro'), lessThan(40));
     });
 
-    testWidgets('26a — o alvo de "Em aberto" recebe o dedo na folga, e não só na semântica', (
+    testWidgets('26a — o alvo de "Em aberto" tem 48 e recebe o dedo em toda escala', (
       tester,
     ) async {
-      // O gate de alvos mede o retângulo do nó de semântica. Uma tentativa anterior esticava
-      // esse retângulo por fora do fluxo, com `Positioned` negativo: o gate ficava verde e o
-      // toque três pontos acima do texto não acertava nada, porque o dedo não atravessa os
-      // limites do pai. Este teste toca em coordenada, que é o que o dedo faz.
-      var tocou = 0;
-      await tester.pumpWidget(
-        montar(
-          SizedBox(
-            width: 200,
-            child: ItemDaLegenda(
-              rotulo: 'Em aberto',
-              valor: r'R$ 1.240',
-              aoTocar: () => tocou++,
-              rotuloDeAcao: 'Ver quem me deve',
-              folgaDeToque: const EdgeInsets.only(top: 9),
+      // Três defeitos moram aqui, e os três foram vistos vermelhos:
+      // 1. o gate de alvos lê o retângulo do nó de semântica — uma versão esticava esse
+      //    retângulo por fora do fluxo e o dedo não acertava nada. Por isso o `tapAt`.
+      // 2. a folga fixa fechava 48 só na escala 1,0. Por isso as três escalas — 0,85 é a fonte
+      //    "Pequeno" do Android, que `withClampedTextScaling` não limita, porque ele só tem
+      //    teto.
+      // 3. o toque tem de sair do espaço vazio acima, e não empurrar o texto: por isso a
+      //    conferência de que o valor continua assentado no fim da caixa.
+      for (final escala in [0.85, 1.0, 1.3]) {
+        var tocou = 0;
+        await tester.pumpWidget(
+          montar(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(escala)),
+              // Dentro de uma `Column`, como na tela: solto num `Center` o item recebe altura
+              // limitada e se estica até o fim da janela — a medida daria 600 e o teste
+              // passaria com qualquer coisa, inclusive sem alvo nenhum.
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 200,
+                    child: ItemDaLegenda(
+                      rotulo: 'Em aberto',
+                      valor: r'R$ 1.240',
+                      aoTocar: () => tocou++,
+                      rotuloDeAcao: 'Ver quem me deve',
+                      recuoDeToque: const EdgeInsets.only(bottom: 2),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      final caixa = tester.getRect(find.byType(ItemDaLegenda));
-      expect(caixa.height, Medidas.alvoMinimo);
+        final caixa = tester.getRect(find.byType(ItemDaLegenda));
+        expect(
+          caixa.height,
+          greaterThanOrEqualTo(Medidas.alvoMinimo),
+          reason: 'alvo de ${caixa.height} em ${escala}x',
+        );
 
-      // Dois pontos abaixo do topo: dentro da folga, longe do texto.
-      await tester.tapAt(Offset(caixa.center.dx, caixa.top + 2));
-      await tester.pump();
-      expect(tocou, 1);
+        // Dois pontos abaixo do topo: na folga, longe do texto.
+        await tester.tapAt(Offset(caixa.center.dx, caixa.top + 2));
+        await tester.pump();
+        expect(tocou, 1, reason: 'o dedo na folga em ${escala}x');
+
+        // E o valor continua no fim da caixa — a folga cresce para cima, não empurra o texto.
+        final valor = tester.getRect(find.text(r'R$ 1.240'));
+        expect(caixa.bottom - valor.bottom, lessThan(6), reason: 'o valor subiu em ${escala}x');
+      }
     });
   });
 

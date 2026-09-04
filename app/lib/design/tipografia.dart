@@ -122,7 +122,14 @@ abstract final class Tipos {
   static final resumoDoDevedor = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 12/600 — "Falta receber" acima do número (`1h`).
-  static final rotuloDoSaldo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+  // A altura de linha vem do desenho, e não do 1,3 da casa: `26a` desenha a caixa deste rótulo
+  // com 14, e a do valor abaixo com 22. Com 1,3 cada item da legenda ganhava 3dp e o cartão da
+  // rosca terminava 9dp mais alto que o artboard.
+  static final rotuloDoSaldo = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 14 / 12,
+  );
 
   /// 18/700 — os centavos do saldo do detalhe, menores que os reais (`1h`).
   static final centavosDoSaldo = _base.copyWith(
@@ -202,8 +209,10 @@ abstract final class Tipos {
   );
 
   /// 20/800 — o percentual dentro da rosca (`1k`).
+  // 20,8, e não 20: `26a` escreve o `%` em 22 dentro de um `viewBox` de 110 desenhado a 104 —
+  // a mesma conta que já tinha encolhido a legenda de 11 para 10,4.
   static final percentualDaRosca = _base.copyWith(
-    fontSize: 20,
+    fontSize: 20.8,
     fontWeight: FontWeight.w800,
     fontFeatures: _tabular,
   );
@@ -215,6 +224,7 @@ abstract final class Tipos {
     fontFeatures: _tabular,
     // O desenho aperta -0,3 aqui: é o que faz "R$ 1.008.800" caber na coluna de 216.
     letterSpacing: -0.3,
+    height: 22 / 18,
   );
 
   /// 10,4/400 — "recebido", dentro da rosca (`26a`: 11 no `viewBox` de 110, a 104 na tela).
@@ -242,7 +252,11 @@ abstract final class Tipos {
   /// 11/400 — o rótulo do mês embaixo da barra (`26a`); o corrente sai em 700.
   static final rotuloDoMes = _base.copyWith(fontSize: 11);
 
-  /// 13/700 — o atalho "Cobrar →" (`1k`), no verde do WhatsApp.
+  /// 12 — o mesmo rótulo no gráfico da conversa (`4d`), onde a coluna é mais larga e o desenho
+  /// escreve o mês um ponto maior.
+  static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12);
+
+  /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 15/700 — o nome no cartão fixo de `11d`.

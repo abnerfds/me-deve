@@ -114,12 +114,16 @@ void main() {
       expect(find.text('Resumo'), findsNWidgets(2));
       expect(find.text('Recebi em agosto'), findsOneWidget);
       // Uma vez, e não "pelo menos uma": no gráfico o mesmo valor aparece sem o "R$" ("320").
-      expect(find.text(r'R$ 320'), findsOneWidget);
+      // `findRichText`: o número e o rodapé viraram um parágrafo só, para a base do "melhor
+      // mês" assentar na do valor.
+      expect(find.textContaining(r'R$ 320', findRichText: true), findsOneWidget);
       // O `▲` é forma desenhada, não texto: a Figtree não tem o glifo.
       expect(find.textContaining('melhor mês', findRichText: true), findsOneWidget);
       expect(find.byType(MarcaDeAlta), findsOneWidget);
       expect(find.text('Devedores ativos'), findsOneWidget);
-      expect(find.text('4'), findsOneWidget);
+      // O número vive no mesmo parágrafo do rodapé, que é como `26a` alinha os dois pela base.
+      expect(find.textContaining('4 ', findRichText: true), findsOneWidget);
+      // Rígido no meio: o rodapé não pode quebrar ao meio, e "1 atrasado" é uma coisa só.
       expect(find.text('1 atrasado', findRichText: true), findsOneWidget);
     });
 

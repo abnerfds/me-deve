@@ -338,18 +338,23 @@ class _BalaoDoTeoState extends State<BalaoDoTeo> with SingleTickerProviderStateM
 
 /// Envelope de uma resposta do Téo: balão e cards, alinhados à esquerda (`3b`).
 class RespostaDoTeoNaConversa extends StatelessWidget {
-  const RespostaDoTeoNaConversa({required this.filhos, super.key});
+  const RespostaDoTeoNaConversa({required this.filhos, this.comBloco = false, super.key});
 
   final List<Widget> filhos;
 
+  /// A resposta traz um cartão (devedor, proposta, gráfico) e não só texto.
+  final bool comBloco;
+
   @override
   Widget build(BuildContext context) {
-    // A resposta do Téo é um pouco mais larga que a fala da pessoa: 88% (`3b`, `4c`).
+    // A resposta do Téo é um pouco mais larga que a fala da pessoa: 88% de balão (`3b`, `4c`).
+    // Onde a resposta carrega um cartão, o desenho abre para 90% — a mesma linha convive com os
+    // dois valores dentro de `4b`, `4c` e `4d`, e o mais largo é sempre o da coluna com bloco.
     return LayoutBuilder(
       builder: (context, limites) => Align(
         alignment: Alignment.centerLeft,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: limites.maxWidth * 0.88),
+          constraints: BoxConstraints(maxWidth: limites.maxWidth * (comBloco ? 0.90 : 0.88)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -418,30 +423,40 @@ class ChipDaConversa extends StatelessWidget {
           child: InkWell(
             onTap: aoTocar,
             borderRadius: Medidas.raioPillBorda,
-            // A pílula tem 40 de altura, como no desenho; os 4 de folga em cima e embaixo são
-            // o que leva a área de toque aos 48 exigidos, sem engordar o chip.
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              // Sem `alignment`: um Container alinhado se estica até a largura disponível, e
-              // os chips deixariam de caber lado a lado como no desenho.
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: folgaLateral, vertical: 11),
-                decoration: BoxDecoration(
-                  color: preenchido ? corDoChip : null,
-                  borderRadius: Medidas.raioPillBorda,
-                  border: preenchido
-                      ? null
-                      : Border.all(color: corDoContorno, width: Medidas.bordaCampoRepouso),
-                ),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    rotulo,
-                    style: Tipos.chipDaConversa.copyWith(
-                      color: preenchido ? context.cores.branco : cor,
+            // A pílula tem 40 de altura, como no desenho; a folga em cima e embaixo é o que
+            // leva a área de toque aos 48 exigidos, sem engordar o chip.
+            //
+            // Mínimo, e não os 4 fixos de antes: a pílula encolhe com a fonte do sistema, e na
+            // fonte "Pequeno" do Android (0,85×, que o clamp de `app.dart` não limita porque só
+            // tem teto) o alvo caía para 45. Com o mínimo a folga se refaz em cada escala.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Center(
+                widthFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  // Sem `alignment`: um Container alinhado se estica até a largura disponível, e
+                  // os chips deixariam de caber lado a lado como no desenho.
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: folgaLateral, vertical: 11),
+                    decoration: BoxDecoration(
+                      color: preenchido ? corDoChip : null,
+                      borderRadius: Medidas.raioPillBorda,
+                      border: preenchido
+                          ? null
+                          : Border.all(color: corDoContorno, width: Medidas.bordaCampoRepouso),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        rotulo,
+                        style: Tipos.chipDaConversa.copyWith(
+                          color: preenchido ? context.cores.branco : cor,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ),
                 ),
               ),

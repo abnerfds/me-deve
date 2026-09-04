@@ -35,11 +35,21 @@ String dinheiroCompacto(int centavos) => compactarDinheiro(formatarDinheiro(cent
 ///
 /// Cortar, e não arredondar: a tela nunca mostra mais dinheiro do que existe. O centavo exato
 /// continua no detalhe da pessoa, que é onde ele importa.
+///
+/// Com uma exceção: entre um centavo e noventa e nove, o corte devolveria "R$ 0" — e aí a tela
+/// passa a mostrar **menos** do que existe, que é o mesmo defeito do outro lado. Nessa faixa o
+/// valor sai inteiro.
 String dinheiroSemCentavos(int centavos) {
+  // Abaixo de um real o centavo **é** o número: cortar aqui não esconde o troco, apaga a dívida
+  // inteira. R$ 0,99 virava "R$ 0" na linha em negrito de quem está atrasado — a tela dizendo
+  // que ninguém deve nada. Só nessa faixa a forma cheia volta; ela cabe, porque é curta.
+  if (centavos != 0 && centavos.abs() < 100) return formatarDinheiro(centavos);
   // Para **baixo**, e não para zero: `remainder` herda o sinal do dividendo, e com ele
   // -123,45 virava "-R$ 123" — vinte e três centavos a mais do que existe, no sentido errado.
-  // Divisão de piso resolve os dois lados: -12345 vira -12400, que é "-R$ 124".
-  final chao = (centavos / 100).floor() * 100;
+  // O `%` de Dart é euclidiano (nunca negativo para divisor positivo), então subtrair o resto
+  // dá o piso nos dois sinais: -12345 vira -12400, que é "-R$ 124". E sem `double` no caminho,
+  // que é a regra do alto deste arquivo — `(centavos / 100).floor()` a quebrava por um triz.
+  final chao = centavos - centavos % 100;
   // O que sobra sempre termina em ",00", e o corte é fixo.
   final cheio = formatarDinheiro(chao);
   return cheio.substring(0, cheio.length - 3);
