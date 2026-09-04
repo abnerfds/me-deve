@@ -19,6 +19,14 @@ services:
   api:
     restart: unless-stopped
     networks: [frente]
+    environment:
+      # **O banco de verdade.** Sem esta linha, o valor literal do arquivo base valia também na
+      # VM: os dados de produção iriam para o container descartável, e o backup tiraria dump do
+      # banco certo — vazio. Backup de um banco, dados em outro.
+      #
+      # `:?` e não `:-`: aqui, faltar é erro. O Compose recusa o comando inteiro com a mensagem
+      # abaixo, em vez de subir a API apontando para lugar nenhum.
+      BANCO_URL: ${BANCO_URL:?defina BANCO_URL no .env da VM — o banco de produção}
     # O `depends_on` do arquivo base arrastava o Postgres descartável para a VM: `up -d api
     # caddy` subia o `banco` junto, com senha `medeve` e a porta publicada. Em produção o banco
     # é o da VM, e este serviço não pode nem existir.

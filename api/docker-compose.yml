@@ -30,12 +30,14 @@ services:
       banco:
         condition: service_healthy
     environment:
-      # O padrão é o Postgres descartável do lado, para desenvolver sem configurar nada. Em
-      # produção o `.env` da VM manda, e é o único jeito de apontar para o banco de verdade:
-      # sem o `${...}`, o valor literal daqui ganhava do `.env` — o Compose só usa o arquivo
-      # para **interpolar** — e os dados de produção iriam para um container efêmero enquanto o
-      # backup faria dump do banco certo, vazio.
-      BANCO_URL: ${BANCO_URL:-postgresql+asyncpg://medeve:medeve@banco:5432/medeve}
+      # Fixo no Postgres descartável do lado: é o que faz `docker compose up` funcionar sem
+      # configurar nada, mesmo com um `.env` que aponte para outro lugar — o `.env` de quem
+      # desenvolve tem o endereço da **máquina**, para rodar a API fora do container.
+      #
+      # Quem lê o `.env` é o `docker-compose.producao.yml`. A separação existe porque o Compose
+      # só usa o arquivo de ambiente para **interpolar**: com `${BANCO_URL:-...}` aqui, o valor
+      # do desenvolvedor vencia e a API do container tentava falar com o Postgres do host.
+      BANCO_URL: postgresql+asyncpg://medeve:medeve@banco:5432/medeve
       # Sem padrão de propósito: um segredo versionado passa no `min_length=32` e faria a API
       # subir assinando token com uma string pública, sem nada avisar. Vazio, quem recusa é a
       # própria aplicação (`app/configuracoes.py`), com a mensagem dizendo o que falta.

@@ -114,7 +114,7 @@ DEPLOY = RAIZ / ".github" / "workflows" / "deploy.yml"
 
 
 @pytest.fixture(scope="module")
-def producao_renderizado() -> dict[str, Any]:
+def producao_renderizado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     """O compose de produção como o Docker o entende, e não como os dois arquivos se leem.
 
     A conferência é sobre o resultado por um motivo concreto: listas **somam** ao mesclar
@@ -124,12 +124,16 @@ def producao_renderizado() -> dict[str, Any]:
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
+    # `BANCO_URL` é obrigatório no compose de produção — de propósito, para a VM não subir
+    # apontando para lugar nenhum. Aqui ele existe só para o arquivo renderizar.
+    env = tmp_path_factory.mktemp("env") / ".env"
+    env.write_text("BANCO_URL=postgresql+asyncpg://x:x@banco-da-vm:5432/x\n")
     saida = subprocess.run(
         [
             "docker",
             "compose",
             "--env-file",
-            "/dev/null",
+            str(env),
             "-f",
             str(COMPOSE),
             "-f",
@@ -155,12 +159,16 @@ def test_em_producao_a_api_nao_escuta_na_rede(producao_renderizado: dict[str, An
 
 
 def test_o_banco_de_producao_vem_do_env_da_vm(tmp_path: Path) -> None:
-    """`BANCO_URL` literal no compose ignoraria o `.env` — e sem barulho nenhum.
+    """O compose de produção lê o `.env` da VM, e o de desenvolvimento não.
 
-    O Compose só usa o `.env` para **interpolar**: um valor fixo no arquivo ganha do arquivo de
-    ambiente, sempre. Com ele fixo, a API de produção falaria com o Postgres descartável do
-    container, os dados de verdade iriam para um volume efêmero, e o backup tiraria dump do banco
-    certo — vazio. Backup de um banco, dados em outro.
+    O Compose só usa o arquivo de ambiente para **interpolar**: um valor literal ganha dele,
+    sempre. Com o literal valendo também na VM, a API de produção falaria com o Postgres
+    descartável do container, os dados de verdade iriam para um volume efêmero, e o backup
+    tiraria dump do banco certo — vazio. Backup de um banco, dados em outro.
+
+    A separação entre os dois arquivos importa nos dois sentidos: o `.env` de quem desenvolve tem
+    o endereço da **máquina**, para rodar a API fora do container, e interpolar isso no arquivo
+    base fazia `docker compose up` subir uma API que não alcança banco nenhum.
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
@@ -187,6 +195,53 @@ def test_o_banco_de_producao_vem_do_env_da_vm(tmp_path: Path) -> None:
     ).stdout
     ambiente = json.loads(saida)["services"]["api"]["environment"]
     assert ambiente["BANCO_URL"] == "postgresql+asyncpg://real:real@banco-da-vm:5432/producao"
+
+    # E o arquivo base, sozinho, ignora o `.env` — é o que faz o `up` de desenvolvimento
+    # funcionar numa máquina que já tem Postgres em 5432 com outra coisa dentro.
+    so_base = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            str(env),
+            "-f",
+            str(COMPOSE),
+            "config",
+            "--format",
+            "json",
+        ],
+        cwd=COMPOSE.parent,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert (
+        "@banco:5432/medeve" in json.loads(so_base)["services"]["api"]["environment"]["BANCO_URL"]
+    )
+
+
+def test_sem_banco_url_a_producao_recusa_subir() -> None:
+    """Faltar não pode virar "sobe apontando para o container descartável"."""
+    if shutil.which("docker") is None:
+        pytest.skip("sem docker nesta máquina")
+    saida = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            "/dev/null",
+            "-f",
+            str(COMPOSE),
+            "-f",
+            str(PRODUCAO),
+            "config",
+        ],
+        cwd=COMPOSE.parent,
+        capture_output=True,
+        text=True,
+    )
+    assert saida.returncode != 0
+    assert "BANCO_URL" in saida.stderr
 
 
 def test_em_producao_o_postgres_descartavel_nao_sobe(producao_renderizado: dict[str, Any]) -> None:
@@ -466,6 +521,19 @@ def test_o_icone_monocromatico_tem_a_forma_no_alfa() -> None:
     assert isinstance(olho, tuple) and isinstance(nucleo, tuple)
     assert olho[3] == 0, "o olho não é furo — o ícone temático fica sem rosto"
     assert nucleo[3] == 255
+
+
+def test_a_ferramenta_de_mao_chega_ao_container() -> None:
+    """`ferramentas/semear.py` documenta um comando que roda **dentro** do container.
+
+    A imagem copiava só `app/`, então o comando do próprio módulo falhava com
+    `ModuleNotFoundError` — e o jeito de descobrir era precisar dele.
+    """
+    dockerfile = (RAIZ / "api" / "Dockerfile").read_text()
+    assert "COPY ferramentas ./ferramentas" in dockerfile
+
+    documentado = (RAIZ / "api" / "ferramentas" / "semear.py").read_text()
+    assert "docker compose exec -T api python -m ferramentas.semear" in documentado
 
 
 def test_o_backup_confere_todas_as_tabelas() -> None:

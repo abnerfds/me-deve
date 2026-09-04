@@ -14,6 +14,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY alembic.ini ./
 COPY app ./app
+# As ferramentas de mão (`ferramentas.semear`) rodam dentro do container, contra o banco que a
+# API usa — é o que o `docker compose exec api python -m ferramentas.semear` do próprio módulo
+# documenta. Sem elas aqui, o comando falhava com `ModuleNotFoundError`.
+COPY ferramentas ./ferramentas
 RUN uv sync --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
