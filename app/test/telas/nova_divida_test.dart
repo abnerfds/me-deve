@@ -409,7 +409,7 @@ void main() {
     testWidgets('7a aperta o respiro do container para 12', (tester) async {
       usarFrameDoDesign(tester);
 
-      // `1g` — 16 entre o cabeçalho e o primeiro campo.
+      // `27d` — 18 entre o cabeçalho e o primeiro campo.
       await tester.pumpWidget(tela());
       final semReconhecido =
           tester.getTopLeft(find.text('Quem pegou emprestado?')).dy -
@@ -421,10 +421,27 @@ void main() {
           tester.getTopLeft(find.text('Quem pegou emprestado?')).dy -
           tester.getBottomLeft(find.text('Nova dívida')).dy;
 
-      expect(semReconhecido - comReconhecido, 4);
+      expect(semReconhecido - comReconhecido, 6);
     });
 
-    testWidgets('a observação aberta é 16 com o padding das datas', (tester) async {
+    testWidgets('o prazo escolhido por engano tem volta', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(aoEscolherData: (_, __, ___) async => DateTime(2026, 5, 5)));
+
+      // Sem prazo não há o que tirar, e o "×" não existe.
+      expect(find.bySemanticsLabel('Tirar a data'), findsNothing);
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Vai pagar até:')).last);
+      await tester.pumpAndSettle();
+      expect(find.text('05/05/2026'), findsOneWidget);
+
+      // Cancelar o seletor mantém a data que está, então sem isto o campo não tinha volta.
+      await tester.tap(find.bySemanticsLabel('Tirar a data'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sem prazo'), findsOneWidget);
+    });
+
+    testWidgets('a observação aberta é 15/1,5 com o padding de `27d`', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(reconhecido: carlos, descricaoInicial: 'Lanche'));
 
@@ -436,7 +453,7 @@ void main() {
             .widget<TextField>(find.descendant(of: campo, matching: find.byType(TextField)))
             .style
             ?.fontSize,
-        16,
+        15,
       );
       expect(
         tester
@@ -444,7 +461,7 @@ void main() {
               find.descendant(of: campo, matching: find.byType(MolduraDeCampo)),
             )
             .padding,
-        const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+        const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       );
     });
   });

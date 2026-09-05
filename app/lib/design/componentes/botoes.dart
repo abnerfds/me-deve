@@ -302,16 +302,27 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
             _Variante.secundario => Colors.transparent,
             _Variante.contornado => context.cores.superficie,
           };
+    // `16e` — o texto sobre o verde cheio é `sobreAcao`, e não branco: no escuro o verde clareia
+    // e o branco em cima dele fica em 1,7:1. Sobre o vermelho destrutivo, branco nos dois temas.
     final corDoTexto = _desabilitado
         ? context.cores.dica
         : comBorda
         ? context.cores.texto
-        : context.cores.branco;
-    final estilo = switch (widget._variante) {
-      _Variante.secundario => Tipos.botaoSecundario,
-      _Variante.contornado => Tipos.botao,
-      _ => Tipos.botao,
-    }.copyWith(color: corDoTexto, fontSize: widget.rotuloMenor ? 16 : null);
+        : widget._variante == _Variante.destrutivo
+        ? context.cores.branco
+        : context.cores.sobreAcao;
+    final estilo =
+        switch (widget._variante) {
+          _Variante.secundario => Tipos.botaoSecundario,
+          _Variante.contornado => Tipos.botao,
+          _ => Tipos.botao,
+        }.copyWith(
+          color: corDoTexto,
+          fontSize: widget.rotuloMenor ? 16 : null,
+          // `27b` e `27d` escrevem o rótulo do botão cheio em 800; o contornado de `9b` fica nos
+          // 700 do token, porque ali os dois botões são o mesmo corpo, um com verde e outro sem.
+          fontWeight: comBorda ? null : FontWeight.w800,
+        );
 
     // O anel escuta o foco do `InkWell` lá de baixo, sem virar um destino de travessia próprio:
     // um `Focus` focável aqui em cima daria duas paradas por botão, e na primeira o Enter não
@@ -447,8 +458,8 @@ class BotaoDeTexto extends StatelessWidget {
   }
 }
 
-/// Botão "Cobrar pelo WhatsApp" (`1h`): 54dp, contornado — branco com borda 2 verde-WhatsApp,
-/// não sólido. O ícone verde-claro só existe aqui dentro.
+/// Botão "Cobrar pelo WhatsApp" (`27b`): contornado — o fundo da tela passa através dele, com
+/// borda 1,5 verde-WhatsApp. O ícone verde-claro só existe aqui dentro.
 class BotaoWhatsApp extends StatelessWidget {
   const BotaoWhatsApp({required this.aoTocar, super.key});
 
@@ -457,7 +468,9 @@ class BotaoWhatsApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: context.cores.superficie,
+      // Transparente: `27b` desenha o botão sem preenchimento, e o fundo da tela passa através.
+      // Chapado de `superficie`, ele virava um bloco claro dentro do fundo escuro.
+      color: Colors.transparent,
       borderRadius: Medidas.raioPillBorda,
       // `12d` — o anel de foco vale para todo componente que recebe foco.
       child: AnelDeFoco.aoRedorDe(
@@ -473,15 +486,15 @@ class BotaoWhatsApp extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16),
             decoration: BoxDecoration(
               borderRadius: Medidas.raioPillBorda,
-              border: Border.all(color: context.cores.whatsapp, width: Medidas.bordaCampoFoco),
+              border: Border.all(color: context.cores.whatsapp, width: Medidas.bordaCampoRepouso),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 20,
-                  height: 20,
+                  width: 12,
+                  height: 12,
                   decoration: BoxDecoration(
                     color: context.cores.whatsappIcone,
                     shape: BoxShape.circle,

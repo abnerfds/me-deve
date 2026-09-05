@@ -114,7 +114,18 @@ async def listar_quitados(
         total_pago_centavos=total_pago,
         total_pago_formatado=dinheiro.formatar_reais(total_pago),
         quantidade_de_dividas=sum(len(d.dividas) for d in quitados),
-        desde=min((d.data_de_referencia for d in devedores), default=None),
+        # A quitação mais antiga de **todas** — e não a mais antiga por pessoa: quem tem duas
+        # dívidas acertadas em meses diferentes só aparece pela última, e o "desde abril" do topo
+        # nascia dizendo agosto.
+        desde=min(
+            (
+                divida.quitada_em
+                for pessoa in quitados
+                for divida in pessoa.dividas
+                if divida.quitada_em is not None
+            ),
+            default=None,
+        ),
     )
 
 

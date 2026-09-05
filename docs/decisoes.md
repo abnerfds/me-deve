@@ -528,3 +528,22 @@ rótulo→valor, ano curto, observação — e nenhuma delas é o rodapé.
 
 Se a intenção era o valor exato do artboard nos dois casos, os dois são de uma linha: baixar o
 piso do teste de escala com o motivo escrito, e separar o token do botão de cobrança.
+
+## Três lugares em que o `t27` não copia o artboard ao pé da letra
+
+**O artigo antes do nome.** `27d` escreve "**A** Construtora Horizonte te deve …" e o aviso de
+`7a` dizia "**O** Carlos já te deve …". O nome vem da agenda de quem usa o app e não diz gênero
+nenhum: com o artigo fixo, "A Joelma" virava "O Joelma". Os dois textos ficaram sem artigo, que é
+a única forma sempre correta em português. Se quiser o artigo de volta, ele precisa de um dado
+novo — e nenhuma tela pergunta isso hoje.
+
+**"— as 4 mais recentes abaixo".** O topo de `27e` desenha "12 dívidas acertadas desde abril — as
+4 mais recentes abaixo". A tela lista **todas** as pessoas quitadas, e não as quatro mais
+recentes: o artboard mostra quatro porque quatro é o que cabe na foto. A frase ficou sem esse
+trecho, porque ele afirmaria um recorte que não existe. Se a lista passar a ser paginada, o
+trecho volta junto.
+
+**Os centavos do cartão de `27e`.** O artboard escreve o valor em 18 com os centavos em 12 —
+66,7%, contra os 60% que RN-181 fixou e que o mesmo turno aplica em todo o resto. O app segue a
+regra; a diferença é de 1,2dp por cartão. É a única contradição do desenho consigo mesmo neste
+turno.

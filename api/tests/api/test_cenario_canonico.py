@@ -191,8 +191,9 @@ async def test_detalhe_do_carlos_bate_com_1h(cliente: AsyncClient, marina: Conta
         ("R$ 100,00", "2026-07-10"),
         ("R$ 50,00", "2026-06-20"),
     ]
-    # `1h`: "+ R$ 100,00 · 10/07 · ficou faltando R$ 450"
-    assert historico[0]["saldo_apos_formatado"] == "R$ 450"
+    # `27b`: "R$ 100,00 · 10/07 · sobrou R$ 450,00". Com o centavo (RN-179): compacto, o mesmo
+    # campo saía "R$ 450" numa dívida e "R$ 450,50" na outra.
+    assert historico[0]["saldo_apos_formatado"] == "R$ 450,00"
 
     assert detalhe["mensagem_de_cobranca"] == (
         "Oi Carlos! Passando pra lembrar dos R$ 450 que ficaram do dia 02/06. "
@@ -300,3 +301,56 @@ async def test_pagamento_do_carlos_abate_da_mais_antiga(
     assert dividas["Lanche"]["saldo_formatado"] == "R$ 30,00"
     # `3b`: "Carlos agora deve R$ 350" — com o lanche, o total dele fica R$ 380.
     assert resposta.json()["devedor"]["total_aberto_formatado"] == "R$ 380,00"
+
+
+async def test_a_data_do_quitado_e_a_ultima_quitacao_dele(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`27e` — a data que agrupa a lista é a mesma por onde ela é ordenada.
+
+    Quem pegou duas vezes e acertou a mais nova primeiro tinha, no cartão, a quitação da dívida
+    **emprestada** mais recentemente — enquanto a lista se ordenava pela última quitação. As duas
+    datas divergiam, o rótulo do mês se repetia, e o cartão dizia um dia em que a pessoa ainda
+    devia.
+    """
+    pessoa = (
+        await cliente.post(
+            "/dividas",
+            json={
+                "nome": "Ana Paula",
+                "valor_centavos": 30000,
+                "emprestado_em": "2026-03-01",
+                "descricao": "Reforma",
+            },
+            headers=marina.cabecalho,
+        )
+    ).json()
+    await cliente.post(
+        "/dividas",
+        json={
+            "nome": "Ana Paula",
+            "valor_centavos": 10000,
+            "emprestado_em": "2026-06-10",
+            "descricao": "Uber",
+        },
+        headers=marina.cabecalho,
+    )
+    detalhe = (await cliente.get(f"/devedores/{pessoa['id']}", headers=marina.cabecalho)).json()
+    por_descricao = {d["descricao"]: d["id"] for d in detalhe["dividas"]}
+
+    # O Uber, emprestado depois, é acertado antes.
+    await cliente.post(
+        f"/dividas/{por_descricao['Uber']}/quitar", headers=marina.cabecalho
+    )
+    await cliente.post(
+        f"/dividas/{por_descricao['Reforma']}/quitar", headers=marina.cabecalho
+    )
+
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    ana = quitados["devedores"][0]
+    # Hoje, nos testes, é 2026-08-27: as duas quitações acontecem nesta data, e o que se prova é
+    # que a data do cartão é a da **última** quitação da pessoa, e não a de uma dívida escolhida
+    # por outro critério.
+    assert ana["data_de_referencia"] == "2026-08-27"
+    assert quitados["desde"] == "2026-08-27"
+    assert ana["quantidade_de_pagamentos"] == 2

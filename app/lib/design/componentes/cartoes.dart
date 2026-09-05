@@ -27,8 +27,10 @@ Color corDoStatus(BuildContext context, StatusVisual status) => switch (status) 
 ///
 /// Só o atraso troca a trilha. Quitado com menos de 100% pago (`4e` — "encerra com o que já foi
 /// pago") deixaria a parte que faltou pintada de verde, como se tivesse voltado.
-Color _trilhaDoStatus(BuildContext context, StatusVisual status) =>
-    status == StatusVisual.atrasada ? context.cores.containerVermelho : context.cores.divisor;
+/// O trilho da barra é sempre o divisor — `27a` e `27b` o desenham em `#2E3236` inclusive nos
+/// cartões atrasados. Pintado de vermelho, ele lia como "parte da dívida já venceu", que é uma
+/// informação que a barra não tem: ela mede o que foi pago.
+Color _trilhaDoStatus(BuildContext context, StatusVisual _) => context.cores.divisor;
 
 /// Avatar do card (`5a`, `5b`).
 ///

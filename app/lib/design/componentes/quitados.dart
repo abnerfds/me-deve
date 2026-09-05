@@ -45,6 +45,7 @@ class TopoDosQuitados extends StatelessWidget {
             formatado: totalFormatado,
             tamanho: escadaDoValor(centavos, base: 30),
             cor: context.cores.acao,
+            entressinal: -0.8,
           ),
           const SizedBox(height: 6),
           Text(frase, style: Tipos.rotuloDoPar.copyWith(color: context.cores.textoSecundario)),

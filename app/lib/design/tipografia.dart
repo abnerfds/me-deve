@@ -151,8 +151,12 @@ abstract final class Tipos {
     height: 14 / 12,
   );
 
-  /// 12/700 — "EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO." (`1h`).
-  static final rotuloDaRegua = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
+  /// 12/700 com 0,3 de espaçamento — "EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO." (`27b`).
+  static final rotuloDaRegua = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 0.3,
+  );
 
   /// 14/700 — as datas da régua (`1h`).
   static final valorDaRegua = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
@@ -174,11 +178,12 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
-  /// 13/600 — rótulo acima do campo no formulário (`1g`).
-  static final rotuloDeCampo = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+  /// 14/700 — rótulo acima do campo no formulário (`27d`). Em `11d` ele encolhe para 13.
+  static final rotuloDeCampo = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
-  /// 17/400 — o texto digitado nos campos de `1g`.
-  static final valorDeCampo = _base.copyWith(fontSize: 17);
+  /// 17/700 — o texto digitado nos campos de `27d`. A dica em cima dele sai em 400, porque
+  /// texto que ainda não existe não compete com o que já foi escrito.
+  static final valorDeCampo = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
 
   /// 17/600 — o texto lido dentro dos campos de `11d`, onde eles têm o mesmo peso.
   static final valorDeCampoEditar = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
@@ -208,8 +213,12 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
-  /// 16/400 — os campos de data, um pouco menores por virem lado a lado (`1g`).
-  static final dataDeCampo = _base.copyWith(fontSize: 16);
+  /// 16/700 — os campos de data, um pouco menores por virem lado a lado (`27d`). Vazio, o
+  /// campo cai para 600: "Sem prazo" é estado, não dado.
+  static final dataDeCampo = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+
+  /// 15/1,5 — a observação aberta do formulário (`27d`), que nasce com três linhas.
+  static final observacaoDeCampo = _base.copyWith(fontSize: 15, height: 1.5);
 
   /// 13/400 — o texto do aviso âmbar (`7a`).
   static final avisoAmbar = _base.copyWith(fontSize: 13, height: 1.45);

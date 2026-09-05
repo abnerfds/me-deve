@@ -160,6 +160,38 @@ DetalheDoDevedor get carlosComDuasDividas => DetalheDoDevedor(
       'Consegue acertar essa semana?',
 );
 
+/// `27b` — o retrato do artboard: nome longo, sete dígitos e 122 dias de atraso.
+///
+/// Sem `const`: em contexto const o construtor é avaliado em tempo de compilação e some da
+/// medição de cobertura.
+DetalheDoDevedor get construtoraHorizonte => DetalheDoDevedor(
+  id: '7',
+  nome: 'Construtora Horizonte',
+  inicial: 'C',
+  status: 'atrasada',
+  diasDeAtraso: 122,
+  totalAbertoCentavos: 98265432,
+  totalAbertoFormatado: r'R$ 982.654,32',
+  totalPagoCentavos: 1734567,
+  totalPagoFormatado: r'R$ 17.345,67',
+  totalEmprestadoCentavos: 99999999,
+  totalEmprestadoFormatado: r'R$ 999.999,99',
+  percentualPago: 2,
+  dividas: [
+    divida(
+      id: 'd7',
+      descricao: 'reforma inteira da casa, material e mão de obra',
+      centavos: 99999999,
+      pagoCentavos: 1734567,
+      emprestadoEm: DateTime(2025, 7, 29),
+      venceEm: DateTime(2026, 5, 5),
+      status: 'atrasada',
+      diasDeAtraso: 122,
+    ),
+  ],
+  mensagemDeCobranca: 'Oi!',
+);
+
 Widget tela(
   DetalheDoDevedor devedor, {
   VoidCallback? aoVoltar,
@@ -182,6 +214,28 @@ Widget tela(
   );
 }
 
+/// O valor grande está **inteiro** na tela, e dentro do cartão que o guarda.
+///
+/// Medir só o retângulo do widget não prova nada: com `softWrap: false` o `RenderParagraph`
+/// encolhe a si mesmo até o limite da caixa e pinta o resto para fora — sem quebra, sem
+/// reticências e sem erro de layout. Quem denuncia isso é a largura que o texto **pede**: se
+/// ela passou do que o parágrafo ocupa, tem número sendo pintado na borda.
+void conferirValorInteiro(WidgetTester tester, String onde) {
+  final paragrafo = tester.renderObject<RenderParagraph>(
+    find.descendant(of: find.byType(ValorGrande), matching: find.byType(RichText)).first,
+  );
+  expect(
+    paragrafo.size.width,
+    greaterThanOrEqualTo(paragrafo.getMaxIntrinsicWidth(double.infinity) - 0.5),
+    reason: '$onde está sendo pintado para fora da caixa',
+  );
+  expect(
+    tester.getRect(find.byType(ValorGrande)).right,
+    lessThanOrEqualTo(tester.getRect(find.byType(CartaoDeSaldo)).right),
+    reason: '$onde passou da borda do cartão',
+  );
+}
+
 void main() {
   group('27b — detalhe com uma dívida', () {
     testWidgets('cabeçalho traz nome, inicial e o resumo do atraso', (tester) async {
@@ -196,33 +250,7 @@ void main() {
 
     testWidgets('RN-180 — o nome sai da barra e tem a linha inteira', (tester) async {
       usarFrameDoDesign(tester);
-      final nomeLongo = DetalheDoDevedor(
-        id: '7',
-        nome: 'Construtora Horizonte',
-        inicial: 'C',
-        status: 'atrasada',
-        diasDeAtraso: 122,
-        totalAbertoCentavos: 98265432,
-        totalAbertoFormatado: r'R$ 982.654,32',
-        totalPagoCentavos: 1734567,
-        totalPagoFormatado: r'R$ 17.345,67',
-        totalEmprestadoCentavos: 99999999,
-        totalEmprestadoFormatado: r'R$ 999.999,99',
-        percentualPago: 2,
-        dividas: [
-          divida(
-            id: 'd7',
-            descricao: 'reforma inteira da casa, material e mão de obra',
-            centavos: 99999999,
-            pagoCentavos: 1734567,
-            emprestadoEm: DateTime(2025, 7, 29),
-            venceEm: DateTime(2026, 5, 5),
-            status: 'atrasada',
-            diasDeAtraso: 122,
-          ),
-        ],
-        mensagemDeCobranca: 'Oi!',
-      );
+      final nomeLongo = construtoraHorizonte;
 
       await tester.pumpWidget(tela(nomeLongo));
 
@@ -280,12 +308,7 @@ void main() {
       );
       // Uma linha só — foi a quebra que deixou o "2" do centavo sozinho embaixo.
       expect(pintado.size.height, lessThan(34 * 1.6));
-      // E dentro do cartão: o valor não pode transbordar a caixa que o guarda.
-      final dentroDoCartao = tester.getRect(find.byType(CartaoDeSaldo));
-      expect(
-        tester.getRect(find.byType(ValorGrande)).right,
-        lessThanOrEqualTo(dentroDoCartao.right),
-      );
+      conferirValorInteiro(tester, 'o valor herói de sete dígitos');
     });
 
     testWidgets('o cartão de saldo bate com o desenho', (tester) async {
@@ -704,6 +727,59 @@ void main() {
       // RN-032 — desfeito sai dos cálculos e da tela.
       expect(find.text(r'+ R$ 20,00'), findsNothing);
       expect(find.text('Nenhum pagamento ainda.'), findsOneWidget);
+    });
+  });
+
+  group('27b — num aparelho estreito com a fonte grande do sistema', () {
+    /// 360×800 com a escala 1,3, que é o teto que `app.dart` declara suportar.
+    Future<void> montarApertado(WidgetTester tester, DetalheDoDevedor devedor) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(1.3)),
+          child: MaterialApp(
+            theme: construirTema(),
+            home: TelaDetalhe(
+              devedor: devedor,
+              hoje: hoje,
+              aoVoltar: () {},
+              aoAbrirMenu: () {},
+              aoRegistrarPagamento: () {},
+              aoCobrarNoWhatsApp: () {},
+              aoQuitar: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('RN-179 — o centavo do valor herói não é comido pela borda', (tester) async {
+      // A escada escolhe o tamanho pelos dígitos e não sabe da largura: em 360dp a 1,3× o
+      // número pedia 328 numa caixa de 284 e saía "R$ 982.654,3", com o centavo cortado.
+      await montarApertado(tester, construtoraHorizonte);
+
+      expect(tester.takeException(), isNull);
+      conferirValorInteiro(tester, 'o valor herói a 360dp na fonte grande');
+    });
+
+    testWidgets('RN-180 — os rótulos da régua não são cortados no meio da palavra', (tester) async {
+      // "EMPRESTADO" não tem onde quebrar: não cabendo, ele saía "EMPRESTAD".
+      await montarApertado(tester, construtoraHorizonte);
+
+      for (final rotulo in ['EMPRESTADO', 'COMBINADO', 'ÚLTIMO PGTO.']) {
+        final paragrafo = tester.renderObject<RenderParagraph>(find.text(rotulo));
+        expect(
+          paragrafo.size.width,
+          greaterThanOrEqualTo(paragrafo.getMaxIntrinsicWidth(double.infinity) - 0.5),
+          reason: '"$rotulo" está sendo pintado para fora da coluna',
+        );
+      }
     });
   });
 

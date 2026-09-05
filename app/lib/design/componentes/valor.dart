@@ -17,6 +17,7 @@ class ValorGrande extends StatelessWidget {
     required this.tamanho,
     required this.cor,
     this.peso = FontWeight.w800,
+    this.entressinal = -0.5,
     super.key,
   });
 
@@ -27,27 +28,45 @@ class ValorGrande extends StatelessWidget {
   final Color cor;
   final FontWeight peso;
 
+  /// O aperto entre os dígitos, que o desenho escolhe por tamanho: -0,5 no cartão de `27a`,
+  /// -0,8 no topo de `27e` e -1 no herói de `27b`. Quanto maior o número, mais ele quer se
+  /// fechar em bloco.
+  final double entressinal;
+
   @override
   Widget build(BuildContext context) {
     final (inteiro, centavos) = partesDoDinheiro(formatado);
-    return Text.rich(
-      // O estilo vai no `Text.rich`, e não no `TextSpan`: no span ele vira um filho do estilo
-      // padrão, e quem lê `RichText.text.style` — o gate de cor, o teste — encontra o preto do
-      // tema em vez da cor do valor.
-      style: Tipos.valorEscalonado.copyWith(fontSize: tamanho, fontWeight: peso, color: cor),
-      TextSpan(
-        children: [
-          TextSpan(text: inteiro),
-          if (centavos.isNotEmpty)
-            TextSpan(
-              text: centavos,
-              style: TextStyle(fontSize: tamanho * 0.6),
-            ),
-        ],
+    // A escada escolhe o tamanho pela contagem de dígitos, e não sabe da largura que sobrou nem
+    // da fonte grande do sistema: a 360dp em 1,3× "R$ 982.654,32" pede 328 numa caixa de 284.
+    // Sem isto o texto era **pintado para fora** — sem quebra, sem reticências e sem erro de
+    // layout —, e o centavo simplesmente sumia na borda do cartão (RN-179).
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text.rich(
+        // O estilo vai no `Text.rich`, e não no `TextSpan`: no span ele vira um filho do estilo
+        // padrão, e quem lê `RichText.text.style` — o gate de cor, o teste — encontra o preto do
+        // tema em vez da cor do valor.
+        style: Tipos.valorEscalonado.copyWith(
+          fontSize: tamanho,
+          fontWeight: peso,
+          color: cor,
+          letterSpacing: entressinal,
+        ),
+        TextSpan(
+          children: [
+            TextSpan(text: inteiro),
+            if (centavos.isNotEmpty)
+              TextSpan(
+                text: centavos,
+                style: TextStyle(fontSize: tamanho * 0.6),
+              ),
+          ],
+        ),
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.visible,
       ),
-      maxLines: 1,
-      softWrap: false,
-      overflow: TextOverflow.visible,
     );
   }
 }

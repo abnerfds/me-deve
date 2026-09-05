@@ -1084,7 +1084,7 @@ void main() {
   });
 
   group('barra de progresso e skeleton', () {
-    testWidgets('a barra é sempre verde; a trilha avisa o atraso', (tester) async {
+    testWidgets('a barra é sempre verde, e a trilha é sempre o divisor', (tester) async {
       await tester.pumpWidget(
         montar(
           const Column(
@@ -1099,8 +1099,9 @@ void main() {
       expect(find.bySemanticsLabel('Pago 25 por cento'), findsOneWidget);
       expect(find.bySemanticsLabel('Pago 100 por cento'), findsOneWidget);
 
-      // A parte cheia é verde nos três; o que muda é a trilha atrás — vermelho-claro no atraso,
-      // divisor nos outros. Conferir só o rótulo deixaria passar uma barra vermelha inteira.
+      // A parte cheia é verde nos três, e a trilha atrás é o divisor nos três — `27a` e `27b`
+      // desenham `#2E3236` inclusive nos cartões atrasados. Vermelha, ela lia como "parte da
+      // dívida venceu", que é informação que a barra não tem: ela mede o que foi pago.
       List<Color?> coresDa(int indice) {
         final barra = find.byType(BarraDeProgresso).at(indice);
         return tester
@@ -1109,7 +1110,7 @@ void main() {
             .toList();
       }
 
-      expect(coresDa(0), [paletaClara.containerVermelho, paletaClara.acao]);
+      expect(coresDa(0), [paletaClara.divisor, paletaClara.acao]);
       expect(coresDa(1), [paletaClara.divisor, paletaClara.acao]);
       expect(coresDa(2), [paletaClara.divisor, paletaClara.acao]);
     });

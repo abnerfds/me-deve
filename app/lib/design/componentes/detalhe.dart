@@ -116,12 +116,20 @@ class _Redondo extends StatelessWidget {
         child: InkResponse(
           onTap: aoTocar,
           radius: Medidas.alvoMinimo / 2,
-          child: Container(
+          // O disco tem os 40 do desenho; a **área** continua com os 48 de `1u`. O alvo de
+          // toque não é o desenho: encolher o círculo não pode encolher o dedo.
+          child: SizedBox(
             width: Medidas.alvoMinimo,
             height: Medidas.alvoMinimo,
-            decoration: BoxDecoration(color: context.cores.superficie, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Icon(icone, size: 20, color: context.cores.texto),
+            child: Center(
+              child: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: context.cores.superficie, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: Icon(icone, size: 20, color: context.cores.texto),
+              ),
+            ),
           ),
         ),
       ),
@@ -194,7 +202,12 @@ class CartaoDeSaldo extends StatelessWidget {
           Text(rotulo, style: Tipos.rotuloDoHeroi.copyWith(color: context.cores.textoSecundario)),
           // RN-181 — a escada: o herói cai de 40 conforme os dígitos crescem, com os centavos a
           // 60% na mesma linha. É o que impede o centavo de cair sozinho na linha de baixo.
-          ValorGrande(formatado: valorFormatado, tamanho: escadaDoValor(centavos), cor: cor),
+          ValorGrande(
+            formatado: valorFormatado,
+            tamanho: escadaDoValor(centavos),
+            cor: cor,
+            entressinal: -1,
+          ),
           if (pilulaDeAtraso != null) ...[
             const SizedBox(height: Medidas.espaco8),
             // `27b` — a pílula desceu para **baixo** do valor: ao lado dele, tomava 160dp da
@@ -223,22 +236,44 @@ class CartaoDeSaldo extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final data in datas!)
+                  for (final (indice, data) in datas!.indexed) ...[
+                    if (indice > 0) const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(data.rotulo, style: Tipos.rotuloDaRegua),
+                          // "EMPRESTADO" não tem onde quebrar: a 360dp com a fonte grande do
+                          // sistema ele pedia 103 numa coluna de 94 e saía "EMPRESTAD".
+                          // Encolher o rótulo é o que RN-180 manda fazer quando falta largura.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              data.rotulo,
+                              style: Tipos.rotuloDaRegua.copyWith(
+                                color: context.cores.textoSecundario,
+                              ),
+                              maxLines: 1,
+                              softWrap: false,
+                            ),
+                          ),
                           const SizedBox(height: 2),
-                          Text(
-                            data.valor,
-                            style: Tipos.valorDaRegua.copyWith(
-                              color: data.emAtraso ? context.cores.erro : context.cores.texto,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              data.valor,
+                              style: Tipos.valorDaRegua.copyWith(
+                                color: data.emAtraso ? context.cores.erro : context.cores.texto,
+                              ),
+                              maxLines: 1,
+                              softWrap: false,
                             ),
                           ),
                         ],
                       ),
                     ),
+                  ],
                 ],
               ),
             ),

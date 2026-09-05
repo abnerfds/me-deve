@@ -36,6 +36,20 @@ DevedorNaLista get rafael => devedor(
 
 final hoje = DateTime(2026, 9, 5);
 
+/// A cor com que o valor de dentro de [dono] é **pintado**.
+///
+/// `ValorGrande` monta um `Text.rich`, e o que interessa é o estilo que chega ao `RichText`:
+/// lido do argumento do construtor, o gate continuava verde com a cor apagada lá dentro.
+Color? corPintadaDe(WidgetTester tester, Finder dono) {
+  final rich = tester.widget<RichText>(
+    find.descendant(
+      of: find.descendant(of: dono, matching: find.byType(ValorGrande)),
+      matching: find.byType(RichText),
+    ),
+  );
+  return (rich.text as TextSpan).style?.color;
+}
+
 /// `27e` — a segunda pessoa do retrato, para a lista ter dois meses e dois grupos.
 DevedorNaLista get bianca => devedor(
   nome: 'Bianca Andrade',
@@ -112,9 +126,11 @@ void main() {
         find.descendant(of: find.byType(TopoDosQuitados), matching: find.byType(ValorGrande)),
       );
       expect(valor.formatado, r'R$ 19.498,87');
-      expect(valor.cor, paletaClara.acao);
       // Seis dígitos: o topo abre em 30 e só desce a partir do sétimo (RN-181).
       expect(valor.tamanho, 30);
+      // A cor **pintada**, e não o argumento: lido do construtor, o gate ficava verde mesmo com
+      // o `color:` apagado lá dentro.
+      expect(corPintadaDe(tester, find.byType(TopoDosQuitados)), paletaClara.acao);
     });
 
     testWidgets('RN-184 — o cartão de quitado não tem barra de progresso', (tester) async {
@@ -138,10 +154,7 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
-      final valor = tester.widget<ValorGrande>(
-        find.descendant(of: find.byType(CardDeQuitado), matching: find.byType(ValorGrande)),
-      );
-      expect(valor.cor, paletaClara.acao);
+      expect(corPintadaDe(tester, find.byType(CardDeQuitado)), paletaClara.acao);
     });
 
     testWidgets('a lista agrupa por mês, e o ano só aparece quando não é o de hoje', (

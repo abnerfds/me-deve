@@ -234,7 +234,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(titulo: 'Editar dívida', aoVoltar: widget.aoVoltar, compacto: true),
+              CabecalhoDeTela(titulo: 'Editar dívida', aoVoltar: widget.aoVoltar),
               const SizedBox(height: Medidas.espaco16),
               // Tudo rola junto — inclusive a pessoa e a lista de pagamentos. Sem isto os dois
               // botões do rodapé eram espremidos quando a dívida tinha muitos pagamentos.

@@ -61,7 +61,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          // `27b` — 14 no topo e 18 no pé, como o artboard mede.
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -74,7 +75,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                 aoVoltar: widget.aoVoltar,
                 aoAbrirMenu: widget.aoAbrirMenu,
               ),
-              const SizedBox(height: Medidas.espaco12),
+              const SizedBox(height: 14),
               // O cartão de saldo e a lista moram na **mesma** área rolável. Com a fonte grande
               // do sistema (1,3×), cabeçalho + cartão + rodapé de ações passavam dos 880 da tela
               // e o "Marcar como quitado" — a ação de RN-055 — ficava inteiro abaixo da borda,
@@ -212,7 +213,10 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         _linhaDaDivida(divida),
       ],
       const SizedBox(height: Medidas.espaco8),
-      Text('Toque numa dívida para ver os pagamentos dela', style: Tipos.minimo),
+      Text(
+        'Toque numa dívida para ver os pagamentos dela',
+        style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+      ),
     ];
   }
 
@@ -253,9 +257,9 @@ class _TelaDetalheState extends State<TelaDetalhe> {
           altura: 58,
           aoTocar: tudoQuitado ? null : widget.aoRegistrarPagamento,
         ),
-        const SizedBox(height: Medidas.espaco8),
+        const SizedBox(height: 10),
         BotaoWhatsApp(aoTocar: widget.aoCobrarNoWhatsApp),
-        const SizedBox(height: Medidas.espaco8),
+        const SizedBox(height: 10),
         if (!tudoQuitado)
           BotaoDeTexto(
             // "Marcar como quitado" mora sempre neste rodapé (`1h`); com duas ou mais dívidas

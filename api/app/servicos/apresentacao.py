@@ -50,7 +50,9 @@ def pagamentos_da_divida(divida: Divida) -> list[esquemas.PagamentoLido]:
             valor_formatado=dinheiro.formatar_reais(p.valor_centavos),
             pago_em=p.pago_em,
             saldo_apos_centavos=saldo_apos[str(p.identificador)],
-            saldo_apos_formatado=dinheiro.formatar_reais_compacto(saldo_apos[str(p.identificador)]),
+            # RN-179 — dinheiro de uma pessoa sempre com o centavo. Compacto, o "sobrou R$ 450"
+            # de `27b` aparecia ora com centavo, ora sem, no mesmo campo.
+            saldo_apos_formatado=dinheiro.formatar_reais(saldo_apos[str(p.identificador)]),
             desfeito=False,
             origem=p.origem,
         )
@@ -103,7 +105,11 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
         data_de_referencia = devedor.criado_em.date()
         descricao = None
     elif quitado:
-        data_de_referencia = referencia.quitada_em or referencia.emprestado_em
+        # A data que a lista de `27e` mostra ("quitado em 20/08") e agrupa por mês é a **última**
+        # quitação da pessoa, que é a mesma por onde `ordenar_quitados` ordena. Tirada da dívida
+        # de referência — a emprestada mais recentemente —, ela divergia da ordem sempre que a
+        # última dívida contraída foi a primeira a ser acertada, e o rótulo do mês se repetia.
+        data_de_referencia = devedor.quitado_em or referencia.emprestado_em
         descricao = referencia.descricao
     else:
         data_de_referencia = referencia.emprestado_em

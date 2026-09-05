@@ -76,16 +76,12 @@ class TelaQuitados extends StatelessWidget {
       backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          // `27e` — 14 no topo e 18 no pé, como o artboard mede.
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(
-                titulo: 'Quitados',
-                aoVoltar: aoVoltar,
-                compacto: true,
-                circuloBranco: true,
-              ),
+              CabecalhoDeTela(titulo: 'Quitados', aoVoltar: aoVoltar, circuloBranco: true),
               if (quitados.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 TopoDosQuitados(
@@ -101,7 +97,7 @@ class TelaQuitados extends StatelessWidget {
                 Center(
                   child: Text(
                     'Emprestou de novo? Toque no nome pra abrir uma nova dívida.',
-                    style: Tipos.minimo,
+                    style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -185,13 +181,14 @@ class TelaQuitados extends StatelessWidget {
     final data = devedor.dataDeReferencia;
     final dia = data.day.toString().padLeft(2, '0');
     final mes = data.month.toString().padLeft(2, '0');
-    final pagamentos = devedor.quantidadeDePagamentos == 1
-        ? '1 pagamento'
-        : '${devedor.quantidadeDePagamentos} pagamentos';
+    // Zero pagamentos é impossível em quem quitou: o número só chega assim de um servidor
+    // anterior a `27e`, que não manda o campo. Nesse caso o trecho some, em vez de a linha
+    // afirmar uma coisa que não pode ser verdade.
+    final quantos = devedor.quantidadeDePagamentos;
     final descricao = devedor.descricao;
     return [
       if (descricao != null && descricao.isNotEmpty) descricao,
-      pagamentos,
+      if (quantos > 0) quantos == 1 ? '1 pagamento' : '$quantos pagamentos',
       'quitado em $dia/$mes',
     ].join(' · ');
   }

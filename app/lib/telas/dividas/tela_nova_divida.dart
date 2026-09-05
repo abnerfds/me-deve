@@ -215,17 +215,24 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
     final respiro = SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12);
 
     return Scaffold(
-      backgroundColor: context.cores.superficie,
+      // `27d` desenha a tela sobre o fundo, com o cartão da prévia em `superficie`. Ao
+      // contrário, os dois se confundiam e a prévia sumia dentro da página.
+      backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          // `27d` — 14 no topo e 18 no pé, com 18 entre o cabeçalho e o primeiro campo.
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CabecalhoDeTela(titulo: 'Nova dívida', aoVoltar: widget.aoVoltar),
+              CabecalhoDeTela(
+                titulo: 'Nova dívida',
+                aoVoltar: widget.aoVoltar,
+                circuloBranco: true,
+              ),
               // `1g` respira 16 entre cabeçalho, campos e botão; `7a`, que ganhou o cartão da
               // pessoa e o aviso âmbar, aperta para 12 e cabe na mesma tela.
-              SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12),
+              SizedBox(height: reconhecido == null ? 18 : Medidas.espaco12),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -269,7 +276,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                             erro: campo == 'emprestado_em' ? erroDoServidor : null,
                           ),
                         ),
-                        const SizedBox(width: Medidas.espaco8),
+                        const SizedBox(width: Medidas.espaco12),
                         Expanded(
                           child: CampoDeData(
                             rotulo: 'Vai pagar até',
@@ -278,6 +285,11 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                             texto: _venceEm == null ? 'Sem prazo' : _textoDaData(_venceEm!),
                             vazio: _venceEm == null,
                             aoTocar: _escolherVencimento,
+                            // Um prazo posto por engano precisa ter volta: o campo só sabia
+                            // trocar de data, e cancelar o seletor mantém a que estava.
+                            aoLimpar: _venceEm == null
+                                ? null
+                                : () => setState(() => _venceEm = null),
                             erro: _erroDaData ?? (campo == 'vence_em' ? erroDoServidor : null),
                           ),
                         ),

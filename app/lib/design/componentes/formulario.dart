@@ -22,7 +22,9 @@ class RotuloDeCampo extends StatelessWidget {
     // O rótulo é apoio, não conteúdo: `1g` e `11d` o escrevem no cinza secundário. Sem a cor
     // aqui ele herda o corpo do tema e sai quase preto, no mesmo tom do valor digitado.
     final base = Tipos.rotuloDeCampo.copyWith(color: context.cores.textoSecundario);
-    final estilo = paraEditar ? base.copyWith(fontWeight: FontWeight.w700) : base;
+    // `11d` escreve o rótulo um ponto menor que o formulário: lá ele divide a linha com a ação
+    // à direita, e o campo abaixo já é o dado.
+    final estilo = paraEditar ? base.copyWith(fontSize: 13) : base;
     return Padding(
       // `1g` cola o rótulo no campo com 6; `11d` respira 8.
       padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 6),
@@ -92,11 +94,11 @@ class ErroDeCampo extends StatelessWidget {
 }
 
 /// O padding do campo em `1g` e o de `11d`, que é um pouco mais baixo.
-const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 15);
+const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
 const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 
-/// O das datas e o da observação aberta de `7a`.
-const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 15);
+/// O das datas e o da observação aberta de `27d`.
+const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
 
 /// `27d` — o campo de dinheiro é mais alto que os outros: 64 contra 56.
 const _padraoDoDinheiro = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
@@ -143,7 +145,9 @@ class MolduraDeCampo extends StatelessWidget {
                   : focado
                   ? context.cores.acao
                   : context.cores.borda,
-              width: temErro || focado ? Medidas.bordaCampoFoco : Medidas.bordaCampoRepouso,
+              // `27d` traça 1,5 no campo em foco também: a borda que engrossa empurrava o
+              // conteúdo meio ponto para dentro a cada foco.
+              width: Medidas.bordaCampoRepouso,
             ),
           ),
           child: child,
@@ -223,7 +227,7 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
     final estilo = widget.paraEditar
         ? Tipos.valorDeCampoEditar
         : widget.compacto
-        ? Tipos.dataDeCampo
+        ? Tipos.observacaoDeCampo
         : Tipos.valorDeCampo;
     final campo = MolduraDeCampo(
       focado: _foco.hasFocus,
@@ -247,7 +251,9 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
         cursorColor: context.cores.acao,
         decoration: InputDecoration(
           hintText: widget.dica,
-          hintStyle: estilo.copyWith(color: context.cores.dica),
+          // A dica é o campo vazio falando: peso normal, para não competir com o que a pessoa
+          // escreveu — que em `27d` sai em 700.
+          hintStyle: estilo.copyWith(color: context.cores.dica, fontWeight: FontWeight.w400),
           border: InputBorder.none,
           isDense: true,
           counterText: '',
@@ -267,7 +273,7 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: campo),
-              const SizedBox(width: Medidas.espaco8),
+              const SizedBox(width: 10),
               widget.acaoLateral!,
             ],
           ),
@@ -392,7 +398,7 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
     if (widget.paraEditar && !widget.naLinha) return _estiloDoValor;
     // `27d` — 17 em cinza contra os 26 do valor, o par exato do desenho.
     if (widget.naNovaDivida) {
-      return _estiloDoValor.copyWith(fontSize: 17, color: context.cores.dica);
+      return _estiloDoValor.copyWith(fontSize: 17, color: context.cores.textoSecundario);
     }
     return _estiloDoValor.copyWith(color: context.cores.dica, fontWeight: FontWeight.w600);
   }
@@ -522,7 +528,14 @@ class CampoDeData extends StatelessWidget {
                             (naLinha
                                     ? Tipos.dataNaLinha
                                     : (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo))
-                                .copyWith(color: vazio ? context.cores.dica : context.cores.texto),
+                                .copyWith(
+                                  // Vazio, o campo é estado e não dado: um peso abaixo, no
+                                  // cinza secundário de `27d`.
+                                  color: vazio
+                                      ? context.cores.textoSecundario
+                                      : context.cores.texto,
+                                  fontWeight: vazio ? FontWeight.w600 : null,
+                                ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -584,7 +597,13 @@ class BotaoDeContatos extends StatelessWidget {
                   children: [
                     Icon(Icones.contatos.desenho, size: 18, color: context.cores.acao),
                     const SizedBox(height: 3),
-                    Text('Contatos', style: Tipos.minimoForte.copyWith(color: context.cores.acao)),
+                    Text(
+                      'Contatos',
+                      style: Tipos.minimoForte.copyWith(
+                        color: context.cores.acao,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -721,14 +740,15 @@ class CabecalhoDeTela extends StatelessWidget {
   const CabecalhoDeTela({
     required this.titulo,
     required this.aoVoltar,
-    this.compacto = false,
     this.circuloBranco = false,
     super.key,
   });
 
   final String titulo;
   final VoidCallback aoVoltar;
-  final bool compacto;
+
+  /// O disco acompanha o fundo da tela: `superficie` sobre o cinza de `27e`, e o apoio sobre o
+  /// branco das telas de formulário — nas duas, ele precisa aparecer contra o que está atrás.
   final bool circuloBranco;
 
   @override
@@ -749,24 +769,35 @@ class CabecalhoDeTela extends StatelessWidget {
             child: InkResponse(
               onTap: aoVoltar,
               radius: Medidas.alvoMinimo / 2,
-              child: Container(
+              // `27d` e `27e` desenham o mesmo cabeçalho: disco de 40 e título 20/800, com 14
+              // entre eles. A **área** de toque continua nos 48 de `1u` — encolher o círculo
+              // não encolhe o dedo.
+              child: SizedBox(
                 width: Medidas.alvoMinimo,
                 height: Medidas.alvoMinimo,
-                decoration: BoxDecoration(
-                  color: circuloBranco ? context.cores.superficie : context.cores.superficieApoio,
-                  shape: BoxShape.circle,
+                child: Center(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: circuloBranco
+                          ? context.cores.superficie
+                          : context.cores.superficieApoio,
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(Icones.voltar.desenho, size: 20, color: context.cores.texto),
+                  ),
                 ),
-                alignment: Alignment.center,
-                child: Icon(Icones.voltar.desenho, size: 20, color: context.cores.texto),
               ),
             ),
           ),
         ),
-        SizedBox(width: compacto ? Medidas.espaco8 : Medidas.espaco12),
+        const SizedBox(width: 14),
         Expanded(
           child: Text(
             titulo,
-            style: compacto ? Tipos.tituloSecao : Tipos.tituloTela,
+            style: Tipos.tituloSecao,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -775,7 +806,6 @@ class CabecalhoDeTela extends StatelessWidget {
     );
 
     // O `margin-left:-8` do desenho: o círculo encosta na margem da tela, e o título vem junto.
-    if (!compacto) return linha;
     return Transform.translate(offset: const Offset(-8, 0), child: linha);
   }
 }
