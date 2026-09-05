@@ -124,7 +124,7 @@ class _CampoMeDeveState extends State<CampoMeDeve> {
         ),
         if (temErro) ...[
           const SizedBox(height: Medidas.espaco8),
-          Text(widget.erro!, style: Tipos.erroDeCampo),
+          Text(widget.erro!, style: Tipos.erroDeCampo.copyWith(color: context.cores.erro)),
         ],
       ],
     );

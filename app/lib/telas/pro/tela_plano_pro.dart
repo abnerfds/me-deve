@@ -63,7 +63,11 @@ class TelaPlanoPro extends StatelessWidget {
               ),
               if (erro != null) ...[
                 const SizedBox(height: Medidas.espaco12),
-                Text(erro!, style: Tipos.erroDeCampo, textAlign: TextAlign.center),
+                Text(
+                  erro!,
+                  style: Tipos.erroDeCampo.copyWith(color: context.cores.erro),
+                  textAlign: TextAlign.center,
+                ),
               ],
               const SizedBox(height: Medidas.espaco12),
               BotaoMeDeve.primario(

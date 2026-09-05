@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/ajustes.dart';
 import 'package:medeve/design/componentes/botoes.dart';
+import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/design/cores.dart';
@@ -112,6 +113,27 @@ void main() {
   });
 
   _semParDeclarado();
+
+  group('a mensagem de erro sai no vermelho', () {
+    testWidgets('`11b` — o texto abaixo do campo é o `erro` da paleta', (tester) async {
+      // `Tipos.erroDeCampo` não declara cor, então o texto herdava o corpo do tema e a
+      // mensagem saía preta no claro e quase-branca no escuro: só a borda ficava vermelha.
+      for (final paleta in [paletaClara, paletaEscura]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(paleta.comSombra),
+            theme: construirTema(paleta: paleta),
+            home: const Scaffold(body: ErroDeCampo('Digite um valor maior que zero')),
+          ),
+        );
+        expect(
+          corDoTexto(tester, find.text('Digite um valor maior que zero')),
+          paleta.erro,
+          reason: 'a mensagem na pele ${paleta.comSombra ? 'clara' : 'escura'}',
+        );
+      }
+    });
+  });
 
   group('ícone sobre preenchimento cheio passa em 3:1', () {
     testWidgets('o glifo do estado ilustrado', (tester) async {

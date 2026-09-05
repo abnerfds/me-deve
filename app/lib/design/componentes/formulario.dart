@@ -28,8 +28,8 @@ class RotuloDeCampo extends StatelessWidget {
     // à direita, e o campo abaixo já é o dado.
     final estilo = paraEditar ? base.copyWith(fontSize: 13) : base;
     return Padding(
-      // `1g` cola o rótulo no campo com 6; `11d` respira 8.
-      padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 6),
+      // `27d` e `28a` colam o rótulo no campo com 7; `11d` respira 8.
+      padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 7),
       // Uma linha só, encolhendo se precisar: com o rótulo quebrando em duas, os dois campos de
       // data nasciam em alturas diferentes e o "×" de um flutuava na altura do rótulo do outro.
       // Rótulo é o que RN-180 manda encurtar quando falta largura.
@@ -65,7 +65,7 @@ class ErroDeCampo extends StatelessWidget {
     if (corte == -1) {
       return Padding(
         padding: _recuo,
-        child: Text(mensagem, style: Tipos.erroDeCampo),
+        child: Text(mensagem, style: Tipos.erroDeCampo.copyWith(color: context.cores.erro)),
       );
     }
 
@@ -73,7 +73,7 @@ class ErroDeCampo extends StatelessWidget {
     final saida = mensagem.substring(corte + _separador.length);
     final texto = Text.rich(
       TextSpan(
-        style: Tipos.erroDeCampo,
+        style: Tipos.erroDeCampo.copyWith(color: context.cores.erro),
         children: [
           TextSpan(text: antes),
           TextSpan(
@@ -103,7 +103,7 @@ class ErroDeCampo extends StatelessWidget {
 }
 
 /// O padding do campo em `1g` e o de `11d`, que é um pouco mais baixo.
-const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
+const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 18);
 const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 
 /// A observação aberta de `27d`, que nasce com três linhas.
@@ -111,7 +111,7 @@ const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
 
 /// O campo de data, que `27d` desenha com 52 de altura. Quem fecha os 48dp de alvo na fonte
 /// "Pequeno" do Android é o piso de altura do conteúdo, e não este padding.
-const _padraoDaData = EdgeInsets.symmetric(horizontal: 14, vertical: 14);
+const _padraoDaData = EdgeInsets.symmetric(horizontal: 14, vertical: 16.5);
 
 /// `27d` — o campo de dinheiro é mais alto que os outros: 64 contra 56.
 const _padraoDoDinheiro = EdgeInsets.symmetric(horizontal: 16, vertical: 16);

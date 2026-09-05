@@ -98,11 +98,17 @@ abstract final class Tipos {
   /// 18/700 — a inicial dentro do avatar (`5a`).
   static final inicialDoAvatar = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w700);
 
-  /// 13/400 — "Ainda tenho a receber" (`5a`).
-  static final rotuloDoTotal = _base.copyWith(fontSize: 13);
+  /// 13/600 — "Ainda tenho a receber" (`27a`), o mesmo rótulo de herói que `27b` e `27e`
+  /// escrevem acima do número, na mesma caixa de 15.
+  static final rotuloDoTotal = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 15 / 13,
+  );
 
-  /// 12/600 — as legendas embaixo da barra do topo (`5a`).
-  static final legendaDaBarra = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+  /// 13/400 — "já recebi R$ 760" embaixo da barra do topo (`27a`), na caixa de 15. O valor,
+  /// dentro dela, é 700 e verde — quem pede isso é o ponto de uso.
+  static final legendaDaBarra = _base.copyWith(fontSize: 13, height: 15 / 13);
 
   /// 14/700 — "Quem me deve" (`5a`).
   static final tituloDaLista = _base.copyWith(
@@ -358,7 +364,11 @@ abstract final class Tipos {
   static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12, height: 14 / 12);
 
   /// 16/700 — o nome no cartão de quem quitou (`27e`), onde ele divide a linha só com o valor.
-  static final nomeDoQuitado = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+  static final nomeDoQuitado = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    height: 19 / 16,
+  );
 
   /// 15/1,5 — a frase de "VAI FICAR ASSIM", o resumo do que vai ser salvo (`27d`).
   static final fraseDaPrevia = _base.copyWith(fontSize: 15, height: 1.5);
@@ -406,8 +416,13 @@ abstract final class Tipos {
     height: 1.2,
   );
 
-  /// 12/700 — os três chips do topo (`27a`).
-  static final chipDoTopo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
+  /// 12/700 — os três chips do topo (`27a`), na caixa de 14: com o 1,3 da casa o chip fechava
+  /// 30 onde o artboard mede 28.
+  static final chipDoTopo = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 14 / 12,
+  );
 
   /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);

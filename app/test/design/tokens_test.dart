@@ -103,6 +103,9 @@ void main() {
         'resumoDoDevedor': Tipos.resumoDoDevedor,
         'valorDaLegenda': Tipos.valorDaLegenda,
         'apoioDoCartao': Tipos.apoioDoCartao,
+        'rotuloDoTotal': Tipos.rotuloDoTotal,
+        'legendaDaBarra': Tipos.legendaDaBarra,
+        'chipDoTopo': Tipos.chipDoTopo,
         'rotuloDeCampo': Tipos.rotuloDeCampo,
         'valorDeCampo': Tipos.valorDeCampo,
         'dataDeCampo': Tipos.dataDeCampo,
@@ -194,6 +197,10 @@ void main() {
         'valorDeCampo': (Tipos.valorDeCampo, 20),
         'tituloSecao': (Tipos.tituloSecao, 24),
         'dinheiroDeNovaDivida': (Tipos.dinheiroDeNovaDivida, 32),
+        'nomeDoQuitado': (Tipos.nomeDoQuitado, 19),
+        'rotuloDoTotal': (Tipos.rotuloDoTotal, 15),
+        'legendaDaBarra': (Tipos.legendaDaBarra, 15),
+        'chipDoTopo': (Tipos.chipDoTopo, 14),
       };
 
       for (final entrada in caixas.entries) {
