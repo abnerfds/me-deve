@@ -190,7 +190,8 @@ enum _Variante { primario, secundario, destrutivo, contornado }
 
 /// Botão da régua de `1u`.
 ///
-/// Primário: 56dp, raio 999, 17/700 branco sobre verde.
+/// Primário: 56dp, raio 999, 17/700 sobre verde — 800 nas telas que o pedem (`rotuloForte`), e
+/// no `sobreAcao` de `16e`, que é branco no claro e quase preto no escuro.
 /// Secundário: 48dp, raio 999, borda 1,5 cinza, 15/700.
 /// Destrutivo: 56dp, vermelho, rótulo sempre com o verbo ("Apagar dívida", "Excluir minha conta").
 class BotaoMeDeve extends StatefulWidget {
@@ -201,6 +202,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.icone,
     this.altura,
     this.rotuloMenor = false,
+    this.rotuloForte = false,
     this.paddingLateral = Medidas.espaco16,
     this.rotuloNoEnvio,
     super.key,
@@ -214,6 +216,7 @@ class BotaoMeDeve extends StatefulWidget {
     super.key,
   }) : altura = null,
        rotuloMenor = false,
+       rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
        _variante = _Variante.secundario;
@@ -226,6 +229,7 @@ class BotaoMeDeve extends StatefulWidget {
     super.key,
   }) : altura = null,
        rotuloMenor = false,
+       rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
        _variante = _Variante.destrutivo;
@@ -244,6 +248,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.rotuloMenor = false,
     super.key,
   }) : altura = null,
+       rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
        _variante = _Variante.contornado;
@@ -264,6 +269,10 @@ class BotaoMeDeve extends StatefulWidget {
 
   /// 16/700 em vez de 17/700: os botões de `1m` e `4f`, onde o rótulo é uma frase.
   final bool rotuloMenor;
+
+  /// 17/**800** — o peso que `27b`, `27d` e `28a` escrevem na ação principal da tela. `9b`,
+  /// `9c`, `2a` e `1i` desenham o mesmo botão em 700, então quem sabe é quem chama.
+  final bool rotuloForte;
 
   /// `1m` desenha "Tentar de novo" com 40 de cada lado — o botão fica mais largo que o texto,
   /// no meio de uma tela que não tem mais nada.
@@ -319,9 +328,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
         }.copyWith(
           color: corDoTexto,
           fontSize: widget.rotuloMenor ? 16 : null,
-          // `27b` e `27d` escrevem o rótulo do botão cheio em 800; o contornado de `9b` fica nos
-          // 700 do token, porque ali os dois botões são o mesmo corpo, um com verde e outro sem.
-          fontWeight: comBorda ? null : FontWeight.w800,
+          fontWeight: widget.rotuloForte ? FontWeight.w800 : null,
         );
 
     // O anel escuta o foco do `InkWell` lá de baixo, sem virar um destino de travessia próprio:
@@ -500,7 +507,7 @@ class BotaoWhatsApp extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                 ),
-                const SizedBox(width: Medidas.espaco8),
+                const SizedBox(width: 10),
                 Flexible(
                   child: Text(
                     'Cobrar pelo WhatsApp',

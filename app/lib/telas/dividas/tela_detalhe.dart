@@ -90,7 +90,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                   ],
                 ),
               ),
-              const SizedBox(height: Medidas.espaco12),
+              const SizedBox(height: 14),
               _acoes(),
             ],
           ),
@@ -252,6 +252,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     return Column(
       children: [
         BotaoMeDeve.primario(
+          rotuloForte: true,
           rotulo: 'Registrar pagamento',
           carregando: carregando,
           altura: 58,

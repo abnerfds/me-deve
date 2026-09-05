@@ -246,7 +246,7 @@ void main() {
       );
     });
 
-    testWidgets('RN-181 — o dinheiro sai em 26 com os centavos a 17, sem quebrar', (tester) async {
+    testWidgets('RN-181 — o dinheiro sai em 26 com os centavos a 60%, sem quebrar', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
       await preencher(tester);
@@ -259,7 +259,9 @@ void main() {
       final partes = ((rich.text as TextSpan).children!.first as TextSpan).children!;
       expect(partes.first.style?.fontSize, 26);
       expect(partes.last.toPlainText(), ',99');
-      expect(partes.last.style?.fontSize, 17);
+      // 60% do valor, como em toda parte: `27d` escreve 17 (65%), e uma proporção que muda de
+      // tela em tela deixa de ser regra.
+      expect(partes.last.style?.fontSize, closeTo(26 * 0.6, 0.01));
       // Uma linha só: "R\$ 999.999,99" partido em duas vira dois números.
       expect(rich.maxLines, 1);
       expect(rich.softWrap, isFalse);

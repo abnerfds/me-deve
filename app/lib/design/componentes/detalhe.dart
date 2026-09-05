@@ -44,16 +44,31 @@ class CabecalhoDoDevedor extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            _Redondo(rotulo: Icones.voltar.nome, icone: Icones.voltar.desenho, aoTocar: aoVoltar),
-            const Spacer(),
-            _Redondo(
-              rotulo: Icones.maisOpcoes.nome,
-              icone: Icones.maisOpcoes.desenho,
-              aoTocar: aoAbrirMenu,
-            ),
-          ],
+        // Os 4 que sobram entre o disco de 40 e a área de toque de 48 saem para fora do padding
+        // da tela, de cada lado — é o que põe os dois círculos na margem que o desenho mede.
+        Transform.translate(
+          offset: const Offset(0, -4),
+          child: Row(
+            children: [
+              Transform.translate(
+                offset: const Offset(-4, 0),
+                child: _Redondo(
+                  rotulo: Icones.voltar.nome,
+                  icone: Icones.voltar.desenho,
+                  aoTocar: aoVoltar,
+                ),
+              ),
+              const Spacer(),
+              Transform.translate(
+                offset: const Offset(4, 0),
+                child: _Redondo(
+                  rotulo: Icones.maisOpcoes.nome,
+                  icone: Icones.maisOpcoes.desenho,
+                  aoTocar: aoAbrirMenu,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: Medidas.espaco12),
         Row(
@@ -231,7 +246,7 @@ class CartaoDeSaldo extends StatelessWidget {
             Container(
               padding: const EdgeInsets.only(top: 14),
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: context.cores.superficieApoio)),
+                border: Border(top: BorderSide(color: context.cores.divisor)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -547,3 +547,25 @@ trecho volta junto.
 66,7%, contra os 60% que RN-181 fixou e que o mesmo turno aplica em todo o resto. O app segue a
 regra; a diferença é de 1,2dp por cartão. É a única contradição do desenho consigo mesmo neste
 turno.
+
+## Segunda rodada do `t27`: quatro contradições que ficam com o app
+
+**As cores do botão do WhatsApp.** `27b` desenha borda, texto e bolinha em `#6FCB80` — o verde da
+marca. `16e` tem linha própria para "WhatsApp — contorno `#4CC96A`" e `1u` escreve "ícone
+`#25D366` só dentro do botão do WhatsApp". O app segue os dois tokens; a geometria (borda 1,5,
+bolinha de 12, folga 10) segue `27b`. Se o verde do WhatsApp devia mesmo virar o verde do app,
+é uma linha em `16e` — e aí o botão deixa de ser reconhecível como "o do WhatsApp".
+
+**A observação de `27d`.** O artboard escreve `min-height:76px` (cerca de duas linhas e um
+quarto) e a nota do mesmo turno diz "a observação já nasce com três linhas, então o texto não
+chega truncado ao banco". O app seguiu a nota: 96dp. Duas linhas e um quarto é altura de caixa
+que ninguém sabe se pode crescer.
+
+**A altura do botão de salvar.** `27d` desenha 54 e o app usa os 56 de `alturaBotaoPrimario`, que
+é o token de todas as telas — o mesmo caso já registrado para o rodapé de `27b`.
+
+**Os 34 do valor herói de `27b`.** O artboard escreve 34px em "R$ 982.654,32", e a nota diz "34
+quando tem sete dígitos". O número tem **seis** dígitos inteiros: pela escada de RN-181 ele sai em
+40, e é o que o app faz. Para o herói dessa tela sair em 34, a escada teria de contar os dígitos
+**com** os centavos — o que mudaria todos os valores do app, inclusive os do cartão de `27a`, que
+o próprio turno mediu e aprovou.

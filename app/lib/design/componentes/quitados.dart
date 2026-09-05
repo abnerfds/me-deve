@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../dados/dinheiro.dart';
 import '../cores.dart';
-import '../icones.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'botoes.dart';
+import 'cartoes.dart';
 import 'valor.dart';
 
 /// `27e` — o topo de Quitados: um número que resume tudo o que a lista abaixo mostra.
@@ -105,17 +105,9 @@ class CardDeQuitado extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: context.cores.containerVerde,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        // O ✓ é ícone, e não texto: a Figtree não tem o glifo.
-                        child: Icon(Icones.confirmado.desenho, size: 18, color: context.cores.acao),
-                      ),
+                      // O mesmo `Avatar` do resto do app: ele já troca a inicial pelo ✓ quando
+                      // o status é quitada, e o glifo é ícone porque a Figtree não o tem.
+                      const Avatar(inicial: '', status: StatusVisual.quitada, lado: 36),
                       const SizedBox(width: Medidas.espaco12),
                       Expanded(
                         child: Text(

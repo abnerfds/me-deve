@@ -316,6 +316,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
               ),
               SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12),
               BotaoMeDeve.primario(
+                rotuloForte: true,
                 rotulo: reconhecido == null
                     ? 'Salvar dívida'
                     : 'Adicionar às dívidas do ${_primeiroNome(reconhecido.nome)}',

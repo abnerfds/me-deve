@@ -319,6 +319,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
               ],
               const SizedBox(height: Medidas.espaco16),
               BotaoMeDeve.primario(
+                rotuloForte: true,
                 rotulo: 'Salvar alterações',
                 carregando: widget.enviando,
                 aoTocar: _salvar,

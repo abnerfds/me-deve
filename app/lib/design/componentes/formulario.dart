@@ -8,7 +8,7 @@ import '../medidas.dart';
 import '../tipografia.dart';
 import '../icones.dart';
 
-/// Rótulo acima do campo (`1g`): 13/600 cinza.
+/// Rótulo acima do campo (`27d`): 14/700 cinza; em `11d` ele cai para 13.
 class RotuloDeCampo extends StatelessWidget {
   const RotuloDeCampo(this.texto, {this.paraEditar = false, super.key});
 
@@ -108,8 +108,8 @@ const _padraoDoDinheiro = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
 const _padraoDaLinha = EdgeInsets.symmetric(horizontal: 10, vertical: 9);
 const _raioDaLinha = 12.0;
 
-/// Moldura de campo do formulário (`1g`): raio 16, borda 1,5 cinza em repouso, 2 verde no foco,
-/// 2 vermelha no erro — com a mensagem 13/700 logo abaixo (`11b`).
+/// Moldura de campo do formulário (`27d`): raio 16 e borda 1,5 — cinza em repouso, verde no
+/// foco, vermelha no erro, com a mensagem 13/700 logo abaixo (`11b`).
 class MolduraDeCampo extends StatelessWidget {
   const MolduraDeCampo({
     required this.child,
@@ -282,7 +282,7 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
   }
 }
 
-/// Campo de dinheiro de `1g`: 24/800, teclado numérico, centavos em cinza.
+/// Campo de dinheiro: 26/800 em `27d`, 24/800 em `28a`, teclado numérico e centavos em cinza.
 ///
 /// Digita-se em centavos e a máscara monta o valor — é o que evita o usuário se perder com
 /// vírgula e ponto, e o que garante que nada vire `double` no caminho (RN-020).
@@ -398,7 +398,12 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
     if (widget.paraEditar && !widget.naLinha) return _estiloDoValor;
     // `27d` — 17 em cinza contra os 26 do valor, o par exato do desenho.
     if (widget.naNovaDivida) {
-      return _estiloDoValor.copyWith(fontSize: 17, color: context.cores.textoSecundario);
+      // RN-181 — 60% do valor, a mesma proporção do resto do app. `27d` escreve 17 sobre 26
+      // (65%), e uma regra que muda de tela em tela deixa de ser regra.
+      return _estiloDoValor.copyWith(
+        fontSize: Tipos.dinheiroDeNovaDivida.fontSize! * 0.6,
+        color: context.cores.textoSecundario,
+      );
     }
     return _estiloDoValor.copyWith(color: context.cores.dica, fontWeight: FontWeight.w600);
   }
@@ -585,7 +590,9 @@ class BotaoDeContatos extends StatelessWidget {
               // `27d` — 72 fixos: o nome ocupa a linha inteira menos esta largura, e quem
               // trunca, se faltar espaço, é o nome — nunca o botão nem o valor (RN-180).
               width: 72,
-              height: Medidas.alturaCampo,
+              // A altura é a do campo ao lado, que o desenho fixa em 56: os dois têm raio 16 e
+              // ficam encostados, e três pontos de degrau na base aparecem.
+              height: 56,
               // `min` e `FittedBox`: a altura é a do campo ao lado, que o desenho fixa, e com a
               // fonte grande do sistema o ícone mais o rótulo passavam dela. Encolher o conteúdo
               // é melhor que estourar a linha — e o alvo de toque continua o mesmo.
@@ -642,7 +649,7 @@ class PreviaDaDivida extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: context.cores.superficieApoio,
+          color: context.cores.superficie,
           borderRadius: Medidas.raioCampoBorda,
         ),
         child: Column(
@@ -731,11 +738,12 @@ class AvisoAmbar extends StatelessWidget {
   }
 }
 
-/// Cabeçalho de tela com seta e título (`1g`, `11d`, `9a`).
+/// Cabeçalho de tela com seta e título (`27d`, `27e`, `28a`).
 ///
-/// Duas medidas no desenho: as telas de formulário (`1g`, `12b`) usam gap 12 e título 22/800;
-/// as de dentro de um fluxo (`11c`, `11d`) usam gap 8, título 20/800 e puxam o círculo 8 para
-/// fora do padding. E o círculo é branco quando o fundo da tela é o cinza `#F8F9FA`.
+/// Uma medida só: disco de 40, 14 até o título e título 20/800, com o círculo puxado 8 para fora
+/// do padding. Os três artboards mais novos desenham exatamente isto, e o app tinha duas
+/// montagens diferentes para a mesma peça. O círculo é branco quando o fundo da tela é o cinza
+/// `#F8F9FA`.
 class CabecalhoDeTela extends StatelessWidget {
   const CabecalhoDeTela({
     required this.titulo,
@@ -805,8 +813,10 @@ class CabecalhoDeTela extends StatelessWidget {
       ],
     );
 
-    // O `margin-left:-8` do desenho: o círculo encosta na margem da tela, e o título vem junto.
-    return Transform.translate(offset: const Offset(-8, 0), child: linha);
+    // O disco tem 40 e a área de toque, 48: os 4 que sobram de cada lado saem para fora do
+    // padding da tela, e não para dentro. Sem isto o círculo desenhado nascia 4dp adiante da
+    // margem e 4dp abaixo do topo, e tudo o que vem embaixo descia junto.
+    return Transform.translate(offset: const Offset(-4, -4), child: linha);
   }
 }
 
@@ -842,7 +852,7 @@ class _TirarAData extends StatelessWidget {
             child: InkWell(
               onTap: aoTocar,
               customBorder: const CircleBorder(),
-              child: Icon(Icones.fechar.desenho, size: 16, color: context.cores.dica),
+              child: Icon(Icones.fechar.desenho, size: 16, color: context.cores.textoSecundario),
             ),
           ),
         ),
