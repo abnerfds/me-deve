@@ -345,7 +345,10 @@ class _BotaoDoPro extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               rotulo,
-              style: Tipos.botaoDoPro,
+              // Sem a cor, o `Material` acima entrega o texto do tema: no escuro isso é
+              // quase-branco sobre o verde claro, 1,65:1 — o pior contraste do app, e na única
+              // chamada paga que ele tem (`16e`).
+              style: Tipos.botaoDoPro.copyWith(color: context.cores.sobreAcao),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

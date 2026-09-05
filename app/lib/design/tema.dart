@@ -27,7 +27,7 @@ ThemeData construirTema({Paleta paleta = paletaClara}) {
       primaryContainer: paleta.containerVerde,
       onPrimaryContainer: paleta.acaoEscura,
       error: paleta.erro,
-      onError: paleta.sobreAcao,
+      onError: paleta.sobreDestrutiva,
       errorContainer: paleta.containerVermelho,
       surface: paleta.superficie,
       onSurface: paleta.texto,

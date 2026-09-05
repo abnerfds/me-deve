@@ -85,8 +85,9 @@ void main() {
     testWidgets('a data com ano inteiro cabe no campo de 360dp', (tester) async {
       // O "×" que tira a data reserva a faixa dele à direita, e a reserva chegou a comer o ano:
       // "15/08/2026" saía "15/08/2…" num aparelho de 360dp com a fonte normal. Data cortada é
-      // dado perdido; quem cede aqui é o corpo do texto.
-      tester.view.physicalSize = const Size(360, 800);
+      // dado perdido; quem cede aqui é o corpo do texto. Em 320 — o piso que ainda se encontra
+      // — é onde as duas datas gêmeas divergem se a reserva valer só para uma delas.
+      tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
         tester.view.resetPhysicalSize();
@@ -98,10 +99,21 @@ void main() {
 
       final paragrafo = tester.renderObject<RenderParagraph>(find.text('15/08/2026'));
       expect(paragrafo.didExceedMaxLines, isFalse);
+      // Dentro de um `FittedBox` o parágrafo é medido sem restrição, então comparar o tamanho
+      // dele com o próprio intrínseco é sempre verdade. Quem prova que a data cabe é a caixa
+      // pintada contra a moldura do campo, que já inclui a escala do `FittedBox`.
+      final campo = tester.getRect(
+        find.ancestor(of: find.text('15/08/2026'), matching: find.byType(MolduraDeCampo)).first,
+      );
+      expect(tester.getRect(find.text('15/08/2026')).right, lessThanOrEqualTo(campo.right));
+
+      // E as duas datas gêmeas saem do mesmo tamanho **pintado**: com larguras úteis
+      // diferentes, uma encolhia e a outra não, lado a lado. O `FittedBox` escala por
+      // transformação e não mexe no `fontSize`, então quem denuncia isso é o retângulo na tela.
       expect(
-        paragrafo.size.width,
-        greaterThanOrEqualTo(paragrafo.getMaxIntrinsicWidth(double.infinity) - 0.5),
-        reason: 'a data está sendo pintada para fora do campo',
+        tester.getRect(find.text('15/08/2026')).height,
+        closeTo(tester.getRect(find.text('02/06/2026')).height, 0.5),
+        reason: 'as duas datas do par saíram com tamanhos diferentes',
       );
     });
   });

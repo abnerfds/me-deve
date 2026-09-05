@@ -438,7 +438,7 @@ class _LinhaDaBusca extends StatelessWidget {
         ),
         const SizedBox(width: Medidas.espaco8),
         // Sem para onde voltar, "Limpar" não aparece: a linha vira só o aviso do recorte.
-        if (aoLimpar != null) AcaoDeLinha(rotulo: 'Limpar', aoTocar: aoLimpar!, flexivel: false),
+        if (aoLimpar != null) AcaoDeLinha(rotulo: 'Limpar', aoTocar: aoLimpar!),
       ],
     );
   }

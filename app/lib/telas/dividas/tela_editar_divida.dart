@@ -498,7 +498,9 @@ class _LinhaFechada extends StatelessWidget {
       // Altura em vez de padding: `28a` desenha a linha fechada com 52, e dentro dela mora um
       // alvo de toque de 48 ("Editar"). Com padding vertical, os dois se somavam e a linha ia a
       // 73; com a altura mínima, o alvo cabe e a linha fica no tamanho do desenho.
-      constraints: const BoxConstraints(minHeight: 52 - 2 * Medidas.bordaCampoRepouso),
+      // 52 cheios: o `ConstrainedBox` que o `Container` monta fica **por fora** da borda, então
+      // descontar a borda aqui tirava 3dp da linha que `28a` desenha.
+      constraints: const BoxConstraints(minHeight: 52),
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         borderRadius: Medidas.raioCampoBorda,
@@ -587,7 +589,6 @@ class _LinhaEmEdicao extends StatelessWidget {
             aoTocar: aoRemover,
             destrutiva: true,
             desabilitada: enviando,
-            flexivel: false,
           ),
         ],
       ),

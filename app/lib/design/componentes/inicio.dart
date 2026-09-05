@@ -690,11 +690,7 @@ class EstadoIlustrado extends StatelessWidget {
       alignment: Alignment.center,
       // Sobre o verde cheio vale o par de contraste de `16e`: branco em cima dele fica em 2:1
       // no tema escuro, abaixo dos 3:1 que um elemento gráfico precisa.
-      child: Icon(
-        glifo,
-        size: 30,
-        color: corDaForma == context.cores.acao ? context.cores.sobreAcao : context.cores.branco,
-      ),
+      child: Icon(glifo, size: 30, color: context.sobreOCheio(corDaForma)),
     );
   }
 }

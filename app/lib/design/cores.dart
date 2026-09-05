@@ -221,4 +221,17 @@ const paletaEscura = Paleta(
 /// widget serve às duas peles sem `if` nenhum.
 extension CoresDoTema on BuildContext {
   Paleta get cores => Theme.of(this).extension<Paleta>() ?? paletaClara;
+
+  /// A cor do que vai **em cima** de um fundo cheio.
+  ///
+  /// Cada cor cheia tem o seu par em `16e`, e o par não é branco: no escuro o verde e o vermelho
+  /// clareiam, e o branco em cima deles fica em 2:1 e 2,4:1 — abaixo de AA para texto e dos 3:1
+  /// de um elemento gráfico. Quem pinta rótulo, ícone ou spinner sobre um preenchimento pergunta
+  /// aqui em vez de escolher.
+  Color sobreOCheio(Color fundo) {
+    final paleta = cores;
+    if (fundo == paleta.acao || fundo == paleta.acaoEscura) return paleta.sobreAcao;
+    if (fundo == paleta.destrutiva || fundo == paleta.erro) return paleta.sobreDestrutiva;
+    return paleta.branco;
+  }
 }

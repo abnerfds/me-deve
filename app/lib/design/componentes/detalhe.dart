@@ -333,6 +333,10 @@ class _Regua extends StatelessWidget {
               maxLines: 1,
             )..layout();
             if (pintor.width > coluna - 1) fator = math.min(fator, (coluna - 1) / pintor.width);
+            // Cada `TextPainter` com `layout()` segura um parágrafo nativo até o coletor passar,
+            // e este cálculo refaz seis deles a cada layout — inclusive a cada quadro de
+            // rolagem, porque a régua vive dentro da lista do detalhe.
+            pintor.dispose();
           }
           return fator;
         }

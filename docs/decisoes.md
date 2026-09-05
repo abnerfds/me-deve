@@ -595,3 +595,15 @@ quando "Salvando…" é o único texto da tela. O spinner ao lado já diz que a 
 vermelho cheio" e nenhum artboard escuro desenha o botão destrutivo — mas ele existe no app, e o
 branco sobre o salmão `#F28B82` do tema escuro dá 2,4:1 no "Excluir minha conta". O token entrou
 com o mesmo papel que `sobreAcao` já tinha para o verde.
+
+## O piso de 12 cede na régua de datas quando a tela é de 320dp
+
+`27b` desenha três colunas com "EMPRESTADO", "COMBINADO" e "ÚLTIMO PGTO.". Num aparelho de 320dp
+cada coluna tem 74 pontos, e a maior das três palavras pede 87 no corpo de 12 — não há como as
+três caberem sem encolher. A escolha é entre um rótulo menor e uma palavra cortada no meio, e
+RN-180 já decidiu essa: quem cede é o rótulo, nunca o dado.
+
+O rótulo desce a 10,3 nessa largura, abaixo do "12 mínimo absoluto" que a escala declara. Fica
+assim, com um piso de 9 guardado por teste, até o desenho dizer o que fazer: abreviar ("ÚLT.
+PGTO."), empilhar as três colunas ou aceitar duas linhas por coluna. Nos 360dp e 393dp que os
+aparelhos de verdade têm, o rótulo sai nos 12 inteiros.

@@ -242,7 +242,7 @@ void main() {
             home: Scaffold(
               body: Center(
                 child: SizedBox(
-                  width: 300,
+                  width: 220,
                   child: CardDeQuitado(
                     nome: rico.nome,
                     valorFormatado: rico.totalPagoFormatado,
@@ -264,11 +264,9 @@ void main() {
         matching: find.byType(ValorGrande),
       );
       expect(tester.getRect(noCartao).right, lessThanOrEqualTo(cartao.right));
-      // O `FittedBox` mede o filho sem restrição, então comparar o parágrafo com o próprio
-      // intrínseco é sempre verdade aqui — quem prova que o valor coube é o estouro que não
-      // aconteceu (acima) e a borda do cartão (logo acima). O que falta é o nome ter sobrado
-      // com largura: sem isso, "cabe" poderia significar "o nome sumiu".
-      expect(tester.getRect(find.text(rico.nome)).width, greaterThan(60));
+      // E o nome não some: numa faixa em que nem tudo cabe, ele trunca — mas continua sendo
+      // lido. Zero de largura seria "cabe" no sentido errado.
+      expect(tester.getRect(find.text(rico.nome)).width, greaterThan(20));
     });
 
     testWidgets('com duas dívidas acertadas, a linha conta as dívidas em vez da observação', (

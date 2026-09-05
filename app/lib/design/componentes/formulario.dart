@@ -497,17 +497,26 @@ class CampoDeData extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // O estilo do texto e o piso da caixa saem do **mesmo** token: o piso usava o do formulário
+    // mesmo dentro da linha de pagamento de `11d`, onde o texto é dois pontos menor.
+    final estiloDaData = naLinha
+        ? Tipos.dataNaLinha
+        : (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (rotulo != null) RotuloDeCampo(rotulo!, paraEditar: paraEditar),
+        // O rótulo entra no `label` do campo logo abaixo; visível ao leitor de tela aqui, ele
+        // seria lido duas vezes — "Quando emprestei" e depois "Quando emprestei: 02/06/2026".
+        if (rotulo != null) ExcludeSemantics(child: RotuloDeCampo(rotulo!, paraEditar: paraEditar)),
         Stack(
           alignment: Alignment.centerRight,
           children: [
             Semantics(
               container: true,
               button: true,
-              label: '$rotulo: $texto',
+              // Sem rótulo, o nó anuncia só o que está escrito: com a interpolação crua, a data
+              // da linha de pagamento de `11d` era anunciada como "null: 10/07".
+              label: rotulo == null ? texto : '$rotulo: $texto',
               excludeSemantics: true,
               // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o
               // TalkBack anuncia o botão e o duplo-toque não chama nada. É por isso que o "×"
@@ -528,36 +537,32 @@ class CampoDeData extends StatelessWidget {
                     raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
                     child: Padding(
                       // A faixa do "×" fica reservada: sem ela a data passava por baixo dele.
-                      padding: EdgeInsets.only(right: aoLimpar == null ? 0 : 36),
+                      // A faixa do "×" é reservada **sempre** que o campo pode ganhar um, e não
+                      // só quando ele está lá: as duas datas de `27d` são gêmeas, e com larguras
+                      // úteis diferentes uma encolhia o texto e a outra não — dois tamanhos na
+                      // mesma linha. São 20: o glifo de 16 fica no meio do alvo de 48, ou seja
+                      // a 16 da borda, e 4 de folga bastam.
+                      padding: EdgeInsets.only(right: naLinha ? 0 : 20),
                       // A altura do campo continua sendo a da linha de texto **cheia**: o
                       // `FittedBox` encolhe o que está escrito, e sem este piso ele encolhia a
                       // caixa junto — o alvo de toque do campo caía para 45.
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: MediaQuery.textScalerOf(context).scale(
-                            (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).fontSize! *
-                                1.3,
-                          ),
+                          minHeight: MediaQuery.textScalerOf(
+                            context,
+                          ).scale(estiloDaData.fontSize! * 1.3),
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
                             texto,
-                            style:
-                                (naLinha
-                                        ? Tipos.dataNaLinha
-                                        : (paraEditar
-                                              ? Tipos.valorDeCampoEditar
-                                              : Tipos.dataDeCampo))
-                                    .copyWith(
-                                      // Vazio, o campo é estado e não dado: um peso abaixo, no
-                                      // cinza secundário de `27d`.
-                                      color: vazio
-                                          ? context.cores.textoSecundario
-                                          : context.cores.texto,
-                                      fontWeight: vazio ? FontWeight.w600 : null,
-                                    ),
+                            style: estiloDaData.copyWith(
+                              // Vazio, o campo é estado e não dado: um peso abaixo, no
+                              // cinza secundário de `27d`.
+                              color: vazio ? context.cores.textoSecundario : context.cores.texto,
+                              fontWeight: vazio ? FontWeight.w600 : null,
+                            ),
                             maxLines: 1,
                             softWrap: false,
                           ),

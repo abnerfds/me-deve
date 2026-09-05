@@ -531,29 +531,22 @@ class BotaoWhatsApp extends StatelessWidget {
 ///
 /// `IntrinsicWidth` pede a largura natural e ignora o que sobrou: com a fonte grande do
 /// sistema, "+ Registrar" empurrava a linha para fora da tela em vez de encolher.
+/// A ação toma a largura do próprio rótulo, e o resto da linha fica com o dado ao lado.
+///
+/// `Flexible` ao lado de um `Expanded` divide o espaço livre **meio a meio**, e o que a ação não
+/// usa não volta para o vizinho: "Editar" reservava 142dp para um rótulo de 44 enquanto a data
+/// do pagamento ao lado saía "10/07/20…". Quem cede largura é o rótulo, nunca o dado (RN-180).
+///
+/// `IntrinsicWidth` fecha a caixa na largura do texto, e o mínimo de 48 continua vindo do
+/// `ConstrainedBox` de dentro — sem ele, o alvo ficava preso nos 47 que "Editar" mede na fonte
+/// "Pequeno" do Android.
 class _LarguraDoTexto extends StatelessWidget {
-  const _LarguraDoTexto({required this.child, required this.flexivel});
+  const _LarguraDoTexto({required this.child});
 
   final Widget child;
-  final bool flexivel;
 
   @override
-  Widget build(BuildContext context) {
-    // `Flexible` sem `IntrinsicWidth`: o intrínseco media a largura natural do texto e a
-    // escrevia como largura final, e o alvo do `InkWell` ficava preso nela — 47dp na fonte
-    // "Pequeno" do Android. Quem garante o mínimo é o `ConstrainedBox` lá dentro.
-    // Fora de um `Flexible`, a `Row` entrega largura ilimitada — e o `Center` lá dentro não
-    // sabe o que fazer com ela. O `IntrinsicWidth` fecha a conta na largura do texto, que é o
-    // que a ação pede; o mínimo de 48 continua vindo do `ConstrainedBox` de dentro.
-    // Alinhado à direita dentro da fatia: a ação vive na ponta da linha, e encolher a caixa
-    // até o texto a jogava para o começo do espaço que sobrou — "Trocar" nascia 47dp adiante
-    // da borda, e "Editar" saía do prumo de "Remover", que não é flexível.
-    return flexivel
-        ? Flexible(
-            child: Align(alignment: Alignment.centerRight, child: child),
-          )
-        : IntrinsicWidth(child: child);
-  }
+  Widget build(BuildContext context) => IntrinsicWidth(child: child);
 }
 
 /// Uma ação de texto dentro de uma linha: "Trocar", "Editar", "Remover", "+ Registrar".
@@ -568,14 +561,8 @@ class AcaoDeLinha extends StatelessWidget {
     required this.aoTocar,
     this.destrutiva = false,
     this.desabilitada = false,
-    this.flexivel = true,
     super.key,
   });
-
-  /// Numa linha onde os vizinhos são campos que dividem o espaço, a ação sai do rateio: com
-  /// ela dentro, "Remover" chegava a caber em "Re". Quem cede largura é o rótulo, nunca o dado
-  /// — e aqui o rótulo é a própria ação.
-  final bool flexivel;
 
   final String rotulo;
   final VoidCallback aoTocar;
@@ -597,7 +584,6 @@ class AcaoDeLinha extends StatelessWidget {
     // enquanto o TalkBack e o gate liam 48. Numa linha que já tem 48 ou mais isto não muda
     // nada; numa mais baixa, ela cresce, que é o preço de o alvo existir.
     return _LarguraDoTexto(
-      flexivel: flexivel,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
         child: Builder(

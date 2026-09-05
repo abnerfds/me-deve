@@ -193,7 +193,13 @@ abstract final class Tipos {
   static final valorDeCampo = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
 
   /// 17/600 — o texto lido dentro dos campos de `11d`, onde eles têm o mesmo peso.
-  static final valorDeCampoEditar = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
+  ///
+  /// Tabular pelo mesmo motivo de [dataDeCampo]: os campos de `11d` guardam datas.
+  static final valorDeCampoEditar = _base.copyWith(
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
+    fontFeatures: _tabular,
+  );
 
   /// 26/800 com -0,5 — o dinheiro digitado em `27d`, o único campo grande da tela.
   ///
@@ -222,7 +228,15 @@ abstract final class Tipos {
 
   /// 16/700 — os campos de data, um pouco menores por virem lado a lado (`27d`). Vazio, o
   /// campo cai para 600: "Sem prazo" é estado, não dado.
-  static final dataDeCampo = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+  ///
+  /// Tabular como todo número do app: sem isso "02/06/2026" e "15/08/2026" têm larguras
+  /// diferentes, e as duas datas gêmeas de `27d` encolhem em fatores diferentes quando a linha
+  /// aperta — dois tamanhos de texto lado a lado.
+  static final dataDeCampo = _base.copyWith(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    fontFeatures: _tabular,
+  );
 
   /// 15/1,5 — a observação aberta do formulário (`27d`), que nasce com três linhas.
   static final observacaoDeCampo = _base.copyWith(fontSize: 15, height: 1.5);

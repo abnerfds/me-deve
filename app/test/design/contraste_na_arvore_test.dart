@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/ajustes.dart';
+import 'package:medeve/design/componentes/botoes.dart';
+import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/teo.dart';
+import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/icones.dart';
+import 'package:medeve/design/tema.dart';
+
+import '../apoio/contraste.dart';
+import '../apoio/cor_do_texto.dart';
+
+/// O contraste do que é **pintado**, e não o dos tokens soltos.
+///
+/// O gate de `tokens_test` compara par de token com par de token, e por construção não alcança
+/// quem esqueceu de usar o token: foi assim que o botão do Pro passou a sair em 1,65:1 no tema
+/// escuro enquanto o teste do par `sobreAcao`/`acao` seguia verde. Aqui a cor sai da árvore
+/// montada, resolvida como o Flutter a resolve ao pintar, e nas **duas** peles — no claro os
+/// três tokens de texto sobre cheio são o mesmo branco, então uma troca esquecida só aparece
+/// no escuro.
+void main() {
+  /// A cor de fundo do preenchimento em que [texto] está pintado.
+  Color fundoDe(WidgetTester tester, Finder texto) {
+    // Do texto para fora, o **primeiro** preenchimento que aparecer: é ele que fica atrás do
+    // rótulo. Começar pelo `Material` traria o fundo da tela, que não é o que se está lendo.
+    final ancestrais = find.ancestor(of: texto, matching: find.byWidgetPredicate((_) => true));
+    for (final elemento in ancestrais.evaluate()) {
+      final widget = elemento.widget;
+      final cor = switch (widget) {
+        Material(:final color) => color,
+        Container(:final decoration) => (decoration as BoxDecoration?)?.color,
+        DecoratedBox(:final decoration) => (decoration as BoxDecoration?)?.color,
+        _ => null,
+      };
+      if (cor != null && cor != Colors.transparent) return cor;
+    }
+    throw StateError('nenhum preenchimento atrás do texto');
+  }
+
+  Future<void> conferir(
+    WidgetTester tester,
+    Widget alvo,
+    String rotulo, {
+    double minimo = 4.5,
+  }) async {
+    for (final paleta in [paletaClara, paletaEscura]) {
+      // A `key` por pele não é enfeite: sem ela o Flutter reconhece a mesma árvore entre as duas
+      // montagens, reaproveita os elementos e a segunda pele nunca chega a ser pintada — o teste
+      // mediria a clara duas vezes e diria que o escuro passa.
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(paleta.comSombra),
+          theme: construirTema(paleta: paleta),
+          home: Scaffold(body: Center(child: alvo)),
+        ),
+      );
+      final texto = find.text(rotulo);
+      final cor = corDoTexto(tester, texto)!;
+      expect(
+        contraste(cor, fundoDe(tester, texto)),
+        greaterThanOrEqualTo(minimo),
+        reason:
+            '"$rotulo" sobre o preenchimento, na pele ${paleta == paletaClara ? 'clara' : 'escura'}',
+      );
+    }
+  }
+
+  group('texto sobre preenchimento cheio passa em AA nas duas peles', () {
+    testWidgets('botão primário', (tester) async {
+      await conferir(
+        tester,
+        BotaoMeDeve.primario(rotulo: 'Salvar dívida', aoTocar: () {}, rotuloForte: true),
+        'Salvar dívida',
+      );
+    });
+
+    testWidgets('botão destrutivo', (tester) async {
+      await conferir(
+        tester,
+        BotaoMeDeve.destrutivo(rotulo: 'Excluir minha conta', aoTocar: () {}),
+        'Excluir minha conta',
+      );
+    });
+
+    testWidgets('botão do card do Pro', (tester) async {
+      await conferir(tester, CardDoPro(aoAssinar: () {}), 'Experimentar 1 mês grátis');
+    });
+
+    testWidgets('chip preenchido da conversa', (tester) async {
+      await conferir(
+        tester,
+        ChipDaConversa(rotulo: 'Criar dívida', aoTocar: () {}, preenchido: true),
+        'Criar dívida',
+      );
+    });
+
+    testWidgets('chip destrutivo da conversa', (tester) async {
+      await conferir(
+        tester,
+        Builder(
+          builder: (context) => ChipDaConversa(
+            rotulo: 'Apagar dívida',
+            aoTocar: () {},
+            preenchido: true,
+            cor: context.cores.destrutiva,
+          ),
+        ),
+        'Apagar dívida',
+      );
+    });
+  });
+
+  _semParDeclarado();
+
+  group('ícone sobre preenchimento cheio passa em 3:1', () {
+    testWidgets('o glifo do estado ilustrado', (tester) async {
+      for (final paleta in [paletaClara, paletaEscura]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(paleta.comSombra),
+            theme: construirTema(paleta: paleta),
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => EstadoIlustrado(
+                  titulo: 'Ninguém quitou ainda',
+                  descricao: 'Quando alguém acertar tudo com você, o histórico fica aqui.',
+                  icone: Icones.confirmado.desenho,
+                  corDoCirculo: context.cores.containerVerde,
+                  corDaForma: context.cores.acao,
+                ),
+              ),
+            ),
+          ),
+        );
+        final icone = tester.widget<Icon>(find.byIcon(Icones.confirmado.desenho));
+        expect(
+          contraste(icone.color!, paleta.acao),
+          greaterThanOrEqualTo(3.0),
+          reason: 'o glifo sobre o verde cheio',
+        );
+      }
+    });
+  });
+}
+
+/// Um fundo que não é nenhum dos cheios da paleta cai no branco — é o caso do estado ilustrado
+/// de `1m`, cujo losango é vermelho de erro e não leva ícone, e o de qualquer preenchimento
+/// novo que apareça sem par declarado.
+void _semParDeclarado() {
+  testWidgets('fundo sem par declarado devolve o branco', (tester) async {
+    late Color escolhida;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: construirTema(paleta: paletaEscura),
+        home: Builder(
+          builder: (context) {
+            escolhida = context.sobreOCheio(context.cores.aviso);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(escolhida, paletaEscura.branco);
+  });
+}

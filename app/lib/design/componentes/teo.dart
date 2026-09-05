@@ -391,11 +391,6 @@ class RespostaDoTeoNaConversa extends StatelessWidget {
 }
 
 /// Chip de ação da conversa: "Cobrar no WhatsApp", "Criar dívida", "Cancelar" (`3b`, `4b`, `4c`).
-/// A cor do texto que vai sobre um chip preenchido: cada fundo cheio tem o seu par de
-/// contraste em `16e` — branco em cima deles cai para 2:1 no tema escuro.
-Color _sobreOCheio(BuildContext context, Color? fundo) =>
-    fundo == context.cores.destrutiva ? context.cores.sobreDestrutiva : context.cores.sobreAcao;
-
 class ChipDaConversa extends StatelessWidget {
   const ChipDaConversa({
     required this.rotulo,
@@ -481,7 +476,9 @@ class ChipDaConversa extends StatelessWidget {
                           // Sobre o cheio, a cor que o tema pede: no escuro o verde e o
                           // vermelho clareiam, e branco em cima deles fica em 2:1 — inclusive no
                           // chip que confirma um apagamento (`16e`).
-                          color: preenchido ? _sobreOCheio(context, cor) : corDoChip,
+                          color: preenchido
+                              ? context.sobreOCheio(cor ?? context.cores.acao)
+                              : corDoChip,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

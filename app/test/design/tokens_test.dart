@@ -1,8 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/cores.dart';
+
+import '../apoio/contraste.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/design/tipografia.dart';
@@ -11,20 +11,6 @@ import 'package:medeve/design/tipografia.dart';
 /// arquivo fica vermelho. Os números vêm de `1b` (paleta e escala) e de `1u` (régua).
 
 /// Luminância relativa conforme WCAG 2.1.
-double _luminancia(Color cor) {
-  double canal(double bruto) =>
-      bruto <= 0.03928 ? bruto / 12.92 : math.pow((bruto + 0.055) / 1.055, 2.4).toDouble();
-  return 0.2126 * canal(cor.r) + 0.7152 * canal(cor.g) + 0.0722 * canal(cor.b);
-}
-
-double contraste(Color a, Color b) {
-  final la = _luminancia(a);
-  final lb = _luminancia(b);
-  final claro = la > lb ? la : lb;
-  final escuro = la > lb ? lb : la;
-  return (claro + 0.05) / (escuro + 0.05);
-}
-
 void main() {
   group('paleta Verde Claro', () {
     test('os valores são os do design', () {
