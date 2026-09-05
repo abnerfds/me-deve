@@ -837,7 +837,6 @@ class CampoDaConversa extends StatelessWidget {
     required this.controlador,
     required this.aoEnviar,
     required this.aoFalar,
-    this.microfoneDisponivel = true,
     this.enviando = false,
     super.key,
   });
@@ -847,7 +846,6 @@ class CampoDaConversa extends StatelessWidget {
   final VoidCallback aoFalar;
 
   /// `12c` — sem permissão de microfone, a conversa segue inteira por texto.
-  final bool microfoneDisponivel;
 
   final bool enviando;
 
@@ -886,7 +884,6 @@ class CampoDaConversa extends StatelessWidget {
             ),
             const SizedBox(width: Medidas.espaco12),
             _BotaoDeVoz(
-              microfoneDisponivel: microfoneDisponivel,
               enviando: enviando,
               controlador: controlador,
               aoEnviar: aoEnviar,
@@ -902,14 +899,12 @@ class CampoDaConversa extends StatelessWidget {
 /// O botão redondo da barra: microfone com o campo vazio, "enviar" com texto digitado.
 class _BotaoDeVoz extends StatelessWidget {
   const _BotaoDeVoz({
-    required this.microfoneDisponivel,
     required this.enviando,
     required this.controlador,
     required this.aoEnviar,
     required this.aoFalar,
   });
 
-  final bool microfoneDisponivel;
   final bool enviando;
   final TextEditingController controlador;
   final VoidCallback aoEnviar;
@@ -921,9 +916,11 @@ class _BotaoDeVoz extends StatelessWidget {
       valueListenable: controlador,
       builder: (contexto, valor, _) {
         final tem = valor.text.trim().isNotEmpty;
-        final icone = tem
-            ? Icones.enviar
-            : (microfoneDisponivel ? Icones.microfone : Icones.teclado);
+        // O disco verde é **sempre** o microfone: o Téo é agente de voz, e o toque principal é
+        // falar. Trocá-lo por um teclado quando o microfone não está disponível oferecia o que
+        // o campo de texto ao lado já oferece — e escondia justamente a permissão que falta,
+        // que é o que `aoFalar` pede quando o aparelho não deixa ouvir.
+        final icone = tem ? Icones.enviar : Icones.microfone;
 
         return Semantics(
           container: true,

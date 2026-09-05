@@ -299,6 +299,9 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                       controlador: _descricao,
                       dica: 'Pra que foi o dinheiro',
                       paraEditar: true,
+                      // `28a` — duas linhas: numa só, "reforma inteira da casa, material e mão
+                      // de obra" terminava em "…material e mã".
+                      linhas: 2,
                       maximoDeCaracteres: 120,
                       erro: widget.campoComErro == 'descricao' ? widget.erroDoServidor : null,
                     ),
@@ -390,32 +393,31 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
       children: [
         Row(
           children: [
-            // O título e o contador dividem o que sobra depois da ação; sem agrupá-los, o
-            // `Spacer` disputava espaço com eles e "Pagamentos registrados" cortava sem
-            // precisar.
+            // `28a` — "Pagamentos", e não "Pagamentos registrados": o rótulo comprido comia a
+            // contagem, e era ele que sobrava para encurtar. Nenhum dado trunca aqui — o número
+            // é o que a pessoa veio conferir.
+            //
+            // O par vai dentro de um `Expanded`, e não com um `Spacer` ao lado: `Spacer` é
+            // flexível como a ação, os dois dividiam o espaço livre em partes iguais e o alvo
+            // de "+ Registrar" ficava com 47dp.
             Expanded(
-              child: Row(
+              // `Wrap`, e não `Row`: quando a fonte do sistema cresce, a contagem desce de
+              // linha em vez de ser cortada. `t27` é explícito — se faltar largura, encurte o
+              // rótulo ou desça o valor de linha, nunca corte o número.
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Medidas.espaco8,
                 children: [
-                  Flexible(
-                    flex: 3,
-                    child: Text(
-                      'Pagamentos registrados',
-                      style: Tipos.rotuloDeSecao.copyWith(color: context.cores.textoSecundario),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  Text(
+                    'Pagamentos',
+                    style: Tipos.rotuloDeSecao.copyWith(color: context.cores.textoSecundario),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(width: Medidas.espaco8),
-                  // O contador cede antes do título: com a fonte grande do sistema os dois
-                  // juntos passam da linha, e o que importa ler é o nome da seção.
-                  Flexible(
-                    flex: 2,
-                    child: Text(
-                      '${linhas.length} · ${widget.divida.totalPagoFormatado}',
-                      style: Tipos.minimo.copyWith(color: context.cores.dica),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  Text(
+                    '${linhas.length} · ${widget.divida.totalPagoFormatado}',
+                    style: Tipos.minimo.copyWith(color: context.cores.dica),
+                    maxLines: 1,
                   ),
                 ],
               ),
@@ -446,7 +448,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
             else
               _LinhaFechada(
                 pagamento: pagamento,
-                data: _curta(pagamento.pagoEm),
+                data: _comoData(pagamento.pagoEm),
                 aoEditar: () => _abrirEdicaoDe(pagamento),
                 enviando: widget.enviando,
               ),
@@ -473,7 +475,7 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
   }
 }
 
-/// Uma linha do histórico, fechada: "R$ 30,00 · 12/07 · à mão" e a saída para editar.
+/// Uma linha do histórico, fechada: "R$ 30,00 · 05/05/2025" e a saída para editar.
 class _LinhaFechada extends StatelessWidget {
   const _LinhaFechada({
     required this.pagamento,
@@ -507,7 +509,11 @@ class _LinhaFechada extends StatelessWidget {
                 children: [
                   TextSpan(text: pagamento.valorFormatado),
                   TextSpan(
-                    text: ' · $data · ${pagamento.origem == 'teo' ? 'pelo Téo' : 'à mão'}',
+                    // RN-115 — "pelo Téo" aparece; "à mão" não. O padrão é a pessoa mesma ter
+                    // registrado, e escrever isso em toda linha empurrava a data para fora
+                    // ("05/05…"), que é justamente o dado que se vem conferir aqui. O que a
+                    // regra protege é reconhecer o que o Téo lançou, e isso continua escrito.
+                    text: pagamento.origem == 'teo' ? ' · $data · pelo Téo' : ' · $data',
                     style: Tipos.apoioDaLinha.copyWith(color: context.cores.textoSecundario),
                   ),
                 ],
@@ -565,11 +571,16 @@ class _LinhaEmEdicao extends StatelessWidget {
             child: CampoDeData(texto: data, aoTocar: aoEscolherData, naLinha: true),
           ),
           const SizedBox(width: Medidas.espaco8),
+          // A ação sai do rateio: dividindo o espaço com os dois campos, "Remover" chegava a
+          // caber em "Re" — e `t27` é explícito, quem cede largura é o rótulo, nunca o dado.
+          // Aqui o rótulo é a ação, então ela reserva o que precisa e os campos ficam com o
+          // resto.
           AcaoDeLinha(
             rotulo: 'Remover',
             aoTocar: aoRemover,
             destrutiva: true,
             desabilitada: enviando,
+            flexivel: false,
           ),
         ],
       ),

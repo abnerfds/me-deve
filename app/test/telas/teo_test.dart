@@ -64,7 +64,6 @@ Widget conversa(
   int? restantes,
   int porDia = 3,
   bool enviando = false,
-  bool microfoneDisponivel = true,
   bool semInternet = false,
   int falhasSeguidas = 0,
 }) {
@@ -77,7 +76,6 @@ Widget conversa(
       comandosGratisRestantes: restantes,
       comandosGratisPorDia: porDia,
       enviando: enviando,
-      microfoneDisponivel: microfoneDisponivel,
       semInternet: semInternet,
       falhasSeguidas: falhasSeguidas,
       aoEnviar: (texto) => registro.enviado = texto,
@@ -362,12 +360,15 @@ void main() {
       expect(registro.falou, isTrue);
     });
 
-    testWidgets('12c — sem permissão de microfone o botão vira teclado', (tester) async {
+    testWidgets('o disco verde é sempre o microfone', (tester) async {
+      // No desenho ele nunca vira teclado: o Téo é agente de voz, e quem quiser digitar toca no
+      // campo de texto ao lado, que já diz "Fale ou digite…". Sem permissão, o toque abre o
+      // pedido de microfone — que é o que precisa aparecer, e some quando o botão troca de cara.
       usarFrameDoDesign(tester);
-      await tester.pumpWidget(conversa(Registro(), microfoneDisponivel: false));
+      await tester.pumpWidget(conversa(Registro()));
 
-      expect(find.bySemanticsLabel('Digitar'), findsOneWidget);
-      expect(find.bySemanticsLabel('Falar com o Téo'), findsNothing);
+      expect(find.bySemanticsLabel('Digitar'), findsNothing);
+      expect(find.bySemanticsLabel('Falar com o Téo'), findsOneWidget);
     });
 
     testWidgets('enquanto o Téo responde, o botão espera', (tester) async {

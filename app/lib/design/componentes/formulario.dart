@@ -180,6 +180,7 @@ class CampoDeTexto extends StatefulWidget {
     this.capitalizacao = TextCapitalization.sentences,
     this.maximoDeCaracteres,
     this.paraEditar = false,
+    this.linhas = 1,
     this.compacto = false,
     super.key,
   });
@@ -199,6 +200,11 @@ class CampoDeTexto extends StatefulWidget {
 
   /// Em `11d` os três campos têm o mesmo desenho: 17/600 e padding 14/16.
   final bool paraEditar;
+
+  /// Quantas linhas o campo abre. Uma em quase todo lugar; a observação nasce com mais, porque
+  /// "reforma inteira da casa, material e mão de obra" numa linha só termina em reticências — e
+  /// o que a pessoa escreveu deixa de ser legível justamente para ela (`27d`, `28a`).
+  final int linhas;
 
   /// A observação aberta de `7a`: 16 em vez de 17, e padding 15/14 como o das datas.
   final bool compacto;
@@ -243,6 +249,8 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
         autofocus: widget.autoFoco,
         textCapitalization: widget.capitalizacao,
         maxLength: widget.maximoDeCaracteres,
+        minLines: widget.linhas,
+        maxLines: widget.linhas,
         style: estilo,
         cursorColor: context.cores.acao,
         decoration: InputDecoration(
@@ -377,7 +385,7 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
 
   TextStyle get _estiloDoValor => widget.naLinha
       ? Tipos.valorNaLinha
-      : (widget.paraEditar ? Tipos.valorDeCampoEditar : Tipos.valorDigitado);
+      : (widget.paraEditar ? Tipos.dinheiroDeCampoEditar : Tipos.valorDigitado);
 
   Widget _valorPintado() {
     final texto = widget.controlador.formatado;

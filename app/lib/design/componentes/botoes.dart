@@ -513,13 +513,20 @@ const _alturaDoTextoDaAcao = 20.0;
 /// `IntrinsicWidth` pede a largura natural e ignora o que sobrou: com a fonte grande do
 /// sistema, "+ Registrar" empurrava a linha para fora da tela em vez de encolher.
 class _LarguraDoTexto extends StatelessWidget {
-  const _LarguraDoTexto({required this.child});
+  const _LarguraDoTexto({required this.child, required this.flexivel});
 
   final Widget child;
+  final bool flexivel;
 
   @override
   Widget build(BuildContext context) {
-    return Flexible(child: IntrinsicWidth(child: child));
+    // `Flexible` sem `IntrinsicWidth`: o intrínseco media a largura natural do texto e a
+    // escrevia como largura final, e o alvo do `InkWell` ficava preso nela — 47dp na fonte
+    // "Pequeno" do Android. Quem garante o mínimo é o `ConstrainedBox` lá dentro.
+    // Fora de um `Flexible`, a `Row` entrega largura ilimitada — e o `Center` lá dentro não
+    // sabe o que fazer com ela. O `IntrinsicWidth` fecha a conta na largura do texto, que é o
+    // que a ação pede; o mínimo de 48 continua vindo do `ConstrainedBox` de dentro.
+    return flexivel ? Flexible(child: child) : IntrinsicWidth(child: child);
   }
 }
 
@@ -534,8 +541,14 @@ class AcaoDeLinha extends StatelessWidget {
     required this.aoTocar,
     this.destrutiva = false,
     this.desabilitada = false,
+    this.flexivel = true,
     super.key,
   });
+
+  /// Numa linha onde os vizinhos são campos que dividem o espaço, a ação sai do rateio: com
+  /// ela dentro, "Remover" chegava a caber em "Re". Quem cede largura é o rótulo, nunca o dado
+  /// — e aqui o rótulo é a própria ação.
+  final bool flexivel;
 
   final String rotulo;
   final VoidCallback aoTocar;
@@ -556,6 +569,7 @@ class AcaoDeLinha extends StatelessWidget {
     // cresça. A caixa reserva só a altura do texto e o alvo estoura para fora dela — o nó de
     // semântica fica **dentro** do estouro, senão o TalkBack anuncia um botão de 20dp.
     return _LarguraDoTexto(
+      flexivel: flexivel,
       child: SizedBox(
         height: _alturaDoTextoDaAcao,
         child: OverflowBox(
@@ -574,11 +588,21 @@ class AcaoDeLinha extends StatelessWidget {
               raio: Medidas.espaco8,
               child: InkWell(
                 onTap: desabilitada ? null : aoTocar,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Center(
-                    widthFactor: 1,
-                    child: Text(rotulo, style: Tipos.acaoDeLinha.copyWith(color: cor), maxLines: 1),
+                // O mínimo do Material vale para os dois lados do alvo: "Editar" na fonte
+                // "Pequeno" do Android mede 47 de largura, e o `IntrinsicWidth` que envolvia
+                // tudo escrevia essa medida como largura final — o alvo ficava preso nela.
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: Medidas.alvoMinimo),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(
+                        rotulo,
+                        style: Tipos.acaoDeLinha.copyWith(color: cor),
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
                 ),
               ),

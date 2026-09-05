@@ -37,7 +37,6 @@ class TelaDaConversa extends StatefulWidget {
     this.comandosGratisPorDia = 3,
     this.aoAssinar,
     this.enviando = false,
-    this.microfoneDisponivel = true,
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.estadoDoTeo = EstadoDoTeo.repouso,
@@ -79,9 +78,7 @@ class TelaDaConversa extends StatefulWidget {
   /// A cota do dia, dita pelo servidor (RN-144).
   final int comandosGratisPorDia;
   final VoidCallback? aoAssinar;
-
   final bool enviando;
-  final bool microfoneDisponivel;
   final bool semInternet;
   final int falhasSeguidas;
 
@@ -242,7 +239,6 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
                 controlador: _texto,
                 aoEnviar: _enviar,
                 aoFalar: widget.aoFalar,
-                microfoneDisponivel: widget.microfoneDisponivel,
                 enviando: widget.enviando,
               ),
             ),

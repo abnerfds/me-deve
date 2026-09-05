@@ -310,9 +310,10 @@ isso RN-110 e RN-113 são conferidas na mesma passagem, com os números como ele
 diferente de desfazer (RN-032), que marca e mantém: aqui a pessoa está dizendo que o pagamento
 nunca existiu, e um registro errado no histórico é pior que um a menos.
 
-**RN-115** — todo pagamento guarda quem o registrou: `manual` ou `teo`. `11d` mostra "à mão" ou
-"pelo Téo" em cada linha, porque um valor que a pessoa não reconhece é diferente de um que o Téo
-ouviu errado.
+**RN-115** — todo pagamento guarda quem o registrou: `manual` ou `teo`. `11d` escreve "pelo Téo"
+na linha do que veio da voz, porque um valor que a pessoa não reconhece é diferente de um que o Téo
+ouviu errado. O que ela mesma lançou não leva marca: "à mão" em toda linha era o padrão escrito, e
+empurrava a data para fora da largura ("05/05…") — o dado que se vem conferir ali (`28a`).
 
 ---
 

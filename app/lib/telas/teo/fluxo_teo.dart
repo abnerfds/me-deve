@@ -57,7 +57,6 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   String? _falaQueChega;
   bool get _falando => _falaQueChega != null;
   int _falhasSeguidas = 0;
-  bool _microfoneDisponivel = false;
 
   /// `t15` — quem decide o gesto do Téo. A tela conta o que acontece; ele escolhe o movimento.
   late final MomentoDoTeo _momento = MomentoDoTeo()
@@ -69,7 +68,6 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   void initState() {
     super.initState();
     unawaited(_carregar());
-    unawaited(_conferirMicrofone());
   }
 
   @override
@@ -87,11 +85,6 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       falando: _falando,
       semConexao: _semInternet,
     );
-  }
-
-  Future<void> _conferirMicrofone() async {
-    final tem = await ref.read(escutaProvider).disponivel();
-    if (mounted) setState(() => _microfoneDisponivel = tem);
   }
 
   Future<void> _carregar() async {
@@ -354,7 +347,7 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       (contexto) => SheetDePermissaoDeMicrofone(
         aoPermitir: () {
           Navigator.of(contexto).pop();
-          unawaited(escuta.preparar().then((_) => _conferirMicrofone()));
+          unawaited(escuta.preparar());
         },
         aoDigitar: () => Navigator.of(contexto).pop(),
       ),
@@ -378,7 +371,6 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
       comandosGratisRestantes: _restantes,
       comandosGratisPorDia: _porDia,
       enviando: _enviando,
-      microfoneDisponivel: _microfoneDisponivel,
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoEnviar: (texto) => unawaited(_enviar(texto)),

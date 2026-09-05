@@ -184,8 +184,21 @@ abstract final class Tipos {
   /// 17/400 — o texto digitado nos campos de `1g`.
   static final valorDeCampo = _base.copyWith(fontSize: 17);
 
-  /// 17/600 — o valor lido dentro do campo de `11d`, onde os três campos têm o mesmo peso.
+  /// 17/600 — o texto lido dentro dos campos de `11d`, onde eles têm o mesmo peso.
   static final valorDeCampoEditar = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
+
+  /// 24/800 com -0,5 de espaçamento — só o **dinheiro** dentro do campo de `28a`.
+  ///
+  /// É o número que a pessoa veio conferir, e a tela gira em torno dele. Em 17, como os campos
+  /// de data ao lado, ele se lia como mais um dado. Token separado porque o 24 nos outros campos
+  /// cortava "15/08/2026" e a observação no meio da palavra — que é justamente o que `28a` veio
+  /// resolver.
+  static final dinheiroDeCampoEditar = _base.copyWith(
+    fontSize: 24,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    fontFeatures: _tabular,
+  );
 
   /// 16/400 — os campos de data, um pouco menores por virem lado a lado (`1g`).
   static final dataDeCampo = _base.copyWith(fontSize: 16);

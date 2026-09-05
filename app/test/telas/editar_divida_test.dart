@@ -112,13 +112,15 @@ void main() {
       expect(trocou, isTrue);
     });
 
-    testWidgets('`11d` — os pagamentos aparecem com quem os registrou', (tester) async {
+    testWidgets('`28a` — a data sai inteira, e a origem só quando é o Téo', (tester) async {
+      // RN-115 protege reconhecer o que o Téo lançou. "à mão" em toda linha era o padrão
+      // escrito, e empurrava a data para fora ("05/05…") — o dado que se vem conferir aqui.
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
-      expect(find.text('Pagamentos registrados'), findsOneWidget);
-      // RN-115 — a origem entra na linha: "à mão" ou "pelo Téo".
-      expect(find.textContaining('à mão'), findsWidgets);
+      expect(find.text('Pagamentos'), findsOneWidget);
+      expect(find.textContaining('à mão'), findsNothing);
+      expect(find.textContaining('/2026', findRichText: true), findsWidgets);
     });
 
     testWidgets('salvar manda os três valores', (tester) async {
@@ -469,8 +471,8 @@ void main() {
       DadosDaEdicao? salvo;
       await tester.pumpWidget(tela(aoSalvar: (dados) => salvo = dados));
 
-      // Fechada, a linha conta o essencial: quanto, quando e quem registrou.
-      expect(find.textContaining(r'R$ 100,00 · 10/07 · à mão'), findsOneWidget);
+      // Fechada, a linha conta o essencial: quanto e quando, com a data inteira (`28a`).
+      expect(find.textContaining(r'R$ 100,00 · 10/07/2026'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Editar').first);
       await tester.pumpAndSettle();

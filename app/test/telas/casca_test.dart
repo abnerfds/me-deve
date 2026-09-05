@@ -1582,15 +1582,18 @@ void main() {
       expect(find.text('Assinar Pro · 1 mês grátis'), findsOneWidget);
     });
 
-    testWidgets('12c — sem microfone, o botão vira teclado e pede permissão', (tester) async {
+    testWidgets('12c — sem microfone, o disco continua o mic e pede permissão', (tester) async {
+      // O disco verde é sempre o microfone: o Téo é agente de voz. Virando teclado, ele
+      // oferecia o que o campo de texto ao lado já oferece, e escondia a permissão que falta.
       usarFrameDoDesign(tester);
       final escuta = EscutaDeTeste(tem: false);
       final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
 
       await abrirTeo(tester, api, escuta: escuta);
-      expect(find.bySemanticsLabel('Digitar'), findsOneWidget);
+      expect(find.bySemanticsLabel('Digitar'), findsNothing);
+      expect(find.bySemanticsLabel('Falar com o Téo'), findsWidgets);
 
-      await tester.tap(find.bySemanticsLabel('Digitar'));
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo').last);
       await tester.pumpAndSettle();
       expect(find.text('Deixa o Téo ouvir você?'), findsOneWidget);
 
@@ -3394,7 +3397,7 @@ void main() {
       await tester.tap(find.text('Usar comando grátis'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Digitar'));
+      await tester.tap(find.bySemanticsLabel('Falar com o Téo').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Prefiro digitar'));
       await tester.pumpAndSettle();
