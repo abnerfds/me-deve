@@ -24,6 +24,7 @@ class TelaInicio extends StatefulWidget {
   const TelaInicio({
     required this.estado,
     required this.nome,
+    required this.hoje,
     required this.aoAbrirDevedor,
     required this.aoNovaDivida,
     required this.aoAbrirQuitados,
@@ -62,6 +63,10 @@ class TelaInicio extends StatefulWidget {
 
   final EstadoDoInicio estado;
   final String nome;
+
+  /// Injetado — a tela não lê o relógio (RN-061). Com `DateTime.now()`, quem abrisse o app em
+  /// Lisboa às 01h leria um dia a mais em "combinado 17/09" do que o servidor combinou.
+  final DateTime hoje;
 
   /// Presente quando [estado] é [EstadoDoInicio.comDados].
   final PaginaDeDevedores? pagina;
@@ -360,7 +365,7 @@ class _TelaInicioState extends State<TelaInicio> {
 
   /// A data que o prazo aponta, reconstruída dos dias que faltam — é o que a lista traz.
   DateTime _prazo(DevedorNaLista devedor) =>
-      DateTime.now().add(Duration(days: devedor.diasParaVencer ?? 0));
+      widget.hoje.add(Duration(days: devedor.diasParaVencer ?? 0));
 
   /// `27a` — os quatro estados do cartão, no canto direito da linha do valor.
   ///

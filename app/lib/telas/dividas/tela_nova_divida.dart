@@ -269,11 +269,12 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                       erro: _erroDoValor ?? (ehOValor(campo) ? erroDoServidor : null),
                     ),
                     respiro,
-                    // Alinhadas pela **base**: a 320dp com a fonte grande, o rótulo de "Quando emprestei"
-                    // quebra em duas linhas e o do lado não, e pelo topo as duas molduras nasciam
-                    // 21dp fora de prumo — com o "×" de uma flutuando na altura do rótulo da outra.
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                      // Alinhadas pelo **topo**: pela base, o campo sem erro descia até a altura da
+                      // mensagem do outro — 42dp de desalinho no caminho mais comum das duas
+                      // telas. O que fazia as molduras nascerem tortas era o rótulo quebrando em
+                      // duas linhas, e quem resolve isso é o rótulo, que agora encolhe.
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: CampoDeData(

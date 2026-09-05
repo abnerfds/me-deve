@@ -85,6 +85,7 @@ void main() {
     await retratar(
       tester,
       TelaInicio(
+        hoje: DateTime(2026, 8, 27),
         estado: EstadoDoInicio.comDados,
         nome: 'Marina',
         pagina: inicio.retrato,
@@ -105,6 +106,7 @@ void main() {
     await retratar(
       tester,
       TelaInicio(
+        hoje: DateTime(2026, 8, 27),
         estado: EstadoDoInicio.comDados,
         nome: 'Marina',
         pagina: inicio.retrato,
@@ -126,6 +128,7 @@ void main() {
     await retratar(
       tester,
       TelaInicio(
+        hoje: DateTime(2026, 8, 27),
         estado: EstadoDoInicio.vazio,
         nome: 'Marina',
         aoAbrirDevedor: (_) {},
@@ -143,6 +146,7 @@ void main() {
     await retratar(
       tester,
       TelaInicio(
+        hoje: DateTime(2026, 8, 27),
         estado: EstadoDoInicio.carregando,
         nome: 'Marina',
         aoAbrirDevedor: (_) {},
@@ -810,6 +814,7 @@ void main() {
     await retratar(
       tester,
       TelaInicio(
+        hoje: DateTime(2026, 8, 27),
         estado: EstadoDoInicio.comDados,
         nome: 'Marina',
         pagina: inicio.retrato,

@@ -102,6 +102,7 @@ void main() {
         'rotuloDoMesCompacto': Tipos.rotuloDoMesCompacto,
         'resumoDoDevedor': Tipos.resumoDoDevedor,
         'valorDaLegenda': Tipos.valorDaLegenda,
+        'apoioDoCartao': Tipos.apoioDoCartao,
         'rotuloDeCampo': Tipos.rotuloDeCampo,
         'valorDeCampo': Tipos.valorDeCampo,
         'dataDeCampo': Tipos.dataDeCampo,
@@ -445,6 +446,11 @@ void main() {
       // widget do app o lê hoje, e é por isso mesmo que ninguém veria.
       for (final paleta in [paletaClara, paletaEscura]) {
         final esquema = construirTema(paleta: paleta).colorScheme;
+        // O par, e não só o contraste: `onError` apontava para `sobreAcao`, e o verde
+        // quase-preto sobre o salmão do erro passa em 6,8:1 — o contraste não denunciava a
+        // troca, e o Material vai escrever com essa cor no dia em que alguém a usar.
+        expect(esquema.onError, paleta.sobreDestrutiva);
+        expect(esquema.onPrimary, paleta.sobreAcao);
         expect(contraste(esquema.onError, esquema.error), greaterThanOrEqualTo(4.5));
         expect(contraste(esquema.onPrimary, esquema.primary), greaterThanOrEqualTo(4.5));
       }

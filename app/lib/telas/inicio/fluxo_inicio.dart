@@ -18,6 +18,7 @@ import 'tela_inicio.dart';
 /// contador de falhas seguidas é o que faz "Falar com o suporte" aparecer na segunda (`1m`).
 class FluxoDoInicio extends ConsumerStatefulWidget {
   const FluxoDoInicio({
+    required this.hoje,
     required this.aoAbrirDevedor,
     required this.aoNovaDivida,
     required this.aoAbrirQuitados,
@@ -25,6 +26,9 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
     required this.aoTrocarAba,
     super.key,
   });
+
+  /// Injetado pela casca — a tela não lê o relógio (RN-061).
+  final DateTime hoje;
 
   final ValueChanged<DevedorNaLista> aoAbrirDevedor;
   final VoidCallback aoNovaDivida;
@@ -193,6 +197,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
     }
 
     return TelaInicio(
+      hoje: widget.hoje,
       estado: _estado,
       teoJaChegou: jaChegou,
       nome: perfil?.nome ?? '',

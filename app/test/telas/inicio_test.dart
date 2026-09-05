@@ -132,6 +132,7 @@ Widget inicio({
 }) {
   return montar(
     TelaInicio(
+      hoje: DateTime(2026, 8, 27),
       estado: estado,
       nome: 'Marina',
       pagina: pagina ?? (estado == EstadoDoInicio.comDados ? retrato : null),
@@ -150,6 +151,46 @@ Widget inicio({
 }
 
 void main() {
+  group('RN-061 — a data do prazo não sai do relógio do aparelho', () {
+    testWidgets('"combinado" conta os dias a partir do hoje injetado', (tester) async {
+      usarFrameDoDesign(tester);
+      // Com `DateTime.now()`, quem abrisse o app em Lisboa à 01h — 21h do dia anterior em São
+      // Paulo — lia um dia a mais em todos os cartões sem pagamento, e na virada do ano lia
+      // "01/01" onde o servidor combinou "31/12".
+      final comPrazo = devedor(
+        nome: 'Marcos Vinícius',
+        inicial: 'M',
+        descricao: '',
+        referencia: DateTime(2026, 8, 20),
+        saldo: r'R$ 890,00',
+        pago: r'R$ 0,00',
+        percentual: 0,
+        status: 'em_dia',
+        diasParaVencer: 12,
+        pagoCentavos: 0,
+      );
+
+      await tester.pumpWidget(
+        inicio(
+          pagina: PaginaDeDevedores(
+            devedores: [comPrazo],
+            proximoCursor: null,
+            totalAbertoCentavos: 89000,
+            totalAbertoFormatado: r'R$ 890,00',
+            totalRecebidoCentavos: 0,
+            totalRecebidoFormatado: r'R$ 0,00',
+            percentualRecebido: 0,
+            quantidadeQuitados: 0,
+          ),
+        ),
+      );
+
+      // 27/08 é o `hoje` que a tela recebe; doze dias depois é 08/09, venha de onde vier o
+      // relógio do aparelho.
+      expect(find.text('ainda não pagou nada · combinado 08/09'), findsOneWidget);
+    });
+  });
+
   group('27a — contra um servidor anterior', () {
     testWidgets('sem o texto do total emprestado, a frase não acaba na preposição', (tester) async {
       // `total_emprestado_formatado` entrou no `t27` e é opcional no cliente gerado: de um

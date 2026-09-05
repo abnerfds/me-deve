@@ -242,7 +242,9 @@ void main() {
             home: Scaffold(
               body: Center(
                 child: SizedBox(
-                  width: 300,
+                  // Estreita de propósito: é aqui que se vê se o valor cede antes de esmagar
+                  // o nome. Numa faixa larga a asserção passaria sozinha.
+                  width: 220,
                   child: CardDeQuitado(
                     nome: rico.nome,
                     valorFormatado: rico.totalPagoFormatado,

@@ -30,7 +30,14 @@ class RotuloDeCampo extends StatelessWidget {
     return Padding(
       // `1g` cola o rótulo no campo com 6; `11d` respira 8.
       padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 6),
-      child: Text(texto, style: estilo),
+      // Uma linha só, encolhendo se precisar: com o rótulo quebrando em duas, os dois campos de
+      // data nasciam em alturas diferentes e o "×" de um flutuava na altura do rótulo do outro.
+      // Rótulo é o que RN-180 manda encurtar quando falta largura.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(texto, style: estilo, maxLines: 1, softWrap: false),
+      ),
     );
   }
 }
@@ -121,6 +128,7 @@ class MolduraDeCampo extends StatelessWidget {
     required this.child,
     required this.focado,
     this.erro,
+    this.erroSoNaBorda,
     this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
     this.raio = Medidas.raioCampo,
     super.key,
@@ -129,6 +137,10 @@ class MolduraDeCampo extends StatelessWidget {
   final Widget child;
   final bool focado;
   final String? erro;
+
+  /// Pinta a borda de erro **sem** a mensagem embaixo: quem a escreve é o campo de data, que
+  /// precisa dela fora do `Stack` onde o "×" se centra.
+  final String? erroSoNaBorda;
   final EdgeInsets padding;
 
   /// `11d` — a caixa dentro da linha de pagamento é 12, não os 16 do formulário.
@@ -136,7 +148,7 @@ class MolduraDeCampo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final temErro = erro != null;
+    final temErro = erro != null || erroSoNaBorda != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -159,7 +171,7 @@ class MolduraDeCampo extends StatelessWidget {
           child: child,
         ),
         // `11b` — a mensagem fica 8 abaixo do campo.
-        if (temErro) ...[const SizedBox(height: Medidas.espaco8), ErroDeCampo(erro!)],
+        if (erro != null) ...[const SizedBox(height: Medidas.espaco8), ErroDeCampo(erro!)],
       ],
     );
   }
@@ -357,6 +369,13 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
           raio: widget.naLinha ? _raioDaLinha : Medidas.raioCampo,
           child: Stack(
             children: [
+              // O piso do alvo de toque: dentro da linha de `11d` a caixa do valor fechava em
+              // 42dp — 39 na fonte "Pequeno" do Android —, e ela é onde se corrige o pagamento.
+              // O campo de data ao lado já tem o mesmo piso, e os dois ficam do mesmo tamanho.
+              SizedBox(
+                height:
+                    Medidas.alvoMinimo - _padraoDaLinha.vertical - 2 * Medidas.bordaCampoRepouso,
+              ),
               // O texto de verdade fica invisível por cima; embaixo, a versão com os centavos
               // em cinza. Assim o cursor e a seleção continuam sendo os do `TextField`.
               //
@@ -539,7 +558,10 @@ class CampoDeData extends StatelessWidget {
                   borderRadius: BorderRadius.circular(naLinha ? _raioDaLinha : Medidas.raioCampo),
                   child: MolduraDeCampo(
                     focado: false,
-                    erro: erro,
+                    // A mensagem fica **fora** do `Stack`: dentro, ela entrava na altura que o
+                    // "×" usa para se centrar, e o glifo escorregava 18dp para baixo da borda
+                    // do campo, por cima da primeira linha do erro.
+                    erroSoNaBorda: erro,
                     padding: padding,
                     raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
                     child: Padding(
@@ -590,6 +612,8 @@ class CampoDeData extends StatelessWidget {
               _TirarAData(aoTocar: aoLimpar!),
           ],
         ),
+        // `11b` — a mensagem fica 8 abaixo do campo, e por fora do `Stack` do "×".
+        if (erro != null) ...[const SizedBox(height: Medidas.espaco8), ErroDeCampo(erro!)],
       ],
     );
   }

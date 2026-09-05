@@ -312,11 +312,12 @@ class _Trilho extends StatelessWidget {
         : ligado
         ? context.cores.acao
         : context.cores.borda;
-    // O pino vai **em cima** do trilho aceso: branco sobre o verde claro do tema escuro dá
-    // 1,99:1, abaixo dos 3:1 de um elemento gráfico (`16e`).
+    // O pino vai em cima do trilho que ele tem **naquele estado**: perguntando sempre pelo
+    // aceso, o pino do desligado saía quase preto sobre o cinza do trilho apagado — 1,56:1 no
+    // tema escuro, um buraco em vez de um pino.
     final corDoPino = desabilitado
         ? context.cores.superficieApoio
-        : context.sobreOCheio(context.cores.acao);
+        : context.sobreOCheio(corDoTrilho);
 
     return Container(
       width: Medidas.larguraToggle,

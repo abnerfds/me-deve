@@ -140,6 +140,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
     return switch (_aba) {
       Aba.inicio => FluxoDoInicio(
         key: _chaveDoInicio,
+        hoje: _hoje,
         aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
         aoNovaDivida: () => unawaited(_abrirNovaDivida()),
         aoAbrirQuitados: () => unawaited(

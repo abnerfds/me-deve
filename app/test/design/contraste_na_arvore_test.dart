@@ -148,10 +148,21 @@ void main() {
 /// escolhe pelo contraste, e não pelo branco: sobre o âmbar, o branco dá 1,9:1.
 void _semParDeclarado() {
   testWidgets('fundo sem par declarado escolhe pelo contraste', (tester) async {
+    // Nas **duas** peles: no claro, `branco` e `sobreDestrutiva` são o mesmo `#FFFFFF`, e uma
+    // escolha que só compare esses dois devolve branco sempre — inclusive sobre o âmbar.
+    for (final paleta in [paletaClara, paletaEscura]) {
+      await _conferirFundosSemPar(tester, paleta);
+    }
+  });
+}
+
+Future<void> _conferirFundosSemPar(WidgetTester tester, Paleta paleta) async {
+  {
     final medidas = <String, double>{};
     await tester.pumpWidget(
       MaterialApp(
-        theme: construirTema(paleta: paletaEscura),
+        key: ValueKey(paleta.comSombra),
+        theme: construirTema(paleta: paleta),
         home: Builder(
           builder: (context) {
             for (final (nome, fundo) in [
@@ -171,8 +182,10 @@ void _semParDeclarado() {
       expect(
         entrada.value,
         greaterThanOrEqualTo(4.5),
-        reason: 'o texto sobre o preenchimento "${entrada.key}"',
+        reason:
+            'o texto sobre o preenchimento "${entrada.key}", na pele '
+            '${paleta.comSombra ? 'clara' : 'escura'}',
       );
     }
-  });
+  }
 }

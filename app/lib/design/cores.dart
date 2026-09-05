@@ -250,11 +250,20 @@ extension CoresDoTema on BuildContext {
     final paleta = cores;
     if (fundo == paleta.acao || fundo == paleta.acaoEscura) return paleta.sobreAcao;
     if (fundo == paleta.destrutiva || fundo == paleta.erro) return paleta.sobreDestrutiva;
-    // Fundo que a paleta não declara — o âmbar do aviso, uma cor nova que apareça amanhã. O
-    // branco por padrão era a pior resposta possível: sobre o âmbar ele dá 1,9:1. Aqui vale o
-    // que contrasta mais com o que está atrás.
-    final claro = _contraste(paleta.branco, fundo);
-    final escuro = _contraste(paleta.sobreDestrutiva, fundo);
-    return claro >= escuro ? paleta.branco : paleta.sobreDestrutiva;
+    // Fundo que a paleta não declara — o âmbar do aviso, o cinza do trilho apagado, uma cor
+    // nova que apareça amanhã. O branco por padrão era a pior resposta possível: sobre o âmbar
+    // ele dá 1,9:1. Aqui vale o que contrasta mais com o que está atrás, e o par escuro é o
+    // `texto` da paleta — no tema claro `sobreDestrutiva` também é branco, e comparar branco
+    // com branco devolvia branco de novo.
+    var escolhida = paleta.branco;
+    var melhor = _contraste(paleta.branco, fundo);
+    for (final candidata in [paleta.texto, paleta.sobreAcao, paleta.sobreDestrutiva]) {
+      final razao = _contraste(candidata, fundo);
+      if (razao > melhor) {
+        melhor = razao;
+        escolhida = candidata;
+      }
+    }
+    return escolhida;
   }
 }

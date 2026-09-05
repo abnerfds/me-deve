@@ -7,6 +7,7 @@ import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_editar_divida.dart';
 import 'package:medeve_api/api.dart';
@@ -79,6 +80,37 @@ Widget tela({
 }
 
 void main() {
+  group('`11d` — os dois campos da linha aberta', () {
+    testWidgets('`1u` — os dois fecham 48, em qualquer fonte do sistema', (tester) async {
+      // Eles são irmãos numa `Row`, com raio 12 e encostados: um deles em 42 (39 na fonte
+      // "Pequeno" do Android) é alvo abaixo do mínimo **e** degrau visível na junção. E é a
+      // caixa onde se corrige o valor de um pagamento.
+      for (final escala in [0.85, 1.0, 1.3]) {
+        tester.view.physicalSize = const Size(412, 880);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(escala)),
+            child: tela(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel('Editar').first);
+        await tester.pumpAndSettle();
+
+        final dinheiro = tester.getRect(find.byType(CampoDeDinheiro).last).height;
+        final data = tester.getRect(find.byType(CampoDeData).last).height;
+        expect(dinheiro, greaterThanOrEqualTo(Medidas.alvoMinimo), reason: 'fonte $escala×');
+        expect(data, greaterThanOrEqualTo(Medidas.alvoMinimo), reason: 'fonte $escala×');
+        expect(dinheiro, closeTo(data, 0.5), reason: 'fonte $escala×');
+      }
+    });
+  });
+
   group('11b — o erro do campo chega a quem não vê a tela', () {
     testWidgets('a mensagem entra no anúncio do campo de data', (tester) async {
       usarFrameDoDesign(tester);
@@ -93,6 +125,14 @@ void main() {
       expect(
         find.bySemanticsLabel(RegExp('^Vai pagar até: .*O prazo não pode ser antes do empréstimo')),
         findsOneWidget,
+      );
+
+      // E o "×" continua dentro do campo: com a mensagem dentro do `Stack` em que ele se
+      // centra, o glifo escorregava para baixo da borda, por cima da primeira linha do erro.
+      expect(
+        tester.getRect(find.bySemanticsLabel('Tirar a data')).center.dy,
+        closeTo(tester.getRect(find.text('15/08/2026')).center.dy, 2),
+        reason: 'o "×" saiu da altura da data e desceu para cima da mensagem',
       );
       handle.dispose();
     });

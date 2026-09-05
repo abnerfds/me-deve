@@ -424,6 +424,7 @@ Future<void> _auditar(WidgetTester tester, {String onde = '412x880 a 1,0'}) asyn
 
 /// O Início nos estados que não trazem a lista — cada um tem o seu tocável.
 Widget _inicio(EstadoDoInicio estado) => TelaInicio(
+  hoje: DateTime(2026, 8, 27),
   estado: estado,
   nome: 'Marina',
   pagina: estado == EstadoDoInicio.comDados ? inicio.retrato : null,
@@ -459,6 +460,7 @@ void main() {
     await conferirAlvos(
       tester,
       TelaInicio(
+        hoje: DateTime(2026, 8, 27),
         estado: EstadoDoInicio.comDados,
         nome: 'Marina',
         pagina: inicio.retrato,
