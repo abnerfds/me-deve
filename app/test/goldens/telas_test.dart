@@ -282,6 +282,31 @@ void main() {
     );
   });
 
+  testWidgets('27d — nova dívida preenchida, com a prévia', (tester) async {
+    await retratar(
+      tester,
+      TelaNovaDivida(
+        hoje: DateTime(2026, 8, 27),
+        aoSalvar: (_) {},
+        aoVoltar: () {},
+        aoEscolherContato: () {},
+        aoEscolherData: (a, b, c) async => null,
+      ),
+      '27d-nova-divida-preenchida',
+      antes: (tester) async {
+        // O retrato do artboard: o nome mais longo do desenho e o maior valor que o campo
+        // aceita, que é onde a régua do `t27` tem de aguentar.
+        await tester.enterText(find.byType(TextField).first, 'Construtora Horizonte');
+        await tester.enterText(find.byType(TextField).at(1), '99999999');
+        await tester.enterText(
+          find.byType(TextField).last,
+          'reforma inteira da casa, material e mão de obra',
+        );
+        await tester.pumpAndSettle();
+      },
+    );
+  });
+
   testWidgets('1c — o passo do nome no onboarding', (tester) async {
     await retratar(
       tester,

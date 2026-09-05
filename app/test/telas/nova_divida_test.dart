@@ -26,8 +26,8 @@ final carlos = DevedorReconhecido(
   inicial: 'C',
   status: StatusVisual.atrasada,
   aviso:
-      'O Carlos já te deve R\$ 450 (conserto do carro, atrasada). '
-      'A nova entra na lista dele.',
+      'Carlos já te deve R\$ 450 (conserto do carro, atrasada). '
+      'A nova entra na mesma lista.',
   destaqueDoAviso: r'R$ 450',
 );
 
@@ -68,12 +68,12 @@ void main() {
       await tester.pumpWidget(tela());
 
       expect(find.text('Quem pegou emprestado?'), findsOneWidget);
-      expect(find.text('Quanto?'), findsOneWidget);
-      expect(find.text('Quando emprestou?'), findsOneWidget);
-      expect(find.text('Vai pagar até (opcional)'), findsOneWidget);
+      expect(find.text('Quanto emprestei?'), findsOneWidget);
+      expect(find.text('Quando emprestei'), findsOneWidget);
+      expect(find.text('Vai pagar até'), findsOneWidget);
       // Era um link "+ Adicionar observação" que expandia: escondida, quase ninguém contava
       // para que o dinheiro tinha ido.
-      expect(find.text('Observação (opcional)'), findsOneWidget);
+      expect(find.text('Observação'), findsOneWidget);
       expect(find.textContaining('Adicionar observação'), findsNothing);
     });
 
@@ -98,7 +98,7 @@ void main() {
       await tester.pump();
       expect(find.text('Digite o nome de quem pegou emprestado'), findsNothing);
 
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pump();
 
       expect(find.text('Digite o nome de quem pegou emprestado'), findsOneWidget);
@@ -113,7 +113,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, '  Carlos Silva ');
       await tester.enterText(find.byType(TextField).at(1), '60000');
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pump();
 
       expect(enviados?.nome, 'Carlos Silva');
@@ -130,7 +130,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'Ana');
       await tester.enterText(find.byType(TextField).at(1), '1000');
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pump();
 
       expect(enviados?.descricao, isNull);
@@ -151,7 +151,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Vai pagar até')).last);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pump();
 
       expect(find.text('A data de pagamento não pode ser antes do empréstimo'), findsOneWidget);
@@ -166,10 +166,10 @@ void main() {
 
       conferirErroSobOCampo(
         tester,
-        rotulo: 'Quando emprestou?',
+        rotulo: 'Quando emprestei',
         mensagem: 'A data não pode estar no futuro',
         // A observação de `1g` começa fechada, atrás de "Adicionar observação".
-        outrosCampos: const ['Quem pegou emprestado?', 'Quanto?'],
+        outrosCampos: const ['Quem pegou emprestado?', 'Quanto emprestei?'],
       );
     });
 
@@ -178,7 +178,115 @@ void main() {
       await tester.pumpWidget(tela(enviando: true));
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.text('Salvar'), findsOneWidget);
+      expect(find.text('Salvar dívida'), findsOneWidget);
+    });
+  });
+
+  group('27d — a régua do `t27` no formulário', () {
+    /// Digita nome e valor, que é o que faz a prévia nascer.
+    Future<void> preencher(
+      WidgetTester tester, {
+      String nome = 'Construtora Horizonte',
+      String centavos = '99999999',
+    }) async {
+      await tester.enterText(find.byType(TextField).first, nome);
+      await tester.enterText(find.byType(TextField).at(1), centavos);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('"VAI FICAR ASSIM" resume o que vai ser salvo', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      // Com o formulário em branco não há o que resumir.
+      expect(find.text('VAI FICAR ASSIM'), findsNothing);
+
+      await preencher(tester);
+
+      expect(find.text('VAI FICAR ASSIM'), findsOneWidget);
+      final previa = tester.widget<PreviaDaDivida>(find.byType(PreviaDaDivida));
+      expect(previa.antes, 'Construtora Horizonte te deve ');
+      // RN-179 — o dinheiro de uma pessoa sai com o centavo, aqui inclusive.
+      expect(previa.valor, r'R$ 999.999,99');
+      expect(previa.depois, ', emprestados hoje, sem prazo pra pagar.');
+    });
+
+    testWidgets('com prazo escolhido, a frase troca de final', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(aoEscolherData: (_, __, ___) async => DateTime(2026, 5, 5)));
+      await preencher(tester);
+
+      await tester.tap(find.bySemanticsLabel(RegExp('^Vai pagar até:')).last);
+      await tester.pumpAndSettle();
+
+      final previa = tester.widget<PreviaDaDivida>(find.byType(PreviaDaDivida));
+      expect(previa.depois, ', emprestados hoje, pra pagar até 05/05/2026.');
+    });
+
+    testWidgets('só o valor vai em negrito, e a frase inteira é anunciada', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+      await preencher(tester);
+
+      final rich = tester.widget<RichText>(
+        find.descendant(of: find.byType(PreviaDaDivida), matching: find.byType(RichText)).last,
+      );
+      // `Text.rich` embrulha o span que recebeu: o estilo da tela fica na casca, e os três
+      // pedaços da frase são filhos dele.
+      final partes = ((rich.text as TextSpan).children!.first as TextSpan).children!;
+      expect(partes.map((p) => p.toPlainText()).join(), contains(r'R$ 999.999,99'));
+      expect((partes[1] as TextSpan).style?.fontWeight, FontWeight.w700);
+      expect((partes.first as TextSpan).style?.fontWeight, isNot(FontWeight.w700));
+      expect(
+        find.bySemanticsLabel(
+          'Vai ficar assim: Construtora Horizonte te deve R\$ 999.999,99, '
+          'emprestados hoje, sem prazo pra pagar.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('RN-181 — o dinheiro sai em 26 com os centavos a 17, sem quebrar', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+      await preencher(tester);
+
+      final rich = tester.widget<RichText>(
+        find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().startsWith(r'R$ 999.999'),
+        ),
+      );
+      final partes = ((rich.text as TextSpan).children!.first as TextSpan).children!;
+      expect(partes.first.style?.fontSize, 26);
+      expect(partes.last.toPlainText(), ',99');
+      expect(partes.last.style?.fontSize, 17);
+      // Uma linha só: "R\$ 999.999,99" partido em duas vira dois números.
+      expect(rich.maxLines, 1);
+      expect(rich.softWrap, isFalse);
+    });
+
+    testWidgets('RN-180 — o nome tem a linha menos os 72dp do botão Contatos', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      final contatos = tester.getRect(find.byType(BotaoDeContatos));
+      expect(contatos.width, 72);
+
+      final campo = tester.getRect(find.byType(TextField).first);
+      // O que sobra da linha, tirando o botão e o respiro entre os dois.
+      expect(campo.right, lessThanOrEqualTo(contatos.left));
+      expect(contatos.left - campo.right, lessThan(40));
+    });
+
+    testWidgets('a observação nasce com três linhas', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      final observacao = tester.widget<TextField>(find.byType(TextField).last);
+      // Uma linha só entregava "reforma inteira da casa, material e mão de…" ao banco: a pessoa
+      // parava de escrever quando o texto sumia da vista.
+      expect(observacao.minLines, 3);
+      expect(observacao.maxLines, 3);
     });
   });
 
@@ -187,7 +295,7 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(aoEscolherData: (_, __, ___) async => DateTime(2026, 6, 2)));
 
-      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestou')).last);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestei')).last);
       await tester.pumpAndSettle();
 
       expect(find.text('02/06/2026'), findsOneWidget);
@@ -201,13 +309,13 @@ void main() {
 
       // Primeiro escolhe uma data diferente de hoje — sem isso, "não mudou nada" seria só o
       // estado inicial de volta, e o teste passaria com o cancelamento zerando tudo.
-      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestou')).last);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestei')).last);
       await tester.pumpAndSettle();
       expect(find.text('20/08/2026'), findsOneWidget);
 
       // Agora abre e desiste: a data escolhida continua lá.
       aDevolver = null;
-      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestou')).last);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Quando emprestei')).last);
       await tester.pumpAndSettle();
       expect(find.text('20/08/2026'), findsOneWidget);
       expect(find.text('Hoje, 27/08'), findsNothing);
@@ -226,11 +334,11 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Vai pagar até')).last);
       await tester.pumpAndSettle();
       expect(find.text('15/09/2026'), findsOneWidget);
-      expect(find.text('Escolher data'), findsNothing);
+      expect(find.text('Sem prazo'), findsNothing);
 
       await tester.enterText(find.byType(TextField).first, 'Ana');
       await tester.enterText(find.byType(TextField).at(1), '1000');
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pump();
       expect(enviados?.venceEm, DateTime(2026, 9, 15));
     });
@@ -245,7 +353,7 @@ void main() {
       expect(find.text('C'), findsOneWidget);
       expect(find.textContaining('já te deve', findRichText: true), findsOneWidget);
       expect(find.text('Adicionar às dívidas do Carlos'), findsOneWidget);
-      expect(find.text('Salvar'), findsNothing);
+      expect(find.text('Salvar dívida'), findsNothing);
     });
 
     testWidgets('o campo de nome some — a pessoa já está escolhida', (tester) async {
@@ -261,7 +369,7 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(reconhecido: carlos, descricaoInicial: 'Lanche'));
 
-      expect(find.text('Observação (opcional)'), findsOneWidget);
+      expect(find.text('Observação'), findsOneWidget);
       expect(find.text('Lanche'), findsOneWidget);
     });
 

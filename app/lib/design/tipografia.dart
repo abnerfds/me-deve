@@ -183,6 +183,18 @@ abstract final class Tipos {
   /// 17/600 — o texto lido dentro dos campos de `11d`, onde eles têm o mesmo peso.
   static final valorDeCampoEditar = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w600);
 
+  /// 26/800 com -0,5 — o dinheiro digitado em `27d`, o único campo grande da tela.
+  ///
+  /// É o dado que a tela existe para receber, e o desenho o escreve dois pontos acima do valor
+  /// de `28a`: ali a pessoa confere um número que já existe, aqui ela o cria.
+  static final dinheiroDeNovaDivida = _base.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    height: 1.15,
+    fontFeatures: _tabular,
+  );
+
   /// 24/800 com -0,5 de espaçamento — só o **dinheiro** dentro do campo de `28a`.
   ///
   /// É o número que a pessoa veio conferir, e a tela gira em torno dele. Em 17, como os campos
@@ -286,6 +298,9 @@ abstract final class Tipos {
   /// 12 — o mesmo rótulo no gráfico da conversa (`4d`), onde a coluna é mais larga e o desenho
   /// escreve o mês um ponto maior.
   static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12, height: 14 / 12);
+
+  /// 15/1,5 — a frase de "VAI FICAR ASSIM", o resumo do que vai ser salvo (`27d`).
+  static final fraseDaPrevia = _base.copyWith(fontSize: 15, height: 1.5);
 
   /// 12/800 com 0,4 de espaçamento — "SEUS DADOS", o rótulo de grupo de `25a`.
   static final rotuloDoGrupo = _base.copyWith(

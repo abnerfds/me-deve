@@ -414,7 +414,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Bianca Ramos');
       await tester.enterText(find.byType(TextField).at(1), '60000');
       await tester.pump();
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pumpAndSettle();
 
       expect(api.corpos.first['nome'], 'Bianca Ramos');
@@ -445,7 +445,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Carlos Silva');
       await tester.pumpAndSettle();
       expect(
-        find.text(r'O Carlos já te deve R$ 450 (em dia). A nova entra na lista dele.'),
+        find.text(r'Carlos já te deve R$ 450 (em dia). A nova entra na mesma lista.'),
         findsOneWidget,
       );
     });
@@ -464,7 +464,7 @@ void main() {
 
       // O aviso de `7a` é um extra: sem a lista, ninguém é reconhecido e o botão segue "Salvar".
       expect(find.textContaining('já te deve'), findsNothing);
-      expect(find.text('Salvar'), findsOneWidget);
+      expect(find.text('Salvar dívida'), findsOneWidget);
     });
 
     testWidgets('7a — digitar o nome de quem já deve mostra o aviso e troca o botão', (
@@ -481,7 +481,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Antes de digitar, a tela é `1g`.
-      expect(find.text('Salvar'), findsOneWidget);
+      expect(find.text('Salvar dívida'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField).first, 'carlos silva');
       await tester.pumpAndSettle();
@@ -489,13 +489,13 @@ void main() {
       // Sem diferenciar maiúsculas, como o servidor faz (RN-011).
       expect(
         find.text(
-          r'O Carlos já te deve R$ 450 (conserto do carro, atrasada). '
-          'A nova entra na lista dele.',
+          r'Carlos já te deve R$ 450 (conserto do carro, atrasada). '
+          'A nova entra na mesma lista.',
         ),
         findsOneWidget,
       );
       expect(find.text('Adicionar às dívidas do Carlos'), findsOneWidget);
-      expect(find.text('Salvar'), findsNothing);
+      expect(find.text('Salvar dívida'), findsNothing);
 
       // O campo de nome deu lugar ao cartão da pessoa (`7a`), então o valor é o primeiro campo.
       await tester.enterText(find.byType(TextField).first, '3000');
@@ -1837,7 +1837,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Bianca');
       await tester.enterText(find.byType(TextField).at(1), '8000');
       await tester.pump();
-      await tester.tap(find.text('Salvar'));
+      await tester.tap(find.text('Salvar dívida'));
       await tester.pumpAndSettle();
 
       expect(find.text('Digite um valor maior que zero'), findsOneWidget);
@@ -3144,14 +3144,14 @@ void main() {
       // Sem contato escolhido, a tela segue como estava.
       await tester.tap(find.bySemanticsLabel('Escolher dos contatos'));
       await tester.pumpAndSettle();
-      expect(find.text('Salvar'), findsOneWidget);
+      expect(find.text('Salvar dívida'), findsOneWidget);
 
-      await tester.tap(find.bySemanticsLabel(RegExp(r'^Quando emprestou\?:')));
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^Quando emprestei:')));
       await tester.pumpAndSettle();
       expect(find.byType(CalendarDatePicker), findsOneWidget);
       await tester.tap(find.text('Cancelar').last);
       await tester.pumpAndSettle();
-      expect(find.text('Salvar'), findsOneWidget);
+      expect(find.text('Salvar dívida'), findsOneWidget);
     });
 
     testWidgets('1l — os outros dois links do rodapé e o toggle diário', (tester) async {

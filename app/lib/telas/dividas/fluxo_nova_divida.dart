@@ -88,9 +88,11 @@ class _FluxoDeNovaDividaState extends ConsumerState<FluxoDeNovaDivida> {
       nome: devedor.nome,
       inicial: devedor.inicial,
       status: status,
+      // Sem artigo e sem "dele": o nome vem da agenda de quem usa o app, e nada nele diz
+      // o gênero da pessoa — "O Joelma já te deve" era o que a tela escrevia.
       aviso:
-          'O ${devedor.nome.split(' ').first} já te deve $valor '
-          '($contexto). A nova entra na lista dele.',
+          '${devedor.nome.split(' ').first} já te deve $valor '
+          '($contexto). A nova entra na mesma lista.',
       destaqueDoAviso: valor,
     );
   }

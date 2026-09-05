@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/formulario.dart';
@@ -27,7 +28,7 @@ class DevedorReconhecido {
   final String inicial;
   final StatusVisual status;
 
-  /// "O Carlos já te deve R$ 450 (conserto do carro, atrasada). A nova entra na lista dele."
+  /// "Carlos já te deve R$ 450 (conserto do carro, atrasada). A nova entra na mesma lista."
   final String aviso;
 
   /// O trecho do aviso que vai em negrito.
@@ -51,7 +52,7 @@ class DadosDaNovaDivida {
   final String? descricao;
 }
 
-/// `1g` — Nova dívida, e `7a` quando o nome digitado já existe.
+/// `27d` — Nova dívida, e `7a` quando o nome digitado já existe.
 ///
 /// São a mesma tela: ao reconhecer alguém que já deve, aparece o aviso âmbar, o campo de nome
 /// vira o cartão da pessoa e o botão troca de "Salvar" para "Adicionar às dívidas do Carlos".
@@ -122,9 +123,16 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
     super.initState();
     // `7a` — quem digita um nome que já existe vê o aviso na hora, sem esperar o envio.
     _nome.addListener(_avisarONome);
+    // `27d` — "VAI FICAR ASSIM" acompanha o que está sendo digitado. Sem estes dois, a frase
+    // só apareceria no quadro seguinte a alguma **outra** mudança de estado, e a tela ficava
+    // prometendo um resumo que não chegava.
+    _nome.addListener(_repintarAPrevia);
+    _valor.addListener(_repintarAPrevia);
   }
 
   void _avisarONome() => widget.aoNomeMudar?.call(_nome.text.trim());
+
+  void _repintarAPrevia() => setState(() {});
 
   @override
   void didUpdateWidget(TelaNovaDivida anterior) {
@@ -202,6 +210,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
     final reconhecido = widget.reconhecido;
     final erroDoServidor = widget.erroDoServidor;
     final campo = widget.campoComErro;
+    // `27d` abre 16 entre um campo e o próximo; `7a`, que ganhou o cartão da pessoa e o aviso
+    // âmbar, aperta para 12 — a mesma conta do respiro do cabeçalho e do botão, logo abaixo.
+    final respiro = SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12);
 
     return Scaffold(
       backgroundColor: context.cores.superficie,
@@ -235,22 +246,24 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                       const SizedBox(height: Medidas.espaco12),
                       AvisoAmbar(texto: reconhecido.aviso, destaque: reconhecido.destaqueDoAviso),
                     ],
-                    const SizedBox(height: Medidas.espaco12),
+                    respiro,
                     CampoDeDinheiro(
-                      rotulo: 'Quanto?',
+                      rotulo: 'Quanto emprestei?',
                       controlador: _valor,
+                      // `27d` — 26/800 com os centavos a 17 em cinza: é o dado da tela.
+                      naNovaDivida: true,
                       // `1g` abre com o valor em foco; em `7a` quem está em foco é o cartão da
                       // pessoa reconhecida, e o valor fica em repouso.
                       autoFoco: reconhecido == null,
                       erro: _erroDoValor ?? (ehOValor(campo) ? erroDoServidor : null),
                     ),
-                    const SizedBox(height: Medidas.espaco12),
+                    respiro,
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: CampoDeData(
-                            rotulo: 'Quando emprestou?',
+                            rotulo: 'Quando emprestei',
                             texto: _textoDaData(_emprestadoEm),
                             aoTocar: _escolherEmprestimo,
                             erro: campo == 'emprestado_em' ? erroDoServidor : null,
@@ -260,8 +273,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                         Expanded(
                           child: CampoDeData(
                             rotulo: 'Vai pagar até',
-                            sufixoOpcional: '(opcional)',
-                            texto: _venceEm == null ? 'Escolher data' : _textoDaData(_venceEm!),
+                            // `27d` — vazio, o campo já diz o que significa estar vazio: "Sem
+                            // prazo" é o estado, e não um convite a escolher data.
+                            texto: _venceEm == null ? 'Sem prazo' : _textoDaData(_venceEm!),
                             vazio: _venceEm == null,
                             aoTocar: _escolherVencimento,
                             erro: _erroDaData ?? (campo == 'vence_em' ? erroDoServidor : null),
@@ -269,26 +283,29 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: Medidas.espaco12),
+                    respiro,
                     // `1g` — a observação é o quinto campo, apresentado como os outros
                     // quatro. Era um link que abria a caixa; escondê-la fazia com que quase
                     // ninguém contasse para que o dinheiro foi.
                     CampoDeTexto(
                       rotulo: 'Observação',
-                      sufixoOpcional: '(opcional)',
                       controlador: _descricao,
                       dica: 'Pra que foi o dinheiro',
                       maximoDeCaracteres: 120,
                       compacto: true,
+                      // `27d` — nasce com três linhas: numa só, "reforma inteira da casa,
+                      // material e mão de obra" chega truncada ao banco.
+                      linhas: 3,
                       erro: campo == 'descricao' ? erroDoServidor : null,
                     ),
+                    if (_previa != null) ...[respiro, _previa!],
                   ],
                 ),
               ),
               SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12),
               BotaoMeDeve.primario(
                 rotulo: reconhecido == null
-                    ? 'Salvar'
+                    ? 'Salvar dívida'
                     : 'Adicionar às dívidas do ${_primeiroNome(reconhecido.nome)}',
                 carregando: widget.enviando,
                 aoTocar: _enviar,
@@ -299,6 +316,31 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
       ),
     );
   }
+
+  /// `27d` — "VAI FICAR ASSIM", só quando já há o que resumir.
+  ///
+  /// Com o formulário em branco a frase diria "te deve R$ 0,00, emprestados hoje" — um resumo
+  /// de nada, ocupando a altura que os campos precisam enquanto se digita.
+  PreviaDaDivida? get _previa {
+    final nome = widget.reconhecido?.nome ?? _nome.text.trim();
+    if (nome.isEmpty || _valor.centavos <= 0) return null;
+    return PreviaDaDivida(
+      antes: '$nome te deve ',
+      valor: formatarDinheiro(_valor.centavos),
+      depois:
+          ', emprestados ${_quando(_emprestadoEm)}, '
+          '${_venceEm == null ? 'sem prazo pra pagar' : 'pra pagar até ${_comoData(_venceEm!)}'}.',
+    );
+  }
+
+  /// "hoje" ou "em 29/07/2025" — a data como ela cabe no meio de uma frase.
+  String _quando(DateTime data) {
+    final texto = _textoDaData(data);
+    return texto.startsWith('Hoje') ? 'hoje' : 'em $texto';
+  }
+
+  /// A data sem o "Hoje," do campo: no fim da frase quem manda é o dia.
+  String _comoData(DateTime data) => _textoDaData(data).replaceFirst('Hoje, ', '');
 
   Widget _pessoaReconhecida(DevedorReconhecido reconhecido) {
     return Column(

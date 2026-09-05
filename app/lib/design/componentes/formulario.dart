@@ -8,14 +8,11 @@ import '../medidas.dart';
 import '../tipografia.dart';
 import '../icones.dart';
 
-/// Rótulo acima do campo (`1g`): 13/600 cinza, com o "(opcional)" em peso normal.
+/// Rótulo acima do campo (`1g`): 13/600 cinza.
 class RotuloDeCampo extends StatelessWidget {
-  const RotuloDeCampo(this.texto, {this.sufixoOpcional, this.paraEditar = false, super.key});
+  const RotuloDeCampo(this.texto, {this.paraEditar = false, super.key});
 
   final String texto;
-
-  /// "(opcional)" em `1g` — mesma linha, peso 400 para não competir com o rótulo.
-  final String? sufixoOpcional;
 
   /// `11d` escreve o rótulo em 700; `1g`, em 600.
   final bool paraEditar;
@@ -29,19 +26,7 @@ class RotuloDeCampo extends StatelessWidget {
     return Padding(
       // `1g` cola o rótulo no campo com 6; `11d` respira 8.
       padding: EdgeInsets.only(bottom: paraEditar ? Medidas.espaco8 : 6),
-      child: Text.rich(
-        TextSpan(
-          style: estilo,
-          children: [
-            TextSpan(text: texto),
-            if (sufixoOpcional != null)
-              TextSpan(
-                text: ' $sufixoOpcional',
-                style: estilo.copyWith(fontWeight: FontWeight.w400),
-              ),
-          ],
-        ),
-      ),
+      child: Text(texto, style: estilo),
     );
   }
 }
@@ -113,6 +98,9 @@ const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 /// O das datas e o da observação aberta de `7a`.
 const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 15);
 
+/// `27d` — o campo de dinheiro é mais alto que os outros: 64 contra 56.
+const _padraoDoDinheiro = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
+
 /// `11d` — as caixas de dentro da linha de pagamento: menores que as do formulário, porque
 /// vivem dentro de outra moldura.
 const _padraoDaLinha = EdgeInsets.symmetric(horizontal: 10, vertical: 9);
@@ -174,7 +162,6 @@ class CampoDeTexto extends StatefulWidget {
     required this.controlador,
     required this.dica,
     this.erro,
-    this.sufixoOpcional,
     this.acaoLateral,
     this.autoFoco = false,
     this.capitalizacao = TextCapitalization.sentences,
@@ -190,7 +177,6 @@ class CampoDeTexto extends StatefulWidget {
   final TextEditingController controlador;
   final String dica;
   final String? erro;
-  final String? sufixoOpcional;
 
   /// O botão "Contatos" de `1g`, ao lado do campo de nome.
   final Widget? acaoLateral;
@@ -273,11 +259,7 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RotuloDeCampo(
-          widget.rotulo,
-          sufixoOpcional: widget.sufixoOpcional,
-          paraEditar: widget.paraEditar,
-        ),
+        RotuloDeCampo(widget.rotulo, paraEditar: widget.paraEditar),
         if (widget.acaoLateral == null)
           campo
         else
@@ -306,6 +288,7 @@ class CampoDeDinheiro extends StatefulWidget {
     this.autoFoco = false,
     this.paraEditar = false,
     this.naLinha = false,
+    this.naNovaDivida = false,
     super.key,
   });
 
@@ -320,6 +303,9 @@ class CampoDeDinheiro extends StatefulWidget {
 
   /// `11d` — dentro da linha de pagamento a caixa encolhe: raio 12, padding 9/10, valor 16/800.
   final bool naLinha;
+
+  /// `27d` — o dinheiro é o dado da tela: 26/800 com os centavos a 17 em cinza, na mesma linha.
+  final bool naNovaDivida;
 
   @override
   State<CampoDeDinheiro> createState() => _CampoDeDinheiroState();
@@ -351,7 +337,11 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
           erro: widget.erro,
           padding: widget.naLinha
               ? _padraoDaLinha
-              : (widget.paraEditar ? _padraoDeEdicao : _padraoDoFormulario),
+              : widget.paraEditar
+              ? _padraoDeEdicao
+              : widget.naNovaDivida
+              ? _padraoDoDinheiro
+              : _padraoDoFormulario,
           raio: widget.naLinha ? _raioDaLinha : Medidas.raioCampo,
           child: Stack(
             children: [
@@ -391,7 +381,21 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
 
   TextStyle get _estiloDoValor => widget.naLinha
       ? Tipos.valorNaLinha
-      : (widget.paraEditar ? Tipos.dinheiroDeCampoEditar : Tipos.valorDigitado);
+      : widget.paraEditar
+      ? Tipos.dinheiroDeCampoEditar
+      : widget.naNovaDivida
+      ? Tipos.dinheiroDeNovaDivida
+      : Tipos.valorDigitado;
+
+  /// Os centavos: rebaixados e em cinza em quase toda parte, inteiros no campo grande de `11d`.
+  TextStyle get _estiloDosCentavos {
+    if (widget.paraEditar && !widget.naLinha) return _estiloDoValor;
+    // `27d` — 17 em cinza contra os 26 do valor, o par exato do desenho.
+    if (widget.naNovaDivida) {
+      return _estiloDoValor.copyWith(fontSize: 17, color: context.cores.dica);
+    }
+    return _estiloDoValor.copyWith(color: context.cores.dica, fontWeight: FontWeight.w600);
+  }
 
   Widget _valorPintado() {
     final texto = widget.controlador.formatado;
@@ -400,16 +404,14 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
       TextSpan(
         children: [
           TextSpan(text: texto.substring(0, virgula), style: _estiloDoValor),
-          TextSpan(
-            text: texto.substring(virgula),
-            // No campo grande de `11d` o valor é uma linha só, sem os centavos rebaixados de
-            // `1g` — mas dentro da linha de pagamento eles voltam, como o desenho mostra.
-            style: (widget.paraEditar && !widget.naLinha)
-                ? _estiloDoValor
-                : _estiloDoValor.copyWith(color: context.cores.dica, fontWeight: FontWeight.w600),
-          ),
+          TextSpan(text: texto.substring(virgula), style: _estiloDosCentavos),
         ],
       ),
+      // Dinheiro nunca quebra de linha: partido em duas, "R$ 999.999,99" vira dois números
+      // (RN-181). Quem cede aqui é o tamanho, escolhido pelo desenho de cada tela.
+      maxLines: 1,
+      softWrap: false,
+      overflow: TextOverflow.visible,
     );
   }
 }
@@ -449,7 +451,6 @@ class CampoDeData extends StatelessWidget {
     this.rotulo,
     this.vazio = false,
     this.erro,
-    this.sufixoOpcional,
     this.paraEditar = false,
     this.naLinha = false,
     this.aoLimpar,
@@ -468,7 +469,6 @@ class CampoDeData extends StatelessWidget {
   final bool vazio;
 
   final String? erro;
-  final String? sufixoOpcional;
 
   /// Em `11d` a data tem o mesmo desenho dos outros campos: 17/600 e padding 14/16.
   final bool paraEditar;
@@ -485,8 +485,7 @@ class CampoDeData extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (rotulo != null)
-          RotuloDeCampo(rotulo!, sufixoOpcional: sufixoOpcional, paraEditar: paraEditar),
+        if (rotulo != null) RotuloDeCampo(rotulo!, paraEditar: paraEditar),
         Stack(
           alignment: Alignment.centerRight,
           children: [
@@ -570,7 +569,9 @@ class BotaoDeContatos extends StatelessWidget {
             onTap: aoTocar,
             borderRadius: Medidas.raioCampoBorda,
             child: SizedBox(
-              width: 68,
+              // `27d` — 72 fixos: o nome ocupa a linha inteira menos esta largura, e quem
+              // trunca, se faltar espaço, é o nome — nunca o botão nem o valor (RN-180).
+              width: 72,
               height: Medidas.alturaCampo,
               // `min` e `FittedBox`: a altura é a do campo ao lado, que o desenho fixa, e com a
               // fonte grande do sistema o ícone mais o rótulo passavam dela. Encolher o conteúdo
@@ -589,6 +590,67 @@ class BotaoDeContatos extends StatelessWidget {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `27d` — "VAI FICAR ASSIM": o que vai ser salvo, escrito em português antes de salvar.
+///
+/// A frase chega partida em três, e não como um texto com um trecho a procurar: o valor pode
+/// aparecer duas vezes na mesma frase ("R$ 100 emprestados em 100 dias"), e um `split` cego
+/// deixaria o negrito no lugar errado.
+class PreviaDaDivida extends StatelessWidget {
+  const PreviaDaDivida({required this.antes, required this.valor, required this.depois, super.key});
+
+  /// "Construtora Horizonte te deve ".
+  final String antes;
+
+  /// "R$ 999.999,99" — o único trecho em negrito.
+  final String valor;
+
+  /// ", emprestados em 29/07/2025, sem prazo pra pagar."
+  final String depois;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: 'Vai ficar assim: $antes$valor$depois',
+      excludeSemantics: true,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: context.cores.superficieApoio,
+          borderRadius: Medidas.raioCampoBorda,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'VAI FICAR ASSIM',
+              style: Tipos.rotuloDoGrupo.copyWith(color: context.cores.textoSecundario),
+            ),
+            const SizedBox(height: 3),
+            Text.rich(
+              style: Tipos.fraseDaPrevia.copyWith(color: context.cores.textoSecundario),
+              TextSpan(
+                children: [
+                  TextSpan(text: antes),
+                  TextSpan(
+                    text: valor,
+                    style: Tipos.fraseDaPrevia.copyWith(
+                      color: context.cores.texto,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextSpan(text: depois),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
