@@ -517,7 +517,8 @@ O artboard de `27b` escreve os rótulos da régua ("EMPRESTADO", "COMBINADO", "�
 diferentes.
 
 O **11** contraria a escala do próprio desenho, que declara em `1b` "12 · 13 · 14 …" com o 12 como
-mínimo absoluto, e há um teste que guarda esse piso. Onze é o tamanho em que o rótulo some para
+mínimo absoluto, e há um teste que guarda esse piso. **Vale para todo 11 que os artboards do `t27`
+escrevem em texto**, e não só para a régua: o rótulo "Contatos" de `27d` é o outro caso. Onze é o tamanho em que o rótulo some para
 quem já não enxerga bem de perto — e o problema que `27b` veio resolver era largura, não altura: o
 ano de dois dígitos, que eu implementei, é o que faz as três colunas caberem. Ficou em 12.
 

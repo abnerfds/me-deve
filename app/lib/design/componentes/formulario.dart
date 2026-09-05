@@ -100,9 +100,9 @@ const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 /// A observação aberta de `27d`, que nasce com três linhas.
 const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
 
-/// O campo de data. Três pontos mais alto que o da observação porque é ele quem tem de fechar os
-/// 48dp de alvo — com 12, na fonte "Pequeno" do Android o campo caía para 45.
-const _padraoDaData = EdgeInsets.symmetric(horizontal: 14, vertical: 15);
+/// O campo de data, que `27d` desenha com 52 de altura. Quem fecha os 48dp de alvo na fonte
+/// "Pequeno" do Android é o piso de altura do conteúdo, e não este padding.
+const _padraoDaData = EdgeInsets.symmetric(horizontal: 14, vertical: 14);
 
 /// `27d` — o campo de dinheiro é mais alto que os outros: 64 contra 56.
 const _padraoDoDinheiro = EdgeInsets.symmetric(horizontal: 16, vertical: 16);

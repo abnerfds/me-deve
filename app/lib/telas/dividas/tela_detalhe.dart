@@ -61,7 +61,9 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
-          // `27b` — 14 no topo e 18 no pé, como o artboard mede.
+          // `27b` — 14 no topo e 18 no pé no artboard. O topo entra como 10 porque a linha do
+          // cabeçalho mede 48 para o alvo de toque, e os 4 que sobram acima do disco de 40 são
+          // parte desses 14.
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -75,9 +77,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                 aoVoltar: widget.aoVoltar,
                 aoAbrirMenu: widget.aoAbrirMenu,
               ),
-              // 10, e não 14: a linha do cabeçalho mede 48 por causa do alvo de toque, e
-              // os 4 que sobram abaixo do disco já contam como respiro.
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               // O cartão de saldo e a lista moram na **mesma** área rolável. Com a fonte grande
               // do sistema (1,3×), cabeçalho + cartão + rodapé de ações passavam dos 880 da tela
               // e o "Marcar como quitado" — a ação de RN-055 — ficava inteiro abaixo da borda,

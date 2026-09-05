@@ -220,7 +220,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
       backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
-          // `27d` — 14 no topo e 18 no pé, com 18 entre o cabeçalho e o primeiro campo.
+          // `27d` — 14 no topo e 18 no pé no artboard, com 18 entre o cabeçalho e o primeiro
+          // campo. O topo entra como 10 e o respiro como 14 porque a linha do cabeçalho mede 48
+          // para o alvo de toque, e os 4 que sobram de cada lado do disco de 40 já contam.
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

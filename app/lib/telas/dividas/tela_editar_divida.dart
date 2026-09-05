@@ -230,7 +230,9 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
       backgroundColor: context.cores.superficie,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          // `28a` — 14 no topo, e 10 aqui porque a linha do cabeçalho mede 48 para o alvo de
+          // toque: os 4 que sobram acima do disco de 40 são parte desses 14.
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

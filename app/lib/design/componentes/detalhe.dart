@@ -49,30 +49,30 @@ class CabecalhoDoDevedor extends StatelessWidget {
         // Os 4 que sobram entre o disco de 40 e a área de toque de 48 saem para fora do padding
         // da tela, de cada lado — é o que põe os dois círculos na margem que o desenho mede. Na
         // vertical quem cede é o padding da tela, senão a linha mede 48 e empurra o resto.
-        SizedBox(
-          child: Row(
-            children: [
-              Transform.translate(
-                offset: const Offset(-4, 0),
-                child: _Redondo(
-                  rotulo: Icones.voltar.nome,
-                  icone: Icones.voltar.desenho,
-                  aoTocar: aoVoltar,
-                ),
+        Row(
+          children: [
+            Transform.translate(
+              offset: const Offset(-4, 0),
+              child: _Redondo(
+                rotulo: Icones.voltar.nome,
+                icone: Icones.voltar.desenho,
+                aoTocar: aoVoltar,
               ),
-              const Spacer(),
-              Transform.translate(
-                offset: const Offset(4, 0),
-                child: _Redondo(
-                  rotulo: Icones.maisOpcoes.nome,
-                  icone: Icones.maisOpcoes.desenho,
-                  aoTocar: aoAbrirMenu,
-                ),
+            ),
+            const Spacer(),
+            Transform.translate(
+              offset: const Offset(4, 0),
+              child: _Redondo(
+                rotulo: Icones.maisOpcoes.nome,
+                icone: Icones.maisOpcoes.desenho,
+                aoTocar: aoAbrirMenu,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        const SizedBox(height: Medidas.espaco12),
+        // 8, e não 12: a linha acima mede 48 por causa do alvo de toque, e os 4 que sobram
+        // abaixo do disco já são parte do respiro que o desenho mede daqui.
+        const SizedBox(height: Medidas.espaco8),
         Row(
           children: [
             Avatar(inicial: inicial, status: status, lado: 44),

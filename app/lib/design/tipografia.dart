@@ -179,7 +179,14 @@ abstract final class Tipos {
   );
 
   /// 14/700 — rótulo acima do campo no formulário (`27d`). Em `11d` ele encolhe para 13.
-  static final rotuloDeCampo = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+  ///
+  /// A caixa é a que o artboard mede — 17 para o corpo de 14 —, e não o 1,3 da casa: com ela,
+  /// cada um dos quatro rótulos de `27d` ganhava 1,2dp e o formulário terminava 4 abaixo.
+  static final rotuloDeCampo = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 17 / 14,
+  );
 
   /// 17/700 — o texto digitado nos campos de `27d`. A dica em cima dele sai em 400, porque
   /// texto que ainda não existe não compete com o que já foi escrito.

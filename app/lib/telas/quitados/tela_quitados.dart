@@ -76,7 +76,9 @@ class TelaQuitados extends StatelessWidget {
       backgroundColor: context.cores.fundo,
       body: SafeArea(
         child: Padding(
-          // `27e` — 14 no topo e 18 no pé, como o artboard mede.
+          // `27e` — 14 no topo e 18 no pé no artboard. O topo entra como 10 porque a linha do
+          // cabeçalho mede 48 para o alvo de toque, e os 4 que sobram acima do disco de 40 são
+          // parte desses 14.
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

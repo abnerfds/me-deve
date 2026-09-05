@@ -131,6 +131,9 @@ class CardDeQuitado extends StatelessWidget {
                             formatado: valorFormatado,
                             tamanho: 18,
                             cor: context.cores.acao,
+                            // `27e` escreve o aperto no herói do topo e **não** aqui: em 18 o
+                            // número já lê como bloco, e o recuo só o aproxima do nome ao lado.
+                            entressinal: 0,
                           ),
                         ),
                       ],
