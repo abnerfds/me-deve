@@ -299,6 +299,9 @@ abstract final class Tipos {
   /// escreve o mês um ponto maior.
   static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12, height: 14 / 12);
 
+  /// 16/700 — o nome no cartão de quem quitou (`27e`), onde ele divide a linha só com o valor.
+  static final nomeDoQuitado = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
+
   /// 15/1,5 — a frase de "VAI FICAR ASSIM", o resumo do que vai ser salvo (`27d`).
   static final fraseDaPrevia = _base.copyWith(fontSize: 15, height: 1.5);
 

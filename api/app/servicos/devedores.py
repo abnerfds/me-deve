@@ -101,10 +101,21 @@ async def listar(
 
 async def listar_quitados(
     sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date
-) -> list[esquemas.DevedorNaLista]:
-    """`11c` — quem já acertou, fora da lista principal."""
+) -> esquemas.ListaDeQuitados:
+    """`27e` — quem já acertou, fora da lista principal, com o total que a lista resume."""
     todos = await repositorio.carregar_devedores(sessao, usuario_id)
-    return [apresentacao.devedor_na_lista(d, hoje) for d in ordenacao.ordenar_quitados(todos)]
+    quitados = ordenacao.ordenar_quitados(todos)
+    devedores = [apresentacao.devedor_na_lista(d, hoje) for d in quitados]
+    # RN-183 — o total sai daqui, e não da soma que o app faria: dinheiro tem uma formatação
+    # só, e ela mora no servidor.
+    total_pago = sum(d.total_pago for d in quitados)
+    return esquemas.ListaDeQuitados(
+        devedores=devedores,
+        total_pago_centavos=total_pago,
+        total_pago_formatado=dinheiro.formatar_reais(total_pago),
+        quantidade_de_dividas=sum(len(d.dividas) for d in quitados),
+        desde=min((d.data_de_referencia for d in devedores), default=None),
+    )
 
 
 async def detalhar(

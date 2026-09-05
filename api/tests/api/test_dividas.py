@@ -313,7 +313,7 @@ async def test_apagar_divida_deixa_a_pessoa_sem_nada(cliente: AsyncClient, marin
     lista = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     assert lista["devedores"] == []
-    assert quitados == []
+    assert quitados["devedores"] == []
 
 
 async def test_apagar_nao_deixa_nada_para_desfazer(

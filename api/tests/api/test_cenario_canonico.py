@@ -129,12 +129,12 @@ async def test_ordem_e_cards_da_lista_batem_com_5a(cliente: AsyncClient, marina:
 
 
 async def test_quitados_traz_o_rafael_ja_quitado(cliente: AsyncClient, marina: Conta) -> None:
-    """`11c` e `5b` — quitado ganha ✓ no avatar e a data de quitação."""
+    """`27e` e `5b` — quitado ganha ✓ no avatar e a data de quitação."""
     await montar_retrato(cliente, marina)
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
 
-    assert len(quitados) == 1
-    rafael = quitados[0]
+    assert len(quitados["devedores"]) == 1
+    rafael = quitados["devedores"][0]
     assert rafael["nome"] == "Rafael Costa"
     # O avatar de quem está quitado vira ✓ na tela, mas a API manda a letra: o glifo é
     # decisão de desenho, e a Figtree do app não o tem.
@@ -142,6 +142,35 @@ async def test_quitados_traz_o_rafael_ja_quitado(cliente: AsyncClient, marina: C
     assert rafael["status"] == "quitada"
     assert rafael["percentual_pago"] == 100
     assert rafael["data_de_referencia"] == "2026-08-20"
+    # `27e` — "Ingresso do show · 2 pagamentos · quitado em 20/08".
+    assert rafael["quantidade_de_pagamentos"] == 2
+
+
+async def test_o_topo_dos_quitados_resume_o_que_ja_voltou(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-183 — o total do topo de `27e`, com centavo e somado sobre a lista inteira."""
+    await montar_retrato(cliente, marina)
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+
+    # O Rafael acertou os R$ 200,00 do ingresso, e é o único quitado do retrato.
+    assert quitados["total_pago_centavos"] == 20000
+    assert quitados["total_pago_formatado"] == "R$ 200,00"
+    assert quitados["quantidade_de_dividas"] == 1
+    assert quitados["desde"] == "2026-08-20"
+
+
+async def test_sem_ninguem_quitado_o_topo_nao_inventa_data(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """Lista vazia: zero somado e `desde` nulo — o app não escreve "desde" nenhum."""
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+
+    assert quitados["devedores"] == []
+    assert quitados["total_pago_centavos"] == 0
+    assert quitados["total_pago_formatado"] == "R$ 0,00"
+    assert quitados["quantidade_de_dividas"] == 0
+    assert quitados["desde"] is None
 
 
 async def test_detalhe_do_carlos_bate_com_1h(cliente: AsyncClient, marina: Conta) -> None:

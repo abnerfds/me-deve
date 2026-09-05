@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart' as api;
 
+import '../../dados/datas.dart';
 import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
@@ -167,7 +168,7 @@ class TelaResumo extends StatelessWidget {
         children: [
           Expanded(
             child: CartaoDeNumero(
-              rotulo: 'Recebi em ${_mesPorExtenso(dados.mesCorrente)}',
+              rotulo: 'Recebi em ${mesPorExtenso(dados.mesCorrente)}',
               numero: dados.recebidoNoMesFormatado,
               rodape: dados.melhorMes ? 'melhor mês' : '',
               comMarcaDeAlta: dados.melhorMes,
@@ -314,24 +315,6 @@ class TelaResumo extends StatelessWidget {
   }
 
   String _textoDeAtraso(int dias) => dias == 1 ? '1 dia de atraso' : '$dias dias de atraso';
-
-  /// "ago" vira "agosto" no rótulo do cartão.
-  String _mesPorExtenso(String curto) =>
-      const {
-        'jan': 'janeiro',
-        'fev': 'fevereiro',
-        'mar': 'março',
-        'abr': 'abril',
-        'mai': 'maio',
-        'jun': 'junho',
-        'jul': 'julho',
-        'ago': 'agosto',
-        'set': 'setembro',
-        'out': 'outubro',
-        'nov': 'novembro',
-        'dez': 'dezembro',
-      }[curto] ??
-      curto;
 }
 
 /// `26a` — um bloco do Resumo. Tocável leva ao Início; sem [aoTocar] é só o card.

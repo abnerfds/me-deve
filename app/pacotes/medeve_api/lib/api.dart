@@ -46,6 +46,7 @@ part 'model/divida_editada.dart';
 part 'model/divida_lida.dart';
 part 'model/erro_da_api.dart';
 part 'model/historico_do_teo.dart';
+part 'model/lista_de_quitados.dart';
 part 'model/mensagem_da_conversa.dart';
 part 'model/mes_do_grafico.dart';
 part 'model/mes_exportado.dart';

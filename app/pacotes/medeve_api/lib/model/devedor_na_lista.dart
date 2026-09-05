@@ -23,6 +23,7 @@ class DevedorNaLista {
     required this.percentualPago,
     required this.quantidadeAtrasadas,
     required this.quantidadeDeDividas,
+    this.quantidadeDePagamentos = 0,
     required this.saldoCentavos,
     required this.saldoFormatado,
     required this.status,
@@ -55,6 +56,8 @@ class DevedorNaLista {
 
   int quantidadeDeDividas;
 
+  int quantidadeDePagamentos;
+
   int saldoCentavos;
 
   String saldoFormatado;
@@ -81,6 +84,7 @@ class DevedorNaLista {
     other.percentualPago == percentualPago &&
     other.quantidadeAtrasadas == quantidadeAtrasadas &&
     other.quantidadeDeDividas == quantidadeDeDividas &&
+    other.quantidadeDePagamentos == quantidadeDePagamentos &&
     other.saldoCentavos == saldoCentavos &&
     other.saldoFormatado == saldoFormatado &&
     other.status == status &&
@@ -102,6 +106,7 @@ class DevedorNaLista {
     (percentualPago.hashCode) +
     (quantidadeAtrasadas.hashCode) +
     (quantidadeDeDividas.hashCode) +
+    (quantidadeDePagamentos.hashCode) +
     (saldoCentavos.hashCode) +
     (saldoFormatado.hashCode) +
     (status.hashCode) +
@@ -111,7 +116,7 @@ class DevedorNaLista {
     (totalPagoFormatado.hashCode);
 
   @override
-  String toString() => 'DevedorNaLista[dataDeReferencia=$dataDeReferencia, descricao=$descricao, diasDeAtraso=$diasDeAtraso, diasParaVencer=$diasParaVencer, id=$id, inicial=$inicial, nome=$nome, percentualPago=$percentualPago, quantidadeAtrasadas=$quantidadeAtrasadas, quantidadeDeDividas=$quantidadeDeDividas, saldoCentavos=$saldoCentavos, saldoFormatado=$saldoFormatado, status=$status, totalEmprestadoCentavos=$totalEmprestadoCentavos, totalEmprestadoFormatado=$totalEmprestadoFormatado, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
+  String toString() => 'DevedorNaLista[dataDeReferencia=$dataDeReferencia, descricao=$descricao, diasDeAtraso=$diasDeAtraso, diasParaVencer=$diasParaVencer, id=$id, inicial=$inicial, nome=$nome, percentualPago=$percentualPago, quantidadeAtrasadas=$quantidadeAtrasadas, quantidadeDeDividas=$quantidadeDeDividas, quantidadeDePagamentos=$quantidadeDePagamentos, saldoCentavos=$saldoCentavos, saldoFormatado=$saldoFormatado, status=$status, totalEmprestadoCentavos=$totalEmprestadoCentavos, totalEmprestadoFormatado=$totalEmprestadoFormatado, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -133,6 +138,7 @@ class DevedorNaLista {
       json[r'percentual_pago'] = this.percentualPago;
       json[r'quantidade_atrasadas'] = this.quantidadeAtrasadas;
       json[r'quantidade_de_dividas'] = this.quantidadeDeDividas;
+      json[r'quantidade_de_pagamentos'] = this.quantidadeDePagamentos;
       json[r'saldo_centavos'] = this.saldoCentavos;
       json[r'saldo_formatado'] = this.saldoFormatado;
       json[r'status'] = this.status;
@@ -197,6 +203,7 @@ class DevedorNaLista {
         percentualPago: mapValueOfType<int>(json, r'percentual_pago')!,
         quantidadeAtrasadas: mapValueOfType<int>(json, r'quantidade_atrasadas')!,
         quantidadeDeDividas: mapValueOfType<int>(json, r'quantidade_de_dividas')!,
+        quantidadeDePagamentos: mapValueOfType<int>(json, r'quantidade_de_pagamentos') ?? 0,
         saldoCentavos: mapValueOfType<int>(json, r'saldo_centavos')!,
         saldoFormatado: mapValueOfType<String>(json, r'saldo_formatado')!,
         status: mapValueOfType<String>(json, r'status')!,

@@ -38,8 +38,8 @@ async def listar(
 @rotas.get("/devedores/quitados")
 async def listar_quitados(
     sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
-) -> list[esquemas.DevedorNaLista]:
-    """`11c`."""
+) -> esquemas.ListaDeQuitados:
+    """`11c`, agora sob o desenho de `27e`."""
     return await servico.listar_quitados(sessao, usuario.id, relogio.hoje())
 
 

@@ -128,6 +128,9 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
         dias_de_atraso=devedor.dias_de_atraso(hoje),
         quantidade_de_dividas=len(devedor.dividas),
         quantidade_atrasadas=atrasadas,
+        quantidade_de_pagamentos=sum(
+            1 for d in devedor.dividas for p in d.pagamentos if p.vale
+        ),
     )
 
 

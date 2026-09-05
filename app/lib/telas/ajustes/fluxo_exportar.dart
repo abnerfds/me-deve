@@ -146,7 +146,9 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
     } while (cursor != null);
 
     final quitados = await chamarApi(ref, () => api.listarQuitados());
-    gente.addAll((quitados ?? const []).map((d) => (id: d.id, nome: d.nome)));
+    gente.addAll(
+      (quitados?.devedores ?? const <DevedorNaLista>[]).map((d) => (id: d.id, nome: d.nome)),
+    );
 
     gente.sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
     return gente;

@@ -6,6 +6,7 @@ import base64
 import io
 import uuid
 from datetime import datetime, timedelta
+from typing import Any
 
 from httpx import AsyncClient, Response
 from pypdf import PdfReader
@@ -866,6 +867,68 @@ async def test_o_pdf_geral_vira_a_pagina_quando_a_lista_nao_cabe(
     # A primeira e a última pessoa aparecem: a virada de página não come ninguém.
     assert "Pessoa 00" in texto
     assert "Pessoa 29" in texto
+
+
+async def test_o_pdf_geral_vira_a_pagina_antes_de_comecar_uma_pessoa(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`25b` — a virada que acontece **entre** duas pessoas, e não no meio do histórico.
+
+    Com histórico curto, cada bloco desce pouco e a folha acaba bem na hora de escrever o nome
+    do próximo. Sem esta quebra, o nome era desenhado abaixo da margem e a pessoa sumia do
+    arquivo inteiro — o teste das trinta pessoas nunca passava por aqui, porque lá a virada
+    sempre acontecia dentro do histórico, que é o outro caminho.
+    """
+    await _virar_pro(sessao_da_api, marina)
+    for indice in range(25):
+        await cliente.post(
+            "/dividas",
+            json={
+                "nome": f"Pessoa {indice:02d}",
+                "valor_centavos": 50000,
+                "emprestado_em": "2026-06-02",
+                "descricao": "Empréstimo",
+            },
+            headers=marina.cabecalho,
+        )
+
+    resposta = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
+    _, conteudo, resumo = _arquivo(resposta)
+    assert resumo == "25 dívidas · 0 pagamentos"
+
+    paginas = PdfReader(io.BytesIO(conteudo)).pages
+    assert len(paginas) > 1
+
+    # Onde cada coisa **foi desenhada**, e não só que ela está no arquivo: sem a quebra o nome
+    # ainda sai no PDF e a extração o encontra — mas no pé da folha, com o histórico dele já na
+    # página seguinte. É a posição que prova a correção.
+    nomes: list[str] = []
+    for pagina in paginas:
+        desenhado: list[tuple[str, float]] = []
+
+        def anotar(
+            texto: str,
+            _cm: Any,
+            tm: list[float],
+            *_resto: Any,
+            onde: list[tuple[str, float]] = desenhado,
+        ) -> None:
+            if texto.strip():
+                onde.append((texto, tm[5]))
+
+        pagina.extract_text(visitor_text=anotar)
+        nomes.append(pagina.extract_text())
+
+        for texto, altura in desenhado:
+            if "Pessoa" not in texto:
+                continue
+            abaixo = [t for t, y in desenhado if y < altura and "Empréstimo" in t]
+            assert abaixo, f"{texto.strip()} ficou sozinha no pé da página, sem o histórico dela"
+
+    texto = "".join(nomes)
+    # E ninguém fica de fora na virada: a primeira e a última precisam estar no papel.
+    assert "Pessoa 00" in texto
+    assert "Pessoa 24" in texto
 
 
 async def test_o_pdf_diz_que_o_saldo_e_do_recorte(

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/quitados.dart';
+import 'package:medeve/design/componentes/valor.dart';
+import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
@@ -31,9 +34,28 @@ DevedorNaLista get rafael => devedor(
   status: 'quitada',
 );
 
+final hoje = DateTime(2026, 9, 5);
+
+/// `27e` — a segunda pessoa do retrato, para a lista ter dois meses e dois grupos.
+DevedorNaLista get bianca => devedor(
+  nome: 'Bianca Andrade',
+  inicial: 'B',
+  descricao: 'Peças da bicicleta',
+  referencia: DateTime(2026, 9, 1),
+  saldo: r'R$ 0,00',
+  pago: r'R$ 1.200,00',
+  percentual: 100,
+  status: 'quitada',
+  pagamentos: 3,
+);
+
 Widget tela({
   EstadoDoInicio estado = EstadoDoInicio.comDados,
   List<DevedorNaLista>? quitados,
+  String totalPagoFormatado = r'R$ 200,00',
+  int totalPagoCentavos = 20000,
+  int quantidadeDeDividas = 1,
+  DateTime? desde,
   bool semInternet = false,
   int falhasSeguidas = 0,
   ValueChanged<DevedorNaLista>? aoAbrirDevedor,
@@ -44,7 +66,12 @@ Widget tela({
     theme: construirTema(),
     home: TelaQuitados(
       estado: estado,
+      hoje: hoje,
       quitados: quitados ?? (estado == EstadoDoInicio.comDados ? [rafael] : const []),
+      totalPagoFormatado: totalPagoFormatado,
+      totalPagoCentavos: totalPagoCentavos,
+      quantidadeDeDividas: quantidadeDeDividas,
+      desde: desde ?? DateTime(2026, 8, 20),
       semInternet: semInternet,
       falhasSeguidas: falhasSeguidas,
       aoAbrirDevedor: aoAbrirDevedor ?? (_) {},
@@ -55,25 +82,150 @@ Widget tela({
 }
 
 void main() {
-  group('11c — Quitados', () {
-    testWidgets('traz o título, a explicação e o card do desenho', (tester) async {
+  group('27e — Quitados', () {
+    testWidgets('traz o título, o topo e o card do desenho', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela());
 
       expect(find.text('Quitados'), findsOneWidget);
+      expect(find.text('Já voltou pra mim, ao todo'), findsOneWidget);
       expect(
-        find.text(
-          'Todo mundo que já acertou com você fica guardado aqui, '
-          'fora da lista principal.',
-        ),
+        find.text('1 dívida acertada desde agosto. Ninguém aqui aparece na lista principal.'),
         findsOneWidget,
       );
 
       expect(find.text('Rafael Costa'), findsOneWidget);
-      expect(find.text('Ingresso do show · quitado em 20/08'), findsOneWidget);
-      expect(find.text(r'R$ 200,00'), findsWidgets);
-      expect(find.text('quitado'), findsOneWidget);
+      // A observação ganha a linha inteira embaixo, e a contagem de pagamentos entra nela.
+      expect(find.text('Ingresso do show · 1 pagamento · quitado em 20/08'), findsOneWidget);
+      expect(find.textContaining(r'R$ 200', findRichText: true), findsWidgets);
+      // O ✓ do avatar e o do topo não são o mesmo widget: aqui basta que ele exista no card.
       expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
+    });
+
+    testWidgets('RN-183 — o total do topo vem do servidor, com centavo e em verde', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        tela(totalPagoFormatado: r'R$ 19.498,87', totalPagoCentavos: 1949887),
+      );
+
+      final valor = tester.widget<ValorGrande>(
+        find.descendant(of: find.byType(TopoDosQuitados), matching: find.byType(ValorGrande)),
+      );
+      expect(valor.formatado, r'R$ 19.498,87');
+      expect(valor.cor, paletaClara.acao);
+      // Seis dígitos: o topo abre em 30 e só desce a partir do sétimo (RN-181).
+      expect(valor.tamanho, 30);
+    });
+
+    testWidgets('RN-184 — o cartão de quitado não tem barra de progresso', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      // Cem por cento em toda linha da lista não informa nada, e o espaço vai para a
+      // observação, que aqui tem a linha inteira.
+      expect(find.byType(BarraDeProgresso), findsNothing);
+      final nome = tester.getRect(find.text('Rafael Costa'));
+      final contexto = tester.getRect(
+        find.text('Ingresso do show · 1 pagamento · quitado em 20/08'),
+      );
+      expect(contexto.top, greaterThanOrEqualTo(nome.bottom));
+      expect(contexto.left, lessThan(nome.left));
+    });
+
+    testWidgets('RN-184 — o valor do quitado é verde, porque é dinheiro que voltou', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela());
+
+      final valor = tester.widget<ValorGrande>(
+        find.descendant(of: find.byType(CardDeQuitado), matching: find.byType(ValorGrande)),
+      );
+      expect(valor.cor, paletaClara.acao);
+    });
+
+    testWidgets('a lista agrupa por mês, e o ano só aparece quando não é o de hoje', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final deSetembro = devedor(
+        nome: 'Bianca Andrade',
+        inicial: 'B',
+        descricao: 'Peças da bicicleta',
+        referencia: DateTime(2026, 9, 1),
+        saldo: r'R$ 0,00',
+        pago: r'R$ 1.200,00',
+        percentual: 100,
+        status: 'quitada',
+        pagamentos: 3,
+      );
+      final doAnoPassado = devedor(
+        nome: 'Tio Zé do Mercado',
+        inicial: 'T',
+        descricao: 'Feira da semana',
+        referencia: DateTime(2025, 8, 27),
+        saldo: r'R$ 0,00',
+        pago: r'R$ 80,00',
+        percentual: 100,
+        status: 'quitada',
+      );
+
+      await tester.pumpWidget(tela(quitados: [deSetembro, rafael, doAnoPassado]));
+
+      expect(find.text('SETEMBRO'), findsOneWidget);
+      expect(find.text('AGOSTO'), findsOneWidget);
+      // Sem o ano, "agosto" e "agosto de 2025" cairiam no mesmo grupo.
+      expect(find.text('AGOSTO DE 2025'), findsOneWidget);
+      expect(find.text('Peças da bicicleta · 3 pagamentos · quitado em 01/09'), findsOneWidget);
+
+      // Cada rótulo abre o seu grupo, na ordem que a API mandou.
+      expect(
+        tester.getTopLeft(find.text('SETEMBRO')).dy,
+        lessThan(tester.getTopLeft(find.text('Bianca Andrade')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('Bianca Andrade')).dy,
+        lessThan(tester.getTopLeft(find.text('AGOSTO')).dy),
+      );
+      expect(
+        tester.getTopLeft(find.text('AGOSTO')).dy,
+        lessThan(tester.getTopLeft(find.text('AGOSTO DE 2025')).dy),
+      );
+    });
+
+    testWidgets('duas pessoas do mesmo mês ficam sob um rótulo só', (tester) async {
+      usarFrameDoDesign(tester);
+      final tambemDeAgosto = devedor(
+        nome: 'Patrícia Nascimento',
+        inicial: 'P',
+        descricao: 'Conserto do carro',
+        referencia: DateTime(2026, 8, 12),
+        saldo: r'R$ 0,00',
+        pago: r'R$ 2.340,50',
+        percentual: 100,
+        status: 'quitada',
+        pagamentos: 5,
+      );
+
+      await tester.pumpWidget(tela(quitados: [rafael, tambemDeAgosto]));
+
+      // Um rótulo por mês, e não um por cartão: repetido, ele deixaria de agrupar.
+      expect(find.text('AGOSTO'), findsOneWidget);
+      expect(find.byType(CardDeQuitado), findsNWidgets(2));
+      expect(
+        tester.getTopLeft(find.text('AGOSTO')).dy,
+        lessThan(tester.getTopLeft(find.text('Rafael Costa')).dy),
+      );
+    });
+
+    testWidgets('com várias dívidas acertadas, a frase do topo conta todas', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(quantidadeDeDividas: 12, desde: DateTime(2026, 4, 2)));
+
+      expect(
+        find.text('12 dívidas acertadas desde abril. Ninguém aqui aparece na lista principal.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('o rodapé convida a emprestar de novo', (tester) async {
@@ -118,7 +270,7 @@ void main() {
       );
 
       await tester.pumpWidget(tela(quitados: [semObs]));
-      expect(find.text('quitado em 05/07'), findsOneWidget);
+      expect(find.text('1 pagamento · quitado em 05/07'), findsOneWidget);
     });
 
     testWidgets('vários quitados aparecem separados, do mais recente ao mais antigo', (
@@ -138,8 +290,8 @@ void main() {
 
       await tester.pumpWidget(tela(quitados: [rafael, antigo]));
 
-      expect(find.byType(CardDeDevedor), findsNWidgets(2));
-      expect(find.text('Uber · quitado em 12/03'), findsOneWidget);
+      expect(find.byType(CardDeQuitado), findsNWidgets(2));
+      expect(find.text('Uber · 1 pagamento · quitado em 12/03'), findsOneWidget);
 
       // A ordem é a que a API mandou, e a tela desenha nela: o mais recente em cima.
       expect(
@@ -154,7 +306,9 @@ void main() {
 
       expect(find.text('Ninguém quitou ainda'), findsOneWidget);
       expect(find.textContaining('Emprestou de novo?'), findsNothing);
-      expect(find.byType(CardDeDevedor), findsNothing);
+      expect(find.byType(CardDeQuitado), findsNothing);
+      // Sem ninguém na lista, o topo não mostra um total de nada.
+      expect(find.byType(TopoDosQuitados), findsNothing);
     });
 
     testWidgets('RN-163 — carregando mostra skeletons, nunca tela cheia de spinner', (

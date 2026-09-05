@@ -79,6 +79,11 @@ class DevedorNaLista(BaseModel):
     quantidade_atrasadas: int
     total_emprestado_formatado: str = ""
 
+    #: `27e` — "Ingresso do show · 1 pagamento · quitado em 03/09". Conta só o que vale: um
+    #: pagamento desfeito não aparece no histórico da pessoa e não pode ser contado aqui
+    #: (RN-032).
+    quantidade_de_pagamentos: int = 0
+
     #: `27a` — "pagou R$ 17.345,67 de R$ 999.999,99" na linha de baixo do cartão.
     #: O total emprestado já vinha em centavos; formatá-lo no app significaria uma segunda
     #: versão da regra de dinheiro.
@@ -105,6 +110,23 @@ class PaginaDeDevedores(BaseModel):
     #: pessoa filtrou por atrasados.
     quantidade_atrasados: int = 0
     quantidade_em_dia: int = 0
+
+
+class ListaDeQuitados(BaseModel):
+    """`27e` — quem já acertou, e o total que a lista resume."""
+
+    devedores: list[DevedorNaLista]
+
+    #: Tudo que já voltou, somado sobre a lista inteira. Vai com **centavo** (RN-183): é o
+    #: número que a pessoa confere contra o próprio bolso, não uma grandeza de leitura rápida.
+    total_pago_centavos: int
+    total_pago_formatado: str
+
+    #: Quantas dívidas foram acertadas ao todo — uma pessoa pode ter acertado várias.
+    quantidade_de_dividas: int
+
+    #: A quitação mais antiga da lista, para o "desde abril" do topo. Nula na lista vazia.
+    desde: date | None = None
 
 
 class DetalheDoDevedor(BaseModel):

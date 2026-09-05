@@ -144,7 +144,10 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
         aoNovaDivida: () => unawaited(_abrirNovaDivida()),
         aoAbrirQuitados: () => unawaited(
           _abrir(
-            FluxoDeQuitados(aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id))),
+            FluxoDeQuitados(
+              hoje: _hoje,
+              aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
+            ),
           ),
         ),
         aoAbrirTeo: () => unawaited(_abrirTeo()),

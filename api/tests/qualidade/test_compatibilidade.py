@@ -82,6 +82,14 @@ OBRIGATORIOS_POR_ESQUEMA: dict[str, set[str]] = {
         "total_pago_formatado",
     },
     "DividaEditada": {"devedor"},
+    # Esquema novo do `t27`: a rota de quitados devolvia uma lista crua e passou a devolver o
+    # objeto com o total do topo de `27e`. Nenhuma versão publicada o recebe hoje.
+    "ListaDeQuitados": {
+        "devedores",
+        "quantidade_de_dividas",
+        "total_pago_centavos",
+        "total_pago_formatado",
+    },
     "DividaLida": {
         "descricao",
         "dias_de_atraso",

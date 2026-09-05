@@ -1,27 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/datas.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/formulario.dart';
 import '../../design/componentes/inicio.dart';
+import '../../design/componentes/quitados.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 import '../inicio/tela_inicio.dart';
 import '../../design/icones.dart';
 
-/// `11c` — Quitados: quem já acertou, fora da lista principal (RN-070).
+/// `27e` — Quitados: quem já acertou, fora da lista principal (RN-070).
 ///
-/// O card é o estado quitado de `5b`, sem mexer. Tocar no nome abre a pessoa — de onde dá para
-/// anotar um empréstimo novo.
+/// É o quinto estado do cartão, e o único com lista própria — chega pelo chip "12 quitados →"
+/// do topo de `27a`. Como quitado é histórico, a lista agrupa por mês: é assim que se procura
+/// aqui ("acho que foi em agosto"), enquanto na lista principal se procura por urgência.
 class TelaQuitados extends StatelessWidget {
   const TelaQuitados({
     required this.estado,
+    required this.hoje,
     required this.aoAbrirDevedor,
     required this.aoVoltar,
     required this.aoTentarDeNovo,
     this.quitados = const [],
+    this.totalPagoFormatado = r'R$ 0,00',
+    this.totalPagoCentavos = 0,
+    this.quantidadeDeDividas = 0,
+    this.desde,
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
@@ -30,6 +38,20 @@ class TelaQuitados extends StatelessWidget {
 
   final EstadoDoInicio estado;
   final List<DevedorNaLista> quitados;
+
+  /// Injetado — a tela não lê o relógio (RN-061). Serve para saber quando o ano precisa
+  /// aparecer no rótulo do mês.
+  final DateTime hoje;
+
+  /// RN-183 — o total que já voltou, somado e escrito pelo servidor, com o centavo.
+  final String totalPagoFormatado;
+  final int totalPagoCentavos;
+
+  /// Quantas dívidas foram acertadas ao todo — uma pessoa pode ter acertado várias.
+  final int quantidadeDeDividas;
+
+  /// A quitação mais antiga da lista, para o "desde abril" do topo.
+  final DateTime? desde;
 
   final ValueChanged<DevedorNaLista> aoAbrirDevedor;
   final VoidCallback aoVoltar;
@@ -64,13 +86,15 @@ class TelaQuitados extends StatelessWidget {
                 compacto: true,
                 circuloBranco: true,
               ),
-              const SizedBox(height: Medidas.espaco12),
-              Text(
-                'Todo mundo que já acertou com você fica guardado aqui, '
-                'fora da lista principal.',
-                style: Tipos.status.copyWith(color: context.cores.textoSecundario),
-              ),
-              const SizedBox(height: Medidas.espaco12),
+              if (quitados.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                TopoDosQuitados(
+                  totalFormatado: totalPagoFormatado,
+                  centavos: totalPagoCentavos,
+                  frase: _frase(),
+                ),
+              ],
+              const SizedBox(height: Medidas.espaco16),
               Expanded(child: _miolo(context)),
               if (quitados.isNotEmpty) ...[
                 const SizedBox(height: Medidas.espaco12),
@@ -87,6 +111,22 @@ class TelaQuitados extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// "12 dívidas acertadas desde abril. Ninguém aqui aparece na lista principal."
+  String _frase() {
+    final quantas = quantidadeDeDividas == 1
+        ? '1 dívida acertada'
+        : '$quantidadeDeDividas dívidas acertadas';
+    final quando = desde == null ? '' : ' desde ${_mes(desde!)}';
+    return '$quantas$quando. Ninguém aqui aparece na lista principal.';
+  }
+
+  /// "abril", ou "abril de 2025" quando a quitação é de outro ano — sem o ano, um histórico
+  /// longo diz "desde abril" para uma data de três anos atrás.
+  String _mes(DateTime data) {
+    final nome = nomeDoMes(data.month);
+    return data.year == hoje.year ? nome : '$nome de ${data.year}';
   }
 
   Widget _miolo(BuildContext context) {
@@ -109,34 +149,50 @@ class TelaQuitados extends StatelessWidget {
       );
     }
 
-    return ListView.separated(
-      padding: EdgeInsets.zero,
-      itemCount: quitados.length,
-      separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
-      itemBuilder: (context, indice) {
-        final devedor = quitados[indice];
-        return CardDeDevedor(
-          nome: devedor.nome,
-          inicial: devedor.inicial,
-          linhaDeContexto: _contexto(devedor),
-          valorFormatado: devedor.totalPagoFormatado,
-          textoDeStatus: 'quitado',
-          pagoFormatado: devedor.totalPagoFormatado,
-          percentual: devedor.percentualPago,
-          status: StatusVisual.quitada,
-          aoTocar: () => aoAbrirDevedor(devedor),
-        );
-      },
-    );
+    return ListView(padding: EdgeInsets.zero, children: _porMes());
   }
 
-  /// "Ingresso do show · quitado em 20/08".
+  /// A lista agrupada por mês, na ordem em que a API já mandou — do mais recente ao mais antigo.
+  List<Widget> _porMes() {
+    final itens = <Widget>[];
+    String? mesAberto;
+
+    for (final devedor in quitados) {
+      final data = devedor.dataDeReferencia;
+      final mes = _mes(data).toUpperCase();
+      if (mes != mesAberto) {
+        if (mesAberto != null) itens.add(const SizedBox(height: 14));
+        itens.add(MesDaLista(texto: mes));
+        itens.add(const SizedBox(height: Medidas.espaco8));
+        mesAberto = mes;
+      } else {
+        itens.add(const SizedBox(height: Medidas.espaco8));
+      }
+      itens.add(
+        CardDeQuitado(
+          nome: devedor.nome,
+          valorFormatado: devedor.totalPagoFormatado,
+          linhaDeContexto: _contexto(devedor),
+          aoTocar: () => aoAbrirDevedor(devedor),
+        ),
+      );
+    }
+    return itens;
+  }
+
+  /// "Ingresso do show · 2 pagamentos · quitado em 20/08".
   String _contexto(DevedorNaLista devedor) {
     final data = devedor.dataDeReferencia;
     final dia = data.day.toString().padLeft(2, '0');
     final mes = data.month.toString().padLeft(2, '0');
-    final quando = 'quitado em $dia/$mes';
+    final pagamentos = devedor.quantidadeDePagamentos == 1
+        ? '1 pagamento'
+        : '${devedor.quantidadeDePagamentos} pagamentos';
     final descricao = devedor.descricao;
-    return descricao == null || descricao.isEmpty ? quando : '$descricao · $quando';
+    return [
+      if (descricao != null && descricao.isNotEmpty) descricao,
+      pagamentos,
+      'quitado em $dia/$mes',
+    ].join(' · ');
   }
 }

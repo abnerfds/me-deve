@@ -47,7 +47,25 @@ Map<String, dynamic> get carlosNaLista => {
   'dias_para_vencer': null,
   'quantidade_de_dividas': 1,
   'quantidade_atrasadas': 1,
+  // `27e` — "Ingresso do show · 2 pagamentos · quitado em 20/08" na lista de quitados.
+  'quantidade_de_pagamentos': 2,
 };
+
+/// `27e` — a lista de quitados como a API a devolve: os cartões e o total do topo.
+Map<String, dynamic> quitadosCom(List<Map<String, dynamic>> devedores) {
+  final pago = devedores.fold<int>(0, (soma, d) => soma + (d['total_pago_centavos'] as int));
+  return {
+    'devedores': devedores,
+    'total_pago_centavos': pago,
+    'total_pago_formatado': formatarDinheiro(pago),
+    'quantidade_de_dividas': devedores.length,
+    'desde': devedores.isEmpty
+        ? null
+        : devedores
+              .map((d) => d['data_de_referencia'] as String)
+              .reduce((a, b) => a.compareTo(b) <= 0 ? a : b),
+  };
+}
 
 /// Mais gente na lista, para as levadas de RN-072.
 Map<String, dynamic> outroNaLista(String id, String nome) => {

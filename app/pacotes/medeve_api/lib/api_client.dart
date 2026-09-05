@@ -209,6 +209,8 @@ class ApiClient {
           return ErroDaApi.fromJson(value);
         case 'HistoricoDoTeo':
           return HistoricoDoTeo.fromJson(value);
+        case 'ListaDeQuitados':
+          return ListaDeQuitados.fromJson(value);
         case 'MensagemDaConversa':
           return MensagemDaConversa.fromJson(value);
         case 'MesDoGrafico':

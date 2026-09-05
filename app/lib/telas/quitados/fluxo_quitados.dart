@@ -9,11 +9,14 @@ import '../../estado/provedores.dart';
 import '../inicio/tela_inicio.dart';
 import 'tela_quitados.dart';
 
-/// Liga `11c` à API.
+/// Liga `27e` à API.
 class FluxoDeQuitados extends ConsumerStatefulWidget {
-  const FluxoDeQuitados({required this.aoAbrirDevedor, super.key});
+  const FluxoDeQuitados({required this.aoAbrirDevedor, required this.hoje, super.key});
 
   final ValueChanged<DevedorNaLista> aoAbrirDevedor;
+
+  /// Injetado pela casca — a tela não lê o relógio (RN-061).
+  final DateTime hoje;
 
   @override
   ConsumerState<FluxoDeQuitados> createState() => _FluxoDeQuitadosState();
@@ -21,7 +24,7 @@ class FluxoDeQuitados extends ConsumerStatefulWidget {
 
 class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
   EstadoDoInicio _estado = EstadoDoInicio.carregando;
-  List<DevedorNaLista> _quitados = const [];
+  ListaDeQuitados? _lista;
   bool _semInternet = false;
   int _falhasSeguidas = 0;
 
@@ -37,7 +40,7 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
       final lista = await chamarApi(ref, () => ref.read(devedoresApiProvider).listarQuitados());
       if (!mounted) return;
       setState(() {
-        _quitados = lista ?? const [];
+        _lista = lista;
         _falhasSeguidas = 0;
         _estado = EstadoDoInicio.comDados;
       });
@@ -54,9 +57,15 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
 
   @override
   Widget build(BuildContext context) {
+    final lista = _lista;
     return TelaQuitados(
       estado: _estado,
-      quitados: _quitados,
+      hoje: widget.hoje,
+      quitados: lista?.devedores ?? const [],
+      totalPagoFormatado: lista?.totalPagoFormatado ?? r'R$ 0,00',
+      totalPagoCentavos: lista?.totalPagoCentavos ?? 0,
+      quantidadeDeDividas: lista?.quantidadeDeDividas ?? 0,
+      desde: lista?.desde,
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoAbrirDevedor: widget.aoAbrirDevedor,

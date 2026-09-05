@@ -36,6 +36,7 @@ DevedorNaLista devedor({
   int pagoCentavos = 15000,
   String emprestado = r'R$ 600,00',
   int? diasParaVencer,
+  int pagamentos = 1,
 }) {
   return DevedorNaLista(
     id: nome,
@@ -55,6 +56,7 @@ DevedorNaLista devedor({
     diasParaVencer: diasParaVencer,
     quantidadeDeDividas: 1,
     quantidadeAtrasadas: status == 'atrasada' ? 1 : 0,
+    quantidadeDePagamentos: pagamentos,
   );
 }
 

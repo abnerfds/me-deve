@@ -434,6 +434,11 @@
             "title": "Quantidade De Dividas",
             "type": "integer"
           },
+          "quantidade_de_pagamentos": {
+            "default": 0,
+            "title": "Quantidade De Pagamentos",
+            "type": "integer"
+          },
           "saldo_centavos": {
             "title": "Saldo Centavos",
             "type": "integer"
@@ -695,6 +700,50 @@
           "pro"
         ],
         "title": "HistoricoDoTeo",
+        "type": "object"
+      },
+      "ListaDeQuitados": {
+        "description": "`27e` — quem já acertou, e o total que a lista resume.",
+        "properties": {
+          "desde": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "devedores": {
+            "items": {
+              "$ref": "#/components/schemas/DevedorNaLista"
+            },
+            "title": "Devedores",
+            "type": "array"
+          },
+          "quantidade_de_dividas": {
+            "title": "Quantidade De Dividas",
+            "type": "integer"
+          },
+          "total_pago_centavos": {
+            "title": "Total Pago Centavos",
+            "type": "integer"
+          },
+          "total_pago_formatado": {
+            "title": "Total Pago Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "devedores",
+          "total_pago_centavos",
+          "total_pago_formatado",
+          "quantidade_de_dividas"
+        ],
+        "title": "ListaDeQuitados",
         "type": "object"
       },
       "MensagemDaConversa": {
@@ -2279,7 +2328,7 @@
     },
     "/devedores/quitados": {
       "get": {
-        "description": "`11c`.",
+        "description": "`11c`, agora sob o desenho de `27e`.",
         "operationId": "listar_quitados",
         "parameters": [
           {
@@ -2304,11 +2353,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DevedorNaLista"
-                  },
-                  "title": "Response Listar Quitados",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ListaDeQuitados"
                 }
               }
             },

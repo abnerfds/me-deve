@@ -996,7 +996,7 @@ class DevedoresApi {
 
   /// Listar Quitados
   ///
-  /// `11c`.
+  /// `11c`, agora sob o desenho de `27e`.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1035,12 +1035,12 @@ class DevedoresApi {
 
   /// Listar Quitados
   ///
-  /// `11c`.
+  /// `11c`, agora sob o desenho de `27e`.
   ///
   /// Parameters:
   ///
   /// * [String] authorization:
-  Future<List<DevedorNaLista>?> listarQuitados({ String? authorization, Future<void>? abortTrigger, }) async {
+  Future<ListaDeQuitados?> listarQuitados({ String? authorization, Future<void>? abortTrigger, }) async {
     final response = await listarQuitadosWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
@@ -1049,11 +1049,8 @@ class DevedoresApi {
     // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
-      final responseBody = await _decodeBodyBytes(response);
-      return (await apiClient.deserializeAsync(responseBody, 'List<DevedorNaLista>') as List)
-        .cast<DevedorNaLista>()
-        .toList(growable: false);
-
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ListaDeQuitados',) as ListaDeQuitados;
+    
     }
     return null;
   }

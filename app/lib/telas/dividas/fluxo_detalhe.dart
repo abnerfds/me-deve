@@ -377,7 +377,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       cursor = pagina.proximoCursor;
     } while (cursor != null);
 
-    for (final pessoa in await api.listarQuitados() ?? const <DevedorNaLista>[]) {
+    final quitados = await api.listarQuitados();
+    for (final pessoa in quitados?.devedores ?? const <DevedorNaLista>[]) {
       juntas[pessoa.id] = pessoa;
     }
     return juntas.values.toList();

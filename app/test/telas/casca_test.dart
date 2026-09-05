@@ -621,7 +621,8 @@ void main() {
 
     testWidgets('"Quitados" abre a lista de quem já acertou', (tester) async {
       usarFrameDoDesign(tester);
-      final api = apiComInicio()..responder('GET /devedores/quitados', 200, [carlosNaLista]);
+      final api = apiComInicio()
+        ..responder('GET /devedores/quitados', 200, quitadosCom([carlosNaLista]));
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -1744,7 +1745,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/quitados', 500, {'detail': 'Internal Server Error'})
-        ..responder('GET /devedores/quitados', 200, [carlosNaLista]);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([carlosNaLista]));
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -2939,7 +2940,7 @@ void main() {
     testWidgets('11c — de Quitados dá para abrir a pessoa', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /devedores/quitados', 200, [carlosNaLista])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([carlosNaLista]))
         ..responder('GET /devedores/dev-1', 200, detalhe());
 
       await tester.pumpWidget(montar(api).arvore);
@@ -3972,7 +3973,7 @@ void main() {
         ..responder('GET /devedores', 200, lista)
         // A lista traz também quem já quitou: o item que exportava uma pessoa saiu do menu
         // `4e`, e sem os quitados eles ficariam sem caminho nenhum.
-        ..responder('GET /devedores/quitados', 200, [])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]))
         ..responder(
           'GET /exportacoes/previa?periodo=tudo&pessoas=dev-1',
           200,
@@ -4024,7 +4025,7 @@ void main() {
         ..responder('GET /configuracoes', 200, perfil(pro: true))
         ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
         ..responder('GET /devedores', 200, lista)
-        ..responder('GET /devedores/quitados', 200, []);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirExportar(tester, api);
 
@@ -4145,9 +4146,13 @@ void main() {
             {...carlosNaLista, 'id': 'dev-31', 'nome': 'Zulmira Trinta e Um'},
           ]),
         )
-        ..responder('GET /devedores/quitados', 200, [
-          {...carlosNaLista, 'id': 'dev-9', 'nome': 'Rafael Quitado'},
-        ]);
+        ..responder(
+          'GET /devedores/quitados',
+          200,
+          quitadosCom([
+            {...carlosNaLista, 'id': 'dev-9', 'nome': 'Rafael Quitado'},
+          ]),
+        );
 
       await abrirExportar(tester, api);
       await tester.tap(find.text('Escolher pessoas'));
@@ -4222,7 +4227,7 @@ void main() {
         ..responder('GET /configuracoes', 200, perfil(pro: true))
         ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
         ..responderVazio('GET /devedores', 204)
-        ..responder('GET /devedores/quitados', 200, []);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirExportar(tester, api);
       await tester.tap(find.text('Escolher pessoas'));
@@ -4475,7 +4480,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]))
         ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe());
 
@@ -4564,7 +4569,7 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /devedores', 200, paginaCom([carlosNaLista]))
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirEdicao(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));
@@ -4600,7 +4605,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirEdicao(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));
@@ -4683,7 +4688,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]))
         ..responder('PATCH /dividas/div-1', 200, {'devedor': semADivida, 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, semADivida);
 
@@ -4746,7 +4751,7 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]))
         ..responder('PATCH /dividas/div-1', 500, {'detail': 'Internal Server Error'});
 
       await abrirEdicao(tester, api);
@@ -4801,7 +4806,7 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /devedores', 200, comOutraPessoa())
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]))
         ..responder('PATCH /dividas/div-1', 200, {'devedor': daAna, 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe(dividas: []));
 
@@ -4866,9 +4871,13 @@ void main() {
             {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Beatriz', 'inicial': 'A'},
           ]),
         )
-        ..responder('GET /devedores/quitados', 200, [
-          {...carlosNaLista, 'id': 'dev-3', 'nome': 'João Pedro', 'inicial': 'J'},
-        ]);
+        ..responder(
+          'GET /devedores/quitados',
+          200,
+          quitadosCom([
+            {...carlosNaLista, 'id': 'dev-3', 'nome': 'João Pedro', 'inicial': 'J'},
+          ]),
+        );
 
       await abrirEdicaoDe(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));
@@ -4886,7 +4895,7 @@ void main() {
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'pag-2'))
         ..responderVazio('GET /devedores?cursor=pag-2', 204)
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirEdicaoDe(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));
@@ -4916,11 +4925,11 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, detalhe())
         ..responder('GET /devedores', 200, comOutraPessoa())
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[])
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]))
         ..responder('PATCH /dividas/div-1', 200, {'devedor': daAna, 'desfazer': null})
         ..responder('GET /devedores/dev-1', 200, detalhe(dividas: []))
         ..responder('GET /devedores', 200, comOutraPessoa())
-        ..responder('GET /devedores/quitados', 200, <Map<String, dynamic>>[]);
+        ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirEdicaoDe(tester, api);
       await tester.tap(find.bySemanticsLabel('Trocar'));

@@ -37,7 +37,7 @@ import 'package:medeve_api/api.dart';
 import '../telas/ajustes_test.dart' show perfil;
 import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
 import '../telas/inicio_test.dart' as inicio show retrato;
-import '../telas/quitados_test.dart' show rafael;
+import '../telas/quitados_test.dart' show bianca, rafael;
 import '../telas/resumo_test.dart' as resumo show retrato;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
 
@@ -516,7 +516,12 @@ void main() {
       tester,
       TelaQuitados(
         estado: EstadoDoInicio.comDados,
-        quitados: [rafael],
+        hoje: DateTime(2026, 9, 5),
+        quitados: [bianca, rafael],
+        totalPagoFormatado: r'R$ 1.400,00',
+        totalPagoCentavos: 140000,
+        quantidadeDeDividas: 2,
+        desde: DateTime(2026, 8, 20),
         aoAbrirDevedor: (_) {},
         aoVoltar: () {},
         aoTentarDeNovo: () {},

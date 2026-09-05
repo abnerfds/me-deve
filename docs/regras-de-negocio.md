@@ -496,6 +496,18 @@ viraria "1 atrasado" depois de filtrar por atrasados, e a pessoa perderia a refe
 tem. Filtro fora dos dois conhecidos é recusado: devolver a lista inteira faria a tela mentir
 sobre o que está mostrando.
 
+**RN-183** — o total do topo de Quitados (`27e`) sai **com** o centavo, e é somado sobre a lista
+inteira. É a exceção declarada de RN-179: os outros totais somados são grandeza de leitura rápida
+("já recebi R$ 19.498"), e este é conferência — a pessoa abre a tela para bater o que voltou
+contra o que ela lembra ter recebido, e vinte centavos a menos ali viram uma pergunta. Quem soma e
+quem escreve o número é o servidor: dinheiro tem uma formatação só (`t27`).
+
+**RN-184** — o cartão de quem quitou não tem barra de progresso. Cem por cento em toda linha da
+lista não informa nada, e o espaço vai para a observação, que ganha a linha inteira embaixo do
+nome — é o único jeito de ela caber, porque o valor sempre compete pela direita. O avatar traz o
+✓ no lugar da inicial e o valor sai em verde: verde é dinheiro que voltou, e esta é a única lista
+em que **todo** valor é isso (`27e`).
+
 **RN-178** — o nome do arquivo carrega o recorte e o dia: `me-deve-tudo-2026-09-04.csv`. Dois
 exports na mesma pasta não podem se sobrescrever, e quem recebe o arquivo meses depois precisa
 saber o que tem dentro sem abrir.
