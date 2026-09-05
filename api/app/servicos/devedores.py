@@ -6,7 +6,9 @@ que já filtra pelo dono (RN-091).
 
 from __future__ import annotations
 
+import unicodedata
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -17,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.configuracoes import Configuracoes
 from app.dominio import dinheiro, modelos, ordenacao, rateio, validacoes
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
+from app.dominio.modelos import Devedor, StatusDivida
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
@@ -29,13 +32,55 @@ class DividaCriada:
     devedor_ja_existia: bool
 
 
+#: `27a` — os dois chips que filtram a lista. Vazio é a lista inteira.
+FILTROS = ("atrasados", "em_dia")
+
+
+def _procurar(devedores: Sequence[Devedor], busca: str) -> list[Devedor]:
+    """`27a` — a busca do topo, por pedaço do nome.
+
+    Sem acento e sem caixa: quem procura "joelma" tem de achar "Tia Joelma", e quem digita
+    "tia jo" também. Com 36 pessoas na lista, rolar até um nome é o gesto mais caro da tela.
+    """
+    alvo = _sem_acento(busca)
+    return [d for d in devedores if alvo in _sem_acento(d.nome)]
+
+
+def _sem_acento(texto: str) -> str:
+    sem = unicodedata.normalize("NFD", texto.casefold())
+    return "".join(c for c in sem if unicodedata.category(c) != "Mn")
+
+
 async def listar(
-    sessao: AsyncSession, usuario_id: uuid.UUID, cursor: str | None, hoje: date
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    cursor: str | None,
+    hoje: date,
+    busca: str = "",
+    filtro: str = "",
 ) -> esquemas.PaginaDeDevedores:
-    """`5a` — a lista, o topo e o link "Quitados (N) →"."""
+    """`5a` e `27a` — a lista, o topo, a busca e os chips que filtram.
+
+    Os totais do topo e as contagens dos chips saem sempre da lista **inteira**: eles são o
+    resumo de tudo, e mudariam a cada filtro se viessem do recorte — o chip diria "3 atrasados"
+    depois de filtrar por atrasados.
+    """
+    if filtro and filtro not in FILTROS:
+        raise ErroDeRegra("RN-182", "Filtro que não existe.")
+
     todos = await repositorio.carregar_devedores(sessao, usuario_id)
     abertos = ordenacao.ordenar_para_lista(todos, hoje)
-    pagina, proximo = ordenacao.paginar(abertos, cursor, hoje)
+
+    atrasados = [d for d in abertos if d.status(hoje) is StatusDivida.ATRASADA]
+    escolhidos: Sequence[Devedor] = abertos
+    if filtro == "atrasados":
+        escolhidos = atrasados
+    elif filtro == "em_dia":
+        escolhidos = [d for d in abertos if d.status(hoje) is not StatusDivida.ATRASADA]
+    if busca.strip():
+        escolhidos = _procurar(escolhidos, busca.strip())
+
+    pagina, proximo = ordenacao.paginar(tuple(escolhidos), cursor, hoje)
 
     total_aberto = sum(d.total_aberto for d in todos)
     total_recebido = sum(d.total_pago for d in todos)
@@ -43,6 +88,8 @@ async def listar(
     return esquemas.PaginaDeDevedores(
         devedores=[apresentacao.devedor_na_lista(d, hoje) for d in pagina],
         proximo_cursor=proximo,
+        quantidade_atrasados=len(atrasados),
+        quantidade_em_dia=len(abertos) - len(atrasados),
         total_aberto_centavos=total_aberto,
         total_aberto_formatado=dinheiro.formatar_reais(total_aberto),
         total_recebido_centavos=total_recebido,

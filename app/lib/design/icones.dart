@@ -31,6 +31,11 @@ abstract final class Icones {
 
   static const renomear = Icone(Icons.badge_rounded, 'Renomear pessoa');
   static const quitar = Icone(Icons.check_circle_rounded, 'Marcar como quitada');
+
+  /// `27a` — a lupa do topo do Início. Com 36 pessoas na lista, rolar até um nome é o gesto
+  /// mais caro da tela.
+  static const buscar = Icone(Icons.search_rounded, 'Buscar');
+
   static const compartilhar = Icone(Icons.share_rounded, 'Compartilhar histórico');
 
   /// `25a` — a seta que sai da caixa: exportar os dados da conta.
@@ -70,6 +75,7 @@ abstract final class Icones {
     editar,
     renomear,
     quitar,
+    buscar,
     compartilhar,
     exportarDados,
     apagar,

@@ -799,3 +799,64 @@ async def test_a_lista_diz_quantos_dias_faltam_para_vencer(
     assert por_nome["Tia Joelma"]["dias_para_vencer"] is None
     # E o total emprestado vem formatado: "pagou X de Y" na linha de baixo do cartão.
     assert por_nome["Marcos Vinícius"]["total_emprestado_formatado"] == "R$ 890,00"
+
+
+async def _tres_pessoas(cliente: AsyncClient, conta: Conta) -> None:
+    """Um atrasado, um em dia e um sem prazo — os estados que os chips separam."""
+    for nome, vence in (
+        ("Construtora Horizonte", "2026-05-05"),
+        ("Marcos Vinícius", "2026-09-08"),
+        ("Tia Joelma", None),
+    ):
+        json = {"nome": nome, "valor_centavos": 50000, "emprestado_em": "2026-04-02"}
+        if vence:
+            json["vence_em"] = vence
+        await cliente.post("/dividas", json=json, headers=conta.cabecalho)
+
+
+async def test_os_chips_do_topo_filtram_a_lista(cliente: AsyncClient, marina: Conta) -> None:
+    """`27a` — "19 atrasados" e "17 em dia" são filtros, e as contagens são da lista inteira.
+
+    Contadas sobre o recorte, elas mudariam a cada toque: o chip diria "1 atrasado" depois de
+    filtrar por atrasados, e a pessoa perderia a referência do que tem.
+    """
+    await _tres_pessoas(cliente, marina)
+
+    tudo = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+    assert len(tudo["devedores"]) == 3
+    assert tudo["quantidade_atrasados"] == 1
+    assert tudo["quantidade_em_dia"] == 2
+
+    atrasados = (await cliente.get("/devedores?filtro=atrasados", headers=marina.cabecalho)).json()
+    assert [d["nome"] for d in atrasados["devedores"]] == ["Construtora Horizonte"]
+    # As contagens continuam as de tudo, mesmo com a lista filtrada.
+    assert atrasados["quantidade_atrasados"] == 1
+    assert atrasados["quantidade_em_dia"] == 2
+
+    em_dia = (await cliente.get("/devedores?filtro=em_dia", headers=marina.cabecalho)).json()
+    assert sorted(d["nome"] for d in em_dia["devedores"]) == ["Marcos Vinícius", "Tia Joelma"]
+
+
+async def test_a_busca_do_topo_acha_por_pedaco_do_nome(cliente: AsyncClient, marina: Conta) -> None:
+    """`27a` — sem acento e sem caixa: com 36 pessoas, rolar até um nome é o gesto mais caro."""
+    await _tres_pessoas(cliente, marina)
+
+    achado = (await cliente.get("/devedores?busca=joelma", headers=marina.cabecalho)).json()
+    assert [d["nome"] for d in achado["devedores"]] == ["Tia Joelma"]
+
+    # "Vinicius" sem acento acha "Vinícius"; e o pedaço do meio também serve.
+    sem_acento = (await cliente.get("/devedores?busca=vinicius", headers=marina.cabecalho)).json()
+    assert [d["nome"] for d in sem_acento["devedores"]] == ["Marcos Vinícius"]
+
+    # A busca vale **dentro** do filtro: os dois se compõem, não se substituem.
+    combinado = (
+        await cliente.get("/devedores?filtro=atrasados&busca=marcos", headers=marina.cabecalho)
+    ).json()
+    assert combinado["devedores"] == []
+
+
+async def test_filtro_que_nao_existe_e_recusado(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-182 — um filtro desconhecido devolveria a lista inteira, e a tela mentiria."""
+    resposta = await cliente.get("/devedores?filtro=quitados", headers=marina.cabecalho)
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-182"

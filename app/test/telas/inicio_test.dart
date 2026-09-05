@@ -148,16 +148,20 @@ Widget inicio({
 
 void main() {
   group('5a — Início com dados', () {
-    testWidgets('o topo traz a saudação e o total do retrato canônico', (tester) async {
+    testWidgets('`27a` — o topo traz o título, o total e a busca', (tester) async {
+      // A saudação saiu: ela não dizia nada que o herói ou os chips já não digam. E as duas
+      // legendas de sete dígitos nas pontas da mesma linha viraram uma frase só.
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio());
 
-      expect(find.text('Oi, Marina'), findsOneWidget);
+      expect(find.text('Oi, Marina'), findsNothing);
+      expect(find.text('Quem me deve'), findsWidgets);
       expect(find.text('Ainda tenho a receber'), findsOneWidget);
-      // O número-herói é rich text: reais em 38/800 e centavos em 20/700.
-      expect(find.textContaining(r'R$ 1.240'), findsWidgets);
-      expect(find.text(r'R$ 760 recebido'), findsOneWidget);
-      expect(find.text(r'R$ 1.240 em aberto'), findsOneWidget);
+      expect(find.textContaining(r'R$ 1.240', findRichText: true), findsWidgets);
+      expect(find.textContaining('já recebi', findRichText: true), findsOneWidget);
+      expect(find.text(r'R$ 1.240 em aberto'), findsNothing);
+      // A lupa só existe quando há para onde ela levar.
+      expect(find.bySemanticsLabel('Buscar'), findsNothing);
     });
 
     testWidgets('a barra do topo mostra os 38% recebidos', (tester) async {
@@ -171,7 +175,8 @@ void main() {
       await tester.pumpWidget(inicio());
 
       expect(find.text('Quem me deve'), findsOneWidget);
-      expect(find.text('Quitados (1) →'), findsOneWidget);
+      // `27a` — o link virou o terceiro chip do topo.
+      expect(find.text('1 quitado →'), findsOneWidget);
 
       for (final nome in ['Carlos Silva', 'Ana Beatriz', 'João Pedro', 'Mariana Lopes']) {
         expect(find.text(nome), findsOneWidget);
@@ -218,7 +223,7 @@ void main() {
       var abriu = false;
       await tester.pumpWidget(inicio(aoAbrirQuitados: () => abriu = true));
 
-      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
+      await tester.tap(find.bySemanticsLabel('1 quitado →'));
       expect(abriu, isTrue);
     });
 
@@ -305,7 +310,7 @@ void main() {
       // RN-152 — assinante Pro não vê nenhum anúncio; o resto da tela é idêntico a `5a`.
       expect(find.byType(BannerDeAnuncio), findsNothing);
       expect(find.text('Carlos Silva'), findsOneWidget);
-      expect(find.text('Oi, Marina'), findsOneWidget);
+      expect(find.text('Quem me deve'), findsOneWidget);
     });
   });
 
@@ -343,11 +348,14 @@ void main() {
       expect(tester.widget<OrbeDoTeo>(find.byType(OrbeDoTeo)).apressado, isFalse);
     });
 
-    testWidgets('não mostra lista nem link de quitados', (tester) async {
+    testWidgets('não mostra lista nem chip nenhum', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio(estado: EstadoDoInicio.vazio));
-      expect(find.text('Quem me deve'), findsNothing);
+      // `27a` — o título fica: ele é a app bar da tela. O que some são os cartões e os chips,
+      // que resumem uma lista que ainda não existe.
+      expect(find.text('Quem me deve'), findsOneWidget);
       expect(find.byType(CardDeDevedor), findsNothing);
+      expect(find.textContaining('quitado'), findsNothing);
     });
   });
 

@@ -913,7 +913,7 @@ class DevedoresApi {
 
   /// Listar
   ///
-  /// `5a` — Início. `1f` é esta rota devolvendo lista vazia.
+  /// `5a` — Início. `1f` é esta rota devolvendo lista vazia.  `27a` acrescentou a busca do topo e os dois chips que filtram (`atrasados`, `em_dia`).
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -921,8 +921,12 @@ class DevedoresApi {
   ///
   /// * [String] cursor:
   ///
+  /// * [String] busca:
+  ///
+  /// * [String] filtro:
+  ///
   /// * [String] authorization:
-  Future<Response> listarWithHttpInfo({ String? cursor, String? authorization, Future<void>? abortTrigger, }) async {
+  Future<Response> listarWithHttpInfo({ String? cursor, String? busca, String? filtro, String? authorization, Future<void>? abortTrigger, }) async {
     // ignore: prefer_const_declarations
     final path = r'/devedores';
 
@@ -935,6 +939,12 @@ class DevedoresApi {
 
     if (cursor != null) {
       queryParams.addAll(_queryParams('', 'cursor', cursor));
+    }
+    if (busca != null) {
+      queryParams.addAll(_queryParams('', 'busca', busca));
+    }
+    if (filtro != null) {
+      queryParams.addAll(_queryParams('', 'filtro', filtro));
     }
 
     if (authorization != null) {
@@ -958,15 +968,19 @@ class DevedoresApi {
 
   /// Listar
   ///
-  /// `5a` — Início. `1f` é esta rota devolvendo lista vazia.
+  /// `5a` — Início. `1f` é esta rota devolvendo lista vazia.  `27a` acrescentou a busca do topo e os dois chips que filtram (`atrasados`, `em_dia`).
   ///
   /// Parameters:
   ///
   /// * [String] cursor:
   ///
+  /// * [String] busca:
+  ///
+  /// * [String] filtro:
+  ///
   /// * [String] authorization:
-  Future<PaginaDeDevedores?> listar({ String? cursor, String? authorization, Future<void>? abortTrigger, }) async {
-    final response = await listarWithHttpInfo(cursor: cursor, authorization: authorization, abortTrigger: abortTrigger,);
+  Future<PaginaDeDevedores?> listar({ String? cursor, String? busca, String? filtro, String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await listarWithHttpInfo(cursor: cursor, busca: busca, filtro: filtro, authorization: authorization, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

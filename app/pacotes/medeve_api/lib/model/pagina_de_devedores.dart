@@ -16,6 +16,8 @@ class PaginaDeDevedores {
     this.devedores = const [],
     required this.percentualRecebido,
     required this.proximoCursor,
+    this.quantidadeAtrasados = 0,
+    this.quantidadeEmDia = 0,
     required this.quantidadeQuitados,
     required this.totalAbertoCentavos,
     required this.totalAbertoFormatado,
@@ -28,6 +30,10 @@ class PaginaDeDevedores {
   int percentualRecebido;
 
   String? proximoCursor;
+
+  int quantidadeAtrasados;
+
+  int quantidadeEmDia;
 
   int quantidadeQuitados;
 
@@ -44,6 +50,8 @@ class PaginaDeDevedores {
     _deepEquality.equals(other.devedores, devedores) &&
     other.percentualRecebido == percentualRecebido &&
     other.proximoCursor == proximoCursor &&
+    other.quantidadeAtrasados == quantidadeAtrasados &&
+    other.quantidadeEmDia == quantidadeEmDia &&
     other.quantidadeQuitados == quantidadeQuitados &&
     other.totalAbertoCentavos == totalAbertoCentavos &&
     other.totalAbertoFormatado == totalAbertoFormatado &&
@@ -56,6 +64,8 @@ class PaginaDeDevedores {
     (devedores.hashCode) +
     (percentualRecebido.hashCode) +
     (proximoCursor == null ? 0 : proximoCursor!.hashCode) +
+    (quantidadeAtrasados.hashCode) +
+    (quantidadeEmDia.hashCode) +
     (quantidadeQuitados.hashCode) +
     (totalAbertoCentavos.hashCode) +
     (totalAbertoFormatado.hashCode) +
@@ -63,7 +73,7 @@ class PaginaDeDevedores {
     (totalRecebidoFormatado.hashCode);
 
   @override
-  String toString() => 'PaginaDeDevedores[devedores=$devedores, percentualRecebido=$percentualRecebido, proximoCursor=$proximoCursor, quantidadeQuitados=$quantidadeQuitados, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalRecebidoCentavos=$totalRecebidoCentavos, totalRecebidoFormatado=$totalRecebidoFormatado]';
+  String toString() => 'PaginaDeDevedores[devedores=$devedores, percentualRecebido=$percentualRecebido, proximoCursor=$proximoCursor, quantidadeAtrasados=$quantidadeAtrasados, quantidadeEmDia=$quantidadeEmDia, quantidadeQuitados=$quantidadeQuitados, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalRecebidoCentavos=$totalRecebidoCentavos, totalRecebidoFormatado=$totalRecebidoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -74,6 +84,8 @@ class PaginaDeDevedores {
     } else {
       json[r'proximo_cursor'] = null;
     }
+      json[r'quantidade_atrasados'] = this.quantidadeAtrasados;
+      json[r'quantidade_em_dia'] = this.quantidadeEmDia;
       json[r'quantidade_quitados'] = this.quantidadeQuitados;
       json[r'total_aberto_centavos'] = this.totalAbertoCentavos;
       json[r'total_aberto_formatado'] = this.totalAbertoFormatado;
@@ -115,6 +127,8 @@ class PaginaDeDevedores {
         devedores: DevedorNaLista.listFromJson(json[r'devedores']),
         percentualRecebido: mapValueOfType<int>(json, r'percentual_recebido')!,
         proximoCursor: mapValueOfType<String>(json, r'proximo_cursor'),
+        quantidadeAtrasados: mapValueOfType<int>(json, r'quantidade_atrasados') ?? 0,
+        quantidadeEmDia: mapValueOfType<int>(json, r'quantidade_em_dia') ?? 0,
         quantidadeQuitados: mapValueOfType<int>(json, r'quantidade_quitados')!,
         totalAbertoCentavos: mapValueOfType<int>(json, r'total_aberto_centavos')!,
         totalAbertoFormatado: mapValueOfType<String>(json, r'total_aberto_formatado')!,

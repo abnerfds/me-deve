@@ -490,6 +490,12 @@ largura, encurta-se o rótulo ou desce-se o valor de linha (`t27`, `28a`).
 com os centavos a 60% do tamanho, na mesma linha e sem quebra. A largura da tela não cresce, então
 quem cede é o corpo do número — nunca a linha, que partiria o valor em dois (`t27`).
 
+**RN-182** — os dois chips do topo do Início (`27a`) filtram a lista, e as contagens deles saem
+sempre da lista **inteira**. Contadas sobre o recorte, mudariam a cada toque — "19 atrasados"
+viraria "1 atrasado" depois de filtrar por atrasados, e a pessoa perderia a referência do que
+tem. Filtro fora dos dois conhecidos é recusado: devolver a lista inteira faria a tela mentir
+sobre o que está mostrando.
+
 **RN-178** — o nome do arquivo carrega o recorte e o dia: `me-deve-tudo-2026-09-04.csv`. Dois
 exports na mesma pasta não podem se sobrescrever, e quem recebe o arquivo meses depois precisa
 saber o que tem dentro sem abrir.

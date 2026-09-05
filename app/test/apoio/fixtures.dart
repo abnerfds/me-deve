@@ -78,6 +78,9 @@ Map<String, dynamic> get lista => {
   // 150 de 600 (RN-042).
   'percentual_recebido': 25,
   'quantidade_quitados': 1,
+  // `27a` — as contagens dos dois chips que filtram.
+  'quantidade_atrasados': 1,
+  'quantidade_em_dia': 2,
 };
 
 /// Uma dívida como a API devolve.

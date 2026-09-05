@@ -419,7 +419,8 @@ void main() {
       await tester.tap(find.text('Entrar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Oi, Marina Souza'), findsOneWidget);
+      // `27a` — a saudação saiu do topo; quem diz que a lista chegou é ela mesma.
+      expect(find.text('Quem me deve'), findsOneWidget);
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(api.chamadas, containsAllInOrder(['POST /auth/login', 'GET /devedores']));
     });
@@ -609,7 +610,7 @@ void main() {
       // `22a` — o Téo vive na barra de abas, e o disco aparece com ou sem microfone: a
       // permissão é assunto da conversa, não do Início.
       expect(find.bySemanticsLabel(RegExp('^Falar com o Téo')), findsOneWidget);
-      expect(find.bySemanticsLabel('Quitados, 1'), findsOneWidget);
+      expect(find.bySemanticsLabel('1 quitado →'), findsOneWidget);
       expect(find.text('Resumo'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

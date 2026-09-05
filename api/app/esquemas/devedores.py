@@ -100,6 +100,12 @@ class PaginaDeDevedores(BaseModel):
 
     quantidade_quitados: int
 
+    #: `27a` — os dois chips do topo. Contados sobre a lista **inteira**, e não sobre o recorte:
+    #: eles são o resumo de tudo, e "19 atrasados" não pode virar "3 atrasados" só porque a
+    #: pessoa filtrou por atrasados.
+    quantidade_atrasados: int = 0
+    quantidade_em_dia: int = 0
+
 
 class DetalheDoDevedor(BaseModel):
     """`1h` com uma dívida, `7b` com duas ou mais."""

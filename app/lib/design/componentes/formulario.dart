@@ -181,6 +181,7 @@ class CampoDeTexto extends StatefulWidget {
     this.maximoDeCaracteres,
     this.paraEditar = false,
     this.linhas = 1,
+    this.aoEnviar,
     this.compacto = false,
     super.key,
   });
@@ -200,6 +201,9 @@ class CampoDeTexto extends StatefulWidget {
 
   /// Em `11d` os três campos têm o mesmo desenho: 17/600 e padding 14/16.
   final bool paraEditar;
+
+  /// O que a tecla de confirmação do teclado faz. Nulo deixa o teclado com "próximo".
+  final VoidCallback? aoEnviar;
 
   /// Quantas linhas o campo abre. Uma em quase todo lugar; a observação nasce com mais, porque
   /// "reforma inteira da casa, material e mão de obra" numa linha só termina em reticências — e
@@ -251,6 +255,8 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
         maxLength: widget.maximoDeCaracteres,
         minLines: widget.linhas,
         maxLines: widget.linhas,
+        textInputAction: widget.aoEnviar == null ? null : TextInputAction.search,
+        onSubmitted: widget.aoEnviar == null ? null : (_) => widget.aoEnviar!(),
         style: estilo,
         cursorColor: context.cores.acao,
         decoration: InputDecoration(

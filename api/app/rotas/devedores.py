@@ -21,10 +21,18 @@ rotas = APIRouter(tags=["devedores"])
 
 @rotas.get("/devedores")
 async def listar(
-    sessao: Sessao, usuario: UsuarioAtual, relogio: Agora, cursor: str | None = None
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    cursor: str | None = None,
+    busca: str = "",
+    filtro: str = "",
 ) -> esquemas.PaginaDeDevedores:
-    """`5a` — Início. `1f` é esta rota devolvendo lista vazia."""
-    return await servico.listar(sessao, usuario.id, cursor, relogio.hoje())
+    """`5a` — Início. `1f` é esta rota devolvendo lista vazia.
+
+    `27a` acrescentou a busca do topo e os dois chips que filtram (`atrasados`, `em_dia`).
+    """
+    return await servico.listar(sessao, usuario.id, cursor, relogio.hoje(), busca, filtro)
 
 
 @rotas.get("/devedores/quitados")

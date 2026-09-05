@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../estado/momento_do_teo.dart';
 import 'package:medeve_api/api.dart';
 
-import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
@@ -11,6 +10,7 @@ import '../../design/componentes/inicio.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/icones.dart';
+import '../../design/tipografia.dart';
 
 /// O que o Início está mostrando neste instante.
 enum EstadoDoInicio { carregando, vazio, comDados, erro }
@@ -39,8 +39,25 @@ class TelaInicio extends StatefulWidget {
     this.carregandoMais = false,
     this.falhouAoCarregarMais = false,
     this.teoJaChegou = true,
+    this.filtro = '',
+    this.aoFiltrar,
+    this.aoBuscar,
+    this.busca = '',
+    this.aoLimparBusca,
     super.key,
   });
+
+  /// `27a` — qual chip está ligado: "atrasados", "em_dia" ou vazio.
+  final String filtro;
+  final ValueChanged<String>? aoFiltrar;
+
+  /// Abre a busca do topo.
+  final VoidCallback? aoBuscar;
+
+  /// O que está sendo procurado agora. Com busca ativa, a lista mostra o recorte e uma linha
+  /// diz o que está filtrando — senão "nenhum resultado" se lê como "você não tem ninguém".
+  final String busca;
+  final VoidCallback? aoLimparBusca;
 
   final EstadoDoInicio estado;
   final String nome;
@@ -185,28 +202,23 @@ class _TelaInicioState extends State<TelaInicio> {
     if (widget.estado == EstadoDoInicio.carregando) return const TopoDoInicioCarregando();
     final dados = widget.pagina;
     if (widget.estado != EstadoDoInicio.comDados || dados == null) {
-      return TopoDoInicio(nome: widget.nome, totalFormatado: 'R\$ 0,00');
+      return TopoDoInicio(totalFormatado: 'R\$ 0,00', aoBuscar: widget.aoBuscar);
     }
     return TopoDoInicio(
-      nome: widget.nome,
       totalFormatado: dados.totalAbertoFormatado,
-      recebidoFormatado: _compacto(dados.totalRecebidoFormatado),
-      emAbertoFormatado: _compacto(dados.totalAbertoFormatado),
+      recebidoFormatado: dados.totalRecebidoFormatado,
       // O percentual vem calculado da API: o arredondamento é RN-042, e uma segunda conta aqui
       // seria uma segunda versão da regra.
       percentualRecebido: dados.percentualRecebido,
+      // `27a` — os três chips: dois filtram a lista, o terceiro leva a `11c`.
+      atrasados: dados.quantidadeAtrasados,
+      emDia: dados.quantidadeEmDia,
+      quitados: dados.quantidadeQuitados,
+      filtro: widget.filtro,
+      aoFiltrar: widget.aoFiltrar,
+      aoVerQuitados: widget.aoAbrirQuitados,
+      aoBuscar: widget.aoBuscar,
     );
-  }
-
-  /// As legendas da barra usam a forma curta: "R$ 760 recebido", não "R$ 760,00 recebido".
-  String _compacto(String formatado) => compactarDinheiro(formatado);
-
-  /// O erro não passa por aqui: `build` devolve `_erro()` antes de montar a moldura, porque
-  /// `1m` toma a tela inteira — sem abas, sem barra do Téo.
-  Widget _miolo(BuildContext context) {
-    if (widget.estado == EstadoDoInicio.carregando) return const _Carregando();
-    if (widget.estado == EstadoDoInicio.vazio) return _vazio(context);
-    return _lista();
   }
 
   Widget _vazio(BuildContext context) {
@@ -239,15 +251,16 @@ class _TelaInicioState extends State<TelaInicio> {
           return Padding(padding: nasMargens, child: _rodapeDaPaginacao(context, dados, proximo));
         }
         if (indice == 0) return _topo();
-        if (indice == 1) {
+        if (indice == 1 && widget.busca.isNotEmpty) {
           return Padding(
-            // Os 16 que a lista tinha no topo passam para o primeiro item depois do saldo.
-            padding: nasMargens.add(const EdgeInsets.only(top: Medidas.espaco4)),
-            child: TituloDaLista(
-              quantidadeQuitados: dados.quantidadeQuitados,
-              aoAbrirQuitados: widget.aoAbrirQuitados,
-            ),
+            padding: nasMargens.add(const EdgeInsets.only(top: Medidas.espaco12)),
+            child: _LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
           );
+        }
+        if (indice == 1) {
+          // `27a` — o cabeçalho da lista saiu: o título vive no topo e "Quitados (N) →" virou o
+          // terceiro chip. Sobra o respiro que a lista tinha antes dele.
+          return const SizedBox(height: Medidas.espaco4);
         }
         final devedor = dados.devedores[indice - 2];
         return Padding(
@@ -293,6 +306,33 @@ class _TelaInicioState extends State<TelaInicio> {
       WidgetsBinding.instance.addPostFrameCallback((_) => pedir(atual, cursor));
     }
     return const EsqueletoDeCard();
+  }
+
+  /// O erro não passa por aqui: `build` devolve `_erro()` antes de montar a moldura, porque
+  /// `1m` toma a tela inteira — sem abas, sem barra do Téo.
+  Widget _miolo(BuildContext context) {
+    if (widget.estado == EstadoDoInicio.carregando) return const _Carregando();
+    // Buscando, a lista vazia é resultado de recorte — não é a conta vazia de `1f`.
+    if (widget.estado == EstadoDoInicio.vazio) {
+      return widget.busca.isEmpty ? _vazio(context) : _semResultado(context);
+    }
+    return _lista();
+  }
+
+  /// `27a` — a lista vazia depois de uma busca. Sem esta linha, "ninguém aqui" se lê como
+  /// "você não tem ninguém", e a pessoa não sabe que o recorte é dela.
+  Widget _semResultado(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Ninguém com "${widget.busca}"', style: Tipos.tituloDaLista),
+          const SizedBox(height: Medidas.espaco8),
+          BotaoDeTexto(rotulo: 'Mostrar todo mundo', aoTocar: widget.aoLimparBusca),
+        ],
+      ),
+    );
   }
 
   /// `27a` — a linha de baixo do cartão: o que já voltou, ou o que ainda não veio.
@@ -365,6 +405,33 @@ class _Carregando extends StatelessWidget {
         const EsqueletoDeCard(),
         const SizedBox(height: Medidas.espaco12),
         const EsqueletoDeCard(),
+      ],
+    );
+  }
+}
+
+/// `27a` — o que a busca está filtrando, com a saída para desfazer.
+class _LinhaDaBusca extends StatelessWidget {
+  const _LinhaDaBusca({required this.termo, required this.aoLimpar});
+
+  final String termo;
+  final VoidCallback? aoLimpar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Mostrando "$termo"',
+            style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: Medidas.espaco8),
+        // Sem para onde voltar, "Limpar" não aparece: a linha vira só o aviso do recorte.
+        if (aoLimpar != null) AcaoDeLinha(rotulo: 'Limpar', aoTocar: aoLimpar!, flexivel: false),
       ],
     );
   }

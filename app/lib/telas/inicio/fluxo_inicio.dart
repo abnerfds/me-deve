@@ -7,6 +7,8 @@ import 'package:medeve_api/api.dart';
 import '../../dados/erros.dart';
 import '../../dados/lembretes.dart';
 import '../../design/componentes/inicio.dart';
+import '../../design/componentes/sheet.dart';
+import 'sheet_busca.dart';
 import '../../estado/provedores.dart';
 import 'tela_inicio.dart';
 
@@ -58,7 +60,12 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       final conta = ref.read(contaApiProvider);
 
       // RN-102 — um 401 no meio do uso renova sozinho, sem jogar o usuário para fora.
-      final pagina = await sessao.comRenovacao(() => api.listar(), conta);
+      final pagina = await sessao.comRenovacao(
+        // Vazio vira nulo: o client escreve `?busca=&filtro=` na URL para string vazia, e a
+        // lista sem recorte deixaria de ser a mesma chamada de sempre.
+        () => api.listar(busca: _recorte(_busca), filtro: _recorte(_filtro)),
+        conta,
+      );
       if (!mounted) return;
 
       setState(() {
@@ -82,6 +89,20 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
     }
   }
 
+  /// `27a` — o recorte da lista: o chip ligado e o que a busca procura.
+  String _filtro = '';
+  String _busca = '';
+
+  String? _recorte(String valor) => valor.isEmpty ? null : valor;
+
+  /// A busca do topo, num sheet: com 36 pessoas, rolar até um nome é o gesto mais caro da tela.
+  Future<void> _abrirBusca() async {
+    final procurado = await abrirSheet<String>(context, (_) => SheetDeBusca(inicial: _busca));
+    if (procurado == null || !mounted) return;
+    setState(() => _busca = procurado);
+    await carregar();
+  }
+
   /// RN-072 — a lista vem de 30 em 30, e a próxima levada é buscada ao chegar no fim (`12f`).
   ///
   /// Uma levada que falha não derruba o que já está na tela: o rodapé vira "Tentar de novo" e o
@@ -99,7 +120,12 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       final api = ref.read(devedoresApiProvider);
       final sessao = ref.read(sessaoProvider);
       final conta = ref.read(contaApiProvider);
-      final proxima = await sessao.comRenovacao(() => api.listar(cursor: cursor), conta);
+      final proxima = await sessao.comRenovacao(
+        // O recorte vai junto na paginação: sem ele a segunda levada trazia a lista inteira e
+        // o filtro se desfazia sozinho ao rolar.
+        () => api.listar(cursor: cursor, busca: _recorte(_busca), filtro: _recorte(_filtro)),
+        conta,
+      );
       if (!mounted) return;
 
       setState(() {
@@ -186,6 +212,19 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       carregandoMais: _carregandoMais,
       falhouAoCarregarMais: _falhouAoCarregarMais,
       aoChegarNoFim: (atual, cursor) => unawaited(carregarMais(atual, cursor)),
+      // `27a` — os chips filtram e a lupa abre a busca. Os dois recarregam do servidor: filtrar
+      // no aparelho só alcançaria as trinta pessoas já baixadas.
+      filtro: _filtro,
+      aoFiltrar: (novo) {
+        setState(() => _filtro = novo);
+        unawaited(carregar());
+      },
+      aoBuscar: () => unawaited(_abrirBusca()),
+      busca: _busca,
+      aoLimparBusca: () {
+        setState(() => _busca = '');
+        unawaited(carregar());
+      },
     );
   }
 }

@@ -508,6 +508,117 @@ void main() {
       expect(find.text('Registrar pagamento'), findsOneWidget);
     });
 
+    testWidgets('`27a` — o chip filtra a lista no servidor, e desligar volta', (tester) async {
+      // Filtrar no aparelho só alcançaria as trinta pessoas já baixadas — com 36 na conta, o
+      // recorte mentiria a partir da 31ª.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores?filtro=atrasados', 200, lista)
+        ..responder('GET /devedores?filtro=em_dia', 200, lista)
+        ..responder('GET /devedores', 200, lista);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('1 atrasado'));
+      await tester.pumpAndSettle();
+      expect(api.urls.last.query, contains('filtro=atrasados'));
+
+      // O outro chip troca o recorte em vez de somar: são dois recortes, não dois filtros.
+      await tester.tap(find.text('2 em dia'));
+      await tester.pumpAndSettle();
+      expect(api.urls.last.query, contains('filtro=em_dia'));
+
+      // Tocar no chip ligado desliga: sem isso a pessoa ficaria presa no recorte.
+      await tester.tap(find.text('2 em dia'));
+      await tester.pumpAndSettle();
+      expect(api.urls.last.query, isEmpty);
+    });
+
+    testWidgets('`27a` — a busca leva o nome ao servidor e diz o que está filtrando', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores?busca=joelma', 200, lista);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('Buscar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'joelma');
+      // Pelo teclado, que é o gesto que a pessoa faz sem pensar.
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(api.urls.last.query, contains('busca=joelma'));
+      // A lista diz o recorte: sem isso, uma lista curta se lê como "acabou".
+      expect(find.text('Mostrando "joelma"'), findsOneWidget);
+    });
+
+    testWidgets('`27a` — busca sem resultado não se passa por conta vazia', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores?busca=ninguem', 200, paginaCom(const []));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Buscar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'ninguem');
+      await tester.tap(find.text('Buscar').last);
+      await tester.pumpAndSettle();
+
+      // "Ninguém aqui" sozinho se leria como "você não tem ninguém".
+      expect(find.text('Ninguém com "ninguem"'), findsOneWidget);
+      expect(find.text('Mostrar todo mundo'), findsOneWidget);
+
+      await tester.tap(find.text('Mostrar todo mundo'));
+      await tester.pumpAndSettle();
+      expect(api.urls.last.query, isEmpty);
+    });
+
+    testWidgets('`27a` — desistir da busca deixa a lista como estava', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio();
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      final antes = api.urls.length;
+
+      await tester.tap(find.bySemanticsLabel('Buscar'));
+      await tester.pumpAndSettle();
+      // Fechada pelo véu, sem procurar nada: a lista não recarrega.
+      await tester.tapAt(const Offset(206, 40));
+      await tester.pumpAndSettle();
+
+      expect(api.urls.length, antes);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+    });
+
+    testWidgets('`27a` — "Mostrar todo mundo" desfaz a busca de dentro da folha', (tester) async {
+      // Quem buscou "jo" e não achou ninguém precisa de volta sem ter de apagar o campo.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores?busca=jo', 200, paginaCom(const []));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Buscar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'jo');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(find.text('Ninguém com "jo"'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Buscar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mostrar todo mundo').last);
+      await tester.pumpAndSettle();
+
+      expect(api.urls.last.query, isEmpty);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+    });
+
     testWidgets('"Quitados" abre a lista de quem já acertou', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()..responder('GET /devedores/quitados', 200, [carlosNaLista]);
@@ -515,7 +626,7 @@ void main() {
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
+      await tester.tap(find.bySemanticsLabel('1 quitado →'));
       await tester.pumpAndSettle();
 
       expect(find.text('Quitados'), findsOneWidget);
@@ -1637,7 +1748,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
+      await tester.tap(find.bySemanticsLabel('1 quitado →'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ops, algo deu errado'), findsOneWidget);
@@ -1647,7 +1758,8 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
-      expect(find.text('Quitados (1) →'), findsOneWidget);
+      // `27a` — o link virou o terceiro chip do topo.
+      expect(find.text('1 quitado →'), findsOneWidget);
     });
 
     testWidgets('1k — erro no resumo mostra 1m e tenta de novo', (tester) async {
@@ -2052,7 +2164,7 @@ void main() {
     testWidgets('Quitados', (tester) async {
       final api = comFalhaEm('GET /devedores/quitados');
       await conferirSuporte(tester, api, (tester) async {
-        await tester.tap(find.textContaining('Quitados'));
+        await tester.tap(find.textContaining('quitado →'));
         await tester.pumpAndSettle();
       });
     });
@@ -2832,7 +2944,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
+      await tester.tap(find.bySemanticsLabel('1 quitado →'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
       await tester.pumpAndSettle();

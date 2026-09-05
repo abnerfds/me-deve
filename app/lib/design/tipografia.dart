@@ -99,18 +99,8 @@ abstract final class Tipos {
   /// 18/700 — a inicial dentro do avatar (`5a`).
   static final inicialDoAvatar = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w700);
 
-  /// 15/500 — "Oi, Marina" no topo do Início (`5a`).
-  static final saudacao = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w500);
-
   /// 13/400 — "Ainda tenho a receber" (`5a`).
   static final rotuloDoTotal = _base.copyWith(fontSize: 13);
-
-  /// 20/700 — os centavos do número-herói, menores que os reais (`5a`).
-  static final centavosDoHeroi = _base.copyWith(
-    fontSize: 20,
-    fontWeight: FontWeight.w700,
-    fontFeatures: _tabular,
-  );
 
   /// 12/600 — as legendas embaixo da barra do topo (`5a`).
   static final legendaDaBarra = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
@@ -121,9 +111,6 @@ abstract final class Tipos {
     fontWeight: FontWeight.w700,
     height: 17 / 14,
   );
-
-  /// 12/700 — "Quitados (1) →" (`5a`).
-  static final linkDaLista = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 14/400 — a dica dentro da barra do Téo (`5a`).
   static final dicaDoTeo = _base.copyWith(fontSize: 14);
@@ -321,6 +308,16 @@ abstract final class Tipos {
     height: 1.1,
     fontFeatures: _tabular,
   );
+
+  /// 21/800 — "Quem me deve" no topo do Início (`27a`), na altura de app bar.
+  static final tituloDoInicio = _base.copyWith(
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+  );
+
+  /// 12/700 — os três chips do topo (`27a`).
+  static final chipDoTopo = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);

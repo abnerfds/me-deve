@@ -889,6 +889,16 @@
             ],
             "title": "Proximo Cursor"
           },
+          "quantidade_atrasados": {
+            "default": 0,
+            "title": "Quantidade Atrasados",
+            "type": "integer"
+          },
+          "quantidade_em_dia": {
+            "default": 0,
+            "title": "Quantidade Em Dia",
+            "type": "integer"
+          },
           "quantidade_quitados": {
             "title": "Quantidade Quitados",
             "type": "integer"
@@ -2183,7 +2193,7 @@
     },
     "/devedores": {
       "get": {
-        "description": "`5a` — Início. `1f` é esta rota devolvendo lista vazia.",
+        "description": "`5a` — Início. `1f` é esta rota devolvendo lista vazia.\n\n`27a` acrescentou a busca do topo e os dois chips que filtram (`atrasados`, `em_dia`).",
         "operationId": "listar",
         "parameters": [
           {
@@ -2200,6 +2210,26 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "busca",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Busca",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "filtro",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Filtro",
+              "type": "string"
             }
           },
           {

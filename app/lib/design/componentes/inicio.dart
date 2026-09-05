@@ -9,6 +9,8 @@ import 'botoes.dart';
 import 'orbe_do_teo.dart';
 import 'rolagem.dart';
 import 'cartoes.dart';
+import 'valor.dart';
+import '../../dados/dinheiro.dart';
 import '../icones.dart';
 
 /// Cabeçalho branco do Início (`5a`, `1f`): saudação, total a receber e o progresso do mês.
@@ -52,151 +54,289 @@ class TopoDoInicioCarregando extends StatelessWidget {
 
 class TopoDoInicio extends StatelessWidget {
   const TopoDoInicio({
-    required this.nome,
     required this.totalFormatado,
+    this.aoBuscar,
     this.recebidoFormatado,
-    this.emAbertoFormatado,
     this.percentualRecebido,
+    this.atrasados = 0,
+    this.emDia = 0,
+    this.quitados = 0,
+    this.filtro = '',
+    this.aoFiltrar,
+    this.aoVerQuitados,
     super.key,
   });
 
-  final String nome;
-
-  /// "R$ 1.240,00" — o card separa os centavos sozinho.
+  /// "R$ 989.309,04" — o card separa os centavos sozinho (RN-181).
   final String totalFormatado;
 
   /// Ausentes no estado vazio (`1f`), onde não há barra nenhuma.
   final String? recebidoFormatado;
-  final String? emAbertoFormatado;
   final int? percentualRecebido;
+
+  /// `27a` — os três chips que resumem a lista em uma linha, e filtram.
+  final int atrasados;
+  final int emDia;
+  final int quitados;
+
+  /// "atrasados", "em_dia" ou vazio.
+  final String filtro;
+  final ValueChanged<String>? aoFiltrar;
+  final VoidCallback? aoVerQuitados;
+
+  /// Abre a busca do topo. Com 36 pessoas na lista, rolar até um nome é o gesto mais caro.
+  final VoidCallback? aoBuscar;
 
   @override
   Widget build(BuildContext context) {
     final vazio = percentualRecebido == null;
-    final partes = totalFormatado.split(',');
-    final reais = partes.first;
-    final centavos = partes.length > 1 ? ',${partes[1]}' : '';
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(20, vazio ? 20 : 18, 20, vazio ? 20 : 16),
-      decoration: BoxDecoration(
-        color: context.cores.superficie,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(Medidas.raioCabecalho)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Oi, $nome', style: Tipos.saudacao),
-          SizedBox(height: vazio ? 14 : 10),
-          Text('Ainda tenho a receber', style: Tipos.rotuloDoTotal),
-          // `1f` — sem nada a receber o zero sai inteiro, num tamanho só e em cinza; com valor,
-          // os centavos ficam menores para o número grande ser lido de relance (`5a`).
-          if (vazio)
-            Text(totalFormatado, style: Tipos.heroi.copyWith(color: context.cores.dica))
-          else
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: reais, style: Tipos.heroi),
-                  TextSpan(
-                    text: centavos,
-                    style: Tipos.centavosDoHeroi.copyWith(color: context.cores.textoSecundario),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // `27a` — o título vive na altura de app bar, com a busca à direita. A saudação saiu:
+        // ela não dizia nada que o herói ou os chips já não digam.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+          child: Row(
+            children: [
+              Expanded(child: Text('Quem me deve', style: Tipos.tituloDoInicio)),
+              // Sem para onde levar, a lupa não aparece: um botão anunciado que não faz nada é
+              // pior do que botão nenhum para quem usa leitor de tela.
+              if (aoBuscar != null) ...[
+                const SizedBox(width: Medidas.espaco12),
+                _BotaoRedondo(icone: Icones.buscar, aoTocar: aoBuscar!),
+              ],
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(
+              color: context.cores.superficie,
+              borderRadius: BorderRadius.circular(Medidas.raioCardGrande),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Ainda tenho a receber', style: Tipos.rotuloDoTotal),
+                // `1f` — sem nada a receber o zero sai inteiro, num tamanho só e em cinza.
+                if (vazio)
+                  Text(totalFormatado, style: Tipos.heroi.copyWith(color: context.cores.dica))
+                else
+                  ValorGrande(
+                    formatado: totalFormatado,
+                    // RN-181 — a escada: o herói cai de 28 conforme os dígitos crescem.
+                    tamanho: escadaDoValor(_centavosDoTexto(totalFormatado), base: 28),
+                    cor: context.cores.texto,
+                  ),
+                if (!vazio) ...[
+                  const SizedBox(height: 11),
+                  BarraDeProgresso(
+                    percentual: percentualRecebido!,
+                    status: StatusVisual.emDia,
+                    rotulo: '$percentualRecebido por cento do total já recebido',
+                  ),
+                  const SizedBox(height: Medidas.espaco8),
+                  // `27a`, regra 3 — rótulo e valor na mesma linha, mas como frase: os dois
+                  // números de sete dígitos nas pontas da linha é que empurravam tudo.
+                  Text.rich(
+                    TextSpan(
+                      style: Tipos.legendaDaBarra.copyWith(color: context.cores.textoSecundario),
+                      children: [
+                        const TextSpan(text: 'já recebi '),
+                        TextSpan(
+                          text: recebidoFormatado,
+                          style: Tipos.legendaDaBarra.copyWith(
+                            color: context.cores.acao,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              ),
-            ),
-          if (!vazio) ...[
-            const SizedBox(height: Medidas.espaco12),
-            BarraDeProgresso(
-              percentual: percentualRecebido!,
-              status: StatusVisual.emDia,
-              rotulo: '$percentualRecebido por cento do total já recebido',
-            ),
-            const SizedBox(height: 6),
-            // As duas legendas encolhem em vez de estourar: num total muito grande, ou numa
-            // tela estreita, o texto trunca — nunca corta a linha ao meio.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    '$recebidoFormatado recebido',
-                    style: Tipos.legendaDaBarra.copyWith(color: context.cores.acao),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                if (atrasados + emDia + quitados > 0) ...[
+                  const SizedBox(height: Medidas.espaco12),
+                  _ChipsDoTopo(
+                    atrasados: atrasados,
+                    emDia: emDia,
+                    quitados: quitados,
+                    filtro: filtro,
+                    aoFiltrar: aoFiltrar,
+                    aoVerQuitados: aoVerQuitados,
                   ),
-                ),
-                const SizedBox(width: Medidas.espaco8),
-                Flexible(
-                  child: Text(
-                    '$emAbertoFormatado em aberto',
-                    style: Tipos.legendaDaBarra.copyWith(color: context.cores.textoSecundario),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.right,
-                  ),
-                ),
+                ],
               ],
             ),
-          ],
-        ],
-      ),
+          ),
+        ),
+      ],
     );
+  }
+
+  /// Os centavos que o texto formatado carrega — é o que a escada de RN-181 mede.
+  int _centavosDoTexto(String formatado) {
+    final digitos = formatado.replaceAll(RegExp(r'[^0-9]'), '');
+    return int.tryParse(digitos) ?? 0;
   }
 }
 
-/// Cabeçalho da lista: "Quem me deve" e o link "Quitados (N) →" (`5a`).
-class TituloDaLista extends StatelessWidget {
-  const TituloDaLista({required this.quantidadeQuitados, required this.aoAbrirQuitados, super.key});
+/// `27a` — os três chips do topo: dois filtram, o terceiro leva a `11c`.
+class _ChipsDoTopo extends StatelessWidget {
+  const _ChipsDoTopo({
+    required this.atrasados,
+    required this.emDia,
+    required this.quitados,
+    required this.filtro,
+    required this.aoFiltrar,
+    required this.aoVerQuitados,
+  });
 
-  final int quantidadeQuitados;
-  final VoidCallback aoAbrirQuitados;
+  final int atrasados;
+  final int emDia;
+  final int quitados;
+  final String filtro;
+  final ValueChanged<String>? aoFiltrar;
+  final VoidCallback? aoVerQuitados;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final filtrar = aoFiltrar;
+    return Wrap(
+      spacing: Medidas.espaco8,
+      runSpacing: Medidas.espaco8,
       children: [
-        Flexible(child: Text('Quem me deve', style: Tipos.tituloDaLista, maxLines: 1)),
-        if (quantidadeQuitados > 0)
-          Semantics(
-            // `container: true` cria um nó próprio; sem ele a anotação se funde ao nó de cima
-            // e o rótulo some da árvore de acessibilidade.
-            container: true,
-            button: true,
-            label: 'Quitados, $quantidadeQuitados',
-            excludeSemantics: true,
-            // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-            // anuncia o botão e o duplo-toque não chama nada.
-            onTap: aoAbrirQuitados,
-            // `12d` — o anel de foco vale para todo componente que recebe foco.
-            child: AnelDeFoco.aoRedorDe(
-              raio: Medidas.espaco8,
-              child: InkWell(
-                onTap: aoAbrirQuitados,
-                // `1u` — o alvo tem 48; o texto continua com o mesmo tamanho.
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text('Quitados ($quantidadeQuitados) →', style: Tipos.linkDaLista),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+        if (atrasados > 0)
+          _Chip(
+            rotulo: '$atrasados ${atrasados == 1 ? 'atrasado' : 'atrasados'}',
+            fundo: context.cores.containerVermelho,
+            tinta: context.cores.erro,
+            escolhido: filtro == 'atrasados',
+            // Tocar no chip que já está ligado desliga o filtro: é o caminho de volta, e sem
+            // ele a pessoa ficaria presa no recorte.
+            aoTocar: filtrar == null
+                ? null
+                : () => filtrar(filtro == 'atrasados' ? '' : 'atrasados'),
+          ),
+        if (emDia > 0)
+          _Chip(
+            rotulo: '$emDia em dia',
+            fundo: context.cores.divisor,
+            tinta: context.cores.texto,
+            escolhido: filtro == 'em_dia',
+            aoTocar: filtrar == null ? null : () => filtrar(filtro == 'em_dia' ? '' : 'em_dia'),
+          ),
+        if (quitados > 0)
+          _Chip(
+            rotulo: '$quitados ${quitados == 1 ? 'quitado' : 'quitados'} →',
+            fundo: context.cores.containerVerde,
+            tinta: context.cores.acao,
+            escolhido: false,
+            aoTocar: aoVerQuitados,
           ),
       ],
     );
   }
 }
 
-/// O FAB de `5a`: 60×60, raio 20, com sombra verde. Não é circular — o quadrado arredondado é
+class _Chip extends StatelessWidget {
+  const _Chip({
+    required this.rotulo,
+    required this.fundo,
+    required this.tinta,
+    required this.escolhido,
+    required this.aoTocar,
+  });
+
+  final String rotulo;
+  final Color fundo;
+  final Color tinta;
+  final bool escolhido;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      selected: escolhido,
+      label: rotulo,
+      onTap: aoTocar,
+      excludeSemantics: true,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioPill,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: Medidas.raioPillBorda,
+          child: InkWell(
+            onTap: aoTocar,
+            excludeFromSemantics: true,
+            borderRadius: Medidas.raioPillBorda,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Center(
+                widthFactor: 1,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: fundo,
+                    borderRadius: Medidas.raioPillBorda,
+                    // O escolhido ganha um anel da própria tinta: sem ele, o chip ligado e o
+                    // desligado eram a mesma pílula, e nada dizia qual filtro estava valendo.
+                    border: escolhido ? Border.all(color: tinta, width: 1.5) : null,
+                  ),
+                  child: Text(rotulo, style: Tipos.chipDoTopo.copyWith(color: tinta), maxLines: 1),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// O botão redondo de 44 do topo (`27a`).
+class _BotaoRedondo extends StatelessWidget {
+  const _BotaoRedondo({required this.icone, required this.aoTocar});
+
+  final Icone icone;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: icone.nome,
+      onTap: aoTocar,
+      excludeSemantics: true,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.alvoMinimo / 2,
+        child: Material(
+          color: context.cores.superficie,
+          shape: const CircleBorder(),
+          child: InkResponse(
+            onTap: aoTocar,
+            excludeFromSemantics: true,
+            radius: Medidas.alvoMinimo / 2,
+            child: SizedBox(
+              width: Medidas.alvoMinimo,
+              height: Medidas.alvoMinimo,
+              child: Icon(icone.desenho, size: 20, color: context.cores.texto),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// o que o distingue do botão de microfone logo abaixo.
 class BotaoNovaDivida extends StatelessWidget {
   const BotaoNovaDivida({required this.aoTocar, super.key});
