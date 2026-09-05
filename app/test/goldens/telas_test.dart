@@ -22,6 +22,7 @@ import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
 import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
+import 'package:medeve/telas/onboarding/boas_vindas.dart';
 import 'package:medeve/telas/onboarding/passos.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve/telas/ajustes/sheet_exportar.dart';
@@ -616,6 +617,27 @@ void main() {
         aoCompartilharMes: (_) {},
       ),
       '4d-resumo-na-conversa',
+    );
+  });
+
+  testWidgets('1b — boas-vindas, com a capa', (tester) async {
+    // A primeira tela do app é a única com arte, e sem retrato ninguém veria a capa sair do
+    // lugar: o recorte é o que mantém os dois rostos e as duas telas no enquadramento.
+    await retratar(
+      tester,
+      TelaBoasVindas(aoContinuar: () {}),
+      '1b-boas-vindas',
+      // `Image.asset` decodifica fora do relógio do teste: sem esperar por ela, o retrato sai
+      // com o fundo laranja da capa e mais nada — e é a arte que o golden existe para vigiar.
+      antes: (t) async {
+        await t.runAsync(() async {
+          await precacheImage(
+            const AssetImage('assets/onboarding-amigos.png'),
+            t.element(find.byType(TelaBoasVindas)),
+          );
+        });
+        await t.pumpAndSettle();
+      },
     );
   });
 

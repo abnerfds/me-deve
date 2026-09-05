@@ -40,9 +40,11 @@ Map<String, dynamic> get carlosNaLista => {
   'total_pago_centavos': 15000,
   'total_pago_formatado': r'R$ 150,00',
   'total_emprestado_centavos': 60000,
+  'total_emprestado_formatado': r'R$ 600,00',
   'percentual_pago': 25,
   'status': 'atrasada',
   'dias_de_atraso': 12,
+  'dias_para_vencer': null,
   'quantidade_de_dividas': 1,
   'quantidade_atrasadas': 1,
 };

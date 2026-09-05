@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'botoes.dart';
+import 'valor.dart';
 import '../cores.dart';
 import '../icones.dart';
 import '../medidas.dart';
@@ -40,12 +41,20 @@ class Avatar extends StatelessWidget {
     required this.status,
     this.lado = Medidas.ladoAvatar,
     this.tamanhoDaInicial,
+    this.pagando = false,
     super.key,
   });
 
   final String inicial;
   final StatusVisual status;
   final double lado;
+
+  /// `27a` — a pessoa já pagou alguma coisa e não está atrasada.
+  ///
+  /// A cor é o que ela significa: vermelho é atraso, verde é dinheiro que voltou. Quem está em
+  /// dia mas ainda não pagou nada fica no cinza — antes o verde vinha de "não está atrasado", e
+  /// a lista inteira parecia cheia de gente pagando.
+  final bool pagando;
 
   /// A inicial acompanha o lado, exceto onde o desenho manda outro corpo: no avatar de 32 de
   /// `7a` ela é 14, e não os 12,5 que a proporção do card daria.
@@ -54,14 +63,19 @@ class Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final atrasado = status == StatusVisual.atrasada;
+    final verde = status == StatusVisual.quitada || pagando;
+    final fundo = atrasado
+        ? context.cores.containerVermelho
+        : (verde ? context.cores.containerVerde : context.cores.divisor);
+    final tinta = atrasado
+        ? context.cores.erro
+        : (verde ? context.cores.acao : context.cores.texto);
+
     return Container(
       width: lado,
       height: lado,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: atrasado ? context.cores.containerVermelho : context.cores.containerVerde,
-        shape: BoxShape.circle,
-      ),
+      decoration: BoxDecoration(color: fundo, shape: BoxShape.circle),
       child: status == StatusVisual.quitada
           ? Icon(
               Icones.confirmado.desenho,
@@ -71,7 +85,7 @@ class Avatar extends StatelessWidget {
           : Text(
               inicial,
               style: Tipos.inicialDoAvatar.copyWith(
-                color: atrasado ? context.cores.erro : context.cores.acao,
+                color: tinta,
                 fontSize: tamanhoDaInicial ?? lado * (18 / Medidas.ladoAvatar),
               ),
             ),
@@ -141,8 +155,12 @@ class CardDeDevedor extends StatelessWidget {
     required this.percentual,
     required this.status,
     required this.aoTocar,
+    this.pagando = false,
     super.key,
   });
+
+  /// `27a` — já pagou parte e não está atrasada: o cartão vira verde no avatar e no status.
+  final bool pagando;
 
   final String nome;
   final String inicial;
@@ -167,10 +185,10 @@ class CardDeDevedor extends StatelessWidget {
     final corDoValor = status == StatusVisual.emDia
         ? context.cores.texto
         : corDoStatus(context, status);
-
-    // `12f` — o valor nunca trunca: acima de R$ 99.999 a fonte cai de 18 para 15. O corte é por
-    // comprimento, e "R$ 99.999,00" tem 12 caracteres: o limite ainda cabe inteiro.
-    final valorLongo = valorFormatado.length > 12;
+    // `27a` — o texto da direita segue a mesma regra do avatar: verde é dinheiro que voltou.
+    final corDoTexto = status == StatusVisual.emDia && !pagando
+        ? context.cores.textoSecundario
+        : corDoStatus(context, status);
 
     return Semantics(
       container: true,
@@ -184,99 +202,85 @@ class CardDeDevedor extends StatelessWidget {
         raio: Medidas.raioCard,
         child: Material(
           color: context.cores.superficie,
-          // `5b` — o atraso ganha borda; os outros dois estados não têm nenhuma.
+          // `27a` — todo cartão tem borda: a do atrasado é o container vermelho, a dos outros é
+          // a divisória. Sem borda nenhuma, os cartões escuros se fundiam num bloco só.
           shape: RoundedRectangleBorder(
             borderRadius: Medidas.raioCardBorda,
-            side: status == StatusVisual.atrasada
-                ? BorderSide(color: context.cores.bordaDoAtrasado, width: 1.5)
-                : BorderSide.none,
+            side: BorderSide(
+              color: status == StatusVisual.atrasada
+                  ? context.cores.bordaDoAtrasado
+                  : context.cores.divisor,
+            ),
           ),
           child: InkWell(
             onTap: aoTocar,
             borderRadius: Medidas.raioCardBorda,
             child: Padding(
-              padding: const EdgeInsets.all(Medidas.espaco16),
+              padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // `t27`, regra 1 — o nome tem a linha inteira. Ao lado do valor, "Construtora
+                  // Horizonte" virava "Douglas do A…" e o valor perdia tamanho junto: os dois
+                  // disputavam 372dp. Separados, o nome trunca só quando passa da largura toda,
+                  // e o valor pode ser grande.
                   Row(
                     children: [
-                      Avatar(inicial: inicial, status: status),
-                      const SizedBox(width: Medidas.espaco12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // `12f` — nome e descrição truncam em uma linha, com reticências.
-                            Text(
-                              nome,
-                              style: Tipos.nomeDoCard,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              linhaDeContexto,
-                              style: Tipos.contextoDoCard,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
+                      Avatar(
+                        inicial: inicial,
+                        status: status,
+                        lado: 38,
+                        tamanhoDaInicial: 15,
+                        pagando: pagando,
                       ),
                       const SizedBox(width: Medidas.espaco12),
-                      // `Flexible` e truncamento também aqui: o lado esquerdo já tinha, este
-                      // era rígido, e num aparelho de 393dp com a fonte grande do sistema a
-                      // linha estourava 18dp à direita (51 num de 360). O valor é o que a
-                      // pessoa vem ver — ele encolhe por último, mas encolhe.
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            // O valor **encolhe**, não trunca: `5b` manda cair de 18 para 15
-                            // quando é longo, e um saldo com reticências não é um saldo. O
-                            // `FittedBox` continua a mesma ideia quando nem 15 cabe — na fonte
-                            // grande do sistema, num aparelho estreito.
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                valorFormatado,
-                                style: (valorLongo ? Tipos.valorCardLongo : Tipos.valorCard)
-                                    .copyWith(color: corDoValor),
-                                maxLines: 1,
-                              ),
-                            ),
-                            Text(
-                              textoDeStatus,
-                              style: Tipos.statusDoCard.copyWith(
-                                color: corDoStatus(context, status),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
+                      Expanded(
+                        child: Text(
+                          nome,
+                          style: Tipos.nomeDoCard,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: Medidas.espaco12),
-                  BarraDeProgresso(percentual: percentual, status: status),
-                  const SizedBox(height: Medidas.espaco12),
-                  Text.rich(
-                    TextSpan(
-                      style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
-                      children: [
-                        const TextSpan(text: 'Pago: '),
-                        TextSpan(
-                          text: pagoFormatado,
-                          style: Tipos.minimo.copyWith(
-                            color: context.cores.texto,
-                            fontWeight: FontWeight.w700,
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // `27a` — 23 no cartão: o valor desceu de linha e, já que desceu, ganhou
+                      // três pontos. Os centavos ficam a 60%, na mesma linha (regra 2).
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: ValorGrande(
+                            formatado: valorFormatado,
+                            tamanho: 23,
+                            cor: corDoValor,
                           ),
                         ),
-                        TextSpan(text: ' ($percentual%)'),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(width: Medidas.espaco12),
+                      Text(
+                        textoDeStatus,
+                        style: Tipos.statusDoCard.copyWith(color: corDoTexto),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  BarraDeProgresso(percentual: percentual, status: status, altura: 6),
+                  const SizedBox(height: 4),
+                  // `27a` — "pagou X de Y", e não mais a observação: cortada no meio da palavra
+                  // ela não informava nada e custava uma linha. Ela vive no detalhe, onde há
+                  // largura.
+                  Text(
+                    linhaDeContexto,
+                    style: Tipos.contextoDoCard,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

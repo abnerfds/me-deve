@@ -41,6 +41,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # `1b` — a capa do onboarding. Um arquivo só, sem densidades: ele é sangrado e recortado
+    # por `object-fit: cover`, então o que importa é ter pixel de sobra, não a densidade exata.
+    - assets/onboarding-amigos.png
   fonts:
     - family: Figtree
       fonts:

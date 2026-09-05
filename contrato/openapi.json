@@ -398,6 +398,17 @@
             "title": "Dias De Atraso",
             "type": "integer"
           },
+          "dias_para_vencer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Para Vencer"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -438,6 +449,11 @@
           "total_emprestado_centavos": {
             "title": "Total Emprestado Centavos",
             "type": "integer"
+          },
+          "total_emprestado_formatado": {
+            "default": "",
+            "title": "Total Emprestado Formatado",
+            "type": "string"
           },
           "total_pago_centavos": {
             "title": "Total Pago Centavos",

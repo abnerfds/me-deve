@@ -171,3 +171,32 @@ List<PedacoDeTexto> pedacosDeDinheiro(String texto) {
   comum(texto.length);
   return pedacos;
 }
+
+/// `t27`, regra 2 — a escada do valor grande: até 6 dígitos 40, 7 dígitos 34, 8 ou mais 28.
+///
+/// O tamanho cai porque a largura não cresce: "R$ 982.654,32" em 40 estoura os 372dp da tela, e
+/// o que estourava caía de linha — o "2" do centavo sozinho embaixo, na foto que abriu o turno.
+double escadaDoValor(int centavos, {double base = 40}) {
+  final digitos = (centavos.abs() ~/ 100).toString().length;
+  if (digitos >= 8) return base * 0.7;
+  if (digitos == 7) return base * 0.85;
+  return base;
+}
+
+/// A parte inteira e os centavos, separados — `("R$ 982.654", ",32")`.
+///
+/// `t27` escreve os centavos a 60% do tamanho do inteiro, na mesma linha: eles são dinheiro de
+/// alguém e não podem sumir (regra 2b), mas também não disputam a leitura com o número.
+(String, String) partesDoDinheiro(String formatado) {
+  final virgula = formatado.lastIndexOf(',');
+  if (virgula < 0) return (formatado, '');
+  return (formatado.substring(0, virgula), formatado.substring(virgula));
+}
+
+/// RN-179 — o valor de **uma pessoa** sempre tem centavo; um total somado, não.
+///
+/// "R$ 982.654,32 arredondado vira conta errada na cobrança". Já a soma de 36 dívidas é
+/// grandeza, não cobrança, e ali o centavo não significa nada — com uma exceção: abaixo de mil
+/// reais ele volta, senão "Recebi em setembro R$ 2,22" viraria "R$ 2".
+String dinheiroDeTotal(int centavos) =>
+    centavos.abs() < 100000 ? formatarDinheiro(centavos) : dinheiroSemCentavos(centavos);

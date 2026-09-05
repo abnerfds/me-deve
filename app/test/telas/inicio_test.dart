@@ -33,6 +33,9 @@ DevedorNaLista devedor({
   required int percentual,
   required String status,
   int diasDeAtraso = 0,
+  int pagoCentavos = 15000,
+  String emprestado = r'R$ 600,00',
+  int? diasParaVencer,
 }) {
   return DevedorNaLista(
     id: nome,
@@ -42,12 +45,14 @@ DevedorNaLista devedor({
     dataDeReferencia: referencia,
     saldoCentavos: 0,
     saldoFormatado: saldo,
-    totalPagoCentavos: 0,
+    totalPagoCentavos: pagoCentavos,
     totalPagoFormatado: pago,
     totalEmprestadoCentavos: 0,
+    totalEmprestadoFormatado: emprestado,
     percentualPago: percentual,
     status: status,
     diasDeAtraso: diasDeAtraso,
+    diasParaVencer: diasParaVencer,
     quantidadeDeDividas: 1,
     quantidadeAtrasadas: status == 'atrasada' ? 1 : 0,
   );
@@ -173,21 +178,30 @@ void main() {
       }
     });
 
+    /// O valor virou parágrafo de duas partes (`t27`): a cor está no `RichText`.
+    Color? corDoValor(WidgetTester tester, String valor) {
+      final rich = tester.widget<RichText>(
+        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText() == valor),
+      );
+      return (rich.text as TextSpan).style?.color;
+    }
+
     testWidgets('o card do Carlos traz valor, atraso e contexto', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio());
 
-      expect(find.text(r'R$ 450,00'), findsOneWidget);
+      expect(find.textContaining(r'R$ 450', findRichText: true), findsWidgets);
       expect(find.text('12 dias de atraso'), findsOneWidget);
-      expect(find.text('Conserto do carro · 02/06'), findsOneWidget);
-      expect(tester.widget<Text>(find.text(r'R$ 450,00')).style?.color, paletaClara.erro);
+      // `27a` — a linha de baixo conta o que já voltou; a observação vive no detalhe.
+      expect(find.text(r'pagou R$ 150,00 de R$ 600,00'), findsOneWidget);
+      expect(corDoValor(tester, r'R$ 450,00'), paletaClara.erro);
     });
 
     testWidgets('quem está em dia mostra o valor em preto', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(inicio());
-      expect(tester.widget<Text>(find.text(r'R$ 380,00')).style?.color, paletaClara.texto);
-      expect(find.text('em dia'), findsNWidgets(3));
+      expect(corDoValor(tester, r'R$ 380,00'), paletaClara.texto);
+      expect(find.text('em dia'), findsNothing);
     });
 
     testWidgets('tocar num card abre o devedor', (tester) async {
@@ -461,12 +475,14 @@ void main() {
 
       await tester.pumpWidget(inicio(pagina: quitado));
 
-      expect(find.text('Ingresso do show · quitado em 20/08'), findsOneWidget);
+      // `27a` — no Início a linha de baixo é o dinheiro, não a observação: quem quitou mostra
+      // quando acertou. A observação segue em `27e`, na lista de Quitados.
+      expect(find.text('quitado em 20/08'), findsOneWidget);
       expect(find.text('quitado'), findsOneWidget);
       expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
     });
 
-    testWidgets('devedor sem descrição mostra só a data', (tester) async {
+    testWidgets('`27a` — quem ainda não pagou nada diz isso, com o combinado', (tester) async {
       usarFrameDoDesign(tester);
       final semDescricao = PaginaDeDevedores(
         devedores: [
@@ -477,8 +493,10 @@ void main() {
             referencia: DateTime(2026, 8, 5),
             saldo: r'R$ 10,00',
             pago: r'R$ 0,00',
+            pagoCentavos: 0,
             percentual: 0,
             status: 'em_dia',
+            diasParaVencer: 12,
           ),
         ],
         proximoCursor: null,
@@ -492,9 +510,71 @@ void main() {
 
       await tester.pumpWidget(inicio(pagina: semDescricao));
 
-      expect(find.text('05/08'), findsOneWidget);
+      // Sem pagamento nenhum, a linha de baixo não tem o que somar — ela diz o combinado.
+      expect(find.textContaining('ainda não pagou nada · combinado'), findsOneWidget);
+      expect(find.text('vence em 12 dias'), findsOneWidget);
       // Sem quitados, o link não aparece.
       expect(find.textContaining('Quitados'), findsNothing);
+    });
+
+    testWidgets('`27a` — os quatro estados dizem coisas diferentes na direita', (tester) async {
+      // A cor é o que eles significam: vermelho é atraso, verde é dinheiro que voltou. Um
+      // valor alto não é vermelho por ser alto, e quem está em dia sem ter pago nada não é
+      // verde por não estar atrasado.
+      usarFrameDoDesign(tester);
+      final quatro = PaginaDeDevedores(
+        devedores: [
+          devedor(
+            nome: 'Sem prazo',
+            inicial: 'S',
+            descricao: '',
+            referencia: DateTime(2026, 8, 5),
+            saldo: r'R$ 398,97',
+            pago: r'R$ 0,00',
+            pagoCentavos: 0,
+            percentual: 0,
+            status: 'em_dia',
+          ),
+          devedor(
+            nome: 'Vence hoje',
+            inicial: 'V',
+            descricao: '',
+            referencia: DateTime(2026, 8, 5),
+            saldo: r'R$ 100,00',
+            pago: r'R$ 0,00',
+            pagoCentavos: 0,
+            percentual: 0,
+            status: 'em_dia',
+            diasParaVencer: 0,
+          ),
+          devedor(
+            nome: 'Vence amanhã',
+            inicial: 'A',
+            descricao: '',
+            referencia: DateTime(2026, 8, 5),
+            saldo: r'R$ 200,00',
+            pago: r'R$ 0,00',
+            pagoCentavos: 0,
+            percentual: 0,
+            status: 'em_dia',
+            diasParaVencer: 1,
+          ),
+        ],
+        proximoCursor: null,
+        totalAbertoCentavos: 1000,
+        totalAbertoFormatado: r'R$ 10,00',
+        totalRecebidoCentavos: 0,
+        totalRecebidoFormatado: r'R$ 0,00',
+        quantidadeQuitados: 0,
+        percentualRecebido: 0,
+      );
+
+      await tester.pumpWidget(inicio(pagina: quatro));
+
+      expect(find.text('sem prazo'), findsOneWidget);
+      expect(find.text('vence hoje'), findsOneWidget);
+      expect(find.text('vence amanhã'), findsOneWidget);
+      expect(find.text('ainda não pagou nada · sem data combinada'), findsOneWidget);
     });
 
     testWidgets('um dia de atraso fica no singular', (tester) async {

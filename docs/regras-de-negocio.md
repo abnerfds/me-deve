@@ -475,6 +475,21 @@ errado".
 nos filtros, e contada como exportação faria o "N relatórios gerados este mês" de `12b` subir
 sozinho enquanto a pessoa ainda decidia o formato.
 
+**RN-179** — dinheiro de **uma pessoa** sempre aparece com o centavo: lista, detalhe, formulário
+e pagamento. "R$ 982.654,32" arredondado vira conta errada na cobrança. Um total somado — o herói
+do Resumo, o "já recebi" do topo — não leva centavo: ali o número é grandeza, e o centavo de uma
+soma de 36 dívidas não significa nada. A exceção é o valor abaixo de mil reais, que mantém o
+centavo: sem ela "Recebi em setembro R$ 2,22" viraria "R$ 2" (`t27`).
+
+**RN-180** — nome de pessoa e dinheiro nunca dividem a mesma linha. O nome ocupa a linha inteira e
+o valor vai na de baixo, onde pode ser grande. Quem trunca é só o nome, e só quando passa da
+largura toda: nenhum dado — valor, data, contagem — é cortado em lugar nenhum do app. Se faltar
+largura, encurta-se o rótulo ou desce-se o valor de linha (`t27`, `28a`).
+
+**RN-181** — o valor grande tem escada de tamanho: até seis dígitos 40, sete 34, oito ou mais 28,
+com os centavos a 60% do tamanho, na mesma linha e sem quebra. A largura da tela não cresce, então
+quem cede é o corpo do número — nunca a linha, que partiria o valor em dois (`t27`).
+
 **RN-178** — o nome do arquivo carrega o recorte e o dia: `me-deve-tudo-2026-09-04.csv`. Dois
 exports na mesma pasta não podem se sobrescrever, e quem recebe o arquivo meses depois precisa
 saber o que tem dentro sem abrir.

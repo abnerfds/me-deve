@@ -991,32 +991,60 @@ void main() {
       ),
     );
 
+    /// O valor virou um parágrafo com duas partes — inteiro e centavos a 60% (`t27`) —, então
+    /// a cor se lê no `TextSpan` de fora, e não num `Text` simples.
+    Color? corDoValor(WidgetTester tester) {
+      final rich = tester.widget<RichText>(
+        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith(r'R$')),
+      );
+      return (rich.text as TextSpan).style?.color;
+    }
+
     testWidgets('em dia — valor em preto', (tester) async {
       await tester.pumpWidget(card(StatusVisual.emDia));
-      final texto = tester.widget<Text>(find.text('R\$ 450,00'));
-      expect(texto.style?.color, paletaClara.texto);
+      expect(corDoValor(tester), paletaClara.texto);
       expect(find.text('em dia'), findsOneWidget);
     });
 
     testWidgets('atrasado — valor em vermelho', (tester) async {
       await tester.pumpWidget(card(StatusVisual.atrasada));
-      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, paletaClara.erro);
+      expect(corDoValor(tester), paletaClara.erro);
       expect(find.text('12 dias de atraso'), findsOneWidget);
     });
 
     testWidgets('quitado — valor em verde e ✓ desenhado no avatar', (tester) async {
       await tester.pumpWidget(card(StatusVisual.quitada));
-      expect(tester.widget<Text>(find.text('R\$ 450,00')).style?.color, paletaClara.acao);
+      expect(corDoValor(tester), paletaClara.acao);
       // O ✓ é ícone, não texto: a Figtree não tem o glifo (ver `marcas.dart`).
       expect(find.text('C'), findsNothing);
       expect(find.byIcon(Icones.confirmado.desenho), findsOneWidget);
     });
 
-    testWidgets('valor grande cai de 18 para 15 e não trunca', (tester) async {
-      await tester.pumpWidget(card(StatusVisual.emDia, valor: 'R\$ 120.450,00'));
-      final texto = tester.widget<Text>(find.text('R\$ 120.450,00'));
-      expect(texto.style?.fontSize, 15);
-      expect(texto.overflow, isNot(TextOverflow.ellipsis));
+    testWidgets('RN-180 — o nome tem a linha inteira, e o valor vem embaixo', (tester) async {
+      // Lado a lado os dois disputavam 372dp: "Construtora Horizonte" virava "Douglas do A…" e
+      // o valor perdia tamanho junto. Separados, o nome só trunca quando passa da largura toda.
+      await tester.pumpWidget(card(StatusVisual.emDia));
+      final nome = tester.getRect(find.text('Carlos Silva'));
+      final valor = tester.getRect(
+        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith(r'R$')),
+      );
+      expect(valor.top, greaterThanOrEqualTo(nome.bottom - 1));
+      expect(nome.right, greaterThan(valor.left));
+    });
+
+    testWidgets('RN-181 — os centavos saem a 60% do valor, na mesma linha', (tester) async {
+      // Um valor que quebra vira dois números: foi assim que "R$ 982.654,3" apareceu com o "2"
+      // sozinho na linha de baixo.
+      await tester.pumpWidget(card(StatusVisual.emDia, valor: r'R$ 120.450,00'));
+      final rich = tester.widget<RichText>(
+        find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().startsWith(r'R$')),
+      );
+      final partes = ((rich.text as TextSpan).children!.first as TextSpan).children!;
+      expect(partes.first.toPlainText(), r'R$ 120.450');
+      expect(partes.last.toPlainText(), ',00');
+      expect(partes.last.style?.fontSize, closeTo(23 * 0.6, 0.01));
+      expect(rich.maxLines, 1);
+      expect(rich.softWrap, isFalse);
     });
 
     testWidgets('nome e descrição truncam em uma linha', (tester) async {

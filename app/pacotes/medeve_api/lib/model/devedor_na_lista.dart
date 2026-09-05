@@ -16,6 +16,7 @@ class DevedorNaLista {
     required this.dataDeReferencia,
     required this.descricao,
     required this.diasDeAtraso,
+    this.diasParaVencer,
     required this.id,
     required this.inicial,
     required this.nome,
@@ -26,6 +27,7 @@ class DevedorNaLista {
     required this.saldoFormatado,
     required this.status,
     required this.totalEmprestadoCentavos,
+    this.totalEmprestadoFormatado = '',
     required this.totalPagoCentavos,
     required this.totalPagoFormatado,
   });
@@ -37,6 +39,8 @@ class DevedorNaLista {
   String? descricao;
 
   int diasDeAtraso;
+
+  int? diasParaVencer;
 
   String id;
 
@@ -59,6 +63,8 @@ class DevedorNaLista {
 
   int totalEmprestadoCentavos;
 
+  String totalEmprestadoFormatado;
+
   int totalPagoCentavos;
 
   String totalPagoFormatado;
@@ -68,6 +74,7 @@ class DevedorNaLista {
     other.dataDeReferencia == dataDeReferencia &&
     other.descricao == descricao &&
     other.diasDeAtraso == diasDeAtraso &&
+    other.diasParaVencer == diasParaVencer &&
     other.id == id &&
     other.inicial == inicial &&
     other.nome == nome &&
@@ -78,6 +85,7 @@ class DevedorNaLista {
     other.saldoFormatado == saldoFormatado &&
     other.status == status &&
     other.totalEmprestadoCentavos == totalEmprestadoCentavos &&
+    other.totalEmprestadoFormatado == totalEmprestadoFormatado &&
     other.totalPagoCentavos == totalPagoCentavos &&
     other.totalPagoFormatado == totalPagoFormatado;
 
@@ -87,6 +95,7 @@ class DevedorNaLista {
     (dataDeReferencia.hashCode) +
     (descricao == null ? 0 : descricao!.hashCode) +
     (diasDeAtraso.hashCode) +
+    (diasParaVencer == null ? 0 : diasParaVencer!.hashCode) +
     (id.hashCode) +
     (inicial.hashCode) +
     (nome.hashCode) +
@@ -97,11 +106,12 @@ class DevedorNaLista {
     (saldoFormatado.hashCode) +
     (status.hashCode) +
     (totalEmprestadoCentavos.hashCode) +
+    (totalEmprestadoFormatado.hashCode) +
     (totalPagoCentavos.hashCode) +
     (totalPagoFormatado.hashCode);
 
   @override
-  String toString() => 'DevedorNaLista[dataDeReferencia=$dataDeReferencia, descricao=$descricao, diasDeAtraso=$diasDeAtraso, id=$id, inicial=$inicial, nome=$nome, percentualPago=$percentualPago, quantidadeAtrasadas=$quantidadeAtrasadas, quantidadeDeDividas=$quantidadeDeDividas, saldoCentavos=$saldoCentavos, saldoFormatado=$saldoFormatado, status=$status, totalEmprestadoCentavos=$totalEmprestadoCentavos, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
+  String toString() => 'DevedorNaLista[dataDeReferencia=$dataDeReferencia, descricao=$descricao, diasDeAtraso=$diasDeAtraso, diasParaVencer=$diasParaVencer, id=$id, inicial=$inicial, nome=$nome, percentualPago=$percentualPago, quantidadeAtrasadas=$quantidadeAtrasadas, quantidadeDeDividas=$quantidadeDeDividas, saldoCentavos=$saldoCentavos, saldoFormatado=$saldoFormatado, status=$status, totalEmprestadoCentavos=$totalEmprestadoCentavos, totalEmprestadoFormatado=$totalEmprestadoFormatado, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -112,6 +122,11 @@ class DevedorNaLista {
       json[r'descricao'] = null;
     }
       json[r'dias_de_atraso'] = this.diasDeAtraso;
+    if (this.diasParaVencer != null) {
+      json[r'dias_para_vencer'] = this.diasParaVencer;
+    } else {
+      json[r'dias_para_vencer'] = null;
+    }
       json[r'id'] = this.id;
       json[r'inicial'] = this.inicial;
       json[r'nome'] = this.nome;
@@ -122,6 +137,7 @@ class DevedorNaLista {
       json[r'saldo_formatado'] = this.saldoFormatado;
       json[r'status'] = this.status;
       json[r'total_emprestado_centavos'] = this.totalEmprestadoCentavos;
+      json[r'total_emprestado_formatado'] = this.totalEmprestadoFormatado;
       json[r'total_pago_centavos'] = this.totalPagoCentavos;
       json[r'total_pago_formatado'] = this.totalPagoFormatado;
     return json;
@@ -174,6 +190,7 @@ class DevedorNaLista {
         dataDeReferencia: mapDateTime(json, r'data_de_referencia', r'')!,
         descricao: mapValueOfType<String>(json, r'descricao'),
         diasDeAtraso: mapValueOfType<int>(json, r'dias_de_atraso')!,
+        diasParaVencer: mapValueOfType<int>(json, r'dias_para_vencer'),
         id: mapValueOfType<String>(json, r'id')!,
         inicial: mapValueOfType<String>(json, r'inicial')!,
         nome: mapValueOfType<String>(json, r'nome')!,
@@ -184,6 +201,7 @@ class DevedorNaLista {
         saldoFormatado: mapValueOfType<String>(json, r'saldo_formatado')!,
         status: mapValueOfType<String>(json, r'status')!,
         totalEmprestadoCentavos: mapValueOfType<int>(json, r'total_emprestado_centavos')!,
+        totalEmprestadoFormatado: mapValueOfType<String>(json, r'total_emprestado_formatado') ?? '',
         totalPagoCentavos: mapValueOfType<int>(json, r'total_pago_centavos')!,
         totalPagoFormatado: mapValueOfType<String>(json, r'total_pago_formatado')!,
       );

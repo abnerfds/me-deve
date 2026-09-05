@@ -764,3 +764,38 @@ async def test_data_do_pagamento_antes_do_emprestimo_no_mesmo_pedido_e_recusada(
         headers=marina.cabecalho,
     )
     assert resposta.status_code == 422
+
+
+async def test_a_lista_diz_quantos_dias_faltam_para_vencer(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`27a` — o cartão escreve "vence em N dias", e o número vem daqui.
+
+    Sem ele o app só saberia dizer "em dia", que não é o que o desenho escreve — e derivar a
+    data no aparelho exigiria a lista de dívidas dentro do card da lista.
+    """
+    await cliente.post(
+        "/dividas",
+        json={
+            "nome": "Marcos Vinícius",
+            "valor_centavos": 89000,
+            "emprestado_em": "2026-08-20",
+            "vence_em": "2026-09-08",
+        },
+        headers=marina.cabecalho,
+    )
+    await cliente.post(
+        "/dividas",
+        json={"nome": "Tia Joelma", "valor_centavos": 39897, "emprestado_em": "2026-08-01"},
+        headers=marina.cabecalho,
+    )
+
+    lista = (await cliente.get("/devedores", headers=marina.cabecalho)).json()["devedores"]
+    por_nome = {d["nome"]: d for d in lista}
+
+    # O relógio do teste é 27/08/2026: doze dias até o combinado.
+    assert por_nome["Marcos Vinícius"]["dias_para_vencer"] == 12
+    # Sem data combinada não existe prazo — e o cartão diz "sem prazo", não "vence em".
+    assert por_nome["Tia Joelma"]["dias_para_vencer"] is None
+    # E o total emprestado vem formatado: "pagou X de Y" na linha de baixo do cartão.
+    assert por_nome["Marcos Vinícius"]["total_emprestado_formatado"] == "R$ 890,00"

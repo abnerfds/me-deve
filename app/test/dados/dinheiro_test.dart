@@ -94,4 +94,35 @@ void main() {
       expect(numeroSemCentavos(222), '2');
     });
   });
+
+  group('t27 — a régua do valor grande', () {
+    test('a escada cai com o número de dígitos', () {
+      // Até seis dígitos o valor cabe em 40; a partir daí a largura não cresce e o tamanho é
+      // que cede — foi o "R$ 982.654,3" com o "2" na linha de baixo que abriu o turno.
+      // Seis dígitos de reais — "R$ 999.999,99".
+      expect(escadaDoValor(45000), 40);
+      expect(escadaDoValor(99999999), 40);
+      // Sete — "R$ 1.000.000,00".
+      expect(escadaDoValor(100000000), 34);
+      expect(escadaDoValor(999999999), 34);
+      // Oito ou mais.
+      expect(escadaDoValor(1000000000), 28);
+      // A escada é proporcional: quem passa outra base recebe os mesmos degraus.
+      expect(escadaDoValor(100000000, base: 20), 17);
+    });
+
+    test('as partes separam o centavo do inteiro', () {
+      expect(partesDoDinheiro(r'R$ 982.654,32'), (r'R$ 982.654', ',32'));
+      // Sem vírgula, tudo é inteiro: é o caso do valor já compactado do Resumo.
+      expect(partesDoDinheiro(r'R$ 320'), (r'R$ 320', ''));
+    });
+
+    test('RN-179 — total soma sem centavo; abaixo de mil reais ele volta', () {
+      expect(dinheiroDeTotal(98930204), r'R$ 989.302');
+      expect(dinheiroDeTotal(100000), r'R$ 1.000');
+      // "Recebi em setembro R$ 2,22" não pode virar "R$ 2".
+      expect(dinheiroDeTotal(222), r'R$ 2,22');
+      expect(dinheiroDeTotal(99999), r'R$ 999,99');
+    });
+  });
 }

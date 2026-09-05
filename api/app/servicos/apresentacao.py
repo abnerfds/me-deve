@@ -79,6 +79,20 @@ def divida_lida(divida: Divida, hoje: date) -> esquemas.DividaLida:
     )
 
 
+def _dias_para_vencer(devedor: Devedor, hoje: date) -> int | None:
+    """`27a` — quantos dias faltam para o vencimento mais próximo que ainda está em aberto.
+
+    Nulo quando nenhuma dívida em aberto tem data combinada: aí o cartão diz "sem prazo", e não
+    "vence em N dias" — sem data não existe nem prazo nem atraso.
+    """
+    prazos = [
+        d.vence_em
+        for d in devedor.dividas
+        if d.vence_em is not None and d.status(hoje) is not StatusDivida.QUITADA
+    ]
+    return (min(prazos) - hoje).days if prazos else None
+
+
 def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
     """O card de `5b`, com tudo que ele desenha."""
     referencia = _divida_de_referencia(devedor)
@@ -97,6 +111,8 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
 
     atrasadas = sum(1 for d in devedor.dividas if d.status(hoje) is StatusDivida.ATRASADA)
     return esquemas.DevedorNaLista(
+        dias_para_vencer=_dias_para_vencer(devedor, hoje),
+        total_emprestado_formatado=dinheiro.formatar_reais(devedor.total_emprestado),
         id=str(devedor.identificador),
         nome=devedor.nome,
         inicial=_inicial(devedor),

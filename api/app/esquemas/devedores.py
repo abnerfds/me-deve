@@ -69,8 +69,19 @@ class DevedorNaLista(BaseModel):
     percentual_pago: int
     status: str
     dias_de_atraso: int
+
+    #: `27a` — quantos dias faltam para o vencimento mais próximo em aberto. Nulo quando não há
+    #: data combinada; zero é "vence hoje". O cartão diz "vence em 12 dias", e sem esse número o
+    #: app só saberia dizer "em dia", que não é o que o desenho escreve.
+    dias_para_vencer: int | None = None
+
     quantidade_de_dividas: int
     quantidade_atrasadas: int
+    total_emprestado_formatado: str = ""
+
+    #: `27a` — "pagou R$ 17.345,67 de R$ 999.999,99" na linha de baixo do cartão.
+    #: O total emprestado já vinha em centavos; formatá-lo no app significaria uma segunda
+    #: versão da regra de dinheiro.
 
 
 class PaginaDeDevedores(BaseModel):

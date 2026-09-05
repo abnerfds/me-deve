@@ -261,6 +261,10 @@ class _TelaInicioState extends State<TelaInicio> {
             pagoFormatado: devedor.totalPagoFormatado,
             percentual: devedor.percentualPago,
             status: statusDoTexto(devedor.status),
+            // `27a` — quarto estado: já pagou parte e não está atrasada.
+            pagando:
+                devedor.totalPagoCentavos > 0 &&
+                statusDoTexto(devedor.status) == StatusVisual.emDia,
             aoTocar: () => widget.aoAbrirDevedor(devedor),
           ),
         );
@@ -291,21 +295,48 @@ class _TelaInicioState extends State<TelaInicio> {
     return const EsqueletoDeCard();
   }
 
-  /// "Conserto do carro · 02/06" — ou "quitado em 20/08" para quem já acertou (`5b`).
+  /// `27a` — a linha de baixo do cartão: o que já voltou, ou o que ainda não veio.
+  ///
+  /// A observação saiu daqui. Cortada no meio da palavra ("reforma inteira da…") ela não
+  /// informava nada e custava uma linha; vive no detalhe, onde há largura.
   String _contexto(DevedorNaLista devedor) {
-    final dia = _diaEMes(devedor.dataDeReferencia);
-    final quitado = statusDoTexto(devedor.status) == StatusVisual.quitada;
-    final quando = quitado ? 'quitado em $dia' : dia;
-    final descricao = devedor.descricao;
-    return descricao == null || descricao.isEmpty ? quando : '$descricao · $quando';
+    if (statusDoTexto(devedor.status) == StatusVisual.quitada) {
+      return 'quitado em ${_diaEMes(devedor.dataDeReferencia)}';
+    }
+    if (devedor.totalPagoCentavos > 0) {
+      return 'pagou ${devedor.totalPagoFormatado} de ${devedor.totalEmprestadoFormatado}';
+    }
+    final dias = devedor.diasParaVencer;
+    if (dias == null) return 'ainda não pagou nada · sem data combinada';
+    return 'ainda não pagou nada · combinado ${_diaEMes(_prazo(devedor))}';
   }
 
-  String _status(DevedorNaLista devedor) => switch (statusDoTexto(devedor.status)) {
-    StatusVisual.atrasada =>
-      devedor.diasDeAtraso == 1 ? '1 dia de atraso' : '${devedor.diasDeAtraso} dias de atraso',
-    StatusVisual.quitada => 'quitado',
-    StatusVisual.emDia => 'em dia',
-  };
+  /// A data que o prazo aponta, reconstruída dos dias que faltam — é o que a lista traz.
+  DateTime _prazo(DevedorNaLista devedor) =>
+      DateTime.now().add(Duration(days: devedor.diasParaVencer ?? 0));
+
+  /// `27a` — os quatro estados do cartão, no canto direito da linha do valor.
+  ///
+  /// A cor é o que eles significam: vermelho é atraso e verde é dinheiro que voltou. Um valor
+  /// alto não é vermelho por ser alto.
+  String _status(DevedorNaLista devedor) {
+    final visual = statusDoTexto(devedor.status);
+    if (visual == StatusVisual.atrasada) {
+      return devedor.diasDeAtraso == 1
+          ? '1 dia de atraso'
+          : '${devedor.diasDeAtraso} dias de atraso';
+    }
+    if (visual == StatusVisual.quitada) return 'quitado';
+    // Pagando: pelo menos um pagamento e nada atrasado.
+    if (devedor.totalPagoCentavos > 0) return '${devedor.percentualPago}% pago';
+
+    final dias = devedor.diasParaVencer;
+    // Sem data combinada não existe prazo — e nunca fica vermelho.
+    if (dias == null) return 'sem prazo';
+    if (dias <= 0) return 'vence hoje';
+    if (dias == 1) return 'vence amanhã';
+    return 'vence em $dias dias';
+  }
 
   String _diaEMes(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';

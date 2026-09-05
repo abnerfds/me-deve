@@ -313,6 +313,15 @@ abstract final class Tipos {
   /// 13/1,5 — a frase que traduz o recorte antes de gerar (`25b`).
   static final fraseDoRecorte = _base.copyWith(fontSize: 13, height: 1.5);
 
+  /// A base do valor grande de `t27`: o tamanho vem da escada, o -0,5 de espaçamento é o que o
+  /// desenho aperta em todo número herói.
+  static final valorEscalonado = _base.copyWith(
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    height: 1.1,
+    fontFeatures: _tabular,
+  );
+
   /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
