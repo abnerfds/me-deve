@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/dinheiro.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
+import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
+import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve_api/api.dart';
@@ -180,7 +183,7 @@ Widget tela(
 }
 
 void main() {
-  group('1h — detalhe com uma dívida', () {
+  group('27b — detalhe com uma dívida', () {
     testWidgets('cabeçalho traz nome, inicial e o resumo do atraso', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComUmaDivida));
@@ -191,6 +194,100 @@ void main() {
       expect(find.bySemanticsLabel('Mais opções'), findsOneWidget);
     });
 
+    testWidgets('RN-180 — o nome sai da barra e tem a linha inteira', (tester) async {
+      usarFrameDoDesign(tester);
+      final nomeLongo = DetalheDoDevedor(
+        id: '7',
+        nome: 'Construtora Horizonte',
+        inicial: 'C',
+        status: 'atrasada',
+        diasDeAtraso: 122,
+        totalAbertoCentavos: 98265432,
+        totalAbertoFormatado: r'R$ 982.654,32',
+        totalPagoCentavos: 1734567,
+        totalPagoFormatado: r'R$ 17.345,67',
+        totalEmprestadoCentavos: 99999999,
+        totalEmprestadoFormatado: r'R$ 999.999,99',
+        percentualPago: 2,
+        dividas: [
+          divida(
+            id: 'd7',
+            descricao: 'reforma inteira da casa, material e mão de obra',
+            centavos: 99999999,
+            pagoCentavos: 1734567,
+            emprestadoEm: DateTime(2025, 7, 29),
+            venceEm: DateTime(2026, 5, 5),
+            status: 'atrasada',
+            diasDeAtraso: 122,
+          ),
+        ],
+        mensagemDeCobranca: 'Oi!',
+      );
+
+      await tester.pumpWidget(tela(nomeLongo));
+
+      // Inteiro, e não "Construtora Ho…": é a promessa da regra.
+      expect(find.text('Construtora Horizonte'), findsOneWidget);
+      final nome = tester.getRect(find.text('Construtora Horizonte'));
+      final voltar = tester.getRect(find.bySemanticsLabel('Voltar'));
+      final menu = tester.getRect(find.bySemanticsLabel('Mais opções'));
+      // Abaixo dos dois botões redondos, e não entre eles.
+      expect(nome.top, greaterThanOrEqualTo(voltar.bottom));
+      expect(nome.top, greaterThanOrEqualTo(menu.bottom));
+      // E o texto pintado cabe na largura que tem: nome truncado é dado perdido.
+      final pintado = tester.renderObject<RenderParagraph>(find.text('Construtora Horizonte'));
+      expect(pintado.didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('RN-181 — o valor herói desce de tamanho em vez de quebrar', (tester) async {
+      usarFrameDoDesign(tester);
+      final milionario = DetalheDoDevedor(
+        id: '8',
+        nome: 'Construtora Horizonte',
+        inicial: 'C',
+        status: 'atrasada',
+        diasDeAtraso: 122,
+        totalAbertoCentavos: 982654321,
+        totalAbertoFormatado: r'R$ 9.826.543,21',
+        totalPagoCentavos: 1734567,
+        totalPagoFormatado: r'R$ 17.345,67',
+        totalEmprestadoCentavos: 984388888,
+        totalEmprestadoFormatado: r'R$ 9.843.888,88',
+        percentualPago: 2,
+        dividas: [
+          divida(
+            id: 'd8',
+            descricao: 'reforma',
+            centavos: 984388888,
+            pagoCentavos: 1734567,
+            emprestadoEm: DateTime(2025, 7, 29),
+            venceEm: DateTime(2026, 5, 5),
+            status: 'atrasada',
+            diasDeAtraso: 122,
+          ),
+        ],
+        mensagemDeCobranca: 'Oi!',
+      );
+
+      await tester.pumpWidget(tela(milionario));
+
+      // Sete dígitos: 34, com os centavos a 60% na mesma linha.
+      final valor = tester.widget<ValorGrande>(find.byType(ValorGrande));
+      expect(valor.tamanho, 34);
+
+      final pintado = tester.renderObject<RenderParagraph>(
+        find.textContaining(r'R$ 9.826.543', findRichText: true).first,
+      );
+      // Uma linha só — foi a quebra que deixou o "2" do centavo sozinho embaixo.
+      expect(pintado.size.height, lessThan(34 * 1.6));
+      // E dentro do cartão: o valor não pode transbordar a caixa que o guarda.
+      final dentroDoCartao = tester.getRect(find.byType(CartaoDeSaldo));
+      expect(
+        tester.getRect(find.byType(ValorGrande)).right,
+        lessThanOrEqualTo(dentroDoCartao.right),
+      );
+    });
+
     testWidgets('o cartão de saldo bate com o desenho', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComUmaDivida));
@@ -198,8 +295,27 @@ void main() {
       expect(find.text('Falta receber'), findsOneWidget);
       expect(find.textContaining(r'R$ 450', findRichText: true), findsWidgets);
       expect(find.text('12 dias de atraso'), findsOneWidget);
-      expect(find.text(r'pagou R$ 150 (25%)'), findsOneWidget);
-      expect(find.text(r'de R$ 600'), findsOneWidget);
+      // `27b` — par rótulo→valor, e o centavo fica (RN-179).
+      expect(find.text('Já pagou (25%)'), findsOneWidget);
+      expect(find.text(r'R$ 150,00'), findsOneWidget);
+      expect(find.text('Emprestei'), findsOneWidget);
+      expect(find.text(r'R$ 600,00'), findsOneWidget);
+    });
+
+    testWidgets('a pílula de atraso fica abaixo do valor, não ao lado', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosComUmaDivida));
+
+      final valor = tester.getRect(find.byType(ValorGrande));
+      final pilula = tester.getRect(
+        find.ancestor(of: find.text('12 dias de atraso'), matching: find.byType(Container)).first,
+      );
+      expect(pilula.top, greaterThanOrEqualTo(valor.bottom));
+      // Alinhada à esquerda, sob o número — e do tamanho do texto, não esticada pela largura
+      // do cartão: `display:inline-block` no desenho.
+      expect(pilula.left, closeTo(valor.left, 1));
+      final texto = tester.getRect(find.text('12 dias de atraso'));
+      expect(pilula.width, closeTo(texto.width + 2 * Medidas.espaco12, 1));
     });
 
     testWidgets('a régua traz empréstimo, combinado e último pagamento', (tester) async {
@@ -209,35 +325,41 @@ void main() {
       expect(find.text('EMPRESTADO'), findsOneWidget);
       expect(find.text('COMBINADO'), findsOneWidget);
       expect(find.text('ÚLTIMO PGTO.'), findsOneWidget);
-      expect(find.text('02/06'), findsOneWidget);
-      expect(find.text('15/08'), findsOneWidget);
-      expect(find.text('10/07'), findsOneWidget);
+      // `27b` — ano de dois dígitos, para as três colunas caberem.
+      expect(find.text('02/06/26'), findsOneWidget);
+      expect(find.text('15/08/26'), findsOneWidget);
+      expect(find.text('10/07/26'), findsOneWidget);
 
       // A data combinada fica vermelha quando já passou.
-      expect(tester.widget<Text>(find.text('15/08')).style?.color, paletaClara.erro);
+      expect(tester.widget<Text>(find.text('15/08/26')).style?.color, paletaClara.erro);
     });
 
     testWidgets('o histórico mostra os pagamentos do mais recente ao mais antigo', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComUmaDivida));
 
-      expect(find.text('Pagamentos'), findsOneWidget);
-      expect(find.text(r'+ R$ 100,00'), findsOneWidget);
-      expect(find.text(r'+ R$ 50,00'), findsOneWidget);
+      expect(find.text('PAGAMENTOS'), findsOneWidget);
+      // O rótulo carrega a contagem e a soma do que já entrou.
+      expect(find.text(r'2 · R$ 150,00'), findsOneWidget);
+      expect(find.text(r'R$ 100,00'), findsOneWidget);
+      expect(find.text(r'R$ 50,00'), findsOneWidget);
+      // "sobrou", e com o centavo — o valor de uma pessoa nunca é arredondado (RN-179).
+      expect(find.text(r'10/07 · sobrou R$ 450,00'), findsOneWidget);
 
       // A ordem é a promessa do teste, então é ela que se verifica: o de 10/07 fica **acima** do
       // de 20/06. Só achar os dois na tela passaria com a lista invertida.
       expect(
-        tester.getTopLeft(find.text(r'+ R$ 100,00')).dy,
-        lessThan(tester.getTopLeft(find.text(r'+ R$ 50,00')).dy),
+        tester.getTopLeft(find.text(r'R$ 100,00')).dy,
+        lessThan(tester.getTopLeft(find.text(r'R$ 50,00')).dy),
       );
     });
 
-    testWidgets('a observação aparece no pé do histórico', (tester) async {
+    testWidgets('a observação tem rótulo e bloco próprios', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComUmaDivida));
 
-      expect(find.text('Obs.: emprestei pro conserto do carro.'), findsOneWidget);
+      expect(find.text('OBSERVAÇÃO'), findsOneWidget);
+      expect(find.text('emprestei pro conserto do carro.'), findsOneWidget);
     });
 
     testWidgets('as três ações ficam na zona do polegar', (tester) async {
@@ -301,8 +423,10 @@ void main() {
       await tester.pumpWidget(tela(semPagamento));
 
       expect(find.text('Nenhum pagamento ainda.'), findsOneWidget);
-      // Sem observação, a caixa não aparece.
-      expect(find.textContaining('Obs.:'), findsNothing);
+      // Sem pagamento, o rótulo não inventa contagem ao lado.
+      expect(find.textContaining(' · R\$'), findsNothing);
+      // Sem observação, o bloco não aparece.
+      expect(find.text('OBSERVAÇÃO'), findsNothing);
       // Sem data combinada, a régua mostra travessão.
       expect(find.text('—'), findsNWidgets(2));
       expect(find.text('Em dia · sem data combinada'), findsOneWidget);
@@ -351,8 +475,10 @@ void main() {
       expect(find.text('2 dívidas · 1 atrasada'), findsOneWidget);
       expect(find.text('Falta receber no total'), findsOneWidget);
       expect(find.textContaining(r'R$ 480', findRichText: true), findsWidgets);
-      expect(find.text(r'pagou R$ 150'), findsOneWidget);
-      expect(find.text(r'de R$ 630 emprestados'), findsOneWidget);
+      expect(find.text('Já pagou (24%)'), findsOneWidget);
+      expect(find.text(r'R$ 150,00'), findsOneWidget);
+      expect(find.text('Emprestei no total'), findsOneWidget);
+      expect(find.text(r'R$ 630,00'), findsOneWidget);
     });
 
     testWidgets('a lista de dívidas toma o lugar do histórico', (tester) async {
@@ -360,7 +486,7 @@ void main() {
       await tester.pumpWidget(tela(carlosComDuasDividas));
 
       expect(find.text('Dívidas (2)'), findsOneWidget);
-      expect(find.text('Pagamentos'), findsNothing);
+      expect(find.text('PAGAMENTOS'), findsNothing);
       expect(find.text('Conserto do carro'), findsOneWidget);
       expect(find.text('Lanche'), findsOneWidget);
       expect(find.text('Toque numa dívida para ver os pagamentos dela'), findsOneWidget);
@@ -456,7 +582,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Conserto do carro,')));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('ficou faltando'), findsOneWidget);
+      expect(find.text(r'10/07 · sobrou R$ 450,00'), findsOneWidget);
     });
 
     testWidgets('dívida sem observação aparece como "Sem observação"', (tester) async {
@@ -581,16 +707,50 @@ void main() {
     });
   });
 
-  group('1h — a observação segue o último pagamento', () {
-    testWidgets('a caixa não é jogada para a base da tela', (tester) async {
+  group('27b — a observação vem antes dos pagamentos', () {
+    testWidgets('o bloco fica entre o cartão de saldo e a lista', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComUmaDivida));
 
-      // O desenho põe a caixa `margin-top:10px` abaixo do último pagamento. Com ela fora da
-      // lista, o `Expanded` comia a folga e sobravam ~200dp de vazio no meio.
-      final ultimoPagamento = tester.getRect(find.byType(LinhaDePagamento).last);
+      // É o texto que explica a dívida: no pé da lista, ficava depois de um histórico que pode
+      // ter dezenas de linhas — e só aparecia depois de rolar tudo.
+      final cartao = tester.getRect(find.byType(CartaoDeSaldo));
       final observacao = tester.getRect(find.byType(CaixaDeObservacao));
-      expect(observacao.top - ultimoPagamento.bottom, closeTo(10, 1));
+      final primeiroPagamento = tester.getRect(find.byType(LinhaDePagamento).first);
+      expect(observacao.top, greaterThanOrEqualTo(cartao.bottom));
+      expect(observacao.bottom, lessThanOrEqualTo(primeiroPagamento.top));
+    });
+
+    testWidgets('o texto inteiro cabe no bloco, em quantas linhas precisar', (tester) async {
+      usarFrameDoDesign(tester);
+      const longa =
+          'reforma inteira da casa, material e mão de obra, combinado em setembro na mesa da '
+          'cozinha com a Dona Marli de testemunha';
+      final comObsLonga = DetalheDoDevedor(
+        id: '9',
+        nome: 'Ana',
+        inicial: 'A',
+        status: 'em_dia',
+        diasDeAtraso: 0,
+        totalAbertoCentavos: 40000,
+        totalAbertoFormatado: r'R$ 400,00',
+        totalPagoCentavos: 0,
+        totalPagoFormatado: r'R$ 0,00',
+        totalEmprestadoCentavos: 40000,
+        totalEmprestadoFormatado: r'R$ 400,00',
+        percentualPago: 0,
+        dividas: [
+          divida(id: 'd9', descricao: longa, centavos: 40000, emprestadoEm: DateTime(2026, 7, 14)),
+        ],
+        mensagemDeCobranca: 'Oi Ana!',
+      );
+
+      await tester.pumpWidget(tela(comObsLonga));
+
+      // Era um campo de uma linha, cortado no meio da palavra — "reforma inteira da…" não
+      // informa nada (RN-180).
+      final pintado = tester.renderObject<RenderParagraph>(find.text(longa));
+      expect(pintado.didExceedMaxLines, isFalse);
     });
   });
 }

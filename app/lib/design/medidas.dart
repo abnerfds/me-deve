@@ -20,6 +20,9 @@ abstract final class Medidas {
   static const raioSheet = 28.0;
   static const raioPill = 999.0;
 
+  /// `27b` — o bloco de observação e a linha de pagamento, entre o apoio e o campo.
+  static const raioBloco = 14.0;
+
   /// Alvo mínimo de toque no Android. O desenho pode ser menor; a área não.
   static const alvoMinimo = 48.0;
 
@@ -79,6 +82,7 @@ abstract final class Medidas {
   static const raioCampoBorda = BorderRadius.all(Radius.circular(raioCampo));
   static const raioCardBorda = BorderRadius.all(Radius.circular(raioCard));
   static const raioPillBorda = BorderRadius.all(Radius.circular(raioPill));
+  static const raioBlocoBorda = BorderRadius.all(Radius.circular(raioBloco));
   static const raioSheetBorda = BorderRadius.vertical(top: Radius.circular(raioSheet));
 }
 

@@ -90,7 +90,11 @@ void main() {
       final permitidos = <double>{12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 30, 34, 38};
       final estilos = <String, TextStyle>{
         'heroi': Tipos.heroi,
-        'heroiMenor': Tipos.heroiMenor,
+        'rotuloDoHeroi': Tipos.rotuloDoHeroi,
+        'rotuloDoPar': Tipos.rotuloDoPar,
+        'valorDoPar': Tipos.valorDoPar,
+        'textoDaObservacao': Tipos.textoDaObservacao,
+        'valorDoPagamento': Tipos.valorDoPagamento,
         'tituloOnboarding': Tipos.tituloOnboarding,
         'tituloBoasVindas': Tipos.tituloBoasVindas,
         'campoDeOnboarding': Tipos.campoDeOnboarding,
@@ -125,10 +129,11 @@ void main() {
       }
     });
 
-    test('o herói de 34 tem o -1 de espaçamento do desenho', () {
-      // `1h` e `7b` — o número grande fica frouxo com espaçamento normal; o -1 é o que o faz
-      // ler como um bloco só. Vale para os dois heróis, o de 38 e o de 34.
-      expect(Tipos.heroiMenor.letterSpacing, -1);
+    test('os números grandes trazem o recuo do desenho', () {
+      // `5a` — o número grande fica frouxo com espaçamento normal; o recuo é o que o faz ler
+      // como um bloco só. O herói de 38 pede -1; o valor escalonado de `t27`, que serve a
+      // tamanhos de 23 a 40, pede -0,5.
+      expect(Tipos.valorEscalonado.letterSpacing, -0.5);
       expect(Tipos.heroi.letterSpacing, -1);
       // E não vale para o corpo: o recuo é dos números grandes.
       expect(Tipos.corpo.letterSpacing, isNot(-1));
@@ -142,7 +147,9 @@ void main() {
     test('números são tabulares — senão o valor dança quando o dígito muda', () {
       for (final estilo in [
         Tipos.heroi,
-        Tipos.heroiMenor,
+        Tipos.valorEscalonado,
+        Tipos.valorDoPagamento,
+        Tipos.valorDoPar,
         Tipos.valorDigitado,
         Tipos.valorCard,
         Tipos.valorCardLongo,
@@ -341,12 +348,13 @@ void main() {
     });
 
     test('só os tokens que o desenho aperta trazem espaçamento', () {
-      // Os dois números-herói de `1b`/`5a` pedem -1, e "TÉO ESTÁ OUVINDO…" de `3c` pede 0,5.
+      // O número-herói de `1b`/`5a` pede -1, o valor escalonado de `t27` pede -0,5, e
+      // "TÉO ESTÁ OUVINDO…" de `3c` pede 0,5.
       // Todo o resto nasce zero — de propósito, escrito no token, e não por sorte de o Material
       // não ter mexido. Quem precisa de aperto pede no lugar de uso: o chip de `2a`/`12b` faz
       // `Tipos.selo.copyWith(letterSpacing: 0.5)`, que é o `.5` do desenho.
       expect(Tipos.heroi.letterSpacing, -1);
-      expect(Tipos.heroiMenor.letterSpacing, -1);
+      expect(Tipos.valorEscalonado.letterSpacing, -0.5);
       expect(Tipos.estadoDeEscuta.letterSpacing, 0.5);
       for (final token in [
         Tipos.manchete,

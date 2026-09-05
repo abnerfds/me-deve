@@ -4278,11 +4278,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Dívidas (2)'), findsOneWidget);
-      expect(find.textContaining('ficou faltando'), findsNothing);
+      expect(find.textContaining('sobrou'), findsNothing);
 
       await tester.tap(find.byType(LinhaDeDivida).first);
       await tester.pumpAndSettle();
-      expect(find.textContaining('ficou faltando'), findsOneWidget);
+      expect(find.textContaining('sobrou'), findsOneWidget);
 
       // Tocar de novo fecha. Aberta, a linha cresce e o centro dela sai da tela: o toque vai
       // no topo, que é onde o dedo iria.
@@ -4290,7 +4290,7 @@ void main() {
         tester.getTopLeft(find.byType(LinhaDeDivida).first) + const Offset(40, 20),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('ficou faltando'), findsNothing);
+      expect(find.textContaining('sobrou'), findsNothing);
     });
 
     testWidgets('dívida sem pagamento diz isso ao abrir', (tester) async {

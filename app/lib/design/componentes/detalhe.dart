@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 
 import 'botoes.dart';
+import '../../dados/dinheiro.dart';
 import '../cores.dart';
 import '../medidas.dart';
 import '../tipografia.dart';
 import 'cartoes.dart';
 import '../icones.dart';
+import 'valor.dart';
 
-/// Cabeçalho do detalhe (`1h`, `7b`): seta, avatar, nome, resumo do estado e o menu "⋯".
+/// Cabeçalho do detalhe (`27b`): a barra com seta e "⋯", e o nome numa linha só dele.
+///
+/// O nome saiu de dentro da barra: lá ele dividia a largura com dois botões redondos e
+/// "Construtora Horizonte" virava "Construtora Ho…". Abaixo dela ele tem a linha inteira e pode
+/// ir a duas se precisar (RN-180).
 class CabecalhoDoDevedor extends StatelessWidget {
   const CabecalhoDoDevedor({
     required this.nome,
@@ -35,35 +41,52 @@ class CabecalhoDoDevedor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Redondo(rotulo: Icones.voltar.nome, icone: Icones.voltar.desenho, aoTocar: aoVoltar),
-        const SizedBox(width: Medidas.espaco12),
-        Avatar(inicial: inicial, status: status, lado: 44),
-        const SizedBox(width: Medidas.espaco12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(nome, style: Tipos.nomeDoDevedor, maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text(
-                resumo,
-                // `7b` — a contagem de dívidas é informação neutra, 12/600 cinza; só a linha de
-                // status de `1h` ("Atrasado · era pra 15/08") se pinta pelo estado.
-                style: resumoNeutro
-                    ? Tipos.rotuloDoSaldo
-                    : Tipos.resumoDoDevedor.copyWith(color: corDoStatus(context, status)),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-          ),
+        Row(
+          children: [
+            _Redondo(rotulo: Icones.voltar.nome, icone: Icones.voltar.desenho, aoTocar: aoVoltar),
+            const Spacer(),
+            _Redondo(
+              rotulo: Icones.maisOpcoes.nome,
+              icone: Icones.maisOpcoes.desenho,
+              aoTocar: aoAbrirMenu,
+            ),
+          ],
         ),
-        const SizedBox(width: Medidas.espaco12),
-        _Redondo(
-          rotulo: Icones.maisOpcoes.nome,
-          icone: Icones.maisOpcoes.desenho,
-          aoTocar: aoAbrirMenu,
+        const SizedBox(height: Medidas.espaco12),
+        Row(
+          children: [
+            Avatar(inicial: inicial, status: status, lado: 44),
+            const SizedBox(width: Medidas.espaco12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Duas linhas antes de truncar: nome cortado é dado perdido, e aqui quem cede
+                  // é a altura da tela, que rola (RN-180).
+                  Text(
+                    nome,
+                    style: Tipos.nomeDoDevedor,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    resumo,
+                    // `7b` — a contagem de dívidas é informação neutra, cinza; só a linha de
+                    // status de `1h` ("Atrasado · era pra 15/08") se pinta pelo estado.
+                    style: resumoNeutro
+                        ? Tipos.resumoDoDevedor.copyWith(color: context.cores.textoSecundario)
+                        : Tipos.resumoDoDevedor.copyWith(color: corDoStatus(context, status)),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -106,7 +129,10 @@ class _Redondo extends StatelessWidget {
   }
 }
 
-/// O cartão de saldo do detalhe (`1h` com uma dívida, `7b` com duas ou mais).
+/// Uma linha do par rótulo→valor do cartão de saldo (`27b`).
+typedef LinhaDoSaldo = ({String rotulo, String valor, bool destaque});
+
+/// O cartão de saldo do detalhe (`27b` com uma dívida, `7b` com duas ou mais).
 ///
 /// Com uma dívida vem a pílula de atraso e a régua de datas; com duas ou mais, só o total —
 /// as datas vivem dentro de cada dívida.
@@ -114,31 +140,37 @@ class CartaoDeSaldo extends StatelessWidget {
   const CartaoDeSaldo({
     required this.rotulo,
     required this.valorFormatado,
+    required this.centavos,
     required this.percentual,
     required this.status,
-    required this.legendaEsquerda,
-    required this.legendaDireita,
+    required this.linhas,
+    required this.rotuloDaBarra,
     this.pilulaDeAtraso,
     this.datas,
     this.respiroDaBarra = 14,
     super.key,
   });
 
-  /// `1h` abre 14 entre o valor e a barra; `7b`, que tem uma dívida a mais para caber, abre 12.
+  /// `1h` abre 14 entre a barra e o que vem acima dela; `7b`, que tem uma dívida a mais para
+  /// caber, abre 12.
   final double respiroDaBarra;
 
   /// "Falta receber" ou "Falta receber no total".
   final String rotulo;
 
   final String valorFormatado;
+
+  /// Os mesmos centavos do valor — é deles que sai a escada de tamanho (RN-181).
+  final int centavos;
+
   final int percentual;
   final StatusVisual status;
 
-  /// "pagou R$ 150 (25%)".
-  final String legendaEsquerda;
+  /// "Já pagou (25%)" → "R$ 150,00" e "Emprestei" → "R$ 600,00".
+  final List<LinhaDoSaldo> linhas;
 
-  /// "de R$ 600" ou "de R$ 630 emprestados".
-  final String legendaDireita;
+  /// O que o leitor de tela anuncia na barra, já que os pares ao lado são dois nós.
+  final String rotuloDaBarra;
 
   /// "12 dias de atraso" — só quando há atraso.
   final String? pilulaDeAtraso;
@@ -148,10 +180,10 @@ class CartaoDeSaldo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final partes = valorFormatado.split(',');
+    final cor = status == StatusVisual.emDia ? context.cores.texto : corDoStatus(context, status);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
         color: context.cores.superficie,
         borderRadius: BorderRadius.all(Radius.circular(Medidas.raioCardGrande)),
@@ -159,92 +191,37 @@ class CartaoDeSaldo extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(rotulo, style: Tipos.rotuloDoSaldo),
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: partes.first,
-                            style: Tipos.heroiMenor.copyWith(
-                              color: status == StatusVisual.emDia
-                                  ? context.cores.texto
-                                  : corDoStatus(context, status),
-                            ),
-                          ),
-                          TextSpan(
-                            text: partes.length > 1 ? ',${partes[1]}' : '',
-                            style: Tipos.centavosDoSaldo.copyWith(
-                              color: status == StatusVisual.emDia
-                                  ? context.cores.texto
-                                  : corDoStatus(context, status),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (pilulaDeAtraso != null) ...[
-                const SizedBox(width: Medidas.espaco8),
-                // A pílula de atraso encolhe antes de estourar a linha: com a fonte grande do
-                // sistema num aparelho de 360dp, ela empurrava 17dp para fora do card.
-                Flexible(child: _Pilula(texto: pilulaDeAtraso!)),
-              ],
-            ],
-          ),
+          Text(rotulo, style: Tipos.rotuloDoHeroi.copyWith(color: context.cores.textoSecundario)),
+          // RN-181 — a escada: o herói cai de 40 conforme os dígitos crescem, com os centavos a
+          // 60% na mesma linha. É o que impede o centavo de cair sozinho na linha de baixo.
+          ValorGrande(formatado: valorFormatado, tamanho: escadaDoValor(centavos), cor: cor),
+          if (pilulaDeAtraso != null) ...[
+            const SizedBox(height: Medidas.espaco8),
+            // `27b` — a pílula desceu para **baixo** do valor: ao lado dele, tomava 160dp da
+            // largura do número, e o número é quem não pode encolher.
+            _Pilula(texto: pilulaDeAtraso!),
+          ],
           SizedBox(height: respiroDaBarra),
           BarraDeProgresso(
             percentual: percentual,
             status: status,
-            altura: 10,
-            rotulo: legendaEsquerda,
+            altura: 8,
+            rotulo: rotuloDaBarra,
           ),
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  legendaEsquerda,
-                  style: Tipos.legendaDaBarra.copyWith(
-                    color: context.cores.acao,
-                    fontWeight: FontWeight.w700,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: Medidas.espaco8),
-              Flexible(
-                child: Text(
-                  legendaDireita,
-                  style: Tipos.legendaDaBarra.copyWith(
-                    color: context.cores.textoSecundario,
-                    fontWeight: FontWeight.w400,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: 10),
+          for (final (indice, linha) in linhas.indexed) ...[
+            if (indice > 0) const SizedBox(height: 2),
+            _ParDoSaldo(linha: linha),
+          ],
           if (datas != null && datas!.isNotEmpty) ...[
             const SizedBox(height: 14),
             Container(
-              padding: const EdgeInsets.only(top: Medidas.espaco12),
+              padding: const EdgeInsets.only(top: 14),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: context.cores.superficieApoio)),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final data in datas!)
                     Expanded(
@@ -252,6 +229,7 @@ class CartaoDeSaldo extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(data.rotulo, style: Tipos.rotuloDaRegua),
+                          const SizedBox(height: 2),
                           Text(
                             data.valor,
                             style: Tipos.valorDaRegua.copyWith(
@@ -265,6 +243,47 @@ class CartaoDeSaldo extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Um par rótulo→valor do cartão de saldo (`27b`).
+///
+/// Os dois valores estavam nas pontas de linhas opostas — "pagou X" à esquerda, "de Y" à
+/// direita — e com sete dígitos cada um eles se encontravam no meio. Como par, quem cede a
+/// largura é sempre o rótulo, e o dinheiro nunca é cortado (RN-180).
+class _ParDoSaldo extends StatelessWidget {
+  const _ParDoSaldo({required this.linha});
+
+  final LinhaDoSaldo linha;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: '${linha.rotulo}, ${linha.valor}',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              linha.rotulo,
+              style: Tipos.rotuloDoPar.copyWith(color: context.cores.textoSecundario),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            linha.valor,
+            style: Tipos.valorDoPar.copyWith(
+              color: linha.destaque ? context.cores.acao : context.cores.texto,
+            ),
+            maxLines: 1,
+            softWrap: false,
+          ),
         ],
       ),
     );
@@ -289,7 +308,7 @@ class _Pilula extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12, vertical: 6),
       decoration: BoxDecoration(
         color: context.cores.containerVermelho,
         borderRadius: Medidas.raioPillBorda,
@@ -306,7 +325,7 @@ class LinhaDePagamento extends StatelessWidget {
   /// "+ R$ 100,00".
   final String valorFormatado;
 
-  /// "10/07 · ficou faltando R$ 450".
+  /// "05/05 · sobrou R$ 982.654,32".
   final String detalhe;
 
   @override
@@ -316,10 +335,10 @@ class LinhaDePagamento extends StatelessWidget {
       label: 'Pagamento de $valorFormatado, $detalhe',
       excludeSemantics: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: context.cores.superficie,
-          borderRadius: Medidas.raioCampoBorda,
+          borderRadius: Medidas.raioBlocoBorda,
         ),
         child: Row(
           children: [
@@ -338,7 +357,9 @@ class LinhaDePagamento extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('+ $valorFormatado', style: Tipos.valorDoPagamento),
+                  // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é dinheiro
+                  // entrando, e o sinal roubava largura de um valor que não pode ser cortado.
+                  Text(valorFormatado, style: Tipos.valorDoPagamento),
                   Text(detalhe, style: Tipos.minimo.copyWith(color: context.cores.textoSecundario)),
                 ],
               ),
@@ -485,7 +506,47 @@ class LinhaDeDivida extends StatelessWidget {
   }
 }
 
-/// A caixa de observação no pé do histórico (`1h`).
+/// `27b` — o rótulo de uma seção do detalhe: "OBSERVAÇÃO", "PAGAMENTOS".
+class RotuloDeBloco extends StatelessWidget {
+  const RotuloDeBloco({required this.texto, this.aoLado, super.key});
+
+  final String texto;
+
+  /// "2 · R$ 17.345,67", na ponta direita da mesma linha.
+  final String? aoLado;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Expanded(
+          child: Text(
+            texto,
+            style: Tipos.rotuloDoGrupo.copyWith(color: context.cores.textoSecundario),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (aoLado != null) ...[
+          const SizedBox(width: Medidas.espaco8),
+          Text(
+            aoLado!,
+            style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// A observação da dívida (`27b`): rótulo próprio e bloco abaixo dele.
+///
+/// Era um campo de uma linha, cortado no meio da palavra — "reforma inteira da…" não informa
+/// nada. Aqui o texto tem a largura do cartão e quantas linhas precisar.
 class CaixaDeObservacao extends StatelessWidget {
   const CaixaDeObservacao({required this.texto, super.key});
 
@@ -493,17 +554,24 @@ class CaixaDeObservacao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.cores.superficieApoio,
-        borderRadius: Medidas.raioApoioBorda,
-      ),
-      child: Text(
-        'Obs.: $texto',
-        style: Tipos.status.copyWith(color: context.cores.textoSecundario),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const RotuloDeBloco(texto: 'OBSERVAÇÃO'),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: context.cores.superficie,
+            borderRadius: Medidas.raioBlocoBorda,
+          ),
+          child: Text(
+            texto,
+            style: Tipos.textoDaObservacao.copyWith(color: context.cores.textoSecundario),
+          ),
+        ),
+      ],
     );
   }
 }

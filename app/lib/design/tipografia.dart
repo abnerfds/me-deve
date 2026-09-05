@@ -32,18 +32,6 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
-  /// 34/800 — "Falta receber" no detalhe (`1h`, `7b`), com o -1 de espaçamento do desenho.
-  ///
-  /// Número grande com espaçamento normal fica frouxo; o -1 é o que faz o valor ler como um
-  /// bloco só.
-  static final heroiMenor = _base.copyWith(
-    fontSize: 34,
-    fontWeight: FontWeight.w800,
-    height: 1.1,
-    letterSpacing: -1,
-    fontFeatures: _tabular,
-  );
-
   /// 30/800 — títulos de onboarding (`1b`, `1c`, `8a`, `8b`).
   static final tituloOnboarding = _base.copyWith(
     fontSize: 30,
@@ -115,15 +103,43 @@ abstract final class Tipos {
   /// 14/400 — a dica dentro da barra do Téo (`5a`).
   static final dicaDoTeo = _base.copyWith(fontSize: 14);
 
-  /// 20/800 — nome no cabeçalho do detalhe (`1h`).
-  static final nomeDoDevedor = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
-
-  /// 12/700 — "Atrasado · era pra 15/08" abaixo do nome (`1h`).
-  static final resumoDoDevedor = _base.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    height: 14 / 12,
+  /// 21/800 — nome do devedor no detalhe (`27b`), agora **abaixo** da barra de topo.
+  ///
+  /// Cresceu de 20 para 21 e ganhou a linha inteira: dentro da barra ele dividia 412dp com dois
+  /// botões redondos e "Construtora Horizonte" saía "Construtora Ho…" (RN-180).
+  static final nomeDoDevedor = _base.copyWith(
+    fontSize: 21,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
   );
+
+  /// 13/700 — "Atrasado · era pra 05/05" abaixo do nome (`27b`).
+  static final resumoDoDevedor = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    height: 16 / 13,
+  );
+
+  /// 13/600 — "Falta receber", o rótulo acima do valor herói do detalhe (`27b`).
+  static final rotuloDoHeroi = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 16 / 13,
+  );
+
+  /// 13/400 — "Já pagou (2%)", "Emprestei": o rótulo de cada par do cartão de saldo (`27b`).
+  static final rotuloDoPar = _base.copyWith(fontSize: 13, height: 16 / 13);
+
+  /// 13/700 — o valor à direita do par, tabular para os dois alinharem pela vírgula (`27b`).
+  static final valorDoPar = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    height: 16 / 13,
+    fontFeatures: _tabular,
+  );
+
+  /// 14/1,5 — o texto da observação, agora em bloco próprio sob o rótulo (`27b`).
+  static final textoDaObservacao = _base.copyWith(fontSize: 14, height: 1.5);
 
   /// 12/600 — "Falta receber" acima do número (`1h`).
   // A altura de linha vem do desenho, e não do 1,3 da casa: `26a` desenha a caixa deste rótulo
@@ -135,23 +151,16 @@ abstract final class Tipos {
     height: 14 / 12,
   );
 
-  /// 18/700 — os centavos do saldo do detalhe, menores que os reais (`1h`).
-  static final centavosDoSaldo = _base.copyWith(
-    fontSize: 18,
-    fontWeight: FontWeight.w700,
-    fontFeatures: _tabular,
-  );
-
   /// 12/700 — "EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO." (`1h`).
   static final rotuloDaRegua = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 
   /// 14/700 — as datas da régua (`1h`).
   static final valorDaRegua = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
 
-  /// 15/700 — "+ R$ 100,00" no histórico (`1h`).
+  /// 16/800 — "R$ 5.000,00" no histórico de pagamentos (`27b`).
   static final valorDoPagamento = _base.copyWith(
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
     fontFeatures: _tabular,
   );
 

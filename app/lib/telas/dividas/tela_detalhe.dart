@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
-import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/detalhe.dart';
@@ -9,7 +8,7 @@ import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
-/// Detalhe do devedor — `1h` com uma dívida, `7b` com duas ou mais.
+/// Detalhe do devedor — `27b` com uma dívida, `7b` com duas ou mais.
 ///
 /// São a mesma tela. Com uma dívida, o histórico de pagamentos ocupa o miolo e o cartão de
 /// saldo traz a régua de datas; com duas ou mais, a lista de dívidas toma o lugar do histórico
@@ -128,15 +127,27 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       rotulo: _umaDivida ? 'Falta receber' : 'Falta receber no total',
       respiroDaBarra: _umaDivida ? 14 : 12,
       valorFormatado: devedor.totalAbertoFormatado,
+      centavos: devedor.totalAbertoCentavos,
       percentual: devedor.percentualPago,
       status: _status,
       pilulaDeAtraso: atrasado && _umaDivida ? _textoDeAtraso(devedor.diasDeAtraso) : null,
-      legendaEsquerda: _umaDivida
-          ? 'pagou ${_compacto(devedor.totalPagoFormatado)} (${devedor.percentualPago}%)'
-          : 'pagou ${_compacto(devedor.totalPagoFormatado)}',
-      legendaDireita: _umaDivida
-          ? 'de ${_compacto(devedor.totalEmprestadoFormatado)}'
-          : 'de ${_compacto(devedor.totalEmprestadoFormatado)} emprestados',
+      // `27b` — o mesmo par rótulo→valor do resto do app, e o dinheiro de uma pessoa sempre
+      // com o centavo (RN-179): "R$ 982.654,32" arredondado vira conta errada na cobrança.
+      linhas: [
+        (
+          rotulo: 'Já pagou (${devedor.percentualPago}%)',
+          valor: devedor.totalPagoFormatado,
+          destaque: true,
+        ),
+        (
+          rotulo: _umaDivida ? 'Emprestei' : 'Emprestei no total',
+          valor: devedor.totalEmprestadoFormatado,
+          destaque: false,
+        ),
+      ],
+      rotuloDaBarra:
+          'Já pagou ${devedor.totalPagoFormatado} de ${devedor.totalEmprestadoFormatado}, '
+          '${devedor.percentualPago} por cento',
       datas: _umaDivida ? _regua() : null,
     );
   }
@@ -144,27 +155,39 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   List<DataDoDetalhe> _regua() {
     final divida = devedor.dividas.first;
     final pagamentos = divida.pagamentos.where((p) => !p.desfeito).toList();
+    // `27b` — ano de dois dígitos: "29/07/2025" nas três colunas de 108dp cortava o rótulo
+    // "ÚLTIMO PGTO." ao lado. O ano precisa estar aqui, porque uma dívida de 2025 aberta em
+    // 2026 se lê errado sem ele.
     return [
-      DataDoDetalhe(rotulo: 'EMPRESTADO', valor: _diaEMes(divida.emprestadoEm)),
+      DataDoDetalhe(rotulo: 'EMPRESTADO', valor: _dataCurta(divida.emprestadoEm)),
       DataDoDetalhe(
         rotulo: 'COMBINADO',
-        valor: divida.venceEm == null ? '—' : _diaEMes(divida.venceEm!),
+        valor: divida.venceEm == null ? '—' : _dataCurta(divida.venceEm!),
         emAtraso: statusDoTexto(divida.status) == StatusVisual.atrasada,
       ),
       DataDoDetalhe(
         rotulo: 'ÚLTIMO PGTO.',
-        valor: pagamentos.isEmpty ? '—' : _diaEMes(pagamentos.first.pagoEm),
+        valor: pagamentos.isEmpty ? '—' : _dataCurta(pagamentos.first.pagoEm),
       ),
     ];
   }
 
-  /// Os pagamentos da única dívida (`1h`), como itens de uma lista que já rola por fora.
+  /// A observação e os pagamentos da única dívida (`27b`), na lista que já rola por fora.
   List<Widget> _historico() {
     final divida = devedor.dividas.first;
     final pagamentos = divida.pagamentos.where((p) => !p.desfeito).toList();
 
     return [
-      Text('Pagamentos', style: Tipos.tituloDaLista),
+      // `27b` — a observação vem **antes** dos pagamentos: é o que explica a dívida, e no pé da
+      // lista ela ficava depois de um histórico que pode ter dezenas de linhas.
+      if (divida.descricao != null && divida.descricao!.isNotEmpty) ...[
+        CaixaDeObservacao(texto: divida.descricao!),
+        const SizedBox(height: Medidas.espaco12),
+      ],
+      RotuloDeBloco(
+        texto: 'PAGAMENTOS',
+        aoLado: pagamentos.isEmpty ? null : '${pagamentos.length} · ${divida.totalPagoFormatado}',
+      ),
       const SizedBox(height: Medidas.espaco8),
       if (pagamentos.isEmpty)
         Text('Nenhum pagamento ainda.', style: Tipos.status.copyWith(color: context.cores.dica))
@@ -173,16 +196,9 @@ class _TelaDetalheState extends State<TelaDetalhe> {
           if (indice > 0) const SizedBox(height: Medidas.espaco8),
           LinhaDePagamento(
             valorFormatado: pagamento.valorFormatado,
-            detalhe:
-                '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
-                '${_compacto(pagamento.saldoAposFormatado)}',
+            detalhe: '${_diaEMes(pagamento.pagoEm)} · sobrou ${pagamento.saldoAposFormatado}',
           ),
         ],
-      // O desenho põe a observação 10 abaixo do último pagamento, e ela anda com a lista.
-      if (divida.descricao != null && divida.descricao!.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        CaixaDeObservacao(texto: divida.descricao!),
-      ],
     ];
   }
 
@@ -218,9 +234,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         for (final pagamento in divida.pagamentos.where((p) => !p.desfeito))
           (
             valor: pagamento.valorFormatado,
-            detalhe:
-                '${_diaEMes(pagamento.pagoEm)} · ficou faltando '
-                '${_compacto(pagamento.saldoAposFormatado)}',
+            detalhe: '${_diaEMes(pagamento.pagoEm)} · sobrou ${pagamento.saldoAposFormatado}',
           ),
       ],
       // `7b` — "Toque numa dívida para ver os pagamentos dela": abre e fecha aqui mesmo.
@@ -274,6 +288,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   String _diaEMes(DateTime data) =>
       '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
 
-  /// "R$ 150,00" vira "R$ 150" nos textos corridos do detalhe.
-  String _compacto(String formatado) => compactarDinheiro(formatado);
+  /// "29/07/25" — a data da régua de `27b`, com o ano em dois dígitos.
+  String _dataCurta(DateTime data) =>
+      '${_diaEMes(data)}/${(data.year % 100).toString().padLeft(2, '0')}';
 }

@@ -509,3 +509,22 @@ a intenção era outra, é aqui que se separa o token.
 `t24` decidiu 76 para o orbe do Téo caber inteiro dentro dela, e essa é a decisão mais nova. Os
 artboards do Resumo continuam desenhando a barra antiga de 68, porque foram recortados antes. O
 app segue o `t24`; não é divergência a corrigir.
+
+## `27b` — a régua de datas fica em 12, e o rodapé mantém a altura de `1h`
+
+O artboard de `27b` escreve os rótulos da régua ("EMPRESTADO", "COMBINADO", "ÚLTIMO PGTO.") em
+**11px**, e os botões do rodapé em 54 e 50. O app ficou em 12 e em 58 e 54, por dois motivos
+diferentes.
+
+O **11** contraria a escala do próprio desenho, que declara em `1b` "12 · 13 · 14 …" com o 12 como
+mínimo absoluto, e há um teste que guarda esse piso. Onze é o tamanho em que o rótulo some para
+quem já não enxerga bem de perto — e o problema que `27b` veio resolver era largura, não altura: o
+ano de dois dígitos, que eu implementei, é o que faz as três colunas caberem. Ficou em 12.
+
+As **alturas do rodapé** são as de `1h`, que este turno não mexeu: `alturaBotaoWhatsApp` é token
+compartilhado com o sheet de pagamento (`1i`), e trocá-lo aqui mudaria uma tela que ninguém
+revisou neste turno. A nota de `27b` lista as suas correções — nome, valor herói, pílula, par
+rótulo→valor, ano curto, observação — e nenhuma delas é o rodapé.
+
+Se a intenção era o valor exato do artboard nos dois casos, os dois são de uma linha: baixar o
+piso do teste de escala com o motivo escrito, e separar o token do botão de cobrança.
