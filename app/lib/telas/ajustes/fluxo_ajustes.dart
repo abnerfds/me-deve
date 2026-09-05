@@ -20,12 +20,17 @@ import 'telas_de_conta.dart';
 /// Liga `1l` e as telas de conta (`9a`, `9b`, `9c`) à API.
 class FluxoDeAjustes extends ConsumerStatefulWidget {
   const FluxoDeAjustes({
+    required this.hoje,
     required this.aoTrocarAba,
     required this.aoAbrirTeo,
     required this.aoAbrirPro,
     required this.aoSairDaConta,
     super.key,
   });
+
+  /// Injetado pela casca — a folha de exportação escreve um ano na tela, e ele tem de ser o
+  /// mesmo dia civil que o servidor usa para recortar (RN-061).
+  final DateTime hoje;
 
   final ValueChanged<Aba> aoTrocarAba;
 
@@ -207,6 +212,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     await abrirSheet<void>(
       context,
       (_) => FluxoDeExportar(
+        hoje: widget.hoje,
         pro: ref.read(perfilProvider)?.pro ?? false,
         aoPrecisarDoPro: () {
           Navigator.of(context).pop();

@@ -368,14 +368,19 @@ class _CampoDeDinheiroState extends State<CampoDeDinheiro> {
               : _padraoDoFormulario,
           raio: widget.naLinha ? _raioDaLinha : Medidas.raioCampo,
           child: Stack(
+            // Centrado: o piso de toque abaixo é mais alto que a linha de texto, e alinhado ao
+            // topo ele deixava 6dp mortos embaixo do dinheiro — o texto ficava 3dp acima da
+            // data ao lado, que centra o seu.
+            alignment: Alignment.centerLeft,
             children: [
-              // O piso do alvo de toque: dentro da linha de `11d` a caixa do valor fechava em
-              // 42dp — 39 na fonte "Pequeno" do Android —, e ela é onde se corrige o pagamento.
-              // O campo de data ao lado já tem o mesmo piso, e os dois ficam do mesmo tamanho.
-              SizedBox(
-                height:
-                    Medidas.alvoMinimo - _padraoDaLinha.vertical - 2 * Medidas.bordaCampoRepouso,
-              ),
+              // O piso do alvo de toque, só onde ele falta: dentro da linha de `11d` a caixa
+              // do valor fechava em 42dp — 39 na fonte "Pequeno" do Android —, e é nela que se
+              // corrige o pagamento. O campo de data ao lado tem o mesmo piso.
+              if (widget.naLinha)
+                SizedBox(
+                  height:
+                      Medidas.alvoMinimo - _padraoDaLinha.vertical - 2 * Medidas.bordaCampoRepouso,
+                ),
               // O texto de verdade fica invisível por cima; embaixo, a versão com os centavos
               // em cinza. Assim o cursor e a seleção continuam sendo os do `TextField`.
               //

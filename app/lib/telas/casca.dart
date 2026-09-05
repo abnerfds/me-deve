@@ -160,6 +160,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
         aoAbrirTeo: () => unawaited(_abrirTeo()),
       ),
       Aba.ajustes => FluxoDeAjustes(
+        hoje: _hoje,
         aoTrocarAba: (aba) => setState(() => _aba = aba),
         aoAbrirTeo: () => unawaited(_abrirTeo()),
         aoAbrirPro: () => unawaited(_abrirPro()),

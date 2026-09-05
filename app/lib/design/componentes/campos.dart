@@ -312,12 +312,16 @@ class _Trilho extends StatelessWidget {
         : ligado
         ? context.cores.acao
         : context.cores.borda;
-    // O pino vai em cima do trilho que ele tem **naquele estado**: perguntando sempre pelo
-    // aceso, o pino do desligado saía quase preto sobre o cinza do trilho apagado — 1,56:1 no
-    // tema escuro, um buraco em vez de um pino.
+    // O pino tem par declarado nos dois estados, e é ele que vale: `1l` desenha o disco branco
+    // sobre o verde e sobre o cinza claro, e `16d` o desenha quase preto sobre o verde do
+    // escuro e no cinza secundário sobre o trilho apagado. Perguntar "o que contrasta mais"
+    // devolvia um pino quase preto no claro apagado — o desligado lia como mais aceso que o
+    // ligado.
     final corDoPino = desabilitado
         ? context.cores.superficieApoio
-        : context.sobreOCheio(corDoTrilho);
+        : ligado
+        ? context.sobreOCheio(context.cores.acao)
+        : (context.cores.comSombra ? context.cores.branco : context.cores.textoSecundario);
 
     return Container(
       width: Medidas.larguraToggle,

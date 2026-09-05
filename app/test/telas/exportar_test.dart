@@ -22,6 +22,7 @@ Widget folha({
   VoidCallback? aoEscolherDatas,
 }) => montar(
   SheetDeExportar(
+    hoje: DateTime(2026, 9, 4),
     recorte: recorte,
     previa: previa,
     pro: pro,

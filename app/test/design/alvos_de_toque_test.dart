@@ -742,6 +742,7 @@ void main() {
       tester,
       Scaffold(
         body: SheetDeExportar(
+          hoje: DateTime(2026, 9, 4),
           recorte: const RecorteDaExportacao(),
           previa: (dividas: 38, pagamentos: 51, pessoas: 4, titulo: 'Tudo'),
           pro: true,

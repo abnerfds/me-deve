@@ -107,6 +107,24 @@ void main() {
         expect(dinheiro, greaterThanOrEqualTo(Medidas.alvoMinimo), reason: 'fonte $escala×');
         expect(data, greaterThanOrEqualTo(Medidas.alvoMinimo), reason: 'fonte $escala×');
         expect(dinheiro, closeTo(data, 0.5), reason: 'fonte $escala×');
+
+        // E o que se lê dentro delas fica no mesmo prumo: as caixas iguais não bastam — com o
+        // piso alinhado ao topo, o valor ficava 3dp acima da data na mesma linha.
+        final naData = find.descendant(
+          of: find.byType(CampoDeData).last,
+          matching: find.byType(RichText),
+        );
+        final noDinheiro = find.descendant(
+          of: find.byType(CampoDeDinheiro).last,
+          matching: find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText().startsWith(r'R$'),
+          ),
+        );
+        expect(
+          tester.getRect(naData.first).center.dy,
+          closeTo(tester.getRect(noDinheiro).center.dy, 1),
+          reason: 'o texto das duas caixas, na fonte $escala×',
+        );
       }
     });
   });

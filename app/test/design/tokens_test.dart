@@ -201,6 +201,13 @@ void main() {
         'rotuloDoTotal': (Tipos.rotuloDoTotal, 15),
         'legendaDaBarra': (Tipos.legendaDaBarra, 15),
         'chipDoTopo': (Tipos.chipDoTopo, 14),
+        'rotuloDoSaldo': (Tipos.rotuloDoSaldo, 14),
+        'atrasoDoDevedor': (Tipos.atrasoDoDevedor, 14),
+        'tituloDaLista': (Tipos.tituloDaLista, 17),
+        'itemDeMenu': (Tipos.itemDeMenu, 18),
+        'valorDoAtrasado': (Tipos.valorDoAtrasado, 20),
+        'valorDaLegenda': (Tipos.valorDaLegenda, 22),
+        'tituloTela': (Tipos.tituloTela, 27),
       };
 
       for (final entrada in caixas.entries) {

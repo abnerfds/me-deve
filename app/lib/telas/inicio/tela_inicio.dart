@@ -364,8 +364,14 @@ class _TelaInicioState extends State<TelaInicio> {
   }
 
   /// A data que o prazo aponta, reconstruída dos dias que faltam — é o que a lista traz.
-  DateTime _prazo(DevedorNaLista devedor) =>
-      widget.hoje.add(Duration(days: devedor.diasParaVencer ?? 0));
+  DateTime _prazo(DevedorNaLista devedor) => DateTime(
+    widget.hoje.year,
+    widget.hoje.month,
+    // Somando no **calendário**, e não com `Duration`, que são 24h exatas: num aparelho cujo
+    // fuso observa horário de verão, dez dias somados assim caem uma hora antes do dia certo, e
+    // o cartão escreve a véspera do que o servidor combinou.
+    widget.hoje.day + (devedor.diasParaVencer ?? 0),
+  );
 
   /// `27a` — os quatro estados do cartão, no canto direito da linha do valor.
   ///

@@ -189,6 +189,43 @@ void main() {
       // relógio do aparelho.
       expect(find.text('ainda não pagou nada · combinado 08/09'), findsOneWidget);
     });
+
+    testWidgets('a conta é de calendário, e não de 24 horas somadas', (tester) async {
+      usarFrameDoDesign(tester);
+      // `Duration(days: n)` são n × 24h exatas: num aparelho cujo fuso observa horário de
+      // verão, a soma cai uma hora antes e o cartão escreve a véspera do que o servidor
+      // combinou. Aqui a conta atravessa a virada de mês e de ano.
+      final naVirada = devedor(
+        nome: 'Marcos Vinícius',
+        inicial: 'M',
+        descricao: '',
+        referencia: DateTime(2026, 8, 20),
+        saldo: r'R$ 890,00',
+        pago: r'R$ 0,00',
+        percentual: 0,
+        status: 'em_dia',
+        diasParaVencer: 130,
+        pagoCentavos: 0,
+      );
+
+      await tester.pumpWidget(
+        inicio(
+          pagina: PaginaDeDevedores(
+            devedores: [naVirada],
+            proximoCursor: null,
+            totalAbertoCentavos: 89000,
+            totalAbertoFormatado: r'R$ 890,00',
+            totalRecebidoCentavos: 0,
+            totalRecebidoFormatado: r'R$ 0,00',
+            percentualRecebido: 0,
+            quantidadeQuitados: 0,
+          ),
+        ),
+      );
+
+      // 27/08/2026 mais 130 dias é 04/01/2027.
+      expect(find.text('ainda não pagou nada · combinado 04/01'), findsOneWidget);
+    });
   });
 
   group('27a — contra um servidor anterior', () {

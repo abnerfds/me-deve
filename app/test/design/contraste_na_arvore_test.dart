@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/ajustes.dart';
 import 'package:medeve/design/componentes/botoes.dart';
+import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
@@ -131,6 +132,48 @@ void main() {
           paleta.erro,
           reason: 'a mensagem na pele ${paleta.comSombra ? 'clara' : 'escura'}',
         );
+      }
+    });
+  });
+
+  group('o pino do interruptor', () {
+    testWidgets('`1l` e `16d` — cada estado tem o pino que o desenho escreve', (tester) async {
+      // Perguntar "o que contrasta mais" devolvia um pino quase preto sobre o trilho apagado do
+      // tema claro: o desligado passava a ler como mais aceso que o ligado.
+      final esperado = {
+        (true, true): paletaClara.branco,
+        (false, true): paletaClara.branco,
+        (true, false): paletaEscura.sobreAcao,
+        (false, false): paletaEscura.textoSecundario,
+      };
+
+      for (final paleta in [paletaClara, paletaEscura]) {
+        for (final ligado in [true, false]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              key: ValueKey('${paleta.comSombra}-$ligado'),
+              theme: construirTema(paleta: paleta),
+              home: Scaffold(
+                body: LinhaComToggle(
+                  titulo: 'Lembrar todo dia',
+                  descricao: 'Às 9h, só se houver atraso',
+                  ligado: ligado,
+                  aoMudar: (_) {},
+                ),
+              ),
+            ),
+          );
+          final pino = tester.widget<Container>(
+            find.descendant(of: find.byType(AnimatedAlign), matching: find.byType(Container)).first,
+          );
+          expect(
+            (pino.decoration as BoxDecoration).color,
+            esperado[(ligado, paleta.comSombra)],
+            reason:
+                'pino ${ligado ? 'ligado' : 'desligado'} na pele '
+                '${paleta.comSombra ? 'clara' : 'escura'}',
+          );
+        }
       }
     });
   });

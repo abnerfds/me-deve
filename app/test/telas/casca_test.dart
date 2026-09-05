@@ -3914,7 +3914,9 @@ void main() {
       // datas do teste saem do relógio de verdade, senão o teste só passaria no mês em que foi
       // escrito.
       usarFrameDoDesign(tester);
-      final hoje = DateTime.now();
+      // O mesmo dia que a casca injeta: o calendário abre no mês **dele**, e não no do relógio
+      // do aparelho — foi o que a correção do fuso mudou.
+      final hoje = DateTime(2026, 8, 27);
       final primeiro = DateTime(hoje.year, hoje.month);
 
       final api = apiComInicio()

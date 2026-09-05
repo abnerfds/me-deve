@@ -17,7 +17,16 @@ import 'sheet_exportar.dart';
 /// A folha fica aberta enquanto o arquivo é gerado, como em `11f`: fechar antes da resposta
 /// jogaria fora o recorte que a pessoa montou.
 class FluxoDeExportar extends ConsumerStatefulWidget {
-  const FluxoDeExportar({required this.pro, required this.aoPrecisarDoPro, super.key});
+  const FluxoDeExportar({
+    required this.hoje,
+    required this.pro,
+    required this.aoPrecisarDoPro,
+    super.key,
+  });
+
+  /// Injetado pela casca — a tela não lê o relógio (RN-061).
+
+  final DateTime hoje;
 
   final bool pro;
 
@@ -91,7 +100,10 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
   /// tela cheia e estoura 98dp na largura de 412 do desenho. O de data única é o mesmo de `1g`
   /// e `11d`, e a pessoa já o conhece.
   Future<void> _escolherDatas() async {
-    final agora = DateTime.now();
+    // O mesmo dia civil de São Paulo que o servidor usa para recortar: o calendário abria no
+    // mês do relógio do aparelho, e quem estivesse à frente do fuso escolhia um intervalo que
+    // o servidor lê de outro jeito.
+    final agora = widget.hoje;
     final de = await showDatePicker(
       context: context,
       initialDate: _recorte.de ?? DateTime(agora.year, agora.month),
@@ -264,6 +276,7 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
   @override
   Widget build(BuildContext context) {
     return SheetDeExportar(
+      hoje: widget.hoje,
       recorte: _recorte,
       previa: _previa,
       pro: widget.pro,

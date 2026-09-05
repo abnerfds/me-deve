@@ -78,6 +78,7 @@ class RecorteDaExportacao {
 /// porque o que ela mostra é o que a assinatura compra.
 class SheetDeExportar extends StatelessWidget {
   const SheetDeExportar({
+    required this.hoje,
     required this.recorte,
     required this.aoMudar,
     required this.aoGerar,
@@ -88,6 +89,11 @@ class SheetDeExportar extends StatelessWidget {
     this.gerando = false,
     super.key,
   });
+
+  /// Injetado — a tela não lê o relógio (RN-061). O chip "Este ano" escreve um ano na tela e o
+  /// servidor recorta outro: às 22h de 31/12 em São Paulo, um aparelho em Lisboa já virou o ano
+  /// e o chip prometia 2027 para um arquivo que sai com 2026.
+  final DateTime hoje;
 
   final RecorteDaExportacao recorte;
   final ValueChanged<RecorteDaExportacao> aoMudar;
@@ -179,7 +185,7 @@ class SheetDeExportar extends StatelessWidget {
   }
 
   Widget _periodos(BuildContext context) {
-    final agora = DateTime.now();
+    final agora = hoje;
     return Wrap(
       spacing: Medidas.espaco8,
       runSpacing: Medidas.espaco8,

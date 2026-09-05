@@ -628,3 +628,19 @@ O desenho encosta o texto na base porque não desenha alvo nenhum. Preferi o ar 
 conta — padding, borda e a linha de texto na escala do sistema —, então eles fecham juntos em
 qualquer tamanho de fonte. O número exato muda com a fonte; o que não muda é os dois terem o
 mesmo.
+
+## O rótulo de campo encolhe em vez de quebrar, e para de crescer acima de 1,3×
+
+`27d` desenha os cinco rótulos numa linha só. Com a fonte grande do sistema eles quebram em duas,
+e aí os dois campos de data — que são gêmeos, lado a lado — nascem em alturas diferentes, com o
+"×" de um flutuando na altura do rótulo do outro. Quem cede é o rótulo, que é o que RN-180 manda
+fazer quando falta largura: ele encolhe.
+
+O efeito colateral está medido: na faixa que o app declara suportar (0,85× a 1,3×) o pior caso é
+15,7 num aparelho de 320dp — acima do piso de 12. Acima de 1,3×, porém, o rótulo **para de
+crescer**: quem põe a fonte no máximo do Android vê "Quando emprestei" do mesmo tamanho de quem
+está em 1,15×. O texto do campo, que é o dado, continua crescendo.
+
+A alternativa é deixar o rótulo quebrar e alinhar os dois campos por outro meio — o que exige que
+o par de datas seja um componente, e não dois campos irmãos numa `Row`. Fica registrado para quando
+o desenho disser o que fazer com a fonte máxima.
