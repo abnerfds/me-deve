@@ -37,3 +37,12 @@ app/coverage/
 key.properties
 *.jks
 *.keystore
+
+# Os diffs que `scripts/goldens.sh` deposita ao lado dos goldens quando um retrato muda. São
+# artefato de execução — o próprio script os apaga na rodada seguinte — e já entraram num commit
+# por descuido de um `git add -A` feito enquanto a suíte rodava.
+app/test/goldens/imagens/failures/
+
+# Sondas de revisão. Os agentes adversariais escrevem arquivos de teste temporários para medir
+# o que suspeitam; eles nunca fazem parte da suíte.
+app/test/**/zz_*_test.dart
