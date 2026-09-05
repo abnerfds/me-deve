@@ -144,23 +144,35 @@ void main() {
   });
 }
 
-/// Um fundo que não é nenhum dos cheios da paleta cai no branco — é o caso do estado ilustrado
-/// de `1m`, cujo losango é vermelho de erro e não leva ícone, e o de qualquer preenchimento
-/// novo que apareça sem par declarado.
+/// Um fundo que a paleta não declara — o âmbar do aviso, ou uma cor nova que apareça amanhã —
+/// escolhe pelo contraste, e não pelo branco: sobre o âmbar, o branco dá 1,9:1.
 void _semParDeclarado() {
-  testWidgets('fundo sem par declarado devolve o branco', (tester) async {
-    late Color escolhida;
+  testWidgets('fundo sem par declarado escolhe pelo contraste', (tester) async {
+    final medidas = <String, double>{};
     await tester.pumpWidget(
       MaterialApp(
         theme: construirTema(paleta: paletaEscura),
         home: Builder(
           builder: (context) {
-            escolhida = context.sobreOCheio(context.cores.aviso);
+            for (final (nome, fundo) in [
+              ('aviso', context.cores.aviso),
+              ('texto', context.cores.texto),
+              ('whatsapp', context.cores.whatsapp),
+            ]) {
+              medidas[nome] = contraste(context.sobreOCheio(fundo), fundo);
+            }
             return const SizedBox();
           },
         ),
       ),
     );
-    expect(escolhida, paletaEscura.branco);
+
+    for (final entrada in medidas.entries) {
+      expect(
+        entrada.value,
+        greaterThanOrEqualTo(4.5),
+        reason: 'o texto sobre o preenchimento "${entrada.key}"',
+      );
+    }
   });
 }

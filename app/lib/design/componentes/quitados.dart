@@ -55,6 +55,9 @@ class TopoDosQuitados extends StatelessWidget {
   }
 }
 
+/// O lado do ✓ que abre a linha do cartão de `27e`.
+const _ladoDoAvatar = 36.0;
+
 /// `27e` — o quinto estado do cartão: quem já acertou.
 ///
 /// Três coisas o separam dos outros quatro (RN-184): o avatar traz o ✓ no lugar da inicial, o
@@ -112,7 +115,11 @@ class CardDeQuitado extends StatelessWidget {
                       children: [
                         // O mesmo `Avatar` do resto do app: ele já troca a inicial pelo ✓ quando
                         // o status é quitada, e o glifo é ícone porque a Figtree não o tem.
-                        const Avatar(inicial: '', status: StatusVisual.quitada, lado: 36),
+                        const Avatar(
+                          inicial: '',
+                          status: StatusVisual.quitada,
+                          lado: _ladoDoAvatar,
+                        ),
                         const SizedBox(width: Medidas.espaco12),
                         Expanded(
                           child: Text(
@@ -126,7 +133,13 @@ class CardDeQuitado extends StatelessWidget {
                         // Quem cede primeiro é o nome, que trunca; o valor só encolhe quando
                         // passa de pouco mais da metade da linha (RN-180).
                         ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: restricoes.maxWidth * 0.55),
+                          // 55% do que o nome e o valor **disputam** — o que sobra da linha
+                          // depois do avatar e das duas folgas. Sobre a linha inteira, o teto
+                          // deixava o nome com pouco mais de um quinto dela.
+                          constraints: BoxConstraints(
+                            maxWidth:
+                                (restricoes.maxWidth - _ladoDoAvatar - 2 * Medidas.espaco12) * 0.55,
+                          ),
                           child: ValorGrande(
                             formatado: valorFormatado,
                             tamanho: 18,
@@ -144,7 +157,7 @@ class CardDeQuitado extends StatelessWidget {
                   // valor sempre compete pela direita (RN-184).
                   Text(
                     linhaDeContexto,
-                    style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+                    style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
                   ),
                 ],
               ),

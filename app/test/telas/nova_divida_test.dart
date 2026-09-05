@@ -273,6 +273,12 @@ void main() {
 
       final contatos = tester.getRect(find.byType(BotaoDeContatos));
       expect(contatos.width, 72);
+      // E fecha com o campo ao lado: os dois têm raio 16 e ficam encostados, então um degrau de
+      // um ponto na base aparece.
+      expect(
+        contatos.height,
+        closeTo(tester.getRect(find.byType(MolduraDeCampo).first).height, 0.5),
+      );
 
       final campo = tester.getRect(find.byType(TextField).first);
       // O que sobra da linha, tirando o botão e o respiro entre os dois.

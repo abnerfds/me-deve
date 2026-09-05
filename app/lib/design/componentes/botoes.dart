@@ -537,9 +537,8 @@ class BotaoWhatsApp extends StatelessWidget {
 /// usa não volta para o vizinho: "Editar" reservava 142dp para um rótulo de 44 enquanto a data
 /// do pagamento ao lado saía "10/07/20…". Quem cede largura é o rótulo, nunca o dado (RN-180).
 ///
-/// `IntrinsicWidth` fecha a caixa na largura do texto, e o mínimo de 48 continua vindo do
-/// `ConstrainedBox` de dentro — sem ele, o alvo ficava preso nos 47 que "Editar" mede na fonte
-/// "Pequeno" do Android.
+/// O mínimo de 48 do alvo vem do `ConstrainedBox` de dentro, e não daqui — a caixa fecha na
+/// largura do texto, que é o que a ação pede.
 class _LarguraDoTexto extends StatelessWidget {
   const _LarguraDoTexto({required this.child});
 

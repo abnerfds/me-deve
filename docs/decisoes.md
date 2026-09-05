@@ -557,10 +557,11 @@ marca. `16e` tem linha própria para "WhatsApp — contorno `#4CC96A`" e `1u` es
 bolinha de 12, folga 10) segue `27b`. Se o verde do WhatsApp devia mesmo virar o verde do app,
 é uma linha em `16e` — e aí o botão deixa de ser reconhecível como "o do WhatsApp".
 
-**A observação de `27d`.** O artboard escreve `min-height:76px` (cerca de duas linhas e um
-quarto) e a nota do mesmo turno diz "a observação já nasce com três linhas, então o texto não
-chega truncado ao banco". O app seguiu a nota: 96dp. Duas linhas e um quarto é altura de caixa
-que ninguém sabe se pode crescer.
+**A observação de `27d`.** O artboard escreve `min-height:76px`, que é a altura do **conteúdo**:
+somados o padding de 12 e a borda, o campo preenchido do artboard mede 102, e o do app mede 96.
+Ou seja, a nota do turno ("nasce com três linhas") e o desenho não se contradizem — o artboard
+pede um pouco mais que três linhas, e o app entrega três. Fica assim; a diferença é de 6dp e o
+campo cresce com o texto.
 
 **A altura do botão de salvar.** `27d` desenha 54 e o app usa os 56 de `alturaBotaoPrimario`, que
 é o token de todas as telas — o mesmo caso já registrado para o rodapé de `27b`.
@@ -603,7 +604,27 @@ cada coluna tem 74 pontos, e a maior das três palavras pede 87 no corpo de 12 �
 três caberem sem encolher. A escolha é entre um rótulo menor e uma palavra cortada no meio, e
 RN-180 já decidiu essa: quem cede é o rótulo, nunca o dado.
 
-O rótulo desce a 10,3 nessa largura, abaixo do "12 mínimo absoluto" que a escala declara. Fica
-assim, com um piso de 9 guardado por teste, até o desenho dizer o que fazer: abreviar ("ÚLT.
-PGTO."), empilhar as três colunas ou aceitar duas linhas por coluna. Nos 360dp e 393dp que os
-aparelhos de verdade têm, o rótulo sai nos 12 inteiros.
+O rótulo desce a 10,3 nessa largura, abaixo do "12 mínimo absoluto" que a escala declara. E o
+número medido, para não haver ilusão sobre o alcance da exceção: com a fonte normal do sistema o
+rótulo sai nos 12 inteiros em 360, 393 e 412dp, e só cede a 10,3 em 320. **Com a fonte grande
+(1,3×) ele cede em toda a linha** — 9,4 em 360, 10,6 no A25 de 393, 11,3 em 412 —, e a essa
+escala o que a pessoa lê continua maior do que a 1,0, porque o corpo é multiplicado depois.
+
+Fica assim, com um piso guardado por teste, até o desenho dizer o que fazer: abreviar ("ÚLT.
+PGTO."), empilhar as três colunas ou aceitar duas linhas por coluna.
+
+## Mais três medidas do `t27` que ficam como estão
+
+**A borda do campo.** Os artboards de `27d` e `28a` traçam as molduras em `#2E3236`, que é a
+linha "Divisor / trilho" de `16e`; o app usa `borda` = `#3C4144`, que é a linha "Contorno de
+campo" da mesma tabela. Duas cores que existem, com papéis declarados — e o papel de contorno de
+campo é o que o app aplica. Enquanto `16e` disser isso, o app segue a tabela.
+
+**"Marcar como quitado" fica 17dp acima do que `27b` desenha.** O rótulo é um botão de texto, e
+`1u` exige 48dp de alvo: com o texto centrado nesse alvo, sobra ar entre ele e a borda de baixo.
+O desenho encosta o texto na base porque não desenha alvo nenhum. Preferi o ar ao alvo menor.
+
+**O botão "Contatos" tem a altura do campo, e não os 58 do desenho.** Os dois nascem da mesma
+conta — padding, borda e a linha de texto na escala do sistema —, então eles fecham juntos em
+qualquer tamanho de fonte. O número exato muda com a fonte; o que não muda é os dois terem o
+mesmo.

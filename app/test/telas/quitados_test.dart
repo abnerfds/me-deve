@@ -242,7 +242,7 @@ void main() {
             home: Scaffold(
               body: Center(
                 child: SizedBox(
-                  width: 220,
+                  width: 300,
                   child: CardDeQuitado(
                     nome: rico.nome,
                     valorFormatado: rico.totalPagoFormatado,
@@ -264,9 +264,13 @@ void main() {
         matching: find.byType(ValorGrande),
       );
       expect(tester.getRect(noCartao).right, lessThanOrEqualTo(cartao.right));
-      // E o nome não some: numa faixa em que nem tudo cabe, ele trunca — mas continua sendo
-      // lido. Zero de largura seria "cabe" no sentido errado.
-      expect(tester.getRect(find.text(rico.nome)).width, greaterThan(20));
+      // E o valor não passa do teto que lhe cabe, para o nome não virar dois glifos: com o
+      // maior valor que RN-021 permite e a fonte grande do sistema, ele fica em 55% da linha e
+      // o nome com o resto.
+      final linha = cartao.width - 2 * 16 - 36 - 2 * 12;
+      // O teto é sobre o que o nome e o valor disputam, e não sobre a linha inteira.
+      expect(tester.getRect(noCartao).width, lessThanOrEqualTo(linha * 0.55 + 0.5));
+      expect(tester.getRect(find.text(rico.nome)).width, greaterThan(55));
     });
 
     testWidgets('com duas dívidas acertadas, a linha conta as dívidas em vez da observação', (

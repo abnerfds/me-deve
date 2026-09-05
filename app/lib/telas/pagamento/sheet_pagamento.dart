@@ -357,7 +357,7 @@ class BotaoDeAgradecimento extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               'Agradecer no WhatsApp',
-              style: Tipos.botaoWhatsApp,
+              style: Tipos.botaoWhatsApp.copyWith(color: context.cores.whatsapp),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

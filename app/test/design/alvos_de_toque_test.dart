@@ -78,7 +78,12 @@ const _aparelhos = [
 /// A regra estava escrita nos componentes um a um, e cada tela nova podia esquecê-la sem que
 /// nada acusasse. `androidTapTargetGuideline` varre a árvore inteira e reprova o primeiro alvo
 /// menor que 48 — inclusive os que nascem pequenos por causa do texto, como os links de rodapé.
-Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = true}) async {
+Future<void> conferirAlvos(
+  WidgetTester tester,
+  Widget tela, {
+  bool assentar = true,
+  Future<void> Function(WidgetTester)? antes,
+}) async {
   tester.view.physicalSize = const Size(412, 880);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
@@ -96,6 +101,14 @@ Future<void> conferirAlvos(WidgetTester tester, Widget tela, {bool assentar = tr
     await tester.pumpAndSettle();
   } else {
     await tester.pump(const Duration(milliseconds: 300));
+  }
+
+  // Estados que só existem depois de um toque — a linha de pagamento aberta de `11d`, por
+  // exemplo. Sem isto a varredura mede sempre a primeira cara da tela, e um alvo que só nasce
+  // depois de um toque nunca é auditado.
+  if (antes != null) {
+    await antes(tester);
+    await tester.pumpAndSettle();
   }
 
   await _auditar(tester);
@@ -701,6 +714,9 @@ void main() {
         aoRegistrarPagamento: () {},
         aoRemoverPagamento: (_) {},
       ),
+      // Com a linha de pagamento **aberta**: os campos de dentro dela só existem depois deste
+      // toque, e o alvo de um deles já esteve em 45dp sem que a varredura visse.
+      antes: (tester) async => tester.tap(find.bySemanticsLabel('Editar').first),
     );
   });
 

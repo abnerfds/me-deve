@@ -72,8 +72,12 @@ abstract final class Tipos {
     height: 27 / 22,
   );
 
-  /// 20/800 — título de seção e de sheet.
-  static final tituloSecao = _base.copyWith(fontSize: 20, fontWeight: FontWeight.w800);
+  /// 20/800 — título de seção, de sheet e de tela (`27d`, `27e`, `28a`), na caixa de 23.
+  static final tituloSecao = _base.copyWith(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    height: 23 / 20,
+  );
 
   /// 17/700 — nome no card (`5a`).
   static final nomeDoCard = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
@@ -81,8 +85,15 @@ abstract final class Tipos {
   /// 13/400 — "Conserto do carro · 02/06" abaixo do nome (`5a`).
   static final contextoDoCard = _base.copyWith(fontSize: 13);
 
-  /// 12/700 — "12 dias de atraso" abaixo do valor (`5a`).
-  static final statusDoCard = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
+  /// 12/700 — "12 dias de atraso" abaixo do valor (`5a`), e a pílula de atraso de `27b`.
+  ///
+  /// A caixa é a que o artboard mede — 14 para o corpo de 12 —, e não o 1,3 da casa: com ela a
+  /// pílula fecha nos 26 do desenho em vez de 28.
+  static final statusDoCard = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 14 / 12,
+  );
 
   /// 18/700 — a inicial dentro do avatar (`5a`).
   static final inicialDoAvatar = _base.copyWith(fontSize: 18, fontWeight: FontWeight.w700);
@@ -156,15 +167,24 @@ abstract final class Tipos {
     fontSize: 12,
     fontWeight: FontWeight.w700,
     letterSpacing: 0.3,
+    height: 14 / 12,
   );
 
-  /// 14/700 — as datas da régua (`1h`).
-  static final valorDaRegua = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+  /// 14/700 — as datas da régua (`27b`), na caixa de 16 do artboard.
+  static final valorDaRegua = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 16 / 14,
+  );
 
-  /// 16/800 — "R$ 5.000,00" no histórico de pagamentos (`27b`).
+  /// 16/800 — "R$ 5.000,00" no histórico de pagamentos (`27b`), na caixa de 18 do artboard.
+  ///
+  /// A entrelinha aqui não é enfeite: é ela, somada à da linha de apoio abaixo, que faz a coluna
+  /// de texto ter a altura do disco de 32 ao lado — e a linha inteira fechar nos 56 do desenho.
   static final valorDoPagamento = _base.copyWith(
     fontSize: 16,
     fontWeight: FontWeight.w800,
+    height: 18 / 16,
     fontFeatures: _tabular,
   );
 
@@ -335,11 +355,13 @@ abstract final class Tipos {
   /// 15/1,5 — a frase de "VAI FICAR ASSIM", o resumo do que vai ser salvo (`27d`).
   static final fraseDaPrevia = _base.copyWith(fontSize: 15, height: 1.5);
 
-  /// 12/800 com 0,4 de espaçamento — "SEUS DADOS", o rótulo de grupo de `25a`.
+  /// 12/800 com 0,4 de espaçamento — "SEUS DADOS" (`25a`), "OBSERVAÇÃO" e "PAGAMENTOS" (`27b`),
+  /// "SETEMBRO" (`27e`). Caixa de 14, a do artboard.
   static final rotuloDoGrupo = _base.copyWith(
     fontSize: 12,
     fontWeight: FontWeight.w800,
     letterSpacing: 0.4,
+    height: 14 / 12,
   );
 
   /// 13/700 — "Formato", "Período", "Quem": o rótulo de cada seção da folha (`25b`).
@@ -362,7 +384,8 @@ abstract final class Tipos {
   static final valorEscalonado = _base.copyWith(
     fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
-    height: 1.1,
+    // `27b` é um dos poucos lugares em que o artboard declara a entrelinha do número: 1,15.
+    height: 1.15,
     fontFeatures: _tabular,
   );
 
@@ -497,6 +520,12 @@ abstract final class Tipos {
 
   /// 12 — mínimo absoluto: rótulo de aba, legenda de gráfico, nota de rodapé.
   static final minimo = _base.copyWith(fontSize: 12);
+
+  /// 12/400 na caixa de 14 — a linha de apoio que fica **dentro** de um cartão: "05/05 · sobrou
+  /// R\$ 982.654,32" (`27b`) e "Ingresso do show · 1 pagamento · quitado em 03/09" (`27e`).
+  ///
+  /// Com o 1,3 da casa cada uma dessas linhas ganhava 2dp, e o cartão inteiro junto.
+  static final apoioDoCartao = _base.copyWith(fontSize: 12, height: 14 / 12);
 
   static final minimoForte = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w700);
 

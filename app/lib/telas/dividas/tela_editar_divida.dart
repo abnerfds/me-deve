@@ -263,8 +263,11 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                     const SizedBox(height: Medidas.espaco8),
                     _apoioDoValor(context),
                     const SizedBox(height: Medidas.espaco16),
+                    // Alinhadas pela **base**: a 320dp com a fonte grande, o rótulo de um dos
+                    // campos quebra em duas linhas e o do outro não, e pelo topo as molduras
+                    // nasciam fora de prumo — com o "×" de uma na altura do rótulo da outra.
                     Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
                           child: CampoDeData(

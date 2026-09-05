@@ -79,6 +79,25 @@ Widget tela({
 }
 
 void main() {
+  group('11b — o erro do campo chega a quem não vê a tela', () {
+    testWidgets('a mensagem entra no anúncio do campo de data', (tester) async {
+      usarFrameDoDesign(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        tela(erroDoServidor: 'O prazo não pode ser antes do empréstimo', campoComErro: 'vence_em'),
+      );
+
+      // O texto vermelho é pintado **dentro** do nó do campo, que esconde a semântica dos
+      // filhos: sem entrar no rótulo, ele não existe para o leitor de tela, e a pessoa toca em
+      // Salvar sem saber o que está errado.
+      expect(
+        find.bySemanticsLabel(RegExp('^Vai pagar até: .*O prazo não pode ser antes do empréstimo')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+  });
+
   group('RN-180 — o dado não é cortado num aparelho estreito', () {
     setUpAll(carregarFontes);
 
@@ -99,13 +118,11 @@ void main() {
 
       final paragrafo = tester.renderObject<RenderParagraph>(find.text('15/08/2026'));
       expect(paragrafo.didExceedMaxLines, isFalse);
-      // Dentro de um `FittedBox` o parágrafo é medido sem restrição, então comparar o tamanho
-      // dele com o próprio intrínseco é sempre verdade. Quem prova que a data cabe é a caixa
-      // pintada contra a moldura do campo, que já inclui a escala do `FittedBox`.
-      final campo = tester.getRect(
-        find.ancestor(of: find.text('15/08/2026'), matching: find.byType(MolduraDeCampo)).first,
-      );
-      expect(tester.getRect(find.text('15/08/2026')).right, lessThanOrEqualTo(campo.right));
+      // A data não pode ir parar **debaixo do "×"**: comparar com a borda do campo é sempre
+      // verdade — o texto mora dentro dele —, e sem reserva nenhuma o "2026" era pintado sob o
+      // glifo sem que nada avisasse.
+      final glifo = tester.getRect(find.bySemanticsLabel('Tirar a data'));
+      expect(tester.getRect(find.text('15/08/2026')).right, lessThanOrEqualTo(glifo.left + 16));
 
       // E as duas datas gêmeas saem do mesmo tamanho **pintado**: com larguras úteis
       // diferentes, uma encolhia e a outra não, lado a lado. O `FittedBox` escala por

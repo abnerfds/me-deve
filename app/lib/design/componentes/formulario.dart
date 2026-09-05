@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -502,6 +504,7 @@ class CampoDeData extends StatelessWidget {
     final estiloDaData = naLinha
         ? Tipos.dataNaLinha
         : (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo);
+    final padding = naLinha ? _padraoDaLinha : (paraEditar ? _padraoDeEdicao : _padraoDaData);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -516,7 +519,13 @@ class CampoDeData extends StatelessWidget {
               button: true,
               // Sem rótulo, o nó anuncia só o que está escrito: com a interpolação crua, a data
               // da linha de pagamento de `11d` era anunciada como "null: 10/07".
-              label: rotulo == null ? texto : '$rotulo: $texto',
+              // E a mensagem de erro entra no anúncio: ela é pintada **dentro** deste nó, que
+              // esconde a semântica dos filhos — o leitor de tela lia "Vai pagar até:
+              // 15/08/2026" e nada mais, e a pessoa tocava em Salvar sem saber por quê.
+              label: [
+                if (rotulo == null) texto else '$rotulo: $texto',
+                if (erro != null) erro!,
+              ].join(', '),
               excludeSemantics: true,
               // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o
               // TalkBack anuncia o botão e o duplo-toque não chama nada. É por isso que o "×"
@@ -531,9 +540,7 @@ class CampoDeData extends StatelessWidget {
                   child: MolduraDeCampo(
                     focado: false,
                     erro: erro,
-                    padding: naLinha
-                        ? _padraoDaLinha
-                        : (paraEditar ? _padraoDeEdicao : _padraoDaData),
+                    padding: padding,
                     raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
                     child: Padding(
                       // A faixa do "×" fica reservada: sem ela a data passava por baixo dele.
@@ -543,14 +550,16 @@ class CampoDeData extends StatelessWidget {
                       // mesma linha. São 20: o glifo de 16 fica no meio do alvo de 48, ou seja
                       // a 16 da borda, e 4 de folga bastam.
                       padding: EdgeInsets.only(right: naLinha ? 0 : 20),
-                      // A altura do campo continua sendo a da linha de texto **cheia**: o
-                      // `FittedBox` encolhe o que está escrito, e sem este piso ele encolhia a
-                      // caixa junto — o alvo de toque do campo caía para 45.
+                      // Dois pisos, e vale o maior. O primeiro é a linha de texto **cheia**: o
+                      // `FittedBox` encolhe o que está escrito, e sem ele a caixa encolhia
+                      // junto. O segundo é o alvo de toque — o campo inteiro é um botão, e
+                      // `1u` não abre exceção para o que está dentro de uma linha.
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: MediaQuery.textScalerOf(
-                            context,
-                          ).scale(estiloDaData.fontSize! * 1.3),
+                          minHeight: math.max(
+                            MediaQuery.textScalerOf(context).scale(estiloDaData.fontSize! * 1.3),
+                            Medidas.alvoMinimo - padding.vertical - 2 * Medidas.bordaCampoRepouso,
+                          ),
                         ),
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
@@ -613,9 +622,13 @@ class BotaoDeContatos extends StatelessWidget {
               // `27d` — 72 fixos: o nome ocupa a linha inteira menos esta largura, e quem
               // trunca, se faltar espaço, é o nome — nunca o botão nem o valor (RN-180).
               width: 72,
-              // A altura é a do campo ao lado, que o desenho fixa em 56: os dois têm raio 16 e
-              // ficam encostados, e três pontos de degrau na base aparecem.
-              height: 56,
+              // A altura é a do campo ao lado, montada pela mesma conta: padding, borda e a
+              // linha de texto **na escala do sistema**. Fixa em 56, ela batia num aparelho e
+              // abria degrau em todos os outros — e os dois têm raio 16 e ficam encostados.
+              height:
+                  2 * _padraoDoFormulario.vertical / 2 +
+                  2 * Medidas.bordaCampoRepouso +
+                  MediaQuery.textScalerOf(context).scale(Tipos.valorDeCampo.fontSize! * 1.3),
               // `min` e `FittedBox`: a altura é a do campo ao lado, que o desenho fixa, e com a
               // fonte grande do sistema o ícone mais o rótulo passavam dela. Encolher o conteúdo
               // é melhor que estourar a linha — e o alvo de toque continua o mesmo.

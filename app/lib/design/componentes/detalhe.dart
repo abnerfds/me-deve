@@ -462,7 +462,10 @@ class LinhaDePagamento extends StatelessWidget {
                   // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é dinheiro
                   // entrando, e o sinal roubava largura de um valor que não pode ser cortado.
                   Text(valorFormatado, style: Tipos.valorDoPagamento),
-                  Text(detalhe, style: Tipos.minimo.copyWith(color: context.cores.textoSecundario)),
+                  Text(
+                    detalhe,
+                    style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
+                  ),
                 ],
               ),
             ),

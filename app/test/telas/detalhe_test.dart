@@ -810,11 +810,11 @@ void main() {
           tester.renderObject<RenderParagraph>(find.text(texto)).text.style!.fontSize!;
       // Encolheu, e não sumiu: numa coluna de 74dp "ÚLTIMO PGTO." não cabe em 12, e a escolha
       // é entre um rótulo menor e uma palavra cortada. O piso de 12 da escala cede aqui, com o
-      // motivo escrito em `docs/decisoes.md`; abaixo de 9 o rótulo deixaria de ser legível.
+      // motivo escrito em `docs/decisoes.md`.
       expect(corpoDe('ÚLTIMO PGTO.'), lessThan(Tipos.rotuloDaRegua.fontSize!));
-      // O corpo **pintado**: o `fontSize` guardado é multiplicado pela escala do sistema na
-      // hora de desenhar, e é o resultado que a pessoa lê.
-      expect(corpoDe('ÚLTIMO PGTO.') * 1.3, greaterThanOrEqualTo(9));
+      // E o piso é medido na mesma grandeza em que o 12 foi declarado — o tamanho guardado, sem
+      // a escala do sistema. Multiplicado por ela, o piso viraria um número que passa sozinho.
+      expect(corpoDe('ÚLTIMO PGTO.'), greaterThanOrEqualTo(7.5));
       expect({corpoDe('EMPRESTADO'), corpoDe('COMBINADO'), corpoDe('ÚLTIMO PGTO.')}, hasLength(1));
       expect({corpoDe('29/07/25'), corpoDe('05/05/26'), corpoDe('—')}, hasLength(1));
     });

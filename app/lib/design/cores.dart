@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// A paleta do app, nas duas peles: "Verde Claro" (`1b`) e "Verde Noite" (`16e`).
@@ -219,6 +221,22 @@ const paletaEscura = Paleta(
 ///
 /// `context.cores.fundo` no lugar de `Cores.fundo`: a cor passa a depender do tema, e o mesmo
 /// widget serve às duas peles sem `if` nenhum.
+/// A razão de contraste da WCAG entre duas cores opacas.
+///
+/// Vive aqui, e não só no teste, porque [CoresDoTema.sobreOCheio] precisa dela para escolher a
+/// cor de um preenchimento que a paleta não declara.
+double _contraste(Color a, Color b) {
+  double luminancia(Color cor) {
+    double canal(double bruto) =>
+        bruto <= 0.03928 ? bruto / 12.92 : math.pow((bruto + 0.055) / 1.055, 2.4).toDouble();
+    return 0.2126 * canal(cor.r) + 0.7152 * canal(cor.g) + 0.0722 * canal(cor.b);
+  }
+
+  final la = luminancia(a);
+  final lb = luminancia(b);
+  return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+}
+
 extension CoresDoTema on BuildContext {
   Paleta get cores => Theme.of(this).extension<Paleta>() ?? paletaClara;
 
@@ -232,6 +250,11 @@ extension CoresDoTema on BuildContext {
     final paleta = cores;
     if (fundo == paleta.acao || fundo == paleta.acaoEscura) return paleta.sobreAcao;
     if (fundo == paleta.destrutiva || fundo == paleta.erro) return paleta.sobreDestrutiva;
-    return paleta.branco;
+    // Fundo que a paleta não declara — o âmbar do aviso, uma cor nova que apareça amanhã. O
+    // branco por padrão era a pior resposta possível: sobre o âmbar ele dá 1,9:1. Aqui vale o
+    // que contrasta mais com o que está atrás.
+    final claro = _contraste(paleta.branco, fundo);
+    final escuro = _contraste(paleta.sobreDestrutiva, fundo);
+    return claro >= escuro ? paleta.branco : paleta.sobreDestrutiva;
   }
 }

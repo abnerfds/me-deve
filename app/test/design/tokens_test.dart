@@ -406,6 +406,17 @@ void main() {
       }
     });
 
+    test('o `ColorScheme` aponta para os pares certos', () {
+      // O Material usa `onError` para escrever em cima de `error`, e ele estava apontando para
+      // o par do **verde**: no escuro, um verde quase preto sobre o salmão do erro. Nenhum
+      // widget do app o lê hoje, e é por isso mesmo que ninguém veria.
+      for (final paleta in [paletaClara, paletaEscura]) {
+        final esquema = construirTema(paleta: paleta).colorScheme;
+        expect(contraste(esquema.onError, esquema.error), greaterThanOrEqualTo(4.5));
+        expect(contraste(esquema.onPrimary, esquema.primary), greaterThanOrEqualTo(4.5));
+      }
+    });
+
     test('copyWith devolve a mesma paleta', () {
       // A paleta é escolhida inteira, nunca remendada: trocar uma cor solta romperia os pares
       // de contraste que `1b` e `16e` mediram juntos.
