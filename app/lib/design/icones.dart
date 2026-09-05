@@ -32,6 +32,9 @@ abstract final class Icones {
   static const renomear = Icone(Icons.badge_rounded, 'Renomear pessoa');
   static const quitar = Icone(Icons.check_circle_rounded, 'Marcar como quitada');
   static const compartilhar = Icone(Icons.share_rounded, 'Compartilhar histórico');
+
+  /// `25a` — a seta que sai da caixa: exportar os dados da conta.
+  static const exportarDados = Icone(Icons.file_upload_outlined, 'Exportar dados');
   static const apagar = Icone(Icons.delete_rounded, 'Apagar dívida');
   static const fechar = Icone(Icons.close_rounded, 'Fechar');
   static const abrir = Icone(Icons.chevron_right_rounded, 'Abrir');
@@ -68,6 +71,7 @@ abstract final class Icones {
     renomear,
     quitar,
     compartilhar,
+    exportarDados,
     apagar,
     fechar,
     abrir,

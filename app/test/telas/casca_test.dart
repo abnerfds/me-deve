@@ -31,15 +31,34 @@ import '../apoio/fixtures.dart';
 import '../flutter_test_config.dart';
 import 'package:medeve/design/componentes/campos.dart';
 
+/// Rola a lista até o alvo aparecer.
+///
+/// `ensureVisible` não serve numa `ListView`: ela não constrói o que está fora da viewport, e o
+/// finder não acha o que não existe. Foi o que quebrou quando `25a` acrescentou um bloco a
+/// Ajustes e empurrou o card do Pro para fora da primeira dobra.
+Future<void> rolarAteVer(WidgetTester tester, Finder alvo) async {
+  if (alvo.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(alvo, 200, scrollable: find.byType(Scrollable).first);
+  }
+  await tester.ensureVisible(alvo);
+  await tester.pumpAndSettle();
+}
+
 /// Uma API roteirizada por método e caminho, que também guarda os corpos enviados.
 class ApiDeTeste {
   final List<String> chamadas = [];
+
+  /// As URLs inteiras, com a query. `chamadas` guarda só método e caminho, e é por ela que o
+  /// roteiro casa; um recorte de exportação vive todo na query, e sem isto nenhum teste podia
+  /// afirmar que o filtro chegou ao servidor.
+  final List<Uri> urls = [];
   final List<Map<String, dynamic>> corpos = [];
   final Map<String, List<http.Response>> _respostas = {};
 
   http.Client get cliente => MockClient((pedido) async {
     final chave = '${pedido.method} ${alvo(pedido.url)}';
     chamadas.add(chave);
+    urls.add(pedido.url);
     final segurado = _segurados[chave];
     if (segurado != null) await segurado.future;
     if (pedido.body.isNotEmpty) {
@@ -778,25 +797,6 @@ void main() {
       expect(find.text('Dívida quitada'), findsNothing);
     });
 
-    testWidgets('RN-145 — compartilhar sem Pro abre o plano', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = apiComInicio()
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 402, {
-          'mensagem': 'Isso faz parte do Me Deve Pro.',
-          'campo': null,
-          'regra': 'RN-145',
-        });
-
-      await abrirDetalhe(tester, api);
-      await tester.tap(find.bySemanticsLabel('Mais opções'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Compartilhar histórico'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
-    });
-
     testWidgets('erro ao carregar o detalhe mostra 1m e tenta de novo', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
@@ -907,7 +907,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Gerenciar assinatura'));
+      await rolarAteVer(tester, find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
@@ -1055,7 +1055,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Excluir minha conta').last);
+      await rolarAteVer(tester, find.text('Excluir minha conta').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir minha conta').last);
       await tester.pumpAndSettle();
@@ -1117,13 +1117,13 @@ void main() {
       // mentiria em outro país ou depois de um reajuste.
       expect(find.text(r'depois R$ 7,99/mês · cancele pelo Google Play'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
 
       // Abriu `2a`; o segundo toque é o da tela do plano.
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -1158,11 +1158,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -1174,7 +1174,7 @@ void main() {
       // Reabrir `2a` tenta de novo, sem cobrar nada de novo.
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -1197,11 +1197,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -1225,14 +1225,13 @@ void main() {
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
 
-      // Assinante não vê o convite: no lugar dele, o card da assinatura ativa.
+      // Assinante não vê o convite: no lugar dele, o card da assinatura ativa. Ele fica
+      // depois do bloco "Seus dados" de `25a`, então a lista rola até lá primeiro.
+      await rolarAteVer(tester, find.text('Me Deve Pro'));
       expect(find.text('Experimentar 1 mês grátis'), findsNothing);
       expect(find.text('Me Deve Pro'), findsOneWidget);
       expect(find.text('Não conseguimos cobrar — atualize o pagamento no Play'), findsOneWidget);
 
-      // E é por ele que se chega em `12b`, com o atalho para o Play.
-      await tester.ensureVisible(find.text('Me Deve Pro'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Me Deve Pro'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
@@ -2122,11 +2121,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -2267,11 +2266,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -2748,7 +2747,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -3217,7 +3216,7 @@ void main() {
 
       // A manchete de `12b` traz desde quando a pessoa assina. Remontar o perfil sem esse campo
       // apagava o "desde 27/08" no primeiro toque em qualquer interruptor.
-      await tester.ensureVisible(find.text('Gerenciar assinatura'));
+      await rolarAteVer(tester, find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
@@ -3278,7 +3277,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Excluir minha conta'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Excluir minha conta').last);
+      await rolarAteVer(tester, find.text('Excluir minha conta').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir minha conta').last);
       await tester.pumpAndSettle();
@@ -3326,7 +3325,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Gerenciar assinatura'));
+      await rolarAteVer(tester, find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Gerenciar assinatura'));
       await tester.pumpAndSettle();
@@ -3472,11 +3471,11 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Experimentar 1 mês grátis'));
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
@@ -3560,218 +3559,410 @@ void main() {
     });
   });
 
-  group('11f — o arquivo de verdade', () {
-    Map<String, dynamic> arquivo({String nome = 'Carlos-Silva-historico.pdf'}) =>
-        arquivoExportado(nome: nome);
+  group('25a, 25b e 25c — a exportação de Ajustes', () {
+    Map<String, dynamic> previa({
+      int dividas = 38,
+      int pagamentos = 51,
+      int pessoas = 4,
+      String titulo = 'Tudo',
+    }) => {'dividas': dividas, 'pagamentos': pagamentos, 'pessoas': pessoas, 'titulo': titulo};
 
-    Future<void> abrirCompartilhar(WidgetTester tester, ApiDeTeste api, SaidasAnotadas _) async {
-      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+    Future<void> abrirExportar(WidgetTester tester, ApiDeTeste api) async {
+      await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Compartilhar histórico'));
+      await tester.tap(find.text('Exportar dados'));
       await tester.pumpAndSettle();
     }
 
-    testWidgets('o PDF sai pela folha do sistema, com a mensagem de cobrança', (tester) async {
+    testWidgets('`25b` — a frase conta o que o arquivo vai trazer', (tester) async {
+      // RN-177 — o número da frase é o do arquivo, e vem do servidor: contado no app, ele
+      // precisaria de uma lista que o app não tem inteira.
       usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
+      final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo());
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa());
+
+      await abrirExportar(tester, api);
+
+      expect(find.text('Exportar dados'), findsWidgets);
+      expect(find.text('CSV'), findsOneWidget);
+      expect(find.text('PDF'), findsOneWidget);
+      expect(
+        find.textContaining('1 planilha com 38 dívidas e 51 pagamentos', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Gerar planilha'), findsOneWidget);
+    });
+
+    testWidgets('`25b` — o formato muda o rótulo do botão e a frase', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa());
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Gerar relatório'), findsOneWidget);
+      expect(find.textContaining('1 relatório com 38 dívidas', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('`25b` — trocar o período pede a prévia daquele recorte', (tester) async {
+      // RN-177 — a frase antiga some junto com o recorte antigo: mantida, ela prometeria por um
+      // instante a contagem de outro período, que é justamente o número que a pessoa está lendo.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/previa?periodo=mes',
+          200,
+          previa(dividas: 2, pagamentos: 1, titulo: 'Agosto de 2026'),
+        );
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Este mês'));
+      await tester.pumpAndSettle();
+
+      expect(api.urls.last.query, contains('periodo=mes'));
+      expect(
+        find.textContaining('1 planilha com 2 dívidas e 1 pagamento', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('`25c` — gerar entrega o arquivo pela folha do sistema', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/dados.csv?periodo=tudo',
+          200,
+          arquivoExportado(
+            nome: 'me-deve-tudo-2026-08-27.csv',
+            resumo: '38 dívidas · 51 pagamentos',
+          ),
+        );
       final montado = montar(api);
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Exportar dados'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
 
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-      expect(find.text('1 dívida · 1 pagamento · gerado agora'), findsOneWidget);
+      // `25c` — o arquivo pronto, com o nome que carrega o recorte (RN-178).
+      expect(find.text('Planilha pronta'), findsOneWidget);
+      expect(find.text('me-deve-tudo-2026-08-27.csv'), findsOneWidget);
+      expect(find.textContaining('38 dívidas · 51 pagamentos'), findsOneWidget);
+      expect(
+        find.text('O arquivo fica no seu celular. A gente não envia pra ninguém.'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Compartilhar'));
       await tester.pumpAndSettle();
 
       final enviado = montado.saidas.arquivos.single;
-      expect(enviado.nome, 'Carlos-Silva-historico.pdf');
-      expect(enviado.tipo, 'application/pdf');
-      // Os bytes entregues são exatamente os que a API mandou: só conferir que existem deixaria
-      // passar um arquivo truncado, ou o PDF de outra pessoa.
+      expect(enviado.nome, 'me-deve-tudo-2026-08-27.csv');
+      expect(enviado.tipo, 'text/csv; charset=utf-8');
+      // Os bytes entregues são os que a API mandou: conferir só que existem deixaria passar um
+      // arquivo truncado.
       expect(utf8.decode(enviado.conteudo), 'conteúdo do arquivo');
-      expect(enviado.texto, contains('Oi Carlos!'));
+      // A exportação geral não leva mensagem de cobrança junto: ela não é de uma pessoa.
+      expect(enviado.texto, isNull);
     });
 
-    testWidgets('"Salvar no celular" entrega o mesmo arquivo, sem texto', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo());
-      final montado = montar(api);
-
-      await tester.pumpWidget(montado.arvore);
-      await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
-      await tester.tap(find.text('Salvar no celular'));
-      await tester.pumpAndSettle();
-
-      final salvo = montado.saidas.arquivos.single;
-      expect(salvo.texto, isNull);
-      expect(salvo.nome, 'Carlos-Silva-historico.pdf');
-      expect(utf8.decode(salvo.conteudo), 'conteúdo do arquivo');
-    });
-
-    testWidgets('o selo troca o formato e gera de novo', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
-        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'));
-      final montado = montar(api);
-
-      await tester.pumpWidget(montado.arvore);
-      await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
-
-      await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Carlos-Silva-historico.csv'), findsOneWidget);
-      expect(api.chamadas, contains('GET /exportacoes/dev-1.csv'));
-    });
-
-    testWidgets('a resposta atrasada não entra na tela depois da troca de formato', (tester) async {
-      usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
-        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'));
-      final montado = montar(api);
-
-      await tester.pumpWidget(montado.arvore);
-      await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
-
-      // O CSV fica preso; voltar para PDF mostra o que já veio. Sem descartar a resposta velha,
-      // o selo diria "PDF" com o arquivo do CSV carregado.
-      final csv = api.segurar('GET /exportacoes/dev-1.csv');
-      await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
-      await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
-      await tester.pumpAndSettle();
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-
-      csv.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-      expect(find.text('Carlos-Silva-historico.csv'), findsNothing);
-    });
-
-    testWidgets('nem a falha atrasada entra na tela depois da troca', (tester) async {
-      // Uma resposta velha que **falha** é o mesmo caso: ela não pode virar mensagem de erro
-      // sobre o arquivo que está carregado e certo.
-      usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
-        ..responder('GET /exportacoes/dev-1.csv', 500, {
-          'mensagem': 'Algo deu errado',
-          'campo': null,
-          'regra': null,
-        });
-      final montado = montar(api);
-
-      await tester.pumpWidget(montado.arvore);
-      await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
-
-      final csv = api.segurar('GET /exportacoes/dev-1.csv');
-      await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
-      await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
-      await tester.pumpAndSettle();
-
-      csv.complete();
-      await tester.pumpAndSettle();
-
-      expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-      expect(find.textContaining('Algo deu errado'), findsNothing);
-    });
-
-    testWidgets('RN-145 — voltar a um formato já gerado não pede o arquivo de novo', (
+    testWidgets('RN-145 — sem Pro o botão vira "Assinar pra exportar" e abre o plano', (
       tester,
     ) async {
-      // Cada pedido conta um relatório no mês (RN-145). Ir e voltar entre PDF e CSV somava três
-      // "relatórios gerados" para quem fechou o sheet sem mandar nada.
       usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 200, arquivo())
-        ..responder('GET /exportacoes/dev-1.csv', 200, arquivo(nome: 'Carlos-Silva-historico.csv'));
-      final montado = montar(api);
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
 
-      await tester.pumpWidget(montado.arvore);
+      await abrirExportar(tester, api);
+
+      // A folha abre inteira: o que a assinatura compra é o botão de gerar, e escondê-la
+      // esconderia o que se está vendendo.
+      expect(find.text('CSV'), findsOneWidget);
+      expect(find.text('Assinar pra exportar'), findsOneWidget);
+      // E nem pede prévia: a rota também é Pro, e o 402 só faria barulho.
+      expect(api.chamadas.where((c) => c.contains('previa')), isEmpty);
+
+      await tester.tap(find.text('Assinar pra exportar'));
       await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
-
-      for (var volta = 0; volta < 2; volta++) {
-        await tester.tap(find.bySemanticsLabel('Formato PDF. Trocar para CSV'));
-        await tester.pumpAndSettle();
-        expect(find.text('Carlos-Silva-historico.csv'), findsOneWidget);
-        await tester.tap(find.bySemanticsLabel('Formato CSV. Trocar para PDF'));
-        await tester.pumpAndSettle();
-        expect(find.text('Carlos-Silva-historico.pdf'), findsOneWidget);
-      }
-
-      // Uma vez cada, e não uma por toque.
-      expect(api.chamadas.where((c) => c == 'GET /exportacoes/dev-1.pdf').length, 1);
-      expect(api.chamadas.where((c) => c == 'GET /exportacoes/dev-1.csv').length, 1);
+      expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
     });
 
-    testWidgets('RN-145 — sem Pro, o sheet dá lugar ao convite do plano', (tester) async {
+    testWidgets('RN-145 — o 402 na geração abre o plano, e não uma mensagem de erro', (
+      tester,
+    ) async {
+      // O perfil pode estar velho: quem assinou e deixou vencer chega aqui como Pro na tela e
+      // não-Pro no servidor.
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 402, {
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder('GET /exportacoes/dados.csv?periodo=tudo', 402, {
           'mensagem': 'Isso faz parte do Me Deve Pro.',
           'campo': null,
           'regra': 'RN-145',
         });
 
-      await tester.pumpWidget(montar(api).arvore);
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Gerar planilha'));
       await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, SaidasAnotadas());
 
-      expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
-      expect(find.text('Compartilhar'), findsNothing);
+      // A folha fecha e a área do Pro abre — aqui `12b`, porque o perfil que a tela tem ainda
+      // diz que a assinatura está ativa. É lá que a pessoa vê o que houve com ela; ficar na
+      // folha com uma mensagem de erro não levaria a lugar nenhum.
+      expect(find.text('Gerar planilha'), findsNothing);
+      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
     });
 
-    testWidgets('falha ao gerar aparece no lugar do resumo', (tester) async {
+    testWidgets('a falha ao gerar vira aviso, e a folha continua aberta', (tester) async {
       usarFrameDoDesign(tester);
-      final api = ApiDeTeste()
-        ..responder('GET /devedores', 200, lista)
+      final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil(pro: true))
-        ..responder('GET /devedores/dev-1', 200, detalhe())
-        ..responder('GET /exportacoes/dev-1.pdf', 500, {'detail': 'Internal Server Error'});
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder('GET /exportacoes/dados.csv?periodo=tudo', 500, {
+          'detail': 'Internal Server Error',
+        });
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
+
+      // O recorte montado continua na tela: fechar a folha jogaria fora a escolha inteira.
+      expect(find.text('Gerar planilha'), findsOneWidget);
+      expect(find.textContaining('Não consegui'), findsWidgets);
+    });
+
+    testWidgets('`25b` — o PDF sai pelo mesmo caminho, com o outro título', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/dados.pdf?periodo=tudo',
+          200,
+          arquivoExportado(nome: 'me-deve-tudo-2026-08-27.pdf', conteudo: 'pdf'),
+        );
       final montado = montar(api);
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
-      await abrirCompartilhar(tester, api, montado.saidas);
-
-      expect(find.textContaining('Não conseguimos falar com a nuvem'), findsOneWidget);
-      await tester.tap(find.text('Compartilhar'));
+      await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
-      expect(montado.saidas.arquivos, isEmpty);
+      await tester.tap(find.text('Exportar dados'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar relatório'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Relatório pronto'), findsOneWidget);
+      // Arquivo pequeno sai em bytes: "0 KB" pareceria arquivo vazio.
+      expect(find.textContaining('3 B'), findsOneWidget);
+
+      await tester.tap(find.text('Salvar no celular'));
+      await tester.pumpAndSettle();
+      expect(montado.saidas.arquivos.single.tipo, 'application/pdf');
+    });
+
+    testWidgets('a prévia que não vem não impede exportar', (tester) async {
+      // RN-177 — a frase é um extra: sem ela a folha diz o que vai sair sem prometer número,
+      // e o erro de verdade aparece se a geração falhar.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 500, {'detail': 'oops'});
+
+      await abrirExportar(tester, api);
+
+      expect(
+        find.textContaining('o histórico do recorte escolhido', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('Gerar planilha'), findsOneWidget);
+    });
+
+    testWidgets('`25b` — escolher datas manda o intervalo para o servidor', (tester) async {
+      // O calendário é o do sistema, e ele abre no mês corrente com o futuro desabilitado: as
+      // datas do teste saem do relógio de verdade, senão o teste só passaria no mês em que foi
+      // escrito.
+      usarFrameDoDesign(tester);
+      final hoje = DateTime.now();
+      final primeiro = DateTime(hoje.year, hoje.month);
+
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+      // A prévia do novo recorte não é roteirizada de propósito: o que este teste prova é
+      // que o intervalo escolhido no calendário chega ao servidor. Que a frase suporta a
+      // prévia faltando está no teste acima.
+      ;
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Escolher datas'));
+      await tester.pumpAndSettle();
+
+      // Dois calendários: "de" e "até".
+      await tester.tap(find.text('1').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      // O segundo já abre em hoje, que é o fim do intervalo: basta confirmar.
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      String ddmm(DateTime dia) =>
+          '${dia.day.toString().padLeft(2, '0')}/${dia.month.toString().padLeft(2, '0')}';
+      expect(find.text('${ddmm(primeiro)} a ${ddmm(hoje)}'), findsOneWidget);
+      expect(api.urls.last.query, contains('periodo=datas'));
+    });
+
+    testWidgets('desistir do calendário deixa o recorte como estava', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa());
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Escolher datas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Escolher datas'), findsOneWidget);
+      expect(find.text('Gerar planilha'), findsOneWidget);
+    });
+
+    testWidgets('`25b` — "Escolher pessoas" filtra o arquivo', (tester) async {
+      // É este filtro que cobre o export de uma pessoa, no lugar do item que saiu do menu `4e`.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder('GET /devedores', 200, lista)
+        ..responder(
+          'GET /exportacoes/previa?periodo=tudo&pessoas=dev-1',
+          200,
+          previa(dividas: 1, pagamentos: 1, pessoas: 1),
+        );
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Escolher pessoas'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Carlos Silva'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Usar 1 escolhida'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 pessoa'), findsOneWidget);
+      expect(api.urls.last.query, contains('pessoas=dev-1'));
+    });
+
+    testWidgets('o tamanho aparece em KB quando o arquivo passa de mil bytes', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/dados.csv?periodo=tudo',
+          200,
+          arquivoExportado(
+            nome: 'me-deve-tudo-2026-08-27.csv',
+            conteudo: 'a' * 2600,
+            resumo: '38 dívidas · 51 pagamentos',
+          ),
+        );
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
+
+      // Contado sobre os bytes, e não sobre o base64, que é um terço maior.
+      expect(find.textContaining('3 KB'), findsOneWidget);
+    });
+
+    testWidgets('desistir da lista de pessoas e do segundo calendário não muda nada', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder('GET /devedores', 200, lista);
+
+      await abrirExportar(tester, api);
+
+      // A lista de pessoas, fechada pelo véu.
+      await tester.tap(find.text('Escolher pessoas'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(206, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('Escolher pessoas'), findsOneWidget);
+
+      // E o intervalo abandonado no segundo calendário: sem as duas datas não há recorte.
+      await tester.tap(find.text('Escolher datas'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Escolher datas'), findsOneWidget);
+
+      // "Todo mundo" já era o recorte: tocar nele de novo não pede prévia nenhuma.
+      final antes = api.urls.length;
+      await tester.tap(find.text('Todo mundo'));
+      await tester.pumpAndSettle();
+      expect(api.urls.length, antes);
+    });
+
+    testWidgets('resposta sem corpo não vira frase nem arquivo', (tester) async {
+      // O client devolve nulo quando o corpo vem vazio. Sem a guarda, a folha abriria `25c`
+      // com um arquivo que não existe.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responderVazio('GET /exportacoes/previa?periodo=tudo', 204)
+        ..responderVazio('GET /exportacoes/dados.csv?periodo=tudo', 204);
+
+      await abrirExportar(tester, api);
+      expect(
+        find.textContaining('o histórico do recorte escolhido', findRichText: true),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Planilha pronta'), findsNothing);
+      expect(find.text('Gerar planilha'), findsOneWidget);
+    });
+
+    testWidgets('`4e` — o menu do detalhe não exporta mais', (tester) async {
+      // Um caminho só para exportar: o item saiu daqui e virou o bloco "Seus dados" de `25a`.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Compartilhar histórico'), findsNothing);
+      expect(find.text('Editar dívida'), findsOneWidget);
     });
   });
 

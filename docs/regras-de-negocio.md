@@ -457,3 +457,23 @@ malicioso — consegue apagar dados. É a defesa contra injeção de prompt.
 **RN-173** — ações reversíveis do Téo executam direto e aparecem com "Desfazer" na conversa (RN-120).
 
 **RN-174** — o Téo enxerga apenas os dados do usuário autenticado. Toda tool aplica RN-091.
+
+**RN-175** — a exportação de `25b` é **geral**: sai de Ajustes, cobre todo mundo e o filtro
+"Escolher pessoas" é que a estreita para uma pessoa só. O período escolhe as dívidas pela
+**atividade** — empréstimo ou pagamento dentro dele —, e cada dívida escolhida entra com o
+histórico inteiro. Cortar os pagamentos antigos de uma dívida que entrou faria a coluna de saldo
+descer de um número que o arquivo não mostra, e o arquivo é a prova do acerto entre duas pessoas.
+
+**RN-176** — o recorte é validado antes de virar arquivo: período fora dos quatro de `25b`, "datas"
+sem as duas datas, ou intervalo invertido são recusados com 422. Sem isso, um intervalo de trás
+para frente devolveria um arquivo vazio, que se lê como "não há nada" em vez de "o pedido estava
+errado".
+
+**RN-177** — a frase de `25b` ("vai sair 1 planilha com 38 dívidas e 51 pagamentos") sai da
+**mesma** seleção que gera o arquivo. E a prévia não conta relatório: ela é chamada a cada toque
+nos filtros, e contada como exportação faria o "N relatórios gerados este mês" de `12b` subir
+sozinho enquanto a pessoa ainda decidia o formato.
+
+**RN-178** — o nome do arquivo carrega o recorte e o dia: `me-deve-tudo-2026-09-04.csv`. Dois
+exports na mesma pasta não podem se sobrescrever, e quem recebe o arquivo meses depois precisa
+saber o que tem dentro sem abrir.

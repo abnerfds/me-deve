@@ -616,3 +616,248 @@ async def test_renovacao_com_token_vencido_e_recusada(
         "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
     )
     assert resposta.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# Exportação geral — `25a`, `25b`, `25c`
+# ---------------------------------------------------------------------------
+
+
+async def _cenario_de_exportacao(cliente: AsyncClient, conta: Conta) -> tuple[str, str]:
+    """Duas pessoas, três dívidas e dois pagamentos, espalhados no tempo."""
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=conta.cabecalho)).json()
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-08-10"},
+        headers=conta.cabecalho,
+    )
+    bianca = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Bianca Ramos", "valor_centavos": 8000, "emprestado_em": "2026-08-26"},
+            headers=conta.cabecalho,
+        )
+    ).json()
+    return carlos["id"], bianca["id"]
+
+
+async def test_exportacao_geral_traz_todo_mundo_num_arquivo_so(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`25b` — a folha de Ajustes exporta o conjunto, e não uma pessoa (RN-175)."""
+    await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get("/exportacoes/dados.csv", headers=marina.cabecalho)
+    assert resposta.status_code == 200, resposta.text
+    nome, conteudo, resumo = _arquivo(resposta)
+
+    # RN-178 — o nome carrega o recorte e o dia, para dois exports não se sobrescreverem.
+    assert nome == "me-deve-tudo-2026-08-27.csv"
+    assert resumo == "2 dívidas · 1 pagamento"
+
+    linhas = conteudo.decode("utf-8").strip().splitlines()
+    assert linhas[0].startswith("pessoa;divida")
+    # Em ordem de nome, e com o histórico inteiro de cada dívida.
+    assert linhas[1].startswith("Bianca Ramos;")
+    assert "Carlos Silva;Conserto do carro" in linhas[2]
+    assert "R$ 150,00;2026-08-10;R$ 450,00" in linhas[2]
+
+
+async def test_o_periodo_escolhe_as_dividas_pela_atividade(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-175 — "Este mês" traz o que **aconteceu** no mês, e o histórico inteiro do que entrou.
+
+    A dívida do Carlos é de junho e teria ficado de fora por data de empréstimo; o pagamento de
+    agosto é que a põe no arquivo. E, entrando, ela entra com tudo: cortar os pagamentos antigos
+    faria a coluna de saldo descer de um número que o arquivo não mostra.
+    """
+    await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get("/exportacoes/dados.csv?periodo=mes", headers=marina.cabecalho)
+    nome, conteudo, resumo = _arquivo(resposta)
+    assert nome == "me-deve-2026-08-2026-08-27.csv"
+    assert resumo == "2 dívidas · 1 pagamento"
+    assert "Conserto do carro" in conteudo.decode("utf-8")
+
+    # Um intervalo que termina antes do pagamento deixa a dívida de junho de fora.
+    antes = await cliente.get(
+        "/exportacoes/dados.csv?periodo=datas&de=2026-08-20&ate=2026-08-27",
+        headers=marina.cabecalho,
+    )
+    nome, conteudo, resumo = _arquivo(antes)
+    assert nome == "me-deve-2026-08-20-a-2026-08-27-2026-08-27.csv"
+    assert resumo == "1 dívida · 0 pagamentos"
+    assert "Conserto do carro" not in conteudo.decode("utf-8")
+
+
+async def test_escolher_pessoas_filtra_e_respeita_o_dono(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta, bob: Conta
+) -> None:
+    """RN-175 com RN-091 — "Escolher pessoas" cobre o export de uma pessoa; de outro dono, 404.
+
+    Devolver arquivo vazio diria que a pessoa não tem dívidas, quando o que houve é que ela não
+    é dele.
+    """
+    carlos, _ = await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+    await _virar_pro(sessao_da_api, bob)
+    do_bob = (await cliente.post("/dividas", json=CONSERTO, headers=bob.cabecalho)).json()
+
+    resposta = await cliente.get(
+        f"/exportacoes/dados.csv?pessoas={carlos}", headers=marina.cabecalho
+    )
+    nome, conteudo, resumo = _arquivo(resposta)
+    assert nome == "me-deve-tudo-1-pessoas-2026-08-27.csv"
+    assert resumo == "1 dívida · 1 pagamento"
+    assert "Bianca Ramos" not in conteudo.decode("utf-8")
+
+    alheia = await cliente.get(
+        f"/exportacoes/dados.csv?pessoas={do_bob['id']}", headers=marina.cabecalho
+    )
+    assert alheia.status_code == 404
+
+
+async def test_a_previa_conta_o_que_o_arquivo_traz(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-177 — a frase de `25b` sai da mesma seleção do arquivo, e não de outra contagem."""
+    await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+
+    previa = (await cliente.get("/exportacoes/previa", headers=marina.cabecalho)).json()
+    assert previa == {"dividas": 2, "pagamentos": 1, "pessoas": 2, "titulo": "Tudo"}
+
+    _, _, resumo = _arquivo(await cliente.get("/exportacoes/dados.csv", headers=marina.cabecalho))
+    assert resumo == "2 dívidas · 1 pagamento"
+
+    recorte = "?periodo=datas&de=2026-08-20&ate=2026-08-27"
+    previa = (await cliente.get(f"/exportacoes/previa{recorte}", headers=marina.cabecalho)).json()
+    assert previa["titulo"] == "De 20/08/2026 a 27/08/2026"
+    _, _, resumo = _arquivo(
+        await cliente.get(f"/exportacoes/dados.csv{recorte}", headers=marina.cabecalho)
+    )
+    assert resumo == f"{previa['dividas']} dívida · {previa['pagamentos']} pagamentos"
+
+
+async def test_a_previa_nao_conta_relatorio(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-177 — abrir a folha e mexer nos filtros não é gerar relatório.
+
+    A prévia é chamada a cada toque em `25b`; contada como exportação, o "N relatórios gerados
+    este mês" de `12b` subiria sozinho enquanto a pessoa ainda decidia o formato.
+    """
+    await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+
+    for periodo in ("tudo", "mes", "ano"):
+        await cliente.get(f"/exportacoes/previa?periodo={periodo}", headers=marina.cabecalho)
+
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["relatorios_no_mes"] == 0
+
+    await cliente.get("/exportacoes/dados.csv", headers=marina.cabecalho)
+    perfil = (await cliente.get("/configuracoes", headers=marina.cabecalho)).json()
+    assert perfil["relatorios_no_mes"] == 1
+
+
+async def test_recorte_sem_sentido_e_recusado(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-176 — período que não existe, data faltando e intervalo invertido não viram arquivo."""
+    await _virar_pro(sessao_da_api, marina)
+
+    for consulta in (
+        "?periodo=semana",
+        "?periodo=datas",
+        "?periodo=datas&de=2026-08-27",
+        "?periodo=datas&de=2026-08-27&ate=2026-08-01",
+    ):
+        resposta = await cliente.get(f"/exportacoes/dados.csv{consulta}", headers=marina.cabecalho)
+        assert resposta.status_code == 422, consulta
+        assert resposta.json()["regra"] == "RN-176"
+
+
+async def test_exportacao_geral_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-145 — sem assinatura o botão de `25b` vira "Assinar pra exportar" e abre `4f`."""
+    await _cenario_de_exportacao(cliente, marina)
+
+    for caminho in ("previa", "dados.csv", "dados.pdf"):
+        resposta = await cliente.get(f"/exportacoes/{caminho}", headers=marina.cabecalho)
+        assert resposta.status_code == 402, caminho
+        assert resposta.json()["regra"] == "RN-145"
+
+
+async def test_o_pdf_geral_abre_e_traz_as_duas_pessoas(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`25b` — "Relatório pronto pra imprimir", com uma seção por pessoa."""
+    await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
+    nome, conteudo, _ = _arquivo(resposta)
+    assert nome == "me-deve-tudo-2026-08-27.pdf"
+
+    texto = "".join(pagina.extract_text() for pagina in PdfReader(io.BytesIO(conteudo)).pages)
+    assert "Me Deve — Tudo" in texto
+    assert "Carlos Silva" in texto
+    assert "Bianca Ramos" in texto
+    assert "2 dívidas · 1 pagamento" in texto
+
+
+async def test_o_ano_tem_nome_de_arquivo_proprio(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-178 — cada recorte de `25b` deixa a marca dele no nome do arquivo."""
+    await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+
+    resposta = await cliente.get("/exportacoes/dados.csv?periodo=ano", headers=marina.cabecalho)
+    nome, _, _ = _arquivo(resposta)
+    assert nome == "me-deve-2026-2026-08-27.csv"
+
+
+async def test_o_pdf_geral_vira_a_pagina_quando_a_lista_nao_cabe(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """`25b` — trinta pessoas com histórico não cabem numa página.
+
+    Sem a quebra, o reportlab continua escrevendo abaixo da margem: as linhas saem fora do papel
+    e o arquivo chega com metade do histórico invisível — pior do que faltar, porque parece
+    completo.
+    """
+    await _virar_pro(sessao_da_api, marina)
+    for indice in range(30):
+        devedor = (
+            await cliente.post(
+                "/dividas",
+                json={
+                    "nome": f"Pessoa {indice:02d}",
+                    "valor_centavos": 50000,
+                    "emprestado_em": "2026-06-02",
+                    "descricao": "Empréstimo",
+                },
+                headers=marina.cabecalho,
+            )
+        ).json()
+        for dia in ("2026-07-10", "2026-08-10"):
+            await cliente.post(
+                f"/devedores/{devedor['id']}/pagamentos",
+                json={"valor_centavos": 10000, "pago_em": dia},
+                headers=marina.cabecalho,
+            )
+
+    resposta = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
+    _, conteudo, resumo = _arquivo(resposta)
+    assert resumo == "30 dívidas · 60 pagamentos"
+
+    paginas = PdfReader(io.BytesIO(conteudo)).pages
+    assert len(paginas) > 1
+    texto = "".join(pagina.extract_text() for pagina in paginas)
+    # A primeira e a última pessoa aparecem: a virada de página não come ninguém.
+    assert "Pessoa 00" in texto
+    assert "Pessoa 29" in texto

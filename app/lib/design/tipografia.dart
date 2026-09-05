@@ -278,6 +278,28 @@ abstract final class Tipos {
   /// escreve o mês um ponto maior.
   static final rotuloDoMesCompacto = _base.copyWith(fontSize: 12, height: 14 / 12);
 
+  /// 12/800 com 0,4 de espaçamento — "SEUS DADOS", o rótulo de grupo de `25a`.
+  static final rotuloDoGrupo = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.4,
+  );
+
+  /// 13/700 — "Formato", "Período", "Quem": o rótulo de cada seção da folha (`25b`).
+  static final rotuloDaSecao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
+
+  /// 15/800 — "CSV" e "PDF" no cartão de formato (`25b`).
+  static final nomeDoFormato = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+
+  /// 12/1,4 — a linha que explica o formato (`25b`).
+  static final descricaoDoFormato = _base.copyWith(fontSize: 12, height: 1.4);
+
+  /// 14 — o chip de período e de "quem" (`25b`). O peso muda com a escolha.
+  static final chipDoRecorte = _base.copyWith(fontSize: 14);
+
+  /// 13/1,5 — a frase que traduz o recorte antes de gerar (`25b`).
+  static final fraseDoRecorte = _base.copyWith(fontSize: 13, height: 1.5);
+
   /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
   static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 

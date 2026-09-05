@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.dependencias import Agora, Config, Sessao, UsuarioAtual
 from app.esquemas import devedores as esquemas
@@ -206,6 +208,51 @@ async def exportar_mes_em_pdf(
     """
     agora = relogio.agora()
     arquivo = await exportacao.exportar_mes(sessao, usuario, ano, mes, agora)
+    await exportacao.registrar(sessao, usuario, "pdf", agora)
+    await sessao.commit()
+    return arquivo
+
+
+def _recorte(
+    periodo: str = "tudo",
+    de: date | None = None,
+    ate: date | None = None,
+    pessoas: Annotated[list[uuid.UUID] | None, Query()] = None,
+) -> exportacao.Recorte:
+    """`25b` — os três controles da folha viram um recorte só, igual nas três rotas."""
+    return exportacao.Recorte(periodo=periodo, de=de, ate=ate, pessoas=tuple(pessoas or ()))
+
+
+Do = Annotated[exportacao.Recorte, Depends(_recorte)]
+
+
+@rotas.get("/exportacoes/previa")
+async def previa_da_exportacao(
+    recorte: Do, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.PreviaDaExportacao:
+    """`25b` — a frase acima do botão. Não gera arquivo e não conta relatório (RN-177)."""
+    return await exportacao.previa(sessao, usuario, recorte, relogio.agora())
+
+
+@rotas.get("/exportacoes/dados.csv")
+async def exportar_dados_em_csv(
+    recorte: Do, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.ArquivoExportado:
+    """`25b` — "Gerar planilha". Recurso Pro (RN-145)."""
+    agora = relogio.agora()
+    arquivo = await exportacao.exportar_dados(sessao, usuario, recorte, agora, "csv")
+    await exportacao.registrar(sessao, usuario, "csv", agora)
+    await sessao.commit()
+    return arquivo
+
+
+@rotas.get("/exportacoes/dados.pdf")
+async def exportar_dados_em_pdf(
+    recorte: Do, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+) -> esquemas.ArquivoExportado:
+    """`25b` — "Gerar relatório". Recurso Pro (RN-145)."""
+    agora = relogio.agora()
+    arquivo = await exportacao.exportar_dados(sessao, usuario, recorte, agora, "pdf")
     await exportacao.registrar(sessao, usuario, "pdf", agora)
     await sessao.commit()
     return arquivo

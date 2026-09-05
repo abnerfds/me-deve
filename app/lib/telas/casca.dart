@@ -86,12 +86,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   Future<void> _abrirDevedor(String devedorId) {
     return _abrir(
-      FluxoDoDetalhe(
-        devedorId: devedorId,
-        hoje: _hoje,
-        aoPrecisarDoPro: () => unawaited(_abrirPro()),
-        aoRegistrarPagamento: _contarPagamento,
-      ),
+      FluxoDoDetalhe(devedorId: devedorId, hoje: _hoje, aoRegistrarPagamento: _contarPagamento),
     );
   }
 

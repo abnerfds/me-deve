@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +8,6 @@ import '../../dados/dinheiro.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/detalhe.dart';
-import '../../dados/links.dart';
 import '../../design/cores.dart';
 import '../../design/componentes/menus.dart';
 import '../../design/componentes/sheet.dart';
@@ -19,7 +17,6 @@ import '../../design/tipografia.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
 import '../pagamento/sheet_pagamento.dart';
-import '../dividas/sheet_compartilhar.dart';
 import 'tela_detalhe.dart';
 import 'tela_editar_divida.dart';
 
@@ -31,16 +28,12 @@ class FluxoDoDetalhe extends ConsumerStatefulWidget {
   const FluxoDoDetalhe({
     required this.devedorId,
     required this.hoje,
-    this.aoPrecisarDoPro,
     this.aoRegistrarPagamento,
     super.key,
   });
 
   final String devedorId;
   final DateTime hoje;
-
-  /// RN-145 — sem Pro, a exportação abre o convite do plano em vez de um erro.
-  final VoidCallback? aoPrecisarDoPro;
 
   /// O Início conta os pagamentos para o intersticial de RN-151.
   final Future<void> Function({required bool quitou})? aoRegistrarPagamento;
@@ -280,16 +273,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
             aoTocar: () {
               Navigator.of(contexto).pop();
               unawaited(_renomear(devedor));
-            },
-          ),
-          ItemDeMenu(
-            titulo: Icones.compartilhar.nome,
-            descricao: 'PDF com os pagamentos (Pro)',
-            icone: Icones.compartilhar.desenho,
-            neutro: true,
-            aoTocar: () {
-              Navigator.of(contexto).pop();
-              unawaited(_compartilhar(devedor));
             },
           ),
           ItemDeMenu(
@@ -570,25 +553,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// `11f` — gera o arquivo e entrega. RN-145: quem diz se há Pro é a chamada, não o app.
-  Future<void> _compartilhar(DetalheDoDevedor devedor) async {
-    await abrirSheet<void>(
-      context,
-      (contexto) => _SheetDeExportacao(
-        devedor: devedor,
-        exportar: (formato) => chamarApi(
-          ref,
-          () => formato == 'PDF'
-              ? ref.read(devedoresApiProvider).exportarHistoricoEmPdf(devedor.id)
-              : ref.read(devedoresApiProvider).exportarHistorico(devedor.id),
-        ),
-        saidas: ref.read(saidasProvider),
-        aoPrecisarDoPro: () {
-          Navigator.of(contexto).pop();
-          widget.aoPrecisarDoPro?.call();
-        },
-      ),
-    );
-  }
 
   Future<void> _desfazer(String journalId) async {
     final certo = await _executar(
@@ -748,123 +712,6 @@ class _TelaDeEdicaoState extends State<_TelaDeEdicao> {
           });
         }
       },
-    );
-  }
-}
-
-/// O sheet de `11f`, com o arquivo sendo gerado enquanto ele está aberto.
-///
-/// A exportação acontece aqui dentro para o estado "gerando" existir de verdade: fora, o sheet
-/// só abria com o trabalho já feito e o carregando nunca aparecia.
-class _SheetDeExportacao extends StatefulWidget {
-  const _SheetDeExportacao({
-    required this.devedor,
-    required this.exportar,
-    required this.saidas,
-    required this.aoPrecisarDoPro,
-  });
-
-  final DetalheDoDevedor devedor;
-  final Future<ArquivoExportado?> Function(String formato) exportar;
-  final Saidas saidas;
-  final VoidCallback aoPrecisarDoPro;
-
-  @override
-  State<_SheetDeExportacao> createState() => _SheetDeExportacaoState();
-}
-
-class _SheetDeExportacaoState extends State<_SheetDeExportacao> {
-  String _formato = 'PDF';
-  bool _gerando = false;
-  String? _erro;
-
-  /// O que já foi gerado nesta abertura, por formato.
-  ///
-  /// Voltar a um formato que já veio não pede o arquivo de novo: além da espera e do tráfego,
-  /// cada pedido conta um relatório em RN-145, e ir e voltar entre PDF e CSV somava três
-  /// "relatórios gerados este mês" para quem fechou o sheet sem mandar nada.
-  final Map<String, ArquivoExportado> _prontos = {};
-
-  ArquivoExportado? get _arquivo => _prontos[_formato];
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_gerar());
-  }
-
-  /// Qual geração está valendo. Trocar o formato duas vezes rápido deixava duas no ar, e quem
-  /// respondesse por último vencia — o selo podia dizer "PDF" com o CSV carregado.
-  int _geracao = 0;
-
-  Future<void> _gerar() async {
-    final pedido = _formato;
-    if (_prontos.containsKey(pedido)) {
-      // Já veio antes. A geração que estiver no ar deixa de valer aqui e não só quando
-      // responder: sem isto o sheet ficava girando para sempre em cima de um arquivo pronto,
-      // esperando o outro formato que ninguém mais quer.
-      _geracao++;
-      if (_gerando) setState(() => _gerando = false);
-      return;
-    }
-
-    final minha = ++_geracao;
-    setState(() {
-      _gerando = true;
-      _erro = null;
-    });
-    try {
-      final arquivo = await widget.exportar(pedido);
-      if (!mounted || minha != _geracao || arquivo == null) return;
-      setState(() => _prontos[pedido] = arquivo);
-    } catch (bruto) {
-      if (!mounted || minha != _geracao) return;
-      final falha = FalhaNaTela.de(bruto);
-      // RN-145 — sem Pro, o convite do plano no lugar de uma mensagem de erro.
-      if (falha.precisaSerPro) {
-        widget.aoPrecisarDoPro();
-        return;
-      }
-      setState(() => _erro = falha.mensagem);
-    } finally {
-      // Só a geração mais nova destrava os botões: senão a primeira a terminar liberava
-      // "Mandar no WhatsApp" com o arquivo da outra ainda vindo.
-      if (mounted && minha == _geracao) setState(() => _gerando = false);
-    }
-  }
-
-  /// `11f` — [comMensagem] só na folha do sistema: quem salva no celular não quer a cobrança
-  /// escrita junto do arquivo.
-  Future<void> _entregar({required bool comMensagem}) async {
-    final arquivo = _arquivo;
-    if (arquivo == null) return;
-
-    await widget.saidas.compartilharArquivo(
-      nome: arquivo.nome,
-      conteudo: base64Decode(arquivo.conteudoBase64),
-      tipo: arquivo.tipo,
-      texto: comMensagem ? widget.devedor.mensagemDeCobranca : null,
-    );
-    if (mounted) Navigator.of(context).pop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final arquivo = _arquivo;
-    return SheetDeCompartilhar(
-      nomeDoArquivo: arquivo?.nome ?? 'Gerando o arquivo…',
-      resumo: _erro ?? (arquivo == null ? 'só um instante' : '${arquivo.resumo} · gerado agora'),
-      formato: _formato,
-      gerando: _gerando,
-      aoTrocarFormato: (formato) {
-        setState(() {
-          _formato = formato;
-          _erro = null;
-        });
-        unawaited(_gerar());
-      },
-      aoCompartilhar: () => unawaited(_entregar(comMensagem: true)),
-      aoSalvarNoCelular: () => unawaited(_entregar(comMensagem: false)),
     );
   }
 }

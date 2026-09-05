@@ -255,6 +255,8 @@ class ApiClient {
           return PedidoDeTrocaDeSenha.fromJson(value);
         case 'Perfil':
           return Perfil.fromJson(value);
+        case 'PreviaDaExportacao':
+          return PreviaDaExportacao.fromJson(value);
         case 'RespostaDoTeo':
           return RespostaDoTeo.fromJson(value);
         case 'Resumo':

@@ -7,7 +7,11 @@ import '../../design/icones.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
-/// `11f` — Compartilhar histórico. Item do menu `4e`.
+/// `25c` (antes `11f`) — o arquivo pronto, de onde quer que ele tenha saído.
+///
+/// Um componente de resultado só, usado pelos dois caminhos: a exportação geral de `25b` e o
+/// PDF do mês que o Téo oferece na conversa. O que muda entre eles é o título e o selo do
+/// arquivo.
 ///
 /// Exportar é recurso Pro (RN-145); sem assinatura, quem chama abre o convite do plano (`4f`)
 /// em vez deste sheet.
@@ -17,11 +21,14 @@ class SheetDeCompartilhar extends StatelessWidget {
     required this.resumo,
     required this.aoCompartilhar,
     required this.aoSalvarNoCelular,
-    this.aoTrocarFormato,
     this.formato = 'PDF',
     this.gerando = false,
+    this.titulo = 'Compartilhar histórico',
     super.key,
   });
+
+  /// `25c` — "Planilha pronta" ou "Relatório pronto"; o caminho antigo diz o que vai fazer.
+  final String titulo;
 
   /// "Carlos-Silva-historico.pdf".
   final String nomeDoArquivo;
@@ -35,10 +42,6 @@ class SheetDeCompartilhar extends StatelessWidget {
   /// "PDF" ou "CSV" — os dois formatos que o Pro libera (`2a`).
   final String formato;
 
-  /// Toca no selo do formato para trocar. O desenho mostra o PDF, que é o caso do WhatsApp; o
-  /// CSV é a outra metade da promessa do Pro e não teria por onde sair.
-  final ValueChanged<String>? aoTrocarFormato;
-
   final bool gerando;
 
   @override
@@ -46,7 +49,7 @@ class SheetDeCompartilhar extends StatelessWidget {
     return SheetMeDeve(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Text('Compartilhar histórico', style: Tipos.tituloDoSheet),
+        Text(titulo, style: Tipos.tituloDoSheet),
         const SizedBox(height: Medidas.espaco16),
         _arquivo(context),
         const SizedBox(height: Medidas.espaco16),
@@ -59,6 +62,19 @@ class SheetDeCompartilhar extends StatelessWidget {
           rotulo: 'Salvar no celular',
           aoTocar: gerando ? null : aoSalvarNoCelular,
         ),
+        const SizedBox(height: Medidas.espaco16),
+        // `25c` — o que a pessoa mais precisa saber antes de tocar em "Compartilhar": o arquivo
+        // tem o histórico inteiro dela, e não sai daqui por conta própria.
+        SizedBox(
+          // A largura toda, senão o `textAlign` não tem o que centralizar: o sheet alinha os
+          // filhos à esquerda e a caixa do texto fica do tamanho da frase.
+          width: double.infinity,
+          child: Text(
+            'O arquivo fica no seu celular. A gente não envia pra ninguém.',
+            style: Tipos.minimo.copyWith(color: context.cores.textoSecundario, height: 1.5),
+            textAlign: TextAlign.center,
+          ),
+        ),
       ],
     );
   }
@@ -69,7 +85,7 @@ class SheetDeCompartilhar extends StatelessWidget {
       decoration: BoxDecoration(color: context.cores.fundo, borderRadius: Medidas.raioCampoBorda),
       child: Row(
         children: [
-          _SeloDoFormato(formato: formato, aoTrocar: aoTrocarFormato),
+          _SeloDoFormato(formato: formato),
           const SizedBox(width: Medidas.espaco12),
           Expanded(
             // O arquivo é anunciado inteiro, mas o selo tem nó próprio: ele é botão, e um
@@ -165,53 +181,34 @@ class _BotaoDeEnvio extends StatelessWidget {
   }
 }
 
-/// O selo do formato. Tocável quando há para onde trocar (`11f`).
+/// O selo do formato (`25c`): "CSV" ou "PDF" no retângulo vermelho de 40×48.
+///
+/// Já foi tocável, para trocar de formato aqui dentro. O formato passou a ser escolhido antes,
+/// em `25b`, e um selo que troca sozinho depois de o arquivo estar pronto só faria a pessoa
+/// esperar de novo pelo mesmo conteúdo.
 class _SeloDoFormato extends StatelessWidget {
-  const _SeloDoFormato({required this.formato, this.aoTrocar});
+  const _SeloDoFormato({required this.formato});
 
   final String formato;
-  final ValueChanged<String>? aoTrocar;
 
   @override
   Widget build(BuildContext context) {
-    final selo = Container(
+    // `25c` — a planilha é verde e o relatório é vermelho, como as duas cores que o app já usa
+    // para dizer "dado" e "documento". Um selo só, sempre vermelho, fazia o CSV parecer PDF.
+    final planilha = formato == 'CSV';
+    return Container(
       width: 40,
       height: 48,
       decoration: BoxDecoration(
-        color: context.cores.containerVermelho,
+        color: planilha ? context.cores.containerVerde : context.cores.containerVermelho,
         borderRadius: BorderRadius.circular(8),
       ),
       alignment: Alignment.center,
       child: Text(
         formato,
-        style: Tipos.minimoForte.copyWith(color: context.cores.erro, fontWeight: FontWeight.w800),
-      ),
-    );
-
-    final trocar = aoTrocar;
-    if (trocar == null) return selo;
-
-    final outro = formato == 'PDF' ? 'CSV' : 'PDF';
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'Formato $formato. Trocar para $outro',
-      // A ação vive no nó anunciado; sem ela o duplo-toque do TalkBack não troca formato.
-      onTap: () => trocar(outro),
-      excludeSemantics: true,
-      // `12d` — o anel de foco vale para todo componente que recebe foco.
-      child: AnelDeFoco.aoRedorDe(
-        raio: Medidas.espaco8,
-        // O selo é 40×48 no desenho (`11f`); o alvo, 48 nos dois lados. `SizedBox` em volta
-        // cresce só a área — o retângulo vermelho continua com a largura desenhada.
-        child: InkResponse(
-          onTap: () => trocar(outro),
-          radius: Medidas.alvoMinimo / 2,
-          child: SizedBox(
-            width: Medidas.alvoMinimo,
-            height: Medidas.alvoMinimo,
-            child: Center(child: selo),
-          ),
+        style: Tipos.minimoForte.copyWith(
+          color: planilha ? context.cores.acaoEscura : context.cores.erro,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:medeve_api/api.dart';
 
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/ajustes.dart';
+import '../../design/componentes/exportacao.dart';
 import '../../design/componentes/campos.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
@@ -24,6 +25,7 @@ class TelaAjustes extends StatelessWidget {
     required this.aoMudarLembreteDeAtraso,
     required this.aoMudarLembreteDiario,
     required this.aoAlterarSenha,
+    required this.aoExportar,
     required this.aoSair,
     required this.aoExcluirConta,
     required this.aoAbrirPro,
@@ -57,6 +59,10 @@ class TelaAjustes extends StatelessWidget {
   /// depois que o perfil chegou.
   /// `16d` — qual pele o app veste, e como trocá-la.
   final ThemeMode aparencia;
+
+  /// `25a` — abre a folha de exportação (`25b`). Sem Pro ela abre igual: o que a assinatura
+  /// compra é o botão de gerar, e esconder a folha esconderia o que se está vendendo.
+  final VoidCallback aoExportar;
   final ValueChanged<ThemeMode> aoEscolherAparencia;
 
   final void Function(Perfil perfil, bool valor) aoMudarLembreteDeAtraso;
@@ -170,6 +176,15 @@ class TelaAjustes extends StatelessWidget {
               ligado: dados.lembreteDiario,
               aoMudar: (valor) => aoMudarLembreteDiario(dados, valor),
             ),
+          ],
+        ),
+        const SizedBox(height: Medidas.espaco12),
+        // `25a` — um bloco próprio, entre os lembretes e a conta: separa "o que o app faz" de
+        // "o que é meu". É onde a pessoa procura os próprios dados.
+        GrupoDeAjustes(
+          linhas: [
+            const RotuloDoGrupo(texto: 'SEUS DADOS'),
+            LinhaDeExportar(pro: dados.pro, aoTocar: aoExportar),
           ],
         ),
         const SizedBox(height: Medidas.espaco12),

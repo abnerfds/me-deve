@@ -34,6 +34,8 @@ def openapi_publicado() -> dict[str, Any]:
 OBRIGATORIOS_POR_ESQUEMA: dict[str, set[str]] = {
     "AcaoDesfazivel": {"expira_em", "journal_id"},
     "ArquivoExportado": {"conteudo_base64", "nome", "resumo", "tipo"},
+    # Esquema novo do `t25`: nasce com estes quatro, e nenhuma versão instalada o recebe hoje.
+    "PreviaDaExportacao": {"dividas", "pagamentos", "pessoas", "titulo"},
     "BlocoDaConversa": {"tipo"},
     "CampoDaProposta": {"rotulo", "valor"},
     "ConfiguracoesAtualizadas": {"perfil"},

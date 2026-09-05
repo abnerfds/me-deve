@@ -14,6 +14,7 @@ import '../../design/componentes/sheet.dart';
 import '../inicio/tela_inicio.dart';
 import '../onboarding/entrar.dart';
 import 'tela_ajustes.dart';
+import 'fluxo_exportar.dart';
 import 'telas_de_conta.dart';
 
 /// Liga `1l` e as telas de conta (`9a`, `9b`, `9c`) à API.
@@ -200,6 +201,21 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     widget.aoSairDaConta();
   }
 
+  /// `25a` — a folha de exportação. Ela abre para quem não é Pro também: o que a assinatura
+  /// compra é o botão de gerar, e esconder a folha esconderia o que se está vendendo.
+  Future<void> _exportar() async {
+    await abrirSheet<void>(
+      context,
+      (_) => FluxoDeExportar(
+        pro: ref.read(perfilProvider)?.pro ?? false,
+        aoPrecisarDoPro: () {
+          Navigator.of(context).pop();
+          widget.aoAbrirPro();
+        },
+      ),
+    );
+  }
+
   Future<void> _excluirConta() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(builder: (_) => _FluxoDeExclusao(aoSairDaConta: widget.aoSairDaConta)),
@@ -227,6 +243,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       aoMudarLembreteDeAtraso: (perfil, valor) => unawaited(_mudarLembretes(perfil, atraso: valor)),
       aoMudarLembreteDiario: (perfil, valor) => unawaited(_mudarLembretes(perfil, diario: valor)),
       aoAlterarSenha: (perfil) => unawaited(_alterarSenha(perfil.email)),
+      aoExportar: () => unawaited(_exportar()),
       aoSair: () => unawaited(_sair()),
       aoExcluirConta: () => unawaited(_excluirConta()),
       aoAbrirPro: widget.aoAbrirPro,

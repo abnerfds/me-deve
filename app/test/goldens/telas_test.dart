@@ -24,6 +24,8 @@ import 'package:medeve/telas/dividas/tela_nova_divida.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
 import 'package:medeve/telas/onboarding/passos.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
+import 'package:medeve/telas/ajustes/sheet_exportar.dart';
+import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
 import 'package:medeve/telas/resumo/tela_resumo.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
@@ -400,6 +402,7 @@ void main() {
         aoMudarLembreteDeAtraso: (_, __) {},
         aoMudarLembreteDiario: (_, __) {},
         aoAlterarSenha: (_) {},
+        aoExportar: () {},
         aoSair: () {},
         aoExcluirConta: () {},
         aoAbrirPro: () {},
@@ -616,6 +619,49 @@ void main() {
     );
   });
 
+  testWidgets('25b — a folha de exportação', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: paletaClara.veuDoSheet,
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: SheetDeExportar(
+            recorte: const RecorteDaExportacao(),
+            previa: (dividas: 38, pagamentos: 51, pessoas: 4, titulo: 'Tudo'),
+            pro: true,
+            aoMudar: (_) {},
+            aoGerar: () {},
+            aoEscolherPessoas: () {},
+            aoEscolherDatas: () {},
+          ),
+        ),
+      ),
+      '25b-exportar',
+    );
+  });
+
+  testWidgets('25c — o arquivo pronto', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: paletaClara.veuDoSheet,
+        body: Align(
+          alignment: Alignment.bottomCenter,
+          child: SheetDeCompartilhar(
+            titulo: 'Planilha pronta',
+            nomeDoArquivo: 'me-deve-tudo-2026-09-04.csv',
+            resumo: '38 dívidas · 51 pagamentos · 24 KB',
+            formato: 'CSV',
+            aoCompartilhar: () {},
+            aoSalvarNoCelular: () {},
+          ),
+        ),
+      ),
+      '25c-arquivo-pronto',
+    );
+  });
+
   testWidgets('12d — desabilitado, foco visível e erro de valor', (tester) async {
     final comValor = TextEditingController(text: '50000');
     addTearDown(comValor.dispose);
@@ -764,6 +810,7 @@ void main() {
         aoMudarLembreteDeAtraso: (_, __) {},
         aoMudarLembreteDiario: (_, __) {},
         aoAlterarSenha: (_) {},
+        aoExportar: () {},
         aoSair: () {},
         aoExcluirConta: () {},
         aoAbrirPro: () {},

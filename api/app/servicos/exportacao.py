@@ -14,6 +14,7 @@ import io
 import re
 import uuid
 from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 
 from reportlab.lib.pagesizes import A4
@@ -23,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import dinheiro
 from app.dominio.erros import ErroDeRegra, PrecisaSerPro
-from app.dominio.modelos import Devedor
+from app.dominio.modelos import Devedor, Divida
 from app.dominio.relogio import FUSO
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
@@ -388,3 +389,277 @@ async def historico_em_pdf(
     tela.save()
 
     return nome_do_arquivo(devedor.nome, "pdf"), buffer.getvalue()
+
+
+@dataclass(frozen=True)
+class Recorte:
+    """`25b` — o que a folha de exportação decide: formato, período e quem.
+
+    O formato fica fora daqui de propósito: ele muda o arquivo, não a seleção, e a prévia de
+    `25b` precisa contar as mesmas linhas para os dois (RN-177).
+    """
+
+    periodo: str = "tudo"
+    de: date | None = None
+    ate: date | None = None
+    pessoas: tuple[uuid.UUID, ...] = ()
+
+
+#: Os quatro períodos de `25b`, na ordem em que ele os desenha.
+PERIODOS = ("tudo", "mes", "ano", "datas")
+
+
+def _intervalo(recorte: Recorte, hoje: date) -> tuple[date | None, date | None]:
+    """O período escolhido virado em duas datas — `None` de um lado é "sem limite"."""
+    if recorte.periodo == "mes":
+        return date(hoje.year, hoje.month, 1), hoje
+    if recorte.periodo == "ano":
+        return date(hoje.year, 1, 1), hoje
+    if recorte.periodo == "datas":
+        return recorte.de, recorte.ate
+    return None, None
+
+
+def validar_recorte(recorte: Recorte) -> None:
+    """RN-176 — o recorte precisa fazer sentido antes de virar arquivo."""
+    if recorte.periodo not in PERIODOS:
+        raise ErroDeRegra("RN-176", "Período que não existe.")
+    if recorte.periodo != "datas":
+        return
+    if recorte.de is None or recorte.ate is None:
+        raise ErroDeRegra("RN-176", "Escolha as duas datas.")
+    if recorte.de > recorte.ate:
+        raise ErroDeRegra("RN-176", "A primeira data vem antes da segunda.")
+
+
+def _no_periodo(divida: Divida, de: date | None, ate: date | None) -> bool:
+    """A dívida teve **alguma coisa** dentro do período: o empréstimo ou um pagamento."""
+    datas = [divida.emprestado_em, *[p.pago_em for p in divida.pagamentos if p.vale]]
+    return any((de is None or data >= de) and (ate is None or data <= ate) for data in datas)
+
+
+def selecionar(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) -> list[Devedor]:
+    """RN-175 — quem entra no arquivo, com o histórico **inteiro** de cada dívida escolhida.
+
+    O período escolhe as dívidas por atividade — empréstimo ou pagamento dentro dele. Ele não
+    corta os pagamentos de dentro de uma dívida escolhida: cortados, a coluna de saldo passaria
+    a descer de um número que o arquivo não mostra, e o arquivo é justamente a prova do acerto
+    entre duas pessoas.
+    """
+    de, ate = _intervalo(recorte, hoje)
+    escolhidos = []
+    for devedor in devedores:
+        if recorte.pessoas and devedor.identificador not in recorte.pessoas:
+            continue
+        dividas = tuple(d for d in devedor.dividas if _no_periodo(d, de, ate))
+        if dividas:
+            escolhidos.append(replace(devedor, dividas=dividas))
+    return escolhidos
+
+
+def contar(devedores: Sequence[Devedor]) -> tuple[int, int]:
+    """(dívidas, pagamentos) do que foi escolhido — os números da frase de `25b`."""
+    dividas = sum(len(d.dividas) for d in devedores)
+    pagamentos = sum(
+        1 for d in devedores for divida in d.dividas for p in divida.pagamentos if p.vale
+    )
+    return dividas, pagamentos
+
+
+def _apelido_do_recorte(recorte: Recorte, hoje: date) -> str:
+    """O pedaço do nome do arquivo que diz **qual** recorte é este."""
+    if recorte.periodo == "mes":
+        return f"{hoje.year}-{hoje.month:02d}"
+    if recorte.periodo == "ano":
+        return str(hoje.year)
+    if recorte.periodo == "datas" and recorte.de and recorte.ate:
+        return f"{recorte.de.isoformat()}-a-{recorte.ate.isoformat()}"
+    return "tudo"
+
+
+def nome_da_exportacao(recorte: Recorte, hoje: date, extensao: str) -> str:
+    """`25c` — "me-deve-tudo-2026-09-04.csv".
+
+    O nome carrega o recorte **e** o dia: dois exports diferentes na mesma pasta não podem se
+    sobrescrever, e quem recebe o arquivo meses depois precisa saber o que tem dentro sem abrir
+    (RN-178).
+    """
+    pessoas = f"-{len(recorte.pessoas)}-pessoas" if recorte.pessoas else ""
+    return f"me-deve-{_apelido_do_recorte(recorte, hoje)}{pessoas}-{hoje.isoformat()}.{extensao}"
+
+
+def _linhas_de_todos(devedores: Sequence[Devedor]) -> list[list[str]]:
+    """As mesmas colunas do CSV de `11f`, agora com todo mundo dentro do mesmo arquivo."""
+    linhas: list[list[str]] = []
+    for devedor in sorted(devedores, key=lambda d: (d.nome.lower(), str(d.identificador))):
+        for divida in sorted(
+            devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador))
+        ):
+            base = [
+                _celula(devedor.nome),
+                _celula(divida.descricao or ""),
+                dinheiro.formatar_reais(divida.valor_centavos),
+                divida.emprestado_em.isoformat(),
+                divida.vence_em.isoformat() if divida.vence_em else "",
+            ]
+            validos = [p for p in divida.pagamentos if p.vale]
+            if not validos:
+                linhas.append([*base, "", "", dinheiro.formatar_reais(divida.saldo)])
+                continue
+            restante = divida.valor_centavos
+            for pagamento in sorted(validos, key=lambda p: (p.pago_em, str(p.identificador))):
+                restante -= pagamento.valor_centavos
+                linhas.append(
+                    [
+                        *base,
+                        dinheiro.formatar_reais(pagamento.valor_centavos),
+                        pagamento.pago_em.isoformat(),
+                        dinheiro.formatar_reais(restante),
+                    ]
+                )
+    return linhas
+
+
+def _titulo_do_recorte(recorte: Recorte, hoje: date) -> str:
+    """Como o recorte se apresenta no topo do PDF e na frase de `25b`."""
+    if recorte.periodo == "mes":
+        return f"{MESES_POR_EXTENSO[hoje.month - 1].capitalize()} de {hoje.year}"
+    if recorte.periodo == "ano":
+        return f"Ano de {hoje.year}"
+    if recorte.periodo == "datas" and recorte.de and recorte.ate:
+        return f"De {recorte.de.strftime('%d/%m/%Y')} a {recorte.ate.strftime('%d/%m/%Y')}"
+    return "Tudo"
+
+
+def resumo_da_exportacao(dividas: int, pagamentos: int) -> str:
+    """A linha de `25c`: "38 dívidas · 51 pagamentos"."""
+    return (
+        f"{dividas} {'dívida' if dividas == 1 else 'dívidas'} · "
+        f"{pagamentos} {'pagamento' if pagamentos == 1 else 'pagamentos'}"
+    )
+
+
+def _dados_em_csv(devedores: Sequence[Devedor]) -> bytes:
+    buffer = io.StringIO()
+    escritor = csv.writer(buffer, delimiter=";")
+    escritor.writerow(CABECALHO)
+    escritor.writerows(_linhas_de_todos(devedores))
+    return buffer.getvalue().encode("utf-8")
+
+
+def _dados_em_pdf(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) -> bytes:
+    """O mesmo desenho de `11f`, com uma seção por pessoa."""
+    dividas, pagamentos = contar(devedores)
+    buffer = io.BytesIO()
+    tela = canvas.Canvas(buffer, pagesize=A4)
+    largura, altura = A4
+    titulo = _titulo_do_recorte(recorte, hoje)
+
+    tela.setTitle(f"Me Deve — {titulo}")
+    tela.setFont("Helvetica-Bold", 18)
+    tela.drawString(MARGEM, altura - MARGEM, f"Me Deve — {titulo}")
+    tela.setFont("Helvetica", 10)
+    tela.drawString(
+        MARGEM,
+        altura - MARGEM - 18,
+        f"{resumo_da_exportacao(dividas, pagamentos)} · gerado em {hoje.strftime('%d/%m/%Y')}",
+    )
+
+    y = altura - MARGEM - 52
+    for devedor in sorted(devedores, key=lambda d: (d.nome.lower(), str(d.identificador))):
+        if y < MARGEM + 80:
+            tela.showPage()
+            y = altura - MARGEM
+        tela.setFont("Helvetica-Bold", 12)
+        tela.drawString(MARGEM, y, devedor.nome)
+        tela.setFont("Helvetica", 10)
+        tela.drawString(
+            MARGEM + 260,
+            y,
+            f"em aberto {dinheiro.formatar_reais(devedor.total_aberto)}",
+        )
+        y -= 8
+        tela.line(MARGEM, y, largura - MARGEM, y)
+        y -= 16
+
+        for data, descricao, valor, saldo in _linhas_do_historico(devedor, hoje):
+            if y < MARGEM + 40:
+                tela.showPage()
+                tela.setFont("Helvetica", 10)
+                y = altura - MARGEM
+            tela.drawString(MARGEM, y, data)
+            tela.drawString(MARGEM + 90, y, descricao[:44])
+            tela.drawRightString(MARGEM + 400, y, valor)
+            tela.drawRightString(largura - MARGEM, y, saldo)
+            y -= 16
+        y -= 12
+
+    tela.showPage()
+    tela.save()
+    return buffer.getvalue()
+
+
+async def exportar_dados(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    recorte: Recorte,
+    agora: datetime,
+    formato: str,
+) -> esquemas.ArquivoExportado:
+    """`25b` e `25c` — a exportação geral: formato, período e quem, num arquivo só. Pro (RN-145)."""
+    validar_recorte(recorte)
+    exigir_pro(usuario, agora)
+
+    hoje = agora.astimezone(FUSO).date()
+    escolhidos = selecionar(await carregar_do_recorte(sessao, usuario, recorte), recorte, hoje)
+    dividas, pagamentos = contar(escolhidos)
+
+    if formato == "pdf":
+        conteudo = _dados_em_pdf(escolhidos, recorte, hoje)
+        tipo = "application/pdf"
+    else:
+        conteudo = _dados_em_csv(escolhidos)
+        tipo = "text/csv; charset=utf-8"
+
+    return esquemas.ArquivoExportado(
+        nome=nome_da_exportacao(recorte, hoje, "pdf" if formato == "pdf" else "csv"),
+        tipo=tipo,
+        conteudo_base64=base64.b64encode(conteudo).decode("ascii"),
+        resumo=resumo_da_exportacao(dividas, pagamentos),
+    )
+
+
+async def carregar_do_recorte(
+    sessao: AsyncSession, usuario: tabelas.Usuario, recorte: Recorte
+) -> list[Devedor]:
+    """Os devedores do recorte — cada pessoa escolhida passa por RN-091 antes de qualquer coisa.
+
+    Quem não é dono recebe 404 na pessoa que pediu, e não um arquivo vazio: silenciar o pedido
+    diria que a pessoa não tem dívidas, quando o que houve é que ela não é dele.
+    """
+    for pessoa in recorte.pessoas:
+        await repositorio.carregar_devedor(sessao, usuario.id, pessoa)
+    return list(await repositorio.carregar_devedores(sessao, usuario.id))
+
+
+async def previa(
+    sessao: AsyncSession, usuario: tabelas.Usuario, recorte: Recorte, agora: datetime
+) -> esquemas.PreviaDaExportacao:
+    """RN-177 — a frase de `25b` conta exatamente o que o arquivo vai trazer.
+
+    Ela sai da **mesma** seleção que gera o arquivo: contada por outro caminho, a frase
+    prometeria 38 dívidas e o arquivo traria outras tantas, e ninguém confere um número desses
+    depois de abrir a planilha.
+    """
+    validar_recorte(recorte)
+    exigir_pro(usuario, agora)
+
+    hoje = agora.astimezone(FUSO).date()
+    escolhidos = selecionar(await carregar_do_recorte(sessao, usuario, recorte), recorte, hoje)
+    dividas, pagamentos = contar(escolhidos)
+    return esquemas.PreviaDaExportacao(
+        dividas=dividas,
+        pagamentos=pagamentos,
+        pessoas=len(escolhidos),
+        titulo=_titulo_do_recorte(recorte, hoje),
+    )

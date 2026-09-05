@@ -214,3 +214,21 @@ class ArquivoExportado(BaseModel):
 
     #: "2 dívidas · 3 pagamentos" — a linha que o sheet mostra embaixo do nome.
     resumo: str
+
+
+class PreviaDaExportacao(BaseModel):
+    """`25b` — o que a frase acima do botão promete, antes de gerar coisa nenhuma.
+
+    "Vai sair 1 planilha com 38 dívidas e 51 pagamentos": quem é leigo não sabe o que é CSV, mas
+    sabe o que é uma planilha com 38 dívidas. Os números saem da mesma seleção do arquivo
+    (RN-177).
+    """
+
+    dividas: int
+    pagamentos: int
+
+    #: Quantas pessoas entram no recorte — "de 4 pessoas" quando o filtro é "Escolher pessoas".
+    pessoas: int
+
+    #: Como o período se chama em português: "Tudo", "Setembro de 2026", "De 01/09 a 30/09".
+    titulo: str

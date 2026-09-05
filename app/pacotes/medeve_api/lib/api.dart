@@ -69,6 +69,7 @@ part 'model/pedido_de_renomeacao.dart';
 part 'model/pedido_de_renovacao.dart';
 part 'model/pedido_de_troca_de_senha.dart';
 part 'model/perfil.dart';
+part 'model/previa_da_exportacao.dart';
 part 'model/resposta_do_teo.dart';
 part 'model/resumo.dart';
 part 'model/sessao.dart';

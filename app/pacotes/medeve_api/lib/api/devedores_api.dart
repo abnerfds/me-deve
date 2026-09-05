@@ -527,6 +527,186 @@ class DevedoresApi {
     return null;
   }
 
+  /// Exportar Dados Em Csv
+  ///
+  /// `25b` — \"Gerar planilha\". Recurso Pro (RN-145).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] periodo:
+  ///
+  /// * [DateTime] de:
+  ///
+  /// * [DateTime] ate:
+  ///
+  /// * [List<String>] pessoas:
+  ///
+  /// * [String] authorization:
+  Future<Response> exportarDadosEmCsvWithHttpInfo({ String? periodo, DateTime? de, DateTime? ate, List<String>? pessoas, String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/exportacoes/dados.csv';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (periodo != null) {
+      queryParams.addAll(_queryParams('', 'periodo', periodo));
+    }
+    if (de != null) {
+      queryParams.addAll(_queryParams('', 'de', de));
+    }
+    if (ate != null) {
+      queryParams.addAll(_queryParams('', 'ate', ate));
+    }
+    if (pessoas != null) {
+      queryParams.addAll(_queryParams('multi', 'pessoas', pessoas));
+    }
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Exportar Dados Em Csv
+  ///
+  /// `25b` — \"Gerar planilha\". Recurso Pro (RN-145).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] periodo:
+  ///
+  /// * [DateTime] de:
+  ///
+  /// * [DateTime] ate:
+  ///
+  /// * [List<String>] pessoas:
+  ///
+  /// * [String] authorization:
+  Future<ArquivoExportado?> exportarDadosEmCsv({ String? periodo, DateTime? de, DateTime? ate, List<String>? pessoas, String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await exportarDadosEmCsvWithHttpInfo(periodo: periodo, de: de, ate: ate, pessoas: pessoas, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ArquivoExportado',) as ArquivoExportado;
+    
+    }
+    return null;
+  }
+
+  /// Exportar Dados Em Pdf
+  ///
+  /// `25b` — \"Gerar relatório\". Recurso Pro (RN-145).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] periodo:
+  ///
+  /// * [DateTime] de:
+  ///
+  /// * [DateTime] ate:
+  ///
+  /// * [List<String>] pessoas:
+  ///
+  /// * [String] authorization:
+  Future<Response> exportarDadosEmPdfWithHttpInfo({ String? periodo, DateTime? de, DateTime? ate, List<String>? pessoas, String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/exportacoes/dados.pdf';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (periodo != null) {
+      queryParams.addAll(_queryParams('', 'periodo', periodo));
+    }
+    if (de != null) {
+      queryParams.addAll(_queryParams('', 'de', de));
+    }
+    if (ate != null) {
+      queryParams.addAll(_queryParams('', 'ate', ate));
+    }
+    if (pessoas != null) {
+      queryParams.addAll(_queryParams('multi', 'pessoas', pessoas));
+    }
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Exportar Dados Em Pdf
+  ///
+  /// `25b` — \"Gerar relatório\". Recurso Pro (RN-145).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] periodo:
+  ///
+  /// * [DateTime] de:
+  ///
+  /// * [DateTime] ate:
+  ///
+  /// * [List<String>] pessoas:
+  ///
+  /// * [String] authorization:
+  Future<ArquivoExportado?> exportarDadosEmPdf({ String? periodo, DateTime? de, DateTime? ate, List<String>? pessoas, String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await exportarDadosEmPdfWithHttpInfo(periodo: periodo, de: de, ate: ate, pessoas: pessoas, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ArquivoExportado',) as ArquivoExportado;
+    
+    }
+    return null;
+  }
+
   /// Exportar Historico
   ///
   /// `11f` — \"Compartilhar histórico\" em CSV. Recurso Pro (RN-145).
@@ -860,6 +1040,96 @@ class DevedoresApi {
         .cast<DevedorNaLista>()
         .toList(growable: false);
 
+    }
+    return null;
+  }
+
+  /// Previa Da Exportacao
+  ///
+  /// `25b` — a frase acima do botão. Não gera arquivo e não conta relatório (RN-177).
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] periodo:
+  ///
+  /// * [DateTime] de:
+  ///
+  /// * [DateTime] ate:
+  ///
+  /// * [List<String>] pessoas:
+  ///
+  /// * [String] authorization:
+  Future<Response> previaDaExportacaoWithHttpInfo({ String? periodo, DateTime? de, DateTime? ate, List<String>? pessoas, String? authorization, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/exportacoes/previa';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    if (periodo != null) {
+      queryParams.addAll(_queryParams('', 'periodo', periodo));
+    }
+    if (de != null) {
+      queryParams.addAll(_queryParams('', 'de', de));
+    }
+    if (ate != null) {
+      queryParams.addAll(_queryParams('', 'ate', ate));
+    }
+    if (pessoas != null) {
+      queryParams.addAll(_queryParams('multi', 'pessoas', pessoas));
+    }
+
+    if (authorization != null) {
+      headerParams[r'authorization'] = parameterToString(authorization);
+    }
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'GET',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Previa Da Exportacao
+  ///
+  /// `25b` — a frase acima do botão. Não gera arquivo e não conta relatório (RN-177).
+  ///
+  /// Parameters:
+  ///
+  /// * [String] periodo:
+  ///
+  /// * [DateTime] de:
+  ///
+  /// * [DateTime] ate:
+  ///
+  /// * [List<String>] pessoas:
+  ///
+  /// * [String] authorization:
+  Future<PreviaDaExportacao?> previaDaExportacao({ String? periodo, DateTime? de, DateTime? ate, List<String>? pessoas, String? authorization, Future<void>? abortTrigger, }) async {
+    final response = await previaDaExportacaoWithHttpInfo(periodo: periodo, de: de, ate: ate, pessoas: pessoas, authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'PreviaDaExportacao',) as PreviaDaExportacao;
+    
     }
     return null;
   }
