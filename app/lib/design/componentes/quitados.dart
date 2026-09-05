@@ -58,6 +58,10 @@ class TopoDosQuitados extends StatelessWidget {
 /// O lado do ✓ que abre a linha do cartão de `27e`.
 const _ladoDoAvatar = 36.0;
 
+/// O que fica reservado para o nome mesmo no pior caso: abaixo disso ele deixa de ser um nome e
+/// vira duas letras com reticências, e aí é melhor o valor ceder junto.
+const _minimoDoNome = 56.0;
+
 /// `27e` — o quinto estado do cartão: quem já acertou.
 ///
 /// Três coisas o separam dos outros quatro (RN-184): o avatar traz o ✓ no lugar da inicial, o
@@ -132,13 +136,17 @@ class CardDeQuitado extends StatelessWidget {
                         const SizedBox(width: Medidas.espaco12),
                         // Quem cede primeiro é o nome, que trunca; o valor só encolhe quando
                         // passa de pouco mais da metade da linha (RN-180).
+                        // Quem cede é o nome, que trunca: `27e` dá ao valor `flex-shrink:0` e
+                        // ao nome `min-width:0`, e o valor só encolhe quando já não há linha
+                        // nem para ele (RN-180). Com um teto proporcional, num aparelho de
+                        // 320dp o dinheiro encolhia antes de o nome truncar.
                         ConstrainedBox(
-                          // 55% do que o nome e o valor **disputam** — o que sobra da linha
-                          // depois do avatar e das duas folgas. Sobre a linha inteira, o teto
-                          // deixava o nome com pouco mais de um quinto dela.
                           constraints: BoxConstraints(
                             maxWidth:
-                                (restricoes.maxWidth - _ladoDoAvatar - 2 * Medidas.espaco12) * 0.55,
+                                restricoes.maxWidth -
+                                _ladoDoAvatar -
+                                2 * Medidas.espaco12 -
+                                _minimoDoNome,
                           ),
                           child: ValorGrande(
                             formatado: valorFormatado,

@@ -121,7 +121,10 @@ class TopoDoInicio extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Ainda tenho a receber', style: Tipos.rotuloDoTotal),
+                Text(
+                  'Ainda tenho a receber',
+                  style: Tipos.rotuloDoTotal.copyWith(color: context.cores.textoSecundario),
+                ),
                 // `1f` — sem nada a receber o zero sai inteiro, num tamanho só e em cinza.
                 if (vazio)
                   Text(totalFormatado, style: Tipos.heroi.copyWith(color: context.cores.dica))
@@ -234,6 +237,9 @@ class _ChipsDoTopo extends StatelessWidget {
         if (quitados > 0)
           _Chip(
             rotulo: '$quitados ${quitados == 1 ? 'quitado' : 'quitados'} →',
+            // O leitor de tela não lê a seta: ela diz "leva para outro lugar" a quem vê, e
+            // anunciada vira "um quitado, seta para a direita".
+            comoSeLe: '$quitados ${quitados == 1 ? 'quitado' : 'quitados'}',
             fundo: context.cores.containerVerde,
             tinta: context.cores.acao,
             escolhido: false,
@@ -246,6 +252,7 @@ class _ChipsDoTopo extends StatelessWidget {
 
 class _Chip extends StatelessWidget {
   const _Chip({
+    this.comoSeLe,
     required this.rotulo,
     required this.fundo,
     required this.tinta,
@@ -256,6 +263,10 @@ class _Chip extends StatelessWidget {
   final String rotulo;
   final Color fundo;
   final Color tinta;
+
+  /// O que o leitor de tela anuncia, quando o rótulo tem um glifo que só faz sentido à vista.
+  final String? comoSeLe;
+
   final bool escolhido;
   final VoidCallback? aoTocar;
 
@@ -265,7 +276,7 @@ class _Chip extends StatelessWidget {
       container: true,
       button: true,
       selected: escolhido,
-      label: rotulo,
+      label: comoSeLe ?? rotulo,
       onTap: aoTocar,
       excludeSemantics: true,
       child: AnelDeFoco.aoRedorDe(
@@ -655,7 +666,11 @@ class EstadoIlustrado extends StatelessWidget {
             const SizedBox(height: Medidas.espaco16),
             Text(titulo, style: Tipos.tituloDeEstado, textAlign: TextAlign.center),
             const SizedBox(height: Medidas.espaco16),
-            Text(descricao, style: Tipos.corpoLongo, textAlign: TextAlign.center),
+            Text(
+              descricao,
+              style: Tipos.corpoLongo.copyWith(color: context.cores.textoSecundario),
+              textAlign: TextAlign.center,
+            ),
             for (final acao in acoes) ...[const SizedBox(height: Medidas.espaco16), acao],
           ],
         ),

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/ajustes.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/campos.dart';
+import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
@@ -124,14 +125,83 @@ void main() {
           MaterialApp(
             key: ValueKey(paleta.comSombra),
             theme: construirTema(paleta: paleta),
-            home: const Scaffold(body: ErroDeCampo('Digite um valor maior que zero')),
+            home: Scaffold(
+              body: ListView(
+                children: [
+                  const ErroDeCampo('Digite um valor maior que zero'),
+                  // Os outros três lugares que escrevem a mesma mensagem: o campo do
+                  // onboarding e das telas de conta, a folha e a tela do Pro.
+                  CampoMeDeve(
+                    rotulo: 'Senha',
+                    controlador: TextEditingController(),
+                    erro: 'Digite um valor maior que zero',
+                  ),
+                ],
+              ),
+            ),
           ),
         );
-        expect(
-          corDoTexto(tester, find.text('Digite um valor maior que zero')),
-          paleta.erro,
-          reason: 'a mensagem na pele ${paleta.comSombra ? 'clara' : 'escura'}',
+        for (final indice in [0, 1]) {
+          expect(
+            corDoTexto(tester, find.text('Digite um valor maior que zero').at(indice)),
+            paleta.erro,
+            reason: 'a mensagem $indice na pele ${paleta.comSombra ? 'clara' : 'escura'}',
+          );
+        }
+      }
+    });
+  });
+
+  group('os textos de apoio saem no cinza secundário', () {
+    testWidgets('`27a` e `1f` — nenhum deles herda o corpo do tema', (tester) async {
+      // Token sem `color` herda o `bodyColor`, que é o texto principal: a linha "pagou R\$ 150,00
+      // de R\$ 600,00" de cada cartão, o "Ainda tenho a receber" do topo e a descrição do estado
+      // vazio saíam todos na cor do dado, e o desenho os pinta em cinza.
+      for (final paleta in [paletaClara, paletaEscura]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(paleta.comSombra),
+            theme: construirTema(paleta: paleta),
+            home: Scaffold(
+              body: ListView(
+                children: [
+                  CardDeDevedor(
+                    nome: 'Carlos Silva',
+                    inicial: 'C',
+                    linhaDeContexto: r'pagou R$ 150,00 de R$ 600,00',
+                    valorFormatado: r'R$ 450,00',
+                    textoDeStatus: '12 dias de atraso',
+                    pagoFormatado: r'R$ 150,00',
+                    percentual: 25,
+                    status: StatusVisual.atrasada,
+                    aoTocar: () {},
+                  ),
+                  SizedBox(
+                    height: 400,
+                    child: EstadoIlustrado(
+                      titulo: 'Ninguém quitou ainda',
+                      descricao: 'Quando alguém acertar tudo com você, o histórico fica aqui.',
+                      icone: Icones.confirmado.desenho,
+                      corDoCirculo: paleta.containerVerde,
+                      corDaForma: paleta.acao,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
+
+        for (final texto in [
+          r'pagou R$ 150,00 de R$ 600,00',
+          'Quando alguém acertar tudo com você, o histórico fica aqui.',
+        ]) {
+          expect(
+            corDoTexto(tester, find.text(texto)),
+            paleta.textoSecundario,
+            reason: '"$texto" na pele ${paleta.comSombra ? 'clara' : 'escura'}',
+          );
+        }
       }
     });
   });

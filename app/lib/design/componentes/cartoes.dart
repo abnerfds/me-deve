@@ -274,7 +274,7 @@ class CardDeDevedor extends StatelessWidget {
                   // largura.
                   Text(
                     linhaDeContexto,
-                    style: Tipos.contextoDoCard,
+                    style: Tipos.contextoDoCard.copyWith(color: context.cores.textoSecundario),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

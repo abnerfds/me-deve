@@ -637,10 +637,18 @@ e aí os dois campos de data — que são gêmeos, lado a lado — nascem em alt
 fazer quando falta largura: ele encolhe.
 
 O efeito colateral está medido: na faixa que o app declara suportar (0,85× a 1,3×) o pior caso é
-15,7 num aparelho de 320dp — acima do piso de 12. Acima de 1,3×, porém, o rótulo **para de
-crescer**: quem põe a fonte no máximo do Android vê "Quando emprestei" do mesmo tamanho de quem
-está em 1,15×. O texto do campo, que é o dado, continua crescendo.
+15,8 num aparelho de 320dp — acima do piso de 12. Acima de 1,3× não há efeito nenhum, porque
+`app.dart` prende a escala do app inteiro nesse teto: quem põe a fonte no máximo do Android vê a
+tela de 1,3×, com rótulo e dado do mesmo tamanho que já estão aqui.
 
 A alternativa é deixar o rótulo quebrar e alinhar os dois campos por outro meio — o que exige que
 o par de datas seja um componente, e não dois campos irmãos numa `Row`. Fica registrado para quando
 o desenho disser o que fazer com a fonte máxima.
+
+## O nome do cartão do Início fica em 17, e `27a` desenha 16
+
+`5a` e `5b` escrevem 17 nos sete cartões que desenham; `27a`, que é o turno mais novo, escreve 16
+no mesmo lugar. Como o resto do cartão de `27a` foi seguido à risca — o valor que desceu de linha,
+a escada, os quatro estados —, essa é a única medida em que os dois desenhos se contradizem, e o
+app ficou no 17 dos dois artboards mais antigos, que também é o tamanho de nome que `27b` usa no
+detalhe. Um ponto, e é decisão de quem desenha.

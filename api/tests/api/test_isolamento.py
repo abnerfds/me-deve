@@ -330,6 +330,32 @@ async def _devedor_com_divida(
     return {"id": corpo["id"], "divida_id": corpo["dividas"][0]["id"]}
 
 
+async def test_a_lista_principal_e_os_chips_dela_param_na_conta(
+    cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """`27a` — a rota não tem id no caminho, então a varredura de posse não a alcança.
+
+    Ela devolve a lista, dois totais em dinheiro e as contagens dos chips (RN-182): uma consulta
+    que esqueça o `usuario_id` não daria 404 nenhum, daria o dinheiro e a contagem de outra
+    pessoa no topo da tela.
+    """
+    await _montar_recursos(cliente, marina, provedor)
+
+    for caminho in ("/devedores", "/devedores?filtro=atrasados", "/devedores?busca=carlos"):
+        do_bob = (await cliente.get(caminho, headers=bob.cabecalho)).json()
+        assert do_bob["devedores"] == [], caminho
+        assert do_bob["total_aberto_centavos"] == 0, caminho
+        assert do_bob["total_recebido_centavos"] == 0, caminho
+        assert do_bob["quantidade_atrasados"] == 0, caminho
+        assert do_bob["quantidade_em_dia"] == 0, caminho
+        assert do_bob["quantidade_quitados"] == 0, caminho
+
+    # E a dona vê o que é dela: sem isto, o teste passaria com a rota devolvendo vazio sempre.
+    dela = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+    assert len(dela["devedores"]) == 1
+    assert dela["total_aberto_centavos"] > 0
+
+
 async def test_a_lista_de_quitados_e_o_total_dela_param_na_conta(
     cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
 ) -> None:

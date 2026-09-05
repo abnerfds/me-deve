@@ -299,6 +299,8 @@ void main() {
       expect(find.text('Quem me deve'), findsOneWidget);
       // `27a` — o link virou o terceiro chip do topo.
       expect(find.text('1 quitado →'), findsOneWidget);
+      // A seta fica na tela e sai do anúncio: lida, ela vira "um quitado, seta para a direita".
+      expect(find.bySemanticsLabel('1 quitado'), findsOneWidget);
 
       for (final nome in ['Carlos Silva', 'Ana Beatriz', 'João Pedro', 'Mariana Lopes']) {
         expect(find.text(nome), findsOneWidget);
@@ -345,7 +347,7 @@ void main() {
       var abriu = false;
       await tester.pumpWidget(inicio(aoAbrirQuitados: () => abriu = true));
 
-      await tester.tap(find.bySemanticsLabel('1 quitado →'));
+      await tester.tap(find.bySemanticsLabel('1 quitado'));
       expect(abriu, isTrue);
     });
 

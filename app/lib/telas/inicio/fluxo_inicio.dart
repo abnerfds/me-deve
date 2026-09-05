@@ -50,6 +50,11 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   bool _carregandoMais = false;
   bool _falhouAoCarregarMais = false;
 
+  /// Qual recorte está valendo. Sem isto, a levada de paginação que já estava no ar chegava
+  /// depois do toque num chip e reescrevia a lista **sem** o recorte, enquanto o chip seguia
+  /// aceso — a tela mostrava a lista inteira dizendo que estava filtrada.
+  int _pedido = 0;
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +62,10 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   }
 
   Future<void> carregar() async {
+    // Recarregar invalida o que já estava no ar: a paginação anterior não pode voltar e
+    // reescrever a lista com o recorte velho. Aqui não há guarda de volta porque duas cargas
+    // não convivem — a primeira apaga a lista e os chips da tela.
+    _pedido++;
     setState(() => _estado = EstadoDoInicio.carregando);
     try {
       final api = ref.read(devedoresApiProvider);
@@ -116,6 +125,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
     // tela. Uma levada por vez.
     if (_carregandoMais) return;
 
+    final meu = ++_pedido;
     setState(() {
       _carregandoMais = true;
       _falhouAoCarregarMais = false;
@@ -130,7 +140,9 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
         () => api.listar(cursor: cursor, busca: _recorte(_busca), filtro: _recorte(_filtro)),
         conta,
       );
-      if (!mounted) return;
+      // A levada que já não é a mais recente não escreve nada: entre pedi-la e recebê-la, um
+      // toque num chip pode ter trocado o recorte inteiro.
+      if (!mounted || meu != _pedido) return;
 
       setState(() {
         _carregandoMais = false;
@@ -148,10 +160,15 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
           totalRecebidoCentavos: proxima.totalRecebidoCentavos,
           totalRecebidoFormatado: proxima.totalRecebidoFormatado,
           percentualRecebido: proxima.percentualRecebido,
+          // As contagens dos chips vêm junto (RN-182): esquecidas aqui, elas caíam no default
+          // zero do cliente gerado e os dois chips do topo **sumiam** ao rolar até o fim — com
+          // o filtro ligado, some junto o único caminho de volta para a lista inteira.
+          quantidadeAtrasados: proxima.quantidadeAtrasados,
+          quantidadeEmDia: proxima.quantidadeEmDia,
         );
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || meu != _pedido) return;
       setState(() {
         _carregandoMais = false;
         _falhouAoCarregarMais = true;

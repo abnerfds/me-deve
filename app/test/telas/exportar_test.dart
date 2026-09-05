@@ -13,6 +13,7 @@ Widget montar(Widget filho) => MaterialApp(
 );
 
 Widget folha({
+  DateTime? hoje,
   RecorteDaExportacao recorte = const RecorteDaExportacao(),
   ({int dividas, int pagamentos, int pessoas, String titulo})? previa,
   bool pro = true,
@@ -22,7 +23,7 @@ Widget folha({
   VoidCallback? aoEscolherDatas,
 }) => montar(
   SheetDeExportar(
-    hoje: DateTime(2026, 9, 4),
+    hoje: hoje ?? DateTime(2026, 9, 4),
     recorte: recorte,
     previa: previa,
     pro: pro,
@@ -34,6 +35,17 @@ Widget folha({
 );
 
 void main() {
+  group('RN-061 — o chip "Este ano" não sai do relógio do aparelho', () {
+    testWidgets('o ano escrito é o do `hoje` injetado', (tester) async {
+      // O servidor recorta pelo dia civil de São Paulo: às 22h de 31/12, quem estivesse em
+      // Lisboa lia "2027" num chip que baixa o arquivo de 2026. Um ano diferente do da máquina
+      // é o que separa as duas implementações — com `DateTime.now()`, este teste fica vermelho.
+      await tester.pumpWidget(folha(hoje: DateTime(2031, 6, 15)));
+
+      expect(find.text('2031'), findsOneWidget);
+    });
+  });
+
   group('25b — a folha de exportação', () {
     testWidgets('sem prévia, a frase fala do recorte sem prometer número', (tester) async {
       usarFrameDoDesign(tester);

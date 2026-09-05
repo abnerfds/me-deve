@@ -627,7 +627,7 @@ void main() {
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('1 quitado →'));
+      await tester.tap(find.bySemanticsLabel('1 quitado'));
       await tester.pumpAndSettle();
 
       expect(find.text('Quitados'), findsOneWidget);
@@ -1749,7 +1749,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('1 quitado →'));
+      await tester.tap(find.bySemanticsLabel('1 quitado'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ops, algo deu errado'), findsOneWidget);
@@ -2270,6 +2270,89 @@ void main() {
       // O rodapé de carregamento é construído junto com o fim da lista e dispara a busca.
       expect(api.chamadas, contains('GET /devedores?cursor=dev-1'));
       expect(find.text('Bruna Lima'), findsOneWidget);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+    });
+
+    testWidgets('RN-182 — a levada seguinte não apaga os chips do topo', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'dev-1'))
+        ..responder(
+          'GET /devedores?cursor=dev-1',
+          200,
+          paginaCom([outroNaLista('dev-2', 'Bruna Lima')]),
+        );
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+
+      // As contagens vêm em toda página; remontar a lista sem copiá-las as jogava no zero do
+      // cliente gerado, e os dois chips **sumiam** ao rolar até o fim — com o filtro ligado,
+      // some junto o único caminho de volta para a lista inteira.
+      expect(find.text('Bruna Lima'), findsOneWidget);
+      expect(find.text('1 atrasado'), findsOneWidget);
+      expect(find.text('2 em dia'), findsOneWidget);
+    });
+
+    testWidgets('a levada velha não reescreve a lista já filtrada', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'dev-1'))
+        ..responder(
+          'GET /devedores?cursor=dev-1',
+          200,
+          paginaCom([outroNaLista('dev-2', 'Bruna Lima')]),
+        )
+        ..responder('GET /devedores?filtro=atrasados', 200, paginaCom([carlosNaLista]));
+
+      final segurada = api.segurar('GET /devedores?cursor=dev-1');
+      await tester.pumpWidget(montar(api).arvore);
+      // Com a levada presa, o esqueleto de `11a` pulsa para sempre e `pumpAndSettle` não volta.
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Com a paginação no ar, a pessoa toca no chip: a lista filtrada chega e a tela fica
+      // certa. Só então a levada antiga responde.
+      await tester.tap(find.text('1 atrasado'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Bruna Lima'), findsNothing);
+
+      segurada.complete();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // A resposta que já não é a mais recente não escreve nada: sem isso a lista voltava
+      // inteira com o chip aceso, dizendo que estava filtrada.
+      expect(find.text('Bruna Lima'), findsNothing);
+      expect(find.text('Carlos Silva'), findsOneWidget);
+    });
+
+    testWidgets('a levada velha que falha também não mexe na tela', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'dev-1'))
+        ..responder('GET /devedores?cursor=dev-1', 500, {'detail': 'Internal Server Error'})
+        ..responder('GET /devedores?filtro=atrasados', 200, paginaCom([carlosNaLista]));
+
+      final segurada = api.segurar('GET /devedores?cursor=dev-1');
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('1 atrasado'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      segurada.complete();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // O aviso de "não deu para carregar mais" é de uma lista que já não está na tela.
+      expect(find.textContaining('Não deu para carregar'), findsNothing);
       expect(find.text('Carlos Silva'), findsOneWidget);
     });
 
@@ -2945,7 +3028,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('1 quitado →'));
+      await tester.tap(find.bySemanticsLabel('1 quitado'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
       await tester.pumpAndSettle();

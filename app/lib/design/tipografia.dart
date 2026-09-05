@@ -82,8 +82,11 @@ abstract final class Tipos {
   /// 17/700 — nome no card (`5a`).
   static final nomeDoCard = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
 
-  /// 13/400 — "Conserto do carro · 02/06" abaixo do nome (`5a`).
-  static final contextoDoCard = _base.copyWith(fontSize: 13);
+  /// 12/400 na caixa de 14 — "pagou R$ 150,00 de R$ 600,00" abaixo da barra do cartão (`27a`).
+  ///
+  /// Era 13 em `5a`, quando a linha trazia a observação da dívida; `27a` trocou o conteúdo e o
+  /// corpo, e o app tinha trocado só o conteúdo.
+  static final contextoDoCard = _base.copyWith(fontSize: 12, height: 14 / 12);
 
   /// 12/700 — "12 dias de atraso" abaixo do valor (`5a`), e a pílula de atraso de `27b`.
   ///
