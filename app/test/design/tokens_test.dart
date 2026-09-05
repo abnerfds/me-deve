@@ -172,6 +172,39 @@ void main() {
       expect(Tipos.corpo.letterSpacing, isNot(-1));
     });
 
+    test('os tokens do `t27` declaram a caixa que o artboard mede', () {
+      // A caixa natural da Figtree no navegador, que é o que os artboards medem: 12→14, 13→15,
+      // 14→17, 16→19, 17→20, 20→24, 26→32. No Flutter a caixa natural é ~1,45×, então sem
+      // declarar `height` cada linha ganha alguns pontos e a tela inteira desce junto — foi
+      // assim que o cartão de saldo do detalhe terminou 12dp abaixo do desenho.
+      final caixas = <String, (TextStyle, double)>{
+        'statusDoCard': (Tipos.statusDoCard, 14),
+        'apoioDoCartao': (Tipos.apoioDoCartao, 14),
+        'rotuloDoGrupo': (Tipos.rotuloDoGrupo, 14),
+        'rotuloDaRegua': (Tipos.rotuloDaRegua, 14),
+        'resumoDoDevedor': (Tipos.resumoDoDevedor, 15),
+        'rotuloDoHeroi': (Tipos.rotuloDoHeroi, 15),
+        'rotuloDoPar': (Tipos.rotuloDoPar, 15),
+        'valorDoPar': (Tipos.valorDoPar, 15),
+        'rotuloDeCampo': (Tipos.rotuloDeCampo, 17),
+        'valorDaRegua': (Tipos.valorDaRegua, 17),
+        'dataDeCampo': (Tipos.dataDeCampo, 19),
+        'valorDoPagamento': (Tipos.valorDoPagamento, 19),
+        'valorDeCampo': (Tipos.valorDeCampo, 20),
+        'tituloSecao': (Tipos.tituloSecao, 24),
+        'dinheiroDeNovaDivida': (Tipos.dinheiroDeNovaDivida, 32),
+      };
+
+      for (final entrada in caixas.entries) {
+        final (estilo, caixa) = entrada.value;
+        expect(
+          estilo.height! * estilo.fontSize!,
+          closeTo(caixa, 0.01),
+          reason: '${entrada.key} declara uma caixa que o artboard não mede',
+        );
+      }
+    });
+
     test('12 é o mínimo absoluto', () {
       expect(Tipos.minimo.fontSize, 12);
       expect(Tipos.minimoForte.fontSize, 12);

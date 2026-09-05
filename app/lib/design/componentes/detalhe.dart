@@ -224,6 +224,8 @@ class CartaoDeSaldo extends StatelessWidget {
             tamanho: escadaDoValor(centavos),
             cor: cor,
             entressinal: -1,
+            // `27b` é o único artboard que declara a entrelinha do número.
+            entrelinha: 1.15,
           ),
           if (pilulaDeAtraso != null) ...[
             const SizedBox(height: Medidas.espaco8),
@@ -638,7 +640,7 @@ class RotuloDeBloco extends StatelessWidget {
           const SizedBox(width: Medidas.espaco8),
           Text(
             aoLado!,
-            style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+            style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
             maxLines: 1,
             softWrap: false,
           ),

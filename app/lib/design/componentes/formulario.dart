@@ -557,7 +557,9 @@ class CampoDeData extends StatelessWidget {
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           minHeight: math.max(
-                            MediaQuery.textScalerOf(context).scale(estiloDaData.fontSize! * 1.3),
+                            MediaQuery.textScalerOf(
+                              context,
+                            ).scale(estiloDaData.fontSize! * (estiloDaData.height ?? 1.3)),
                             Medidas.alvoMinimo - padding.vertical - 2 * Medidas.bordaCampoRepouso,
                           ),
                         ),
@@ -628,7 +630,9 @@ class BotaoDeContatos extends StatelessWidget {
               height:
                   2 * _padraoDoFormulario.vertical / 2 +
                   2 * Medidas.bordaCampoRepouso +
-                  MediaQuery.textScalerOf(context).scale(Tipos.valorDeCampo.fontSize! * 1.3),
+                  MediaQuery.textScalerOf(
+                    context,
+                  ).scale(Tipos.valorDeCampo.fontSize! * Tipos.valorDeCampo.height!),
               // `min` e `FittedBox`: a altura é a do campo ao lado, que o desenho fixa, e com a
               // fonte grande do sistema o ícone mais o rótulo passavam dela. Encolher o conteúdo
               // é melhor que estourar a linha — e o alvo de toque continua o mesmo.

@@ -76,7 +76,7 @@ abstract final class Tipos {
   static final tituloSecao = _base.copyWith(
     fontSize: 20,
     fontWeight: FontWeight.w800,
-    height: 23 / 20,
+    height: 24 / 20,
   );
 
   /// 17/700 — nome no card (`5a`).
@@ -128,24 +128,24 @@ abstract final class Tipos {
   static final resumoDoDevedor = _base.copyWith(
     fontSize: 13,
     fontWeight: FontWeight.w700,
-    height: 16 / 13,
+    height: 15 / 13,
   );
 
   /// 13/600 — "Falta receber", o rótulo acima do valor herói do detalhe (`27b`).
   static final rotuloDoHeroi = _base.copyWith(
     fontSize: 13,
     fontWeight: FontWeight.w600,
-    height: 16 / 13,
+    height: 15 / 13,
   );
 
   /// 13/400 — "Já pagou (2%)", "Emprestei": o rótulo de cada par do cartão de saldo (`27b`).
-  static final rotuloDoPar = _base.copyWith(fontSize: 13, height: 16 / 13);
+  static final rotuloDoPar = _base.copyWith(fontSize: 13, height: 15 / 13);
 
   /// 13/700 — o valor à direita do par, tabular para os dois alinharem pela vírgula (`27b`).
   static final valorDoPar = _base.copyWith(
     fontSize: 13,
     fontWeight: FontWeight.w700,
-    height: 16 / 13,
+    height: 15 / 13,
     fontFeatures: _tabular,
   );
 
@@ -170,11 +170,12 @@ abstract final class Tipos {
     height: 14 / 12,
   );
 
-  /// 14/700 — as datas da régua (`27b`), na caixa de 16 do artboard.
+  /// 14/700 — as datas da régua (`27b`), na caixa de 17 do artboard — a mesma que o rótulo de
+  /// campo de `27d` usa para o mesmo corpo de 14.
   static final valorDaRegua = _base.copyWith(
     fontSize: 14,
     fontWeight: FontWeight.w700,
-    height: 16 / 14,
+    height: 17 / 14,
   );
 
   /// 16/800 — "R$ 5.000,00" no histórico de pagamentos (`27b`), na caixa de 18 do artboard.
@@ -184,7 +185,7 @@ abstract final class Tipos {
   static final valorDoPagamento = _base.copyWith(
     fontSize: 16,
     fontWeight: FontWeight.w800,
-    height: 18 / 16,
+    height: 19 / 16,
     fontFeatures: _tabular,
   );
 
@@ -208,9 +209,13 @@ abstract final class Tipos {
     height: 17 / 14,
   );
 
-  /// 17/700 — o texto digitado nos campos de `27d`. A dica em cima dele sai em 400, porque
-  /// texto que ainda não existe não compete com o que já foi escrito.
-  static final valorDeCampo = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w700);
+  /// 17/700 — o texto digitado nos campos de `27d`, na caixa de 20 do artboard. A dica em cima
+  /// dele sai em 400, porque texto que ainda não existe não compete com o que já foi escrito.
+  static final valorDeCampo = _base.copyWith(
+    fontSize: 17,
+    fontWeight: FontWeight.w700,
+    height: 20 / 17,
+  );
 
   /// 17/600 — o texto lido dentro dos campos de `11d`, onde eles têm o mesmo peso.
   ///
@@ -229,7 +234,9 @@ abstract final class Tipos {
     fontSize: 26,
     fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
-    height: 1.15,
+    // A caixa que a Figtree dá naturalmente a 26, e que é o que o artboard mede: com ela os
+    // 64 de conteúdo do campo saem de `16 + 32 + 16`, sem número mágico.
+    height: 32 / 26,
     fontFeatures: _tabular,
   );
 
@@ -255,6 +262,7 @@ abstract final class Tipos {
   static final dataDeCampo = _base.copyWith(
     fontSize: 16,
     fontWeight: FontWeight.w700,
+    height: 19 / 16,
     fontFeatures: _tabular,
   );
 
@@ -384,8 +392,10 @@ abstract final class Tipos {
   static final valorEscalonado = _base.copyWith(
     fontWeight: FontWeight.w800,
     letterSpacing: -0.5,
-    // `27b` é um dos poucos lugares em que o artboard declara a entrelinha do número: 1,15.
-    height: 1.15,
+    // A caixa que a Figtree dá naturalmente ao número — 22 para 18, 28 para 23, 34 para 28. É
+    // o que os artboards medem em toda parte; `27b` é o único que declara outra coisa (1,15),
+    // e quem a pede é o herói daquela tela, no ponto de uso.
+    height: 1.22,
     fontFeatures: _tabular,
   );
 
@@ -521,8 +531,9 @@ abstract final class Tipos {
   /// 12 — mínimo absoluto: rótulo de aba, legenda de gráfico, nota de rodapé.
   static final minimo = _base.copyWith(fontSize: 12);
 
-  /// 12/400 na caixa de 14 — a linha de apoio que fica **dentro** de um cartão: "05/05 · sobrou
-  /// R\$ 982.654,32" (`27b`) e "Ingresso do show · 1 pagamento · quitado em 03/09" (`27e`).
+  /// 12/400 na caixa de 14 — as linhas de apoio de 12 do `t27`: dentro do cartão ("05/05 ·
+  /// sobrou R\$ 982.654,32" em `27b`, "Ingresso do show · 1 pagamento" em `27e`), ao lado do
+  /// rótulo de bloco ("2 · R\$ 17.345,67") e no rodapé de `27e`.
   ///
   /// Com o 1,3 da casa cada uma dessas linhas ganhava 2dp, e o cartão inteiro junto.
   static final apoioDoCartao = _base.copyWith(fontSize: 12, height: 14 / 12);

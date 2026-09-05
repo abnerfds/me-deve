@@ -18,6 +18,7 @@ class ValorGrande extends StatelessWidget {
     required this.cor,
     this.peso = FontWeight.w800,
     this.entressinal = -0.5,
+    this.entrelinha,
     super.key,
   });
 
@@ -32,6 +33,10 @@ class ValorGrande extends StatelessWidget {
   /// -0,8 no topo de `27e` e -1 no herói de `27b`. Quanto maior o número, mais ele quer se
   /// fechar em bloco.
   final double entressinal;
+
+  /// A caixa do número. Nula usa a que a Figtree dá naturalmente, que é o que os artboards
+  /// medem em toda parte; `27b` é o único que declara outra — 1,15 no herói do detalhe.
+  final double? entrelinha;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +57,7 @@ class ValorGrande extends StatelessWidget {
           fontWeight: peso,
           color: cor,
           letterSpacing: entressinal,
+          height: entrelinha,
         ),
         TextSpan(
           children: [

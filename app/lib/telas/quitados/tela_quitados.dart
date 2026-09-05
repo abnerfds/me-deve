@@ -101,7 +101,7 @@ class TelaQuitados extends StatelessWidget {
                 Center(
                   child: Text(
                     'Emprestou de novo? Toque no nome pra abrir uma nova dívida.',
-                    style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+                    style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
                     textAlign: TextAlign.center,
                   ),
                 ),
