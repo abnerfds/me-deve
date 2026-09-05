@@ -118,8 +118,17 @@ class CardDeQuitado extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: Medidas.espaco12),
-                      // O valor não encolhe nem quebra: quem cede a largura é o nome (RN-180).
-                      ValorGrande(formatado: valorFormatado, tamanho: 18, cor: context.cores.acao),
+                      // `Flexible` para o `FittedBox` de dentro do valor ter um teto: num `Row`,
+                      // filho não-flexível recebe largura infinita, e `scaleDown` sob infinito
+                      // não encolhe nada. Quem cede primeiro continua sendo o nome, que trunca;
+                      // o valor só encolhe quando já não há linha para ninguém (RN-180).
+                      Flexible(
+                        child: ValorGrande(
+                          formatado: valorFormatado,
+                          tamanho: 18,
+                          cor: context.cores.acao,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),

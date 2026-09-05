@@ -311,14 +311,14 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
             _Variante.secundario => Colors.transparent,
             _Variante.contornado => context.cores.superficie,
           };
-    // `16e` — o texto sobre o verde cheio é `sobreAcao`, e não branco: no escuro o verde clareia
-    // e o branco em cima dele fica em 1,7:1. Sobre o vermelho destrutivo, branco nos dois temas.
+    // `16e` — o texto sobre o cheio acompanha o fundo: no escuro o verde e o vermelho clareiam,
+    // e o branco em cima deles cai para 2:1 e 2,4:1. Cada um tem o seu par de contraste.
     final corDoTexto = _desabilitado
         ? context.cores.dica
         : comBorda
         ? context.cores.texto
         : widget._variante == _Variante.destrutivo
-        ? context.cores.branco
+        ? context.cores.sobreDestrutiva
         : context.cores.sobreAcao;
     final estilo =
         switch (widget._variante) {
@@ -355,7 +355,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
         child: Material(
           // `11b` — enviando, o botão perde um pouco de cor: continua sendo o mesmo botão,
           // mas ninguém espera que ele responda a um segundo toque.
-          color: widget.carregando ? fundo.withValues(alpha: 0.85) : fundo,
+          color: fundo,
           borderRadius: Medidas.raioPillBorda,
           // Sem `AnelDeFoco.aoRedorDe` aqui: o anel de `12d` já está lá em cima, envolvendo
           // este `Material`. Os dois juntos somavam os halos e o foco saía com 12dp em vez
@@ -525,9 +525,6 @@ class BotaoWhatsApp extends StatelessWidget {
   }
 }
 
-/// O quanto a ação ocupa na linha: a altura do texto de 13, e não a do alvo de 48.
-const _alturaDoTextoDaAcao = 20.0;
-
 /// Dá ao filho a largura que ele pede — **até** o que a linha tem para dar.
 ///
 /// `IntrinsicWidth` pede a largura natural e ignora o que sobrou: com a fonte grande do
@@ -585,17 +582,16 @@ class AcaoDeLinha extends StatelessWidget {
     final cor = desabilitada
         ? context.cores.dica
         : (destrutiva ? context.cores.erro : context.cores.acao);
-    // O desenho escreve `padding:16px 6px; margin:-16px 0`: o alvo vai a 48 sem que a linha
-    // cresça. A caixa reserva só a altura do texto e o alvo estoura para fora dela — o nó de
-    // semântica fica **dentro** do estouro, senão o TalkBack anuncia um botão de 20dp.
+    // O alvo tem 48 de altura de verdade, e não por fora da caixa: com `OverflowBox` o filho
+    // era **desenhado** maior, mas o toque parava no que o pai media — o dedo acertava 20dp
+    // enquanto o TalkBack e o gate liam 48. Numa linha que já tem 48 ou mais isto não muda
+    // nada; numa mais baixa, ela cresce, que é o preço de o alvo existir.
     return _LarguraDoTexto(
       flexivel: flexivel,
-      child: SizedBox(
-        height: _alturaDoTextoDaAcao,
-        child: OverflowBox(
-          minHeight: Medidas.alvoMinimo,
-          maxHeight: Medidas.alvoMinimo,
-          child: Semantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+        child: Builder(
+          builder: (context) => Semantics(
             container: true,
             button: true,
             enabled: !desabilitada,

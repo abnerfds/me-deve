@@ -252,16 +252,10 @@ class CardDeDevedor extends StatelessWidget {
                     children: [
                       // `27a` — 23 no cartão: o valor desceu de linha e, já que desceu, ganhou
                       // três pontos. Os centavos ficam a 60%, na mesma linha (regra 2).
+                      // Sem um `FittedBox` por fora: o `ValorGrande` já traz o seu, e aninhados
+                      // o de dentro recebia largura infinita e não fazia nada.
                       Expanded(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: ValorGrande(
-                            formatado: valorFormatado,
-                            tamanho: 23,
-                            cor: corDoValor,
-                          ),
-                        ),
+                        child: ValorGrande(formatado: valorFormatado, tamanho: 23, cor: corDoValor),
                       ),
                       const SizedBox(width: Medidas.espaco12),
                       Text(

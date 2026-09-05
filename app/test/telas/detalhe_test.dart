@@ -10,6 +10,8 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/fontes.dart';
+
 final hoje = DateTime(2026, 8, 27);
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -731,6 +733,11 @@ void main() {
   });
 
   group('27b — num aparelho estreito com a fonte grande do sistema', () {
+    // Sem as fontes reais cada glifo é um quadrado de um `em`, e toda medida de largura vira
+    // ficção — o dobro do que a Figtree pede. Quem afirma que algo cabe mede com a fonte que
+    // vai para o aparelho.
+    setUpAll(carregarFontes);
+
     /// 360×800 com a escala 1,3, que é o teto que `app.dart` declara suportar.
     Future<void> montarApertado(WidgetTester tester, DetalheDoDevedor devedor) async {
       tester.view.physicalSize = const Size(360, 800);

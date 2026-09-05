@@ -306,12 +306,13 @@ async def test_pagamento_do_carlos_abate_da_mais_antiga(
 async def test_a_data_do_quitado_e_a_ultima_quitacao_dele(
     cliente: AsyncClient, marina: Conta
 ) -> None:
-    """`27e` — a data que agrupa a lista é a mesma por onde ela é ordenada.
+    """`27e` — a data e a descrição do cartão saem da **mesma** dívida: a última acertada.
 
-    Quem pegou duas vezes e acertou a mais nova primeiro tinha, no cartão, a quitação da dívida
-    **emprestada** mais recentemente — enquanto a lista se ordenava pela última quitação. As duas
+    Quem pegou duas vezes e acertou a mais nova primeiro via, no cartão, a quitação da dívida
+    emprestada mais recentemente — enquanto a lista se ordenava pela última quitação. As duas
     datas divergiam, o rótulo do mês se repetia, e o cartão dizia um dia em que a pessoa ainda
-    devia.
+    devia. As quitações precisam cair em **meses diferentes**, senão as duas leituras coincidem
+    e o teste passa com o defeito de volta.
     """
     pessoa = (
         await cliente.post(
@@ -338,19 +339,27 @@ async def test_a_data_do_quitado_e_a_ultima_quitacao_dele(
     detalhe = (await cliente.get(f"/devedores/{pessoa['id']}", headers=marina.cabecalho)).json()
     por_descricao = {d["descricao"]: d["id"] for d in detalhe["dividas"]}
 
-    # O Uber, emprestado depois, é acertado antes.
-    await cliente.post(
-        f"/dividas/{por_descricao['Uber']}/quitar", headers=marina.cabecalho
-    )
-    await cliente.post(
-        f"/dividas/{por_descricao['Reforma']}/quitar", headers=marina.cabecalho
-    )
+    # O Uber, emprestado depois, é acertado em julho; a Reforma, em agosto.
+    for descricao, valor, quando in (
+        ("Uber", 10000, "2026-07-15"),
+        ("Reforma", 30000, "2026-08-20"),
+    ):
+        await cliente.post(
+            f"/devedores/{pessoa['id']}/pagamentos",
+            json={
+                "valor_centavos": valor,
+                "pago_em": quando,
+                "divida_id": por_descricao[descricao],
+            },
+            headers=marina.cabecalho,
+        )
 
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     ana = quitados["devedores"][0]
-    # Hoje, nos testes, é 2026-08-27: as duas quitações acontecem nesta data, e o que se prova é
-    # que a data do cartão é a da **última** quitação da pessoa, e não a de uma dívida escolhida
-    # por outro critério.
-    assert ana["data_de_referencia"] == "2026-08-27"
-    assert quitados["desde"] == "2026-08-27"
+    # A última quitação da pessoa — a mesma data por onde a lista se ordena.
+    assert ana["data_de_referencia"] == "2026-08-20"
+    # E a descrição é a **dessa** dívida, não a da que ela pegou por último.
+    assert ana["descricao"] == "Reforma"
+    # O topo conta desde a primeira quitação de todas, e não desde a última de cada pessoa.
+    assert quitados["desde"] == "2026-07-15"
     assert ana["quantidade_de_pagamentos"] == 2

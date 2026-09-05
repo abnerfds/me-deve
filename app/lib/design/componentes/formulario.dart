@@ -97,8 +97,12 @@ class ErroDeCampo extends StatelessWidget {
 const _padraoDoFormulario = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
 const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 
-/// O das datas e o da observação aberta de `27d`.
+/// A observação aberta de `27d`, que nasce com três linhas.
 const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
+
+/// O campo de data. Três pontos mais alto que o da observação porque é ele quem tem de fechar os
+/// 48dp de alvo — com 12, na fonte "Pequeno" do Android o campo caía para 45.
+const _padraoDaData = EdgeInsets.symmetric(horizontal: 14, vertical: 15);
 
 /// `27d` — o campo de dinheiro é mais alto que os outros: 64 contra 56.
 const _padraoDoDinheiro = EdgeInsets.symmetric(horizontal: 16, vertical: 16);
@@ -520,13 +524,11 @@ class CampoDeData extends StatelessWidget {
                     erro: erro,
                     padding: naLinha
                         ? _padraoDaLinha
-                        : (paraEditar
-                              ? _padraoDeEdicao
-                              : const EdgeInsets.symmetric(horizontal: 14, vertical: 15)),
+                        : (paraEditar ? _padraoDeEdicao : _padraoDaData),
                     raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
                     child: Padding(
                       // A faixa do "×" fica reservada: sem ela a data passava por baixo dele.
-                      padding: EdgeInsets.only(right: aoLimpar == null ? 0 : 22),
+                      padding: EdgeInsets.only(right: aoLimpar == null ? 0 : 40),
                       child: Text(
                         texto,
                         style:
@@ -831,27 +833,27 @@ class _TirarAData extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // O glifo tem 20, o alvo tem 48: a área tocável estoura para fora da caixa reservada, e o
-    // nó de semântica vai **dentro** dela — senão o TalkBack anuncia um botão de 20dp.
+    // A caixa **mede** os 48 do alvo. Com `OverflowBox` ela media 20 e só desenhava 48: o toque
+    // para no que o pai mede, então o dedo acertava um quadrado de 20dp enquanto o TalkBack e o
+    // gate liam 48. Aqui o "×" flutua sobre o campo num `Stack`, e crescer não empurra nada —
+    // o que a data reserva à direita é que acompanha.
     return SizedBox(
-      width: 20,
-      height: 20,
-      child: OverflowBox(
-        minWidth: Medidas.alvoMinimo,
-        maxWidth: Medidas.alvoMinimo,
-        minHeight: Medidas.alvoMinimo,
-        maxHeight: Medidas.alvoMinimo,
-        child: Semantics(
-          container: true,
-          button: true,
-          label: 'Tirar a data',
-          excludeSemantics: true,
-          onTap: aoTocar,
-          child: AnelDeFoco.aoRedorDe(
-            raio: Medidas.alvoMinimo / 2,
-            child: InkWell(
-              onTap: aoTocar,
-              customBorder: const CircleBorder(),
+      width: Medidas.alvoMinimo,
+      height: Medidas.alvoMinimo,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: 'Tirar a data',
+        excludeSemantics: true,
+        onTap: aoTocar,
+        child: AnelDeFoco.aoRedorDe(
+          raio: Medidas.alvoMinimo / 2,
+          child: InkWell(
+            onTap: aoTocar,
+            customBorder: const CircleBorder(),
+            // O glifo de 16 é centrado **por dentro** do alvo: um `Center` por fora afrouxa a
+            // altura, e o nó de semântica volta a medir o tamanho do ícone.
+            child: Center(
               child: Icon(Icones.fechar.desenho, size: 16, color: context.cores.textoSecundario),
             ),
           ),

@@ -346,7 +346,7 @@ void main() {
       expect(tester.widget<Text>(find.text('Continuar')).style?.color, paletaClara.dica);
     });
 
-    testWidgets('11b — enviando, o botão é o mesmo verde a 85%', (tester) async {
+    testWidgets('11b — enviando, o botão continua no verde cheio', (tester) async {
       await tester.pumpWidget(
         montar(BotaoMeDeve.primario(rotulo: 'Criar conta', aoTocar: () {}, carregando: true)),
       );
@@ -354,9 +354,10 @@ void main() {
       final material = tester.widget<Material>(
         find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
       );
-      // Continua sendo o botão verde — só um pouco recuado, como no desenho.
-      expect(material.color, paletaClara.acao.withValues(alpha: 0.85));
-      expect(tester.widget<Text>(find.text('Criar conta')).style?.color, paletaClara.branco);
+      // Continua sendo o botão verde, sem recuo: a 85% de alfa o verde clareia e o rótulo cai
+      // para 4,1:1 — abaixo de AA, justamente enquanto "Salvando…" é o único texto da tela.
+      expect(material.color, paletaClara.acao);
+      expect(tester.widget<Text>(find.text('Criar conta')).style?.color, paletaClara.sobreAcao);
     });
 
     testWidgets('11b — o rótulo do envio troca quando a tela pede', (tester) async {

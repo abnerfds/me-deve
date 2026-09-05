@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -11,6 +12,7 @@ import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/fontes.dart';
 import 'inicio_test.dart' show devedor;
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -96,6 +98,10 @@ Widget tela({
 }
 
 void main() {
+  // Sem as fontes reais toda medida de largura vira ficção: quem afirma que algo cabe mede com
+  // a fonte que vai para o aparelho.
+  setUpAll(carregarFontes);
+
   group('27e — Quitados', () {
     testWidgets('traz o título, o topo e o card do desenho', (tester) async {
       usarFrameDoDesign(tester);
@@ -203,6 +209,69 @@ void main() {
       expect(
         tester.getTopLeft(find.text('AGOSTO')).dy,
         lessThan(tester.getTopLeft(find.text('AGOSTO DE 2025')).dy),
+      );
+    });
+
+    testWidgets('RN-180 — nome longo e valor grande cabem na linha do cartão', (tester) async {
+      // 360dp com a fonte grande do sistema, com as fontes reais: num `Row`, filho não-flexível
+      // recebe largura infinita e o `scaleDown` do valor não encolhe nada — a linha estourava
+      // com as listras amarelas e o valor cortado.
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final rico = devedor(
+        nome: 'Construtora Horizonte Empreendimentos',
+        inicial: 'C',
+        descricao: 'Reforma inteira da casa, material e mão de obra',
+        referencia: DateTime(2026, 8, 20),
+        saldo: r'R$ 0,00',
+        pago: r'R$ 982.654,32',
+        percentual: 100,
+        status: 'quitada',
+        pagamentos: 12,
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(1.3)),
+          child: MaterialApp(
+            theme: construirTema(),
+            // Uma faixa estreita de propósito: é onde se vê se o valor cede ou transborda.
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 220,
+                  child: CardDeQuitado(
+                    nome: rico.nome,
+                    valorFormatado: rico.totalPagoFormatado,
+                    linhaDeContexto: 'Reforma · 12 pagamentos · quitado em 20/08',
+                    aoTocar: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final cartao = tester.getRect(find.byType(CardDeQuitado));
+      final noCartao = find.descendant(
+        of: find.byType(CardDeQuitado),
+        matching: find.byType(ValorGrande),
+      );
+      expect(tester.getRect(noCartao).right, lessThanOrEqualTo(cartao.right));
+      final paragrafo = tester.renderObject<RenderParagraph>(
+        find.descendant(of: noCartao, matching: find.byType(RichText)),
+      );
+      expect(
+        paragrafo.size.width,
+        greaterThanOrEqualTo(paragrafo.getMaxIntrinsicWidth(double.infinity) - 0.5),
+        reason: 'o valor do quitado está sendo pintado para fora do cartão',
       );
     });
 

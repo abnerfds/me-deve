@@ -149,6 +149,47 @@ Widget inicio({
 }
 
 void main() {
+  group('27a — contra um servidor anterior', () {
+    testWidgets('sem o texto do total emprestado, a frase não acaba na preposição', (tester) async {
+      // `total_emprestado_formatado` entrou no `t27` e é opcional no cliente gerado: de um
+      // servidor da véspera ele chega vazio, e o cartão dizia "pagou R$ 150,00 de ".
+      final semTexto = DevedorNaLista(
+        id: 'dev-1',
+        nome: 'Carlos Silva',
+        inicial: 'C',
+        descricao: 'Conserto do carro',
+        dataDeReferencia: DateTime(2026, 6, 2),
+        saldoCentavos: 45000,
+        saldoFormatado: r'R$ 450,00',
+        totalPagoCentavos: 15000,
+        totalPagoFormatado: r'R$ 150,00',
+        totalEmprestadoCentavos: 60000,
+        percentualPago: 25,
+        status: 'em_dia',
+        diasDeAtraso: 0,
+        quantidadeDeDividas: 1,
+        quantidadeAtrasadas: 0,
+      );
+
+      await tester.pumpWidget(
+        inicio(
+          pagina: PaginaDeDevedores(
+            devedores: [semTexto],
+            proximoCursor: null,
+            totalAbertoCentavos: 45000,
+            totalAbertoFormatado: r'R$ 450,00',
+            totalRecebidoCentavos: 15000,
+            totalRecebidoFormatado: r'R$ 150,00',
+            percentualRecebido: 25,
+            quantidadeQuitados: 0,
+          ),
+        ),
+      );
+
+      expect(find.text(r'pagou R$ 150,00 de R$ 600,00'), findsOneWidget);
+    });
+  });
+
   group('5a — Início com dados', () {
     testWidgets('`27a` — o topo traz o título, o total e a busca', (tester) async {
       // A saudação saiu: ela não dizia nada que o herói ou os chips já não digam. E as duas

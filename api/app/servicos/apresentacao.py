@@ -25,11 +25,21 @@ def _inicial(devedor: Devedor) -> str:
 
 
 def _divida_de_referencia(devedor: Devedor) -> Divida | None:
-    """A dívida que dá contexto ao card: a mais recente entre as abertas, senão a última quitada."""
-    candidatas = devedor.dividas_abertas() or devedor.dividas
-    if not candidatas:
+    """A dívida que dá contexto ao card: a mais recente entre as abertas, senão a última quitada.
+
+    "Última quitada" é pela data de **quitação**, e não pela de empréstimo: o cartão de `27e`
+    escreve a descrição dela ao lado da data em que a pessoa terminou de pagar, e quem pegou duas
+    vezes e acertou a mais nova primeiro via a observação de uma dívida com a data de outra.
+    """
+    abertas = devedor.dividas_abertas()
+    if abertas:
+        return max(abertas, key=lambda d: (d.emprestado_em, str(d.identificador)))
+    if not devedor.dividas:
         return None
-    return max(candidatas, key=lambda d: (d.emprestado_em, str(d.identificador)))
+    return max(
+        devedor.dividas,
+        key=lambda d: (d.quitada_em or d.emprestado_em, str(d.identificador)),
+    )
 
 
 def pagamentos_da_divida(divida: Divida) -> list[esquemas.PagamentoLido]:
@@ -105,11 +115,12 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
         data_de_referencia = devedor.criado_em.date()
         descricao = None
     elif quitado:
-        # A data que a lista de `27e` mostra ("quitado em 20/08") e agrupa por mês é a **última**
-        # quitação da pessoa, que é a mesma por onde `ordenar_quitados` ordena. Tirada da dívida
-        # de referência — a emprestada mais recentemente —, ela divergia da ordem sempre que a
-        # última dívida contraída foi a primeira a ser acertada, e o rótulo do mês se repetia.
-        data_de_referencia = devedor.quitado_em or referencia.emprestado_em
+        # A data e a descrição saem da **mesma** dívida: a última que a pessoa acertou, que é
+        # também por onde `ordenar_quitados` ordena a lista de `27e`. Enquanto a referência era a
+        # dívida emprestada mais recentemente, quem pegou duas vezes e acertou a mais nova
+        # primeiro via a observação de uma dívida com a data de outra — e o rótulo do mês da
+        # lista se repetia.
+        data_de_referencia = referencia.quitada_em or referencia.emprestado_em
         descricao = referencia.descricao
     else:
         data_de_referencia = referencia.emprestado_em
@@ -134,9 +145,7 @@ def devedor_na_lista(devedor: Devedor, hoje: date) -> esquemas.DevedorNaLista:
         dias_de_atraso=devedor.dias_de_atraso(hoje),
         quantidade_de_dividas=len(devedor.dividas),
         quantidade_atrasadas=atrasadas,
-        quantidade_de_pagamentos=sum(
-            1 for d in devedor.dividas for p in d.pagamentos if p.vale
-        ),
+        quantidade_de_pagamentos=sum(1 for d in devedor.dividas for p in d.pagamentos if p.vale),
     )
 
 

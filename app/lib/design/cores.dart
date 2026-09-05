@@ -23,6 +23,7 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.sobreAcao,
     required this.erro,
     required this.destrutiva,
+    required this.sobreDestrutiva,
     required this.aviso,
     required this.avisoEscura,
     required this.whatsapp,
@@ -61,6 +62,10 @@ class Paleta extends ThemeExtension<Paleta> {
 
   /// Par destrutivo — o botão de "Apagar" e "Excluir" (`9c`, `4c`).
   final Color destrutiva;
+
+  /// O texto que vai **em cima** do vermelho cheio. Branco no claro; no escuro, o vermelho
+  /// clareia até virar salmão e o branco em cima dele fica em 2,4:1 — ali o texto escurece.
+  final Color sobreDestrutiva;
 
   /// Aviso de verdade, nunca decoração (`7a`).
   final Color aviso;
@@ -132,6 +137,7 @@ const paletaClara = Paleta(
   sobreAcao: Color(0xFFFFFFFF),
   erro: Color(0xFFC5221F),
   destrutiva: Color(0xFFB3261E),
+  sobreDestrutiva: Color(0xFFFFFFFF),
   aviso: Color(0xFFF9AB00),
   avisoEscura: Color(0xFF7A5900),
   whatsapp: Color(0xFF0F7A41),
@@ -168,6 +174,7 @@ const paletaEscura = Paleta(
   // 6,5:1 — o saturado do claro vibra no escuro, então suaviza.
   erro: Color(0xFFF28B82),
   destrutiva: Color(0xFFF28B82),
+  sobreDestrutiva: Color(0xFF1F0605),
   aviso: Color(0xFFF9AB00),
   avisoEscura: Color(0xFFFFD98A),
   // 7,6:1 — o contorno do botão do WhatsApp.

@@ -58,8 +58,11 @@ void main() {
         contraste(paletaClara.avisoEscura, paletaClara.containerAviso),
         greaterThanOrEqualTo(4.5),
       );
-      expect(contraste(paletaClara.branco, paletaClara.acao), greaterThanOrEqualTo(4.5));
-      expect(contraste(paletaClara.branco, paletaClara.destrutiva), greaterThanOrEqualTo(4.5));
+      expect(contraste(paletaClara.sobreAcao, paletaClara.acao), greaterThanOrEqualTo(4.5));
+      expect(
+        contraste(paletaClara.sobreDestrutiva, paletaClara.destrutiva),
+        greaterThanOrEqualTo(4.5),
+      );
     });
 
     test('elemento não textual passa em 3:1', () {
@@ -90,6 +93,14 @@ void main() {
       final permitidos = <double>{12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 30, 34, 38};
       final estilos = <String, TextStyle>{
         'heroi': Tipos.heroi,
+        'rotuloDeCampo': Tipos.rotuloDeCampo,
+        'valorDeCampo': Tipos.valorDeCampo,
+        'dataDeCampo': Tipos.dataDeCampo,
+        'observacaoDeCampo': Tipos.observacaoDeCampo,
+        'rotuloDaRegua': Tipos.rotuloDaRegua,
+        'valorDaRegua': Tipos.valorDaRegua,
+        'nomeDoQuitado': Tipos.nomeDoQuitado,
+        'fraseDaPrevia': Tipos.fraseDaPrevia,
         'rotuloDoHeroi': Tipos.rotuloDoHeroi,
         'rotuloDoPar': Tipos.rotuloDoPar,
         'valorDoPar': Tipos.valorDoPar,
@@ -134,6 +145,9 @@ void main() {
       // como um bloco só. O herói de 38 pede -1; o valor escalonado de `t27`, que serve a
       // tamanhos de 23 a 40, pede -0,5.
       expect(Tipos.valorEscalonado.letterSpacing, -0.5);
+      // O token é só o ponto de partida: `ValorGrande` escreve o aperto de cada tela por cima
+      // dele, e é esse que aparece. Quem confere o valor pintado é `detalhe_test` e
+      // `quitados_test`, medindo o `RichText` dentro da árvore.
       expect(Tipos.heroi.letterSpacing, -1);
       // E não vale para o corpo: o recuo é dos números grandes.
       expect(Tipos.corpo.letterSpacing, isNot(-1));
@@ -254,11 +268,17 @@ void main() {
       expect(contraste(paletaEscura.whatsapp, card), greaterThanOrEqualTo(7.0));
     });
 
-    test('o texto sobre o verde cheio passa em AA', () {
-      // No escuro o verde vira fundo de botão, e quem vai por cima é o quase-preto `#0B2612`:
-      // branco sobre `#6FCB80` daria 1,9:1 — ilegível. É a inversão de papel que `16e` descreve.
+    test('o texto sobre o cheio passa em AA, no verde e no vermelho', () {
+      // No escuro os dois viram fundo de botão e clareiam: branco sobre `#6FCB80` daria 1,9:1 e
+      // sobre o salmão `#F28B82`, 2,4:1 — e o vermelho é justamente o botão de "Excluir minha
+      // conta", a ação mais irreversível do app. É a inversão de papel que `16e` descreve.
       expect(contraste(paletaEscura.sobreAcao, paletaEscura.acao), greaterThanOrEqualTo(8.0));
       expect(contraste(paletaEscura.branco, paletaEscura.acao), lessThan(4.5));
+      expect(
+        contraste(paletaEscura.sobreDestrutiva, paletaEscura.destrutiva),
+        greaterThanOrEqualTo(8.0),
+      );
+      expect(contraste(paletaEscura.branco, paletaEscura.destrutiva), lessThan(4.5));
     });
 
     test('o texto do container verde passa sobre o container', () {

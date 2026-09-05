@@ -328,3 +328,26 @@ async def _devedor_com_divida(
     # `POST /dividas` devolve o detalhe do devedor (`7a`), não a dívida.
     corpo = divida.json()
     return {"id": corpo["id"], "divida_id": corpo["dividas"][0]["id"]}
+
+
+async def test_a_lista_de_quitados_e_o_total_dela_param_na_conta(
+    cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """`27e` — a rota não tem id no caminho, então a varredura de posse não a alcança.
+
+    Ela devolve **uma lista inteira e um total somado**: uma consulta que esqueça o `usuario_id`
+    não daria 404 nenhum, daria o dinheiro de outra pessoa no topo da tela de quem olhasse.
+    """
+    da_marina = await _montar_recursos(cliente, marina, provedor)
+    await cliente.post(f"/dividas/{da_marina['divida_id']}/quitar", headers=marina.cabecalho)
+
+    do_bob = (await cliente.get("/devedores/quitados", headers=bob.cabecalho)).json()
+    assert do_bob["devedores"] == []
+    assert do_bob["total_pago_centavos"] == 0
+    assert do_bob["quantidade_de_dividas"] == 0
+    assert do_bob["desde"] is None
+
+    # E a dona vê o que é dela: sem isto, o teste passaria com a rota devolvendo vazio sempre.
+    dela = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    assert len(dela["devedores"]) == 1
+    assert dela["total_pago_centavos"] > 0

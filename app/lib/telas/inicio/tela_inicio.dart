@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../estado/momento_do_teo.dart';
 import 'package:medeve_api/api.dart';
+import '../../dados/dinheiro.dart';
 
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
@@ -344,7 +345,13 @@ class _TelaInicioState extends State<TelaInicio> {
       return 'quitado em ${_diaEMes(devedor.dataDeReferencia)}';
     }
     if (devedor.totalPagoCentavos > 0) {
-      return 'pagou ${devedor.totalPagoFormatado} de ${devedor.totalEmprestadoFormatado}';
+      // O texto do total emprestado é campo novo (`t27`) e opcional no cliente: de um servidor
+      // anterior ele chega vazio, e a frase acabava na preposição — "pagou R$ 150,00 de ". Os
+      // centavos são obrigatórios desde sempre, então a forma escrita sai deles.
+      final emprestado = devedor.totalEmprestadoFormatado.isEmpty
+          ? formatarDinheiro(devedor.totalEmprestadoCentavos)
+          : devedor.totalEmprestadoFormatado;
+      return 'pagou ${devedor.totalPagoFormatado} de $emprestado';
     }
     final dias = devedor.diasParaVencer;
     if (dias == null) return 'ainda não pagou nada · sem data combinada';

@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/botoes.dart';
+import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
@@ -896,5 +897,58 @@ void main() {
       tester,
       TelaEsqueciSenha(aoEnviarLink: (_) {}, aoVoltar: () {}, aoAbrirEmail: () {}),
     );
+  });
+
+  group('o alvo anunciado é o alvo que responde', () {
+    // A varredura acima mede o retângulo que o nó de semântica **declara**. Um alvo montado com
+    // `OverflowBox` declarava 48 e respondia em 20: o toque para no que o pai mede, e o gate
+    // ficava verde com o dedo errando. Aqui o dedo é o que decide — o toque vai na borda do
+    // que foi anunciado, e não no centro.
+    Future<void> tocarNaBordaDe(WidgetTester tester, Finder alvo) async {
+      final caixa = tester.getRect(alvo);
+      await tester.tapAt(Offset(caixa.center.dx, caixa.top + 3));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a ação de linha de `11d` responde na borda de cima', (tester) async {
+      var tocou = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            // Numa `Row`, como em `11d`: fora de um flex, o `Flexible` de dentro não tem onde
+            // se apoiar.
+            body: Row(
+              children: [AcaoDeLinha(rotulo: 'Editar', aoTocar: () => tocou = true)],
+            ),
+          ),
+        ),
+      );
+
+      await tocarNaBordaDe(tester, find.bySemanticsLabel('Editar'));
+      expect(tocou, isTrue);
+    });
+
+    testWidgets('o "×" que tira a data responde na borda de cima', (tester) async {
+      var limpou = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: Scaffold(
+            body: Center(
+              child: CampoDeData(
+                rotulo: 'Vai pagar até',
+                texto: '15/08/2026',
+                aoTocar: () {},
+                aoLimpar: () => limpou = true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tocarNaBordaDe(tester, find.bySemanticsLabel('Tirar a data'));
+      expect(limpou, isTrue);
+    });
   });
 }

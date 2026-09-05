@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'botoes.dart';
@@ -248,49 +250,7 @@ class CartaoDeSaldo extends StatelessWidget {
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: context.cores.divisor)),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final (indice, data) in datas!.indexed) ...[
-                    if (indice > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // "EMPRESTADO" não tem onde quebrar: a 360dp com a fonte grande do
-                          // sistema ele pedia 103 numa coluna de 94 e saía "EMPRESTAD".
-                          // Encolher o rótulo é o que RN-180 manda fazer quando falta largura.
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              data.rotulo,
-                              style: Tipos.rotuloDaRegua.copyWith(
-                                color: context.cores.textoSecundario,
-                              ),
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              data.valor,
-                              style: Tipos.valorDaRegua.copyWith(
-                                color: data.emAtraso ? context.cores.erro : context.cores.texto,
-                              ),
-                              maxLines: 1,
-                              softWrap: false,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+              child: _Regua(datas: datas!),
             ),
           ],
         ],
@@ -336,6 +296,85 @@ class _ParDoSaldo extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A régua EMPRESTADO · COMBINADO · ÚLTIMO PGTO. de `27b`.
+///
+/// O corpo do rótulo é **um só** para as três colunas. Com um `FittedBox` por coluna cada
+/// palavra escolhia o seu fator, e a régua saía com três tamanhos de texto diferentes — 12,9 /
+/// 13,7 / 12,4 a 360dp na fonte grande do sistema. Aqui o menor fator vale para as três.
+class _Regua extends StatelessWidget {
+  const _Regua({required this.datas});
+
+  final List<DataDoDetalhe> datas;
+
+  @override
+  Widget build(BuildContext context) {
+    final escala = MediaQuery.textScalerOf(context);
+    final base = Tipos.rotuloDaRegua;
+    return LayoutBuilder(
+      builder: (context, restricoes) {
+        final coluna = (restricoes.maxWidth - 10 * (datas.length - 1)) / datas.length;
+        var fator = 1.0;
+        for (final data in datas) {
+          final pintor = TextPainter(
+            text: TextSpan(text: data.rotulo, style: base),
+            textDirection: TextDirection.ltr,
+            textScaler: escala,
+            maxLines: 1,
+          )..layout();
+          // Um ponto de folga: a coluna que o `Expanded` entrega é arredondada para baixo, e
+          // um fator calculado no fio do limite deixava o último rótulo pedindo 1,4dp a mais do
+          // que cabia.
+          if (pintor.width > coluna - 1) fator = math.min(fator, (coluna - 1) / pintor.width);
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (indice, data) in datas.indexed) ...[
+              if (indice > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // "EMPRESTADO" não tem onde quebrar: a 360dp com a fonte grande do sistema
+                    // ele pedia 103 numa coluna de 94 e saía "EMPRESTAD". Encolher é o que
+                    // RN-180 manda quando falta largura; encolher os três juntos é o que mantém
+                    // a régua sendo uma régua.
+                    Text(
+                      data.rotulo,
+                      style: base.copyWith(
+                        fontSize: base.fontSize! * fator,
+                        // O espaçamento entre letras encolhe junto: ele é absoluto, e deixado
+                        // no valor cheio comia sozinho a folga que o fator tinha aberto.
+                        letterSpacing: base.letterSpacing! * fator,
+                        color: context.cores.textoSecundario,
+                      ),
+                      maxLines: 1,
+                      softWrap: false,
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        data.valor,
+                        style: Tipos.valorDaRegua.copyWith(
+                          color: data.emAtraso ? context.cores.erro : context.cores.texto,
+                        ),
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
