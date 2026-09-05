@@ -121,21 +121,30 @@ class ChipDeRecorte extends StatelessWidget {
       child: AnelDeFoco.aoRedorDe(
         raio: Medidas.raioPill,
         child: Material(
-          color: escolhido ? context.cores.acao : Colors.transparent,
+          // Transparente: a cor mora no `Container` de dentro. Pintado aqui, o verde tomava os
+          // 48dp do alvo e o chip escolhido saía 8dp mais alto que o contornado ao lado dele —
+          // no desenho os dois têm a mesma altura, e o cheio compensa a borda com padding.
+          color: Colors.transparent,
           borderRadius: Medidas.raioPillBorda,
           child: InkWell(
             onTap: aoTocar,
             excludeFromSemantics: true,
             borderRadius: Medidas.raioPillBorda,
             child: ConstrainedBox(
-              // Os 48 do Material com a pílula de 40 do desenho dentro: a folga é o que sobra, e
+              // Os 48 do Material com a pílula de 38 do desenho dentro: a folga é o que sobra, e
               // se refaz sozinha quando a fonte do sistema cresce ou encolhe.
               constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
               child: Center(
                 widthFactor: 1,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco16, vertical: 10),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Medidas.espaco16,
+                    // 11 no cheio, 10 no contornado: a borda de 1,5 devolve a diferença, e as
+                    // duas pílulas fecham na mesma altura.
+                    vertical: escolhido ? 11 : 10,
+                  ),
                   decoration: BoxDecoration(
+                    color: escolhido ? context.cores.acao : null,
                     borderRadius: Medidas.raioPillBorda,
                     border: escolhido
                         ? null
@@ -200,24 +209,6 @@ class FraseDoRecorte extends StatelessWidget {
   }
 }
 
-/// `25a` — o rótulo de um grupo de Ajustes: "SEUS DADOS", em caixa alta.
-///
-/// Ele separa "o que o app faz" de "o que é meu" — sem essa linha, exportar virava mais um
-/// interruptor no meio dos lembretes.
-class RotuloDoGrupo extends StatelessWidget {
-  const RotuloDoGrupo({required this.texto, super.key});
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 12, 0, 2),
-      child: Text(texto, style: Tipos.rotuloDoGrupo.copyWith(color: context.cores.textoSecundario)),
-    );
-  }
-}
-
 /// `25a` — a linha "Exportar dados", com o quadrado do ícone e o selo do Pro.
 ///
 /// O selo aparece só para quem não assina: para o assinante, a linha já é dele e o selo seria
@@ -276,7 +267,7 @@ class LinhaDeExportar extends StatelessWidget {
                     ),
                   ),
                   if (!pro) ...[
-                    const SizedBox(width: Medidas.espaco8),
+                    const SizedBox(width: Medidas.espaco12),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco8, vertical: 4),
                       decoration: BoxDecoration(
@@ -285,12 +276,12 @@ class LinhaDeExportar extends StatelessWidget {
                       ),
                       child: Text(
                         'PRO',
-                        style: Tipos.minimoForte.copyWith(color: context.cores.acaoEscura),
+                        style: Tipos.selo.copyWith(color: context.cores.acaoEscura),
                       ),
                     ),
                   ],
-                  const SizedBox(width: Medidas.espaco8),
-                  Icon(Icones.abrir.desenho, size: 18, color: context.cores.dica),
+                  const SizedBox(width: Medidas.espaco12),
+                  Icon(Icones.abrir.desenho, size: 20, color: context.cores.dica),
                 ],
               ),
             ),

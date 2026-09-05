@@ -150,7 +150,7 @@ class _BotaoDeEnvio extends StatelessWidget {
                 // `11b` — o spinner vem **antes** do rótulo, 20 com traço 3, como em todo botão
                 // do app. Aqui ele vinha depois e menor, e o mesmo estado ficava com duas caras.
                 if (!carregando) ...[
-                  Icon(Icones.compartilhar.desenho, size: 20, color: context.cores.sobreAcao),
+                  Icon(Icones.exportarDados.desenho, size: 20, color: context.cores.sobreAcao),
                   const SizedBox(width: 10),
                 ],
                 if (carregando) ...[

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
@@ -101,6 +103,10 @@ class SaidasAnotadas implements Saidas {
     return true;
   }
 
+  /// Segura a entrega até o teste soltar. É o que deixa observar a tela **durante** a escrita
+  /// do arquivo — a janela em que um segundo toque cabe, no aparelho.
+  Completer<void>? segurada;
+
   @override
   Future<bool> compartilharArquivo({
     required String nome,
@@ -108,6 +114,7 @@ class SaidasAnotadas implements Saidas {
     required String tipo,
     String? texto,
   }) async {
+    await segurada?.future;
     arquivos.add((nome: nome, conteudo: conteudo, tipo: tipo, texto: texto));
     return true;
   }

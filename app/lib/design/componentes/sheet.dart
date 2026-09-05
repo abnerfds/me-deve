@@ -16,8 +16,13 @@ class SheetMeDeve extends StatelessWidget {
     required this.children,
     this.padding,
     this.alinhamento = CrossAxisAlignment.start,
+    this.respiroDaAlca = Medidas.espaco16,
     super.key,
   });
+
+  /// O espaço entre a alça e o primeiro filho. 16 em quase todo sheet; `25b` respira 18 entre
+  /// todos os blocos, inclusive este.
+  final double respiroDaAlca;
 
   final List<Widget> children;
   final EdgeInsets? padding;
@@ -51,7 +56,7 @@ class SheetMeDeve extends StatelessWidget {
               crossAxisAlignment: alinhamento,
               children: [
                 const AlcaDoSheet(),
-                const SizedBox(height: Medidas.espaco16),
+                SizedBox(height: respiroDaAlca),
                 ...children,
               ],
             ),

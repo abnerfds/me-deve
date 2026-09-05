@@ -183,11 +183,12 @@ async def historico_em_csv(
     return nome_do_arquivo(devedor.nome, "csv"), buffer.getvalue()
 
 
-def _linhas_do_historico(devedor: Devedor, hoje: date) -> list[tuple[str, str, str, str]]:
+def _linhas_do_historico(devedor: Devedor) -> list[tuple[str, str, str, str]]:
     """As mesmas linhas do CSV, prontas para a tabela do PDF."""
     linhas: list[tuple[str, str, str, str]] = []
     for divida in sorted(devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador))):
-        descricao = divida.descricao or "Dívida"
+        # A descrição cede antes do sufixo: é ele que diz se a linha é empréstimo ou pagamento.
+        descricao = (divida.descricao or "Dívida")[:38]
         linhas.append(
             (
                 divida.emprestado_em.strftime("%d/%m/%Y"),
@@ -371,7 +372,7 @@ async def historico_em_pdf(
     tela.line(MARGEM, y, largura - MARGEM, y)
 
     tela.setFont("Helvetica", 10)
-    for data, descricao, valor, saldo in _linhas_do_historico(devedor, hoje):
+    for data, descricao, valor, saldo in _linhas_do_historico(devedor):
         y -= 18
         if y < MARGEM + 40:
             # Histórico longo continua na página seguinte, com o mesmo desenho.
@@ -484,7 +485,8 @@ def nome_da_exportacao(recorte: Recorte, hoje: date, extensao: str) -> str:
     sobrescrever, e quem recebe o arquivo meses depois precisa saber o que tem dentro sem abrir
     (RN-178).
     """
-    pessoas = f"-{len(recorte.pessoas)}-pessoas" if recorte.pessoas else ""
+    quantas = len(recorte.pessoas)
+    pessoas = f"-{quantas}-pessoa{'' if quantas == 1 else 's'}" if quantas else ""
     return f"me-deve-{_apelido_do_recorte(recorte, hoje)}{pessoas}-{hoje.isoformat()}.{extensao}"
 
 
@@ -518,6 +520,37 @@ def _linhas_de_todos(devedores: Sequence[Devedor]) -> list[list[str]]:
                     ]
                 )
     return linhas
+
+
+#: Onde começa a coluna do saldo em aberto, no cabeçalho de cada pessoa.
+_COLUNA_DO_SALDO = 260
+
+
+def _cabecalho_da_pessoa(
+    tela: canvas.Canvas, devedor: Devedor, y: float, recorte: Recorte, *, continuacao: bool = False
+) -> None:
+    """O nome e o quanto ele ainda deve — **do que está neste arquivo**.
+
+    O rótulo diz "neste recorte" quando o filtro é um período: `selecionar` entrega o devedor só
+    com as dívidas escolhidas, e o total sai delas. Sem essa palavra, o PDF de "este mês" de
+    quem deve R$ 1.100 anunciava "em aberto R$ 300,00" na linha que a pessoa lê primeiro — e é
+    esse arquivo que vai no WhatsApp para o devedor.
+    """
+    rotulo = "em aberto" if recorte.periodo == "tudo" else "em aberto neste recorte"
+    saldo = f"{rotulo} {dinheiro.formatar_reais(devedor.total_aberto)}"
+
+    tela.setFont("Helvetica", 10)
+    largura_do_saldo = tela.stringWidth(saldo, "Helvetica", 10)
+    tela.drawRightString(A4[0] - MARGEM, y, saldo)
+
+    # O nome cede o que passar da coluna do saldo: RN-002 permite 60 caracteres, e a partir de
+    # uns 45 o nome e o valor eram desenhados um por cima do outro.
+    tela.setFont("Helvetica-Bold", 12)
+    nome = devedor.nome + (" (continuação)" if continuacao else "")
+    sobra = A4[0] - 2 * MARGEM - largura_do_saldo - 16
+    while tela.stringWidth(nome, "Helvetica-Bold", 12) > sobra and len(nome) > 1:
+        nome = nome[:-1]
+    tela.drawString(MARGEM, y, nome)
 
 
 def _titulo_do_recorte(recorte: Recorte, hoje: date) -> str:
@@ -570,30 +603,33 @@ def _dados_em_pdf(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) ->
         if y < MARGEM + 80:
             tela.showPage()
             y = altura - MARGEM
-        tela.setFont("Helvetica-Bold", 12)
-        tela.drawString(MARGEM, y, devedor.nome)
-        tela.setFont("Helvetica", 10)
-        tela.drawString(
-            MARGEM + 260,
-            y,
-            f"em aberto {dinheiro.formatar_reais(devedor.total_aberto)}",
-        )
+        _cabecalho_da_pessoa(tela, devedor, y, recorte)
         y -= 8
         tela.line(MARGEM, y, largura - MARGEM, y)
         y -= 16
 
-        for data, descricao, valor, saldo in _linhas_do_historico(devedor, hoje):
+        for data, descricao, valor, saldo in _linhas_do_historico(devedor):
             if y < MARGEM + 40:
                 tela.showPage()
-                tela.setFont("Helvetica", 10)
                 y = altura - MARGEM
+                # O nome volta no alto da página nova: sem ele, uma folha inteira de linhas
+                # ficava sem dono, e um arquivo com dez pessoas vira dez páginas anônimas.
+                _cabecalho_da_pessoa(tela, devedor, y, recorte, continuacao=True)
+                y -= 8
+                tela.line(MARGEM, y, largura - MARGEM, y)
+                y -= 16
+                tela.setFont("Helvetica", 10)
             tela.drawString(MARGEM, y, data)
-            tela.drawString(MARGEM + 90, y, descricao[:44])
+            # O corte cabe no que sobra da coluna, e preserva o sufixo que diz o que a linha é:
+            # cortando a string já montada, uma observação longa comia o "· pagamento" inteiro.
+            tela.drawString(MARGEM + 90, y, descricao)
             tela.drawRightString(MARGEM + 400, y, valor)
             tela.drawRightString(largura - MARGEM, y, saldo)
             y -= 16
         y -= 12
 
+    tela.setFont("Helvetica", 9)
+    tela.drawString(MARGEM, MARGEM - 20, "Gerado pelo Me Deve · medeve.app")
     tela.showPage()
     tela.save()
     return buffer.getvalue()
@@ -608,10 +644,13 @@ async def exportar_dados(
 ) -> esquemas.ArquivoExportado:
     """`25b` e `25c` — a exportação geral: formato, período e quem, num arquivo só. Pro (RN-145)."""
     validar_recorte(recorte)
+    # A posse vem ANTES do plano (RN-091 antes de RN-145), como em `11f`: na ordem inversa, quem
+    # pede a exportação de uma pessoa que não é dele aprende, pelo 402, que ela existe.
+    devedores = await carregar_do_recorte(sessao, usuario, recorte)
     exigir_pro(usuario, agora)
 
     hoje = agora.astimezone(FUSO).date()
-    escolhidos = selecionar(await carregar_do_recorte(sessao, usuario, recorte), recorte, hoje)
+    escolhidos = selecionar(devedores, recorte, hoje)
     dividas, pagamentos = contar(escolhidos)
 
     if formato == "pdf":
@@ -652,10 +691,11 @@ async def previa(
     depois de abrir a planilha.
     """
     validar_recorte(recorte)
+    devedores = await carregar_do_recorte(sessao, usuario, recorte)
     exigir_pro(usuario, agora)
 
     hoje = agora.astimezone(FUSO).date()
-    escolhidos = selecionar(await carregar_do_recorte(sessao, usuario, recorte), recorte, hoje)
+    escolhidos = selecionar(devedores, recorte, hoje)
     dividas, pagamentos = contar(escolhidos)
     return esquemas.PreviaDaExportacao(
         dividas=dividas,

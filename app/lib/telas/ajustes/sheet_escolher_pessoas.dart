@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/sheet.dart';
 import '../../design/cores.dart';
+import '../../design/icones.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
@@ -83,16 +84,42 @@ class _Pessoa extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(child: Text(nome, style: Tipos.linhaDeAjuste)),
-                Checkbox(
-                  value: marcada,
-                  onChanged: (_) => aoTocar(),
-                  activeColor: context.cores.acao,
-                ),
+                // A marca é desenho, e não um `Checkbox`: o `Checkbox` traz um `Focus` próprio,
+                // e a linha custava **duas** paradas de teclado — a segunda delas muda, porque o
+                // `excludeSemantics` acima apaga a semântica dele. Com vinte pessoas eram 41
+                // paradas para 21 alvos.
+                _Marca(marcada: marcada),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// O quadradinho de `25b`: cheio com o ✓ quando a pessoa entra no recorte, contornado quando não.
+class _Marca extends StatelessWidget {
+  const _Marca({required this.marcada});
+
+  final bool marcada;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: marcada ? context.cores.acao : Colors.transparent,
+        borderRadius: BorderRadius.circular(6),
+        border: marcada
+            ? null
+            : Border.all(color: context.cores.borda, width: Medidas.bordaCampoRepouso),
+      ),
+      alignment: Alignment.center,
+      child: marcada
+          ? Icon(Icones.confirmado.desenho, size: 15, color: context.cores.sobreAcao)
+          : null,
     );
   }
 }

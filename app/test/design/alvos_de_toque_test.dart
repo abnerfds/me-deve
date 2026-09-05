@@ -28,6 +28,8 @@ import 'package:medeve/telas/pro/tela_assinatura_ativa.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/pro/tela_plano_pro.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
+import 'package:medeve/telas/ajustes/sheet_escolher_pessoas.dart';
+import 'package:medeve/telas/ajustes/sheet_exportar.dart';
 import 'package:medeve/telas/resumo/tela_resumo.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
@@ -706,6 +708,37 @@ void main() {
           formato: 'PDF',
           aoCompartilhar: () {},
           aoSalvarNoCelular: () {},
+        ),
+      ),
+    );
+  });
+
+  testWidgets('25b — a folha de exportação', (tester) async {
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: SheetDeExportar(
+          recorte: const RecorteDaExportacao(),
+          previa: (dividas: 38, pagamentos: 51, pessoas: 4, titulo: 'Tudo'),
+          pro: true,
+          aoMudar: (_) {},
+          aoGerar: () {},
+          aoEscolherPessoas: () {},
+          aoEscolherDatas: () {},
+        ),
+      ),
+    );
+  });
+
+  testWidgets('25b — a lista de pessoas', (tester) async {
+    // Duas paradas de teclado por linha era o defeito: o `Checkbox` trazia um `Focus` próprio,
+    // e a semântica dele vinha apagada pelo nó de cima.
+    await conferirAlvos(
+      tester,
+      Scaffold(
+        body: SheetDeEscolherPessoas(
+          pessoas: const [(id: 'dev-1', nome: 'Carlos Silva'), (id: 'dev-2', nome: 'Bianca Ramos')],
+          escolhidos: const ['dev-2'],
         ),
       ),
     );

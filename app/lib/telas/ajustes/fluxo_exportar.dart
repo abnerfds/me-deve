@@ -76,13 +76,15 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
 
   void _mudar(RecorteDaExportacao novo) {
     if (novo == _recorte) return;
+    // Só o formato mudou: os números são os mesmos, e refazer a conta faria a frase piscar.
+    final mesmaConta = novo.mesmaSelecao(_recorte);
     setState(() {
       _recorte = novo;
       // A frase antiga some junto com o recorte antigo: mantida, ela prometeria por um instante
       // a contagem de outro período — e é justamente o número que a pessoa está lendo.
-      _previa = null;
+      if (!mesmaConta) _previa = null;
     });
-    unawaited(_atualizarPrevia());
+    if (!mesmaConta) unawaited(_atualizarPrevia());
   }
 
   /// Dois calendários em sequência, e não o seletor de intervalo do Material: aquele abre em
@@ -112,20 +114,50 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
     );
     if (ate == null || !mounted) return;
 
-    _mudar(_recorte.com(periodo: 'datas', de: de, ate: ate));
+    // Meia-noite **em UTC**, e não a data local. O client serializa `DateTime` com
+    // `toUtc().toIso8601String()`, e a data local de São Paulo vira "T03:00:00.000Z": o
+    // parâmetro do servidor é `date`, que só aceita hora zero, e as três rotas respondiam 422.
+    // O intervalo era o único período que nunca gerava arquivo nenhum.
+    _mudar(
+      _recorte.com(
+        periodo: 'datas',
+        de: DateTime.utc(de.year, de.month, de.day),
+        ate: DateTime.utc(ate.year, ate.month, ate.day),
+      ),
+    );
+  }
+
+  /// Todo mundo que a conta tem — as páginas todas, e os quitados junto.
+  ///
+  /// `/devedores` devolve trinta por vez e deixa de fora quem já acertou (eles vão para `11c`).
+  /// Só a primeira página, era isto: quem quitou não aparecia para ser escolhido, e o item que
+  /// exportava a pessoa saiu do menu `4e` neste mesmo turno — a única saída seria exportar
+  /// "Todo mundo" e mandar o arquivo com todos os outros devedores dentro.
+  Future<List<({String id, String nome})>> _todaAGente() async {
+    final api = ref.read(devedoresApiProvider);
+    final gente = <({String id, String nome})>[];
+
+    String? cursor;
+    do {
+      final pagina = await chamarApi(ref, () => api.listar(cursor: cursor));
+      if (pagina == null) break;
+      gente.addAll(pagina.devedores.map((d) => (id: d.id, nome: d.nome)));
+      cursor = pagina.proximoCursor;
+    } while (cursor != null);
+
+    final quitados = await chamarApi(ref, () => api.listarQuitados());
+    gente.addAll((quitados ?? const []).map((d) => (id: d.id, nome: d.nome)));
+
+    gente.sort((a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()));
+    return gente;
   }
 
   Future<void> _escolherPessoas() async {
-    final pagina = await chamarApi(ref, () => ref.read(devedoresApiProvider).listar());
+    final pessoas = await _todaAGente();
     if (!mounted) return;
     final escolhidos = await abrirSheet<List<String>>(
       context,
-      (_) => SheetDeEscolherPessoas(
-        pessoas: [
-          for (final devedor in pagina?.devedores ?? const []) (id: devedor.id, nome: devedor.nome),
-        ],
-        escolhidos: _recorte.pessoas,
-      ),
+      (_) => SheetDeEscolherPessoas(pessoas: pessoas, escolhidos: _recorte.pessoas),
     );
     if (escolhidos == null || !mounted) return;
     _mudar(_recorte.com(pessoas: escolhidos));
@@ -176,17 +208,24 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
   }
 
   /// `25c` — a mesma folha de saída de `11f`, com o selo do formato trocado.
+  ///
+  /// O `StatefulBuilder` existe por causa da entrega: escrever o arquivo e chamar a folha do
+  /// sistema leva o tempo de um segundo toque, e sem o botão girar nada dizia que o primeiro
+  /// tinha sido ouvido.
   Future<void> _mostrarArquivo(ArquivoExportado arquivo) async {
     final planilha = _recorte.formato == 'csv';
     await abrirSheet<void>(
       context,
-      (_) => SheetDeCompartilhar(
-        titulo: planilha ? 'Planilha pronta' : 'Relatório pronto',
-        nomeDoArquivo: arquivo.nome,
-        resumo: '${arquivo.resumo} · ${_tamanho(arquivo.conteudoBase64)}',
-        formato: planilha ? 'CSV' : 'PDF',
-        aoCompartilhar: () => unawaited(_entregar(arquivo)),
-        aoSalvarNoCelular: () => unawaited(_entregar(arquivo)),
+      (_) => StatefulBuilder(
+        builder: (_, refazer) => SheetDeCompartilhar(
+          titulo: planilha ? 'Planilha pronta' : 'Relatório pronto',
+          nomeDoArquivo: arquivo.nome,
+          resumo: '${arquivo.resumo} · ${_tamanho(arquivo.conteudoBase64)}',
+          formato: planilha ? 'CSV' : 'PDF',
+          gerando: _entregando,
+          aoCompartilhar: () => unawaited(_entregar(arquivo, refazer)),
+          aoSalvarNoCelular: () => unawaited(_entregar(arquivo, refazer)),
+        ),
       ),
     );
   }
@@ -196,10 +235,20 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
   String _tamanho(String base64) {
     final bytes = base64Decode(base64).length;
     if (bytes < 1024) return '$bytes B';
-    return '${(bytes / 1024).round()} KB';
+    // Para **baixo** nos dois degraus: arredondando para cima, 2600 bytes viravam "3 KB" — mais
+    // do que o arquivo tem. E acima de mil KB o número volta a ser legível em MB.
+    if (bytes < 1024 * 1024) return '${bytes ~/ 1024} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  Future<void> _entregar(ArquivoExportado arquivo) async {
+  /// Uma entrega por vez. Escrever o arquivo e abrir a folha do sistema leva o tempo de um
+  /// segundo toque, e dois `pop` seguidos fechariam `25c` **e** `25b` — a pessoa voltaria para
+  /// Ajustes sem entender por quê.
+  bool _entregando = false;
+
+  Future<void> _entregar(ArquivoExportado arquivo, StateSetter refazer) async {
+    if (_entregando) return;
+    refazer(() => _entregando = true);
     await ref
         .read(saidasProvider)
         .compartilharArquivo(

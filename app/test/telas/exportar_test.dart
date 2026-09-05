@@ -239,9 +239,10 @@ void main() {
       expect(devolvido, isEmpty);
     });
 
-    testWidgets('o quadradinho marca tanto quanto a linha inteira', (tester) async {
-      // Quem mira no `Checkbox` acerta o `Checkbox`: sem o `onChanged` dele, o toque no
-      // quadradinho não fazia nada e só a linha em volta respondia.
+    testWidgets('o quadradinho é desenho, e quem toca nele acerta a linha', (tester) async {
+      // O `Checkbox` do Material traz um `Focus` próprio: a linha custava duas paradas de
+      // teclado, e a segunda vinha sem rótulo, porque o nó de cima apaga a semântica dos
+      // filhos. Agora a marca é pintada, e o alvo é a linha inteira.
       usarFrameDoDesign(tester);
       await tester.pumpWidget(
         montar(
@@ -252,7 +253,8 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(Checkbox));
+      expect(find.byType(Checkbox), findsNothing);
+      await tester.tapAt(tester.getCenter(find.text('Carlos Silva')).translate(120, 0));
       await tester.pumpAndSettle();
       expect(find.text('Usar 1 escolhida'), findsOneWidget);
     });

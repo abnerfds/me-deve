@@ -683,8 +683,13 @@ async def test_o_periodo_escolhe_as_dividas_pela_atividade(
     assert "Conserto do carro" in conteudo.decode("utf-8")
 
     # Um intervalo que termina antes do pagamento deixa a dívida de junho de fora.
+    #
+    # No formato que o app **emite**: o client Dart serializa `DateTime` como ISO em UTC, e a
+    # rota recebe `date`. Escrito só como "2026-08-20", este teste passava enquanto o intervalo
+    # não gerava arquivo nenhum no aparelho.
     antes = await cliente.get(
-        "/exportacoes/dados.csv?periodo=datas&de=2026-08-20&ate=2026-08-27",
+        "/exportacoes/dados.csv"
+        "?periodo=datas&de=2026-08-20T00:00:00.000Z&ate=2026-08-27T00:00:00.000Z",
         headers=marina.cabecalho,
     )
     nome, conteudo, resumo = _arquivo(antes)
@@ -710,7 +715,7 @@ async def test_escolher_pessoas_filtra_e_respeita_o_dono(
         f"/exportacoes/dados.csv?pessoas={carlos}", headers=marina.cabecalho
     )
     nome, conteudo, resumo = _arquivo(resposta)
-    assert nome == "me-deve-tudo-1-pessoas-2026-08-27.csv"
+    assert nome == "me-deve-tudo-1-pessoa-2026-08-27.csv"
     assert resumo == "1 dívida · 1 pagamento"
     assert "Bianca Ramos" not in conteudo.decode("utf-8")
 
@@ -733,7 +738,7 @@ async def test_a_previa_conta_o_que_o_arquivo_traz(
     _, _, resumo = _arquivo(await cliente.get("/exportacoes/dados.csv", headers=marina.cabecalho))
     assert resumo == "2 dívidas · 1 pagamento"
 
-    recorte = "?periodo=datas&de=2026-08-20&ate=2026-08-27"
+    recorte = "?periodo=datas&de=2026-08-20T00:00:00.000Z&ate=2026-08-27T00:00:00.000Z"
     previa = (await cliente.get(f"/exportacoes/previa{recorte}", headers=marina.cabecalho)).json()
     assert previa["titulo"] == "De 20/08/2026 a 27/08/2026"
     _, _, resumo = _arquivo(
@@ -773,8 +778,8 @@ async def test_recorte_sem_sentido_e_recusado(
     for consulta in (
         "?periodo=semana",
         "?periodo=datas",
-        "?periodo=datas&de=2026-08-27",
-        "?periodo=datas&de=2026-08-27&ate=2026-08-01",
+        "?periodo=datas&de=2026-08-27T00:00:00.000Z",
+        "?periodo=datas&de=2026-08-27T00:00:00.000Z&ate=2026-08-01T00:00:00.000Z",
     ):
         resposta = await cliente.get(f"/exportacoes/dados.csv{consulta}", headers=marina.cabecalho)
         assert resposta.status_code == 422, consulta
@@ -861,3 +866,117 @@ async def test_o_pdf_geral_vira_a_pagina_quando_a_lista_nao_cabe(
     # A primeira e a última pessoa aparecem: a virada de página não come ninguém.
     assert "Pessoa 00" in texto
     assert "Pessoa 29" in texto
+
+
+async def test_o_pdf_diz_que_o_saldo_e_do_recorte(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-175 — o total do cabeçalho sai das dívidas escolhidas, e o rótulo diz isso.
+
+    Sem a palavra, o PDF de "este mês" de quem deve R$ 1.100 anunciava "em aberto R$ 300,00" na
+    linha que a pessoa lê primeiro — e é este arquivo que vai no WhatsApp para o devedor.
+    """
+    await _virar_pro(sessao_da_api, marina)
+    carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
+    await cliente.post(
+        "/dividas",
+        json={
+            "nome": "Carlos Silva",
+            "devedor_id": carlos["id"],
+            "valor_centavos": 80000,
+            "emprestado_em": "2026-03-02",
+            "descricao": "Notebook",
+        },
+        headers=marina.cabecalho,
+    )
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 10000, "pago_em": "2026-08-10"},
+        headers=marina.cabecalho,
+    )
+
+    do_mes = await cliente.get("/exportacoes/dados.pdf?periodo=mes", headers=marina.cabecalho)
+    _, conteudo, _ = _arquivo(do_mes)
+    texto = "".join(p.extract_text() for p in PdfReader(io.BytesIO(conteudo)).pages)
+    # O pagamento de agosto foi para o Notebook, então é ele que entra no recorte do mês — e o
+    # saldo do cabeçalho é o dele, não o da pessoa.
+    assert "em aberto neste recorte R$ 700,00" in texto
+    assert "Conserto do carro" not in texto
+
+    tudo = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
+    _, conteudo, _ = _arquivo(tudo)
+    texto = "".join(p.extract_text() for p in PdfReader(io.BytesIO(conteudo)).pages)
+    # Sem filtro de período, o total é o total: aí "em aberto" é a verdade inteira.
+    assert "em aberto R$ 1.300,00" in texto
+
+
+async def test_nome_comprido_nao_imprime_por_cima_do_saldo(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """RN-002 permite 60 caracteres, e a partir de uns 45 o nome encostava no valor."""
+    await _virar_pro(sessao_da_api, marina)
+    # Sessenta caracteres largos, o máximo que RN-002 permite.
+    nome = "WMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWMWM"
+    await cliente.post(
+        "/dividas",
+        json={"nome": nome, "valor_centavos": 150000, "emprestado_em": "2026-06-02"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
+    _, conteudo, _ = _arquivo(resposta)
+    texto = "".join(p.extract_text() for p in PdfReader(io.BytesIO(conteudo)).pages)
+
+    # O valor sai inteiro; o nome é que cede o que não cabe.
+    assert "R$ 1.500,00" in texto
+    # O nome cede o que não cabe, e o valor sai inteiro: antes os dois eram desenhados um sobre
+    # o outro, e o PDF ficava com um borrão no lugar do saldo.
+    assert nome not in texto
+    assert "WMWMWMWMWM" in texto
+
+
+async def test_a_exportacao_geral_neutraliza_formula_no_csv(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
+) -> None:
+    """O arquivo de `25b` é o que mais circula, e ele não pode executar no Excel de quem recebe.
+
+    A regra já valia para `11f`; o CSV geral é outro caminho, e sem este teste apagar o escape
+    dele deixava a suíte inteira verde.
+    """
+    await _virar_pro(sessao_da_api, marina)
+    await cliente.post(
+        "/dividas",
+        json={
+            "nome": '=HYPERLINK("http://x")',
+            "valor_centavos": 5000,
+            "emprestado_em": "2026-06-02",
+            "descricao": "+SOMA(A1:A9)",
+        },
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.get("/exportacoes/dados.csv", headers=marina.cabecalho)
+    _, conteudo, _ = _arquivo(resposta)
+    linhas = conteudo.decode("utf-8").strip().splitlines()
+
+    # O apóstrofo entra antes do "=", e o próprio `csv` põe a célula entre aspas por causa do
+    # ponto e vírgula que o nome não tem — o que importa é o apóstrofo colado no sinal.
+    assert "'=HYPERLINK" in linhas[1]
+    assert "'+SOMA(A1:A9)" in linhas[1]
+
+
+async def test_pessoa_de_outro_dono_da_404_mesmo_sem_pro(
+    cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta, bob: Conta
+) -> None:
+    """RN-091 antes de RN-145, como em `11f`.
+
+    Na ordem inversa, quem pede a exportação de uma pessoa que não é dele recebe 402 — e aprende,
+    pelo código de erro, que aquela pessoa existe.
+    """
+    do_bob = (await cliente.post("/dividas", json=CONSERTO, headers=bob.cabecalho)).json()
+
+    for caminho in ("previa", "dados.csv", "dados.pdf"):
+        resposta = await cliente.get(
+            f"/exportacoes/{caminho}?pessoas={do_bob['id']}", headers=marina.cabecalho
+        )
+        assert resposta.status_code == 404, caminho

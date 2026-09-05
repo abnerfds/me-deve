@@ -3825,7 +3825,11 @@ void main() {
       String ddmm(DateTime dia) =>
           '${dia.day.toString().padLeft(2, '0')}/${dia.month.toString().padLeft(2, '0')}';
       expect(find.text('${ddmm(primeiro)} a ${ddmm(hoje)}'), findsOneWidget);
-      expect(api.urls.last.query, contains('periodo=datas'));
+      // O formato exato que trafega, e não só "tem periodo=datas": o servidor espera `date`, e
+      // a data local com fuso ("T03:00:00.000Z") era recusada com 422 nas três rotas.
+      final query = Uri.decodeQueryComponent(api.urls.last.query);
+      expect(query, contains('de=${primeiro.toIso8601String().split('T').first}T00:00:00.000Z'));
+      expect(query, contains('periodo=datas'));
     });
 
     testWidgets('desistir do calendário deixa o recorte como estava', (tester) async {
@@ -3851,6 +3855,9 @@ void main() {
         ..responder('GET /configuracoes', 200, perfil(pro: true))
         ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
         ..responder('GET /devedores', 200, lista)
+        // A lista traz também quem já quitou: o item que exportava uma pessoa saiu do menu
+        // `4e`, e sem os quitados eles ficariam sem caminho nenhum.
+        ..responder('GET /devedores/quitados', 200, [])
         ..responder(
           'GET /exportacoes/previa?periodo=tudo&pessoas=dev-1',
           200,
@@ -3889,8 +3896,9 @@ void main() {
       await tester.tap(find.text('Gerar planilha'));
       await tester.pumpAndSettle();
 
-      // Contado sobre os bytes, e não sobre o base64, que é um terço maior.
-      expect(find.textContaining('3 KB'), findsOneWidget);
+      // Contado sobre os bytes, e não sobre o base64, que é um terço maior. E para baixo: com
+      // arredondamento, 2600 bytes viravam "3 KB" — mais do que o arquivo tem.
+      expect(find.textContaining('2 KB'), findsOneWidget);
     });
 
     testWidgets('desistir da lista de pessoas e do segundo calendário não muda nada', (
@@ -3900,7 +3908,8 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil(pro: true))
         ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
-        ..responder('GET /devedores', 200, lista);
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /devedores/quitados', 200, []);
 
       await abrirExportar(tester, api);
 
@@ -3947,6 +3956,164 @@ void main() {
 
       expect(find.text('Planilha pronta'), findsNothing);
       expect(find.text('Gerar planilha'), findsOneWidget);
+    });
+
+    testWidgets('a prévia velha não escreve por cima da nova', (tester) async {
+      // Trocar de chip duas vezes deixa duas prévias no ar. Sem a guarda, a que responder por
+      // último vence — e a frase fica com os números do período que a pessoa já abandonou.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/previa?periodo=mes',
+          200,
+          previa(dividas: 2, pagamentos: 1, titulo: 'Agosto'),
+        )
+        ..responder(
+          'GET /exportacoes/previa?periodo=ano',
+          200,
+          previa(dividas: 9, pagamentos: 7, titulo: '2026'),
+        );
+      final segurada = api.segurar('GET /exportacoes/previa?periodo=mes');
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Este mês'));
+      await tester.pump();
+      await tester.tap(find.text('${DateTime.now().year}'));
+      await tester.pumpAndSettle();
+
+      // A do ano já chegou; a do mês estava presa e chega agora, atrasada.
+      segurada.complete();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('1 planilha com 9 dívidas e 7 pagamentos', findRichText: true),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('trocar de formato não refaz a conta', (tester) async {
+      // O formato muda o arquivo, não a seleção: a prévia pedida de novo traria os mesmos
+      // números, e a frase piscava para o texto genérico a cada toque.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa());
+
+      await abrirExportar(tester, api);
+      final antes = api.chamadas.where((c) => c.contains('previa')).length;
+
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CSV'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c.contains('previa')).length, antes);
+      // E a frase continua com os números, trocando só a palavra.
+      expect(find.textContaining('1 planilha com 38 dívidas', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('a lista de pessoas vai até a última página e traz quem quitou', (tester) async {
+      // `/devedores` devolve trinta por vez e deixa de fora quem já acertou. Só a primeira
+      // página, e quem quitou ficava sem caminho nenhum: o item que exportava a pessoa saiu do
+      // menu `4e` neste mesmo turno.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder('GET /devedores', 200, paginaCom([carlosNaLista], cursor: 'p2'))
+        ..responder(
+          'GET /devedores?cursor=p2',
+          200,
+          paginaCom([
+            {...carlosNaLista, 'id': 'dev-31', 'nome': 'Zulmira Trinta e Um'},
+          ]),
+        )
+        ..responder('GET /devedores/quitados', 200, [
+          {...carlosNaLista, 'id': 'dev-9', 'nome': 'Rafael Quitado'},
+        ]);
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Escolher pessoas'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Carlos Silva'), findsOneWidget);
+      expect(find.text('Zulmira Trinta e Um'), findsOneWidget);
+      expect(find.text('Rafael Quitado'), findsOneWidget);
+    });
+
+    testWidgets('um export grande sai em MB, e o botão gira enquanto entrega', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/dados.csv?periodo=tudo',
+          200,
+          arquivoExportado(
+            nome: 'me-deve-tudo-2026-08-27.csv',
+            conteudo: 'a' * (1024 * 1024 * 2 + 500),
+            resumo: '38 dívidas · 51 pagamentos',
+          ),
+        );
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('2.0 MB'), findsOneWidget);
+    });
+
+    testWidgets('dois toques em Compartilhar entregam uma vez só', (tester) async {
+      // Escrever o arquivo e abrir a folha do sistema leva o tempo de um segundo toque, e dois
+      // `pop` seguidos fechariam `25c` **e** `25b` — a pessoa voltaria para Ajustes sem
+      // entender por quê.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/dados.csv?periodo=tudo',
+          200,
+          arquivoExportado(nome: 'me-deve-tudo-2026-08-27.csv'),
+        );
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Exportar dados'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
+
+      // A entrega fica presa: é a janela em que o segundo toque cabe, no aparelho.
+      montado.saidas.segurada = Completer<void>();
+      await tester.tap(find.text('Compartilhar'), warnIfMissed: false);
+      await tester.tap(find.text('Compartilhar'), warnIfMissed: false);
+      montado.saidas.segurada!.complete();
+      await tester.pumpAndSettle();
+
+      expect(montado.saidas.arquivos.length, 1);
+      // E `25b` continua aberta, porque só um `pop` aconteceu.
+      expect(find.text('Gerar planilha'), findsOneWidget);
+    });
+
+    testWidgets('lista de pessoas sem corpo não abre a folha vazia', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responderVazio('GET /devedores', 204)
+        ..responder('GET /devedores/quitados', 200, []);
+
+      await abrirExportar(tester, api);
+      await tester.tap(find.text('Escolher pessoas'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Você ainda não anotou nenhuma dívida.'), findsOneWidget);
     });
 
     testWidgets('`4e` — o menu do detalhe não exporta mais', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/exportacao.dart';
 import '../../design/componentes/sheet.dart';
+import '../../design/cores.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 
@@ -54,14 +55,18 @@ class RecorteDaExportacao {
   /// o botão fica desabilitado em vez de mandar um pedido que RN-176 recusaria.
   bool get completo => periodo != 'datas' || (de != null && ate != null);
 
+  /// O que o servidor usa para escolher — tudo menos o formato, que muda o arquivo e não a
+  /// seleção. Trocar entre CSV e PDF pedia a prévia de novo, com os mesmos números, e a frase
+  /// piscava para o texto genérico a cada toque.
+  bool mesmaSelecao(RecorteDaExportacao outro) =>
+      outro.periodo == periodo &&
+      outro.de == de &&
+      outro.ate == ate &&
+      outro.pessoas.join(',') == pessoas.join(',');
+
   @override
   bool operator ==(Object other) =>
-      other is RecorteDaExportacao &&
-      other.formato == formato &&
-      other.periodo == periodo &&
-      other.de == de &&
-      other.ate == ate &&
-      other.pessoas.join(',') == pessoas.join(',');
+      other is RecorteDaExportacao && other.formato == formato && mesmaSelecao(other);
 
   @override
   int get hashCode => Object.hash(formato, periodo, de, ate, pessoas.join(','));
@@ -108,10 +113,13 @@ class SheetDeExportar extends StatelessWidget {
   Widget build(BuildContext context) {
     return SheetMeDeve(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      // `25b` respira 18 entre **todos** os blocos, e a alça é o primeiro deles.
+      respiroDaAlca: 18,
       children: [
         Text('Exportar dados', style: Tipos.tituloDoSheet),
         const SizedBox(height: 18),
         _secao(
+          context,
           'Formato',
           Row(
             children: [
@@ -136,9 +144,9 @@ class SheetDeExportar extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        _secao('Período', _periodos(context)),
+        _secao(context, 'Período', _periodos(context)),
         const SizedBox(height: 18),
-        _secao('Quem', _quem()),
+        _secao(context, 'Quem', _quem()),
         const SizedBox(height: 18),
         _frase(),
         const SizedBox(height: 18),
@@ -158,12 +166,12 @@ class SheetDeExportar extends StatelessWidget {
     return _planilha ? 'Gerar planilha' : 'Gerar relatório';
   }
 
-  Widget _secao(String titulo, Widget corpo) {
+  Widget _secao(BuildContext context, String titulo, Widget corpo) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(titulo, style: Tipos.rotuloDaSecao),
+        Text(titulo, style: Tipos.rotuloDaSecao.copyWith(color: context.cores.textoSecundario)),
         const SizedBox(height: 10),
         corpo,
       ],

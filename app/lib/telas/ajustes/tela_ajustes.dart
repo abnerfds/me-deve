@@ -182,10 +182,8 @@ class TelaAjustes extends StatelessWidget {
         // `25a` — um bloco próprio, entre os lembretes e a conta: separa "o que o app faz" de
         // "o que é meu". É onde a pessoa procura os próprios dados.
         GrupoDeAjustes(
-          linhas: [
-            const RotuloDoGrupo(texto: 'SEUS DADOS'),
-            LinhaDeExportar(pro: dados.pro, aoTocar: aoExportar),
-          ],
+          rotulo: 'SEUS DADOS',
+          linhas: [LinhaDeExportar(pro: dados.pro, aoTocar: aoExportar)],
         ),
         const SizedBox(height: Medidas.espaco12),
         GrupoDeAjustes(

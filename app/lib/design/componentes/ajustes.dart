@@ -9,12 +9,18 @@ import '../icones.dart';
 
 /// Um bloco branco de Ajustes (`1l`): raio 20, linhas separadas por divisor fino.
 class GrupoDeAjustes extends StatelessWidget {
-  const GrupoDeAjustes({required this.linhas, super.key});
+  const GrupoDeAjustes({required this.linhas, this.rotulo, super.key});
 
   final List<Widget> linhas;
 
+  /// `25a` — "SEUS DADOS", em caixa alta, acima da primeira linha. Ele **não** é uma linha: não
+  /// ganha divisor embaixo, e o divisor de um rótulo saía com a largura do texto, um traço curto
+  /// e solto no meio do card.
+  final String? rotulo;
+
   @override
   Widget build(BuildContext context) {
+    final rotulo = this.rotulo;
     return Container(
       decoration: BoxDecoration(
         color: context.cores.superficie,
@@ -22,18 +28,42 @@ class GrupoDeAjustes extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
       child: Column(
+        // `stretch`: as linhas esticam sozinhas e não sentiam falta, mas o rótulo encolhe até o
+        // texto — e o `center` padrão da `Column` o jogava 130dp para o meio do card.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (rotulo != null) RotuloDoGrupo(texto: rotulo),
           for (var i = 0; i < linhas.length; i++)
             Container(
               decoration: i == linhas.length - 1
                   ? null
                   : BoxDecoration(
-                      border: Border(bottom: BorderSide(color: context.cores.superficieApoio)),
+                      // `16e` chama esta linha de "Divisor / trilho"; `superficieApoio` é o
+                      // token de campo, e no escuro os dois não coincidem.
+                      border: Border(bottom: BorderSide(color: context.cores.divisor)),
                     ),
               child: linhas[i],
             ),
         ],
       ),
+    );
+  }
+}
+
+/// `25a` — o rótulo de um grupo de Ajustes: "SEUS DADOS", em caixa alta.
+///
+/// Ele separa "o que o app faz" de "o que é meu" — sem essa linha, exportar virava mais um
+/// interruptor no meio dos lembretes.
+class RotuloDoGrupo extends StatelessWidget {
+  const RotuloDoGrupo({required this.texto, super.key});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 12, 0, 2),
+      child: Text(texto, style: Tipos.rotuloDoGrupo.copyWith(color: context.cores.textoSecundario)),
     );
   }
 }
