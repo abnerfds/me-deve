@@ -103,33 +103,38 @@ class CardDeQuitado extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      // O mesmo `Avatar` do resto do app: ele já troca a inicial pelo ✓ quando
-                      // o status é quitada, e o glifo é ícone porque a Figtree não o tem.
-                      const Avatar(inicial: '', status: StatusVisual.quitada, lado: 36),
-                      const SizedBox(width: Medidas.espaco12),
-                      Expanded(
-                        child: Text(
-                          nome,
-                          style: Tipos.nomeDoQuitado,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                  // `LayoutBuilder` porque o valor precisa de um **teto** finito: num `Row`,
+                  // filho não-flexível recebe largura infinita e o `scaleDown` dele não encolhe
+                  // nada; com `Flexible`, ele passa a dividir o espaço livre meio a meio com o
+                  // nome e para de encostar na borda. O teto resolve os dois.
+                  LayoutBuilder(
+                    builder: (context, restricoes) => Row(
+                      children: [
+                        // O mesmo `Avatar` do resto do app: ele já troca a inicial pelo ✓ quando
+                        // o status é quitada, e o glifo é ícone porque a Figtree não o tem.
+                        const Avatar(inicial: '', status: StatusVisual.quitada, lado: 36),
+                        const SizedBox(width: Medidas.espaco12),
+                        Expanded(
+                          child: Text(
+                            nome,
+                            style: Tipos.nomeDoQuitado,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: Medidas.espaco12),
-                      // `Flexible` para o `FittedBox` de dentro do valor ter um teto: num `Row`,
-                      // filho não-flexível recebe largura infinita, e `scaleDown` sob infinito
-                      // não encolhe nada. Quem cede primeiro continua sendo o nome, que trunca;
-                      // o valor só encolhe quando já não há linha para ninguém (RN-180).
-                      Flexible(
-                        child: ValorGrande(
-                          formatado: valorFormatado,
-                          tamanho: 18,
-                          cor: context.cores.acao,
+                        const SizedBox(width: Medidas.espaco12),
+                        // Quem cede primeiro é o nome, que trunca; o valor só encolhe quando
+                        // passa de pouco mais da metade da linha (RN-180).
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: restricoes.maxWidth * 0.55),
+                          child: ValorGrande(
+                            formatado: valorFormatado,
+                            tamanho: 18,
+                            cor: context.cores.acao,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 6),
                   // A linha inteira, embaixo: é o único jeito de a observação caber, porque o

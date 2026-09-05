@@ -493,7 +493,11 @@ class _LinhaFechada extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      // Altura em vez de padding: `28a` desenha a linha fechada com 52, e dentro dela mora um
+      // alvo de toque de 48 ("Editar"). Com padding vertical, os dois se somavam e a linha ia a
+      // 73; com a altura mínima, o alvo cabe e a linha fica no tamanho do desenho.
+      constraints: const BoxConstraints(minHeight: 52 - 2 * Medidas.bordaCampoRepouso),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         borderRadius: Medidas.raioCampoBorda,
         border: Border.all(color: context.cores.divisor, width: Medidas.bordaCampoRepouso),

@@ -159,7 +159,7 @@ class _BotaoDeEnvio extends StatelessWidget {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation(context.cores.branco),
+                      valueColor: AlwaysStoppedAnimation(context.cores.sobreAcao),
                     ),
                   ),
                   const SizedBox(width: Medidas.espaco8),
@@ -167,7 +167,7 @@ class _BotaoDeEnvio extends StatelessWidget {
                 Flexible(
                   child: Text(
                     rotulo,
-                    style: Tipos.botao.copyWith(color: context.cores.branco),
+                    style: Tipos.botao.copyWith(color: context.cores.sobreAcao),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

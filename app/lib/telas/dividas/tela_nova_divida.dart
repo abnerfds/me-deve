@@ -221,7 +221,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
       body: SafeArea(
         child: Padding(
           // `27d` — 14 no topo e 18 no pé, com 18 entre o cabeçalho e o primeiro campo.
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -232,7 +232,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
               ),
               // `1g` respira 16 entre cabeçalho, campos e botão; `7a`, que ganhou o cartão da
               // pessoa e o aviso âmbar, aperta para 12 e cabe na mesma tela.
-              SizedBox(height: reconhecido == null ? 18 : Medidas.espaco12),
+              // 14, e não 18: a linha do cabeçalho mede 48 por causa do alvo de toque, e os 4
+              // que sobram abaixo do disco já contam como respiro.
+              SizedBox(height: reconhecido == null ? 14 : Medidas.espaco8),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.zero,
@@ -314,7 +316,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                   ],
                 ),
               ),
-              SizedBox(height: reconhecido == null ? Medidas.espaco16 : Medidas.espaco12),
+              SizedBox(height: reconhecido == null ? 14 : Medidas.espaco12),
               BotaoMeDeve.primario(
                 rotuloForte: true,
                 rotulo: reconhecido == null

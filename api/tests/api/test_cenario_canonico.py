@@ -356,7 +356,9 @@ async def test_a_data_do_quitado_e_a_ultima_quitacao_dele(
 
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     ana = quitados["devedores"][0]
-    # A última quitação da pessoa — a mesma data por onde a lista se ordena.
+    # A data é a da última quitação — a mesma por onde `ordenar_quitados` ordena a lista. Com o
+    # critério antigo ela também dava isto, porque a referência passou a ser a dívida acertada
+    # por último: quem morde de verdade é a descrição, logo abaixo.
     assert ana["data_de_referencia"] == "2026-08-20"
     # E a descrição é a **dessa** dívida, não a da que ela pegou por último.
     assert ana["descricao"] == "Reforma"

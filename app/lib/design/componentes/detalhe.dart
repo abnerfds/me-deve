@@ -47,9 +47,9 @@ class CabecalhoDoDevedor extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Os 4 que sobram entre o disco de 40 e a área de toque de 48 saem para fora do padding
-        // da tela, de cada lado — é o que põe os dois círculos na margem que o desenho mede.
-        Transform.translate(
-          offset: const Offset(0, -4),
+        // da tela, de cada lado — é o que põe os dois círculos na margem que o desenho mede. Na
+        // vertical quem cede é o padding da tela, senão a linha mede 48 e empurra o resto.
+        SizedBox(
           child: Row(
             children: [
               Transform.translate(
@@ -314,22 +314,34 @@ class _Regua extends StatelessWidget {
   Widget build(BuildContext context) {
     final escala = MediaQuery.textScalerOf(context);
     final base = Tipos.rotuloDaRegua;
+    final baseDoValor = Tipos.valorDaRegua;
     return LayoutBuilder(
       builder: (context, restricoes) {
         final coluna = (restricoes.maxWidth - 10 * (datas.length - 1)) / datas.length;
-        var fator = 1.0;
-        for (final data in datas) {
-          final pintor = TextPainter(
-            text: TextSpan(text: data.rotulo, style: base),
-            textDirection: TextDirection.ltr,
-            textScaler: escala,
-            maxLines: 1,
-          )..layout();
-          // Um ponto de folga: a coluna que o `Expanded` entrega é arredondada para baixo, e
-          // um fator calculado no fio do limite deixava o último rótulo pedindo 1,4dp a mais do
-          // que cabia.
-          if (pintor.width > coluna - 1) fator = math.min(fator, (coluna - 1) / pintor.width);
+
+        /// O menor fator que faz **todos** os textos caberem na coluna.
+        ///
+        /// Um ponto de folga: a coluna que o `Expanded` entrega é arredondada para baixo, e um
+        /// fator calculado no fio do limite deixava o último texto pedindo 1,4dp a mais.
+        double caberEmTodas(TextStyle estilo, String Function(DataDoDetalhe) texto) {
+          var fator = 1.0;
+          for (final data in datas) {
+            final pintor = TextPainter(
+              text: TextSpan(text: texto(data), style: estilo),
+              textDirection: TextDirection.ltr,
+              textScaler: escala,
+              maxLines: 1,
+            )..layout();
+            if (pintor.width > coluna - 1) fator = math.min(fator, (coluna - 1) / pintor.width);
+          }
+          return fator;
         }
+
+        final fator = caberEmTodas(base, (d) => d.rotulo);
+        // A linha de baixo tem o seu próprio fator, e também um só: com um `FittedBox` por
+        // coluna, "29/07/2025" encolhia e o travessão da coluna vizinha não — duas alturas de
+        // texto na mesma linha, desalinhadas pela base.
+        final fatorDoValor = caberEmTodas(baseDoValor, (d) => d.valor);
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -356,17 +368,14 @@ class _Regua extends StatelessWidget {
                       softWrap: false,
                     ),
                     const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        data.valor,
-                        style: Tipos.valorDaRegua.copyWith(
-                          color: data.emAtraso ? context.cores.erro : context.cores.texto,
-                        ),
-                        maxLines: 1,
-                        softWrap: false,
+                    Text(
+                      data.valor,
+                      style: baseDoValor.copyWith(
+                        fontSize: baseDoValor.fontSize! * fatorDoValor,
+                        color: data.emAtraso ? context.cores.erro : context.cores.texto,
                       ),
+                      maxLines: 1,
+                      softWrap: false,
                     ),
                   ],
                 ),

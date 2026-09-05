@@ -77,13 +77,15 @@ class TelaQuitados extends StatelessWidget {
       body: SafeArea(
         child: Padding(
           // `27e` — 14 no topo e 18 no pé, como o artboard mede.
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CabecalhoDeTela(titulo: 'Quitados', aoVoltar: aoVoltar, circuloBranco: true),
               if (quitados.isNotEmpty) ...[
-                const SizedBox(height: 14),
+                // 10, e não 14: a linha do cabeçalho mede 48 por causa do alvo de toque,
+                // e os 4 que sobram abaixo do disco já contam como respiro.
+                const SizedBox(height: 10),
                 TopoDosQuitados(
                   totalFormatado: totalPagoFormatado,
                   centavos: totalPagoCentavos,
@@ -186,8 +188,15 @@ class TelaQuitados extends StatelessWidget {
     // afirmar uma coisa que não pode ser verdade.
     final quantos = devedor.quantidadeDePagamentos;
     final descricao = devedor.descricao;
+    // Com duas ou mais dívidas, a observação some: ela é de **uma** delas, e ao lado de uma
+    // contagem que é de todas a linha dizia que a Reforma teve dois pagamentos quando o segundo
+    // foi do Uber. Aí quem abre a frase é a contagem de dívidas.
+    final varias = devedor.quantidadeDeDividas > 1;
     return [
-      if (descricao != null && descricao.isNotEmpty) descricao,
+      if (varias)
+        '${devedor.quantidadeDeDividas} dívidas'
+      else if (descricao != null && descricao.isNotEmpty)
+        descricao,
       if (quantos > 0) quantos == 1 ? '1 pagamento' : '$quantos pagamentos',
       'quitado em $dia/$mes',
     ].join(' · ');

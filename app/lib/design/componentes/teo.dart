@@ -150,7 +150,7 @@ class _PilhaDeAssinar extends StatelessWidget {
                   child: Text(
                     'Assinar Pro',
                     style: Tipos.selo.copyWith(
-                      color: context.cores.branco,
+                      color: context.cores.sobreAcao,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -391,6 +391,11 @@ class RespostaDoTeoNaConversa extends StatelessWidget {
 }
 
 /// Chip de ação da conversa: "Cobrar no WhatsApp", "Criar dívida", "Cancelar" (`3b`, `4b`, `4c`).
+/// A cor do texto que vai sobre um chip preenchido: cada fundo cheio tem o seu par de
+/// contraste em `16e` — branco em cima deles cai para 2:1 no tema escuro.
+Color _sobreOCheio(BuildContext context, Color? fundo) =>
+    fundo == context.cores.destrutiva ? context.cores.sobreDestrutiva : context.cores.sobreAcao;
+
 class ChipDaConversa extends StatelessWidget {
   const ChipDaConversa({
     required this.rotulo,
@@ -473,7 +478,10 @@ class ChipDaConversa extends StatelessWidget {
                           // `corDoChip`, e não `cor`: nulo aqui herdava o texto principal do
                           // tema, e "Ver detalhe", "Corrigir" e "Ver resumo completo" saíam em
                           // preto onde o desenho os pinta no cinza secundário.
-                          color: preenchido ? context.cores.branco : corDoChip,
+                          // Sobre o cheio, a cor que o tema pede: no escuro o verde e o
+                          // vermelho clareiam, e branco em cima deles fica em 2:1 — inclusive no
+                          // chip que confirma um apagamento (`16e`).
+                          color: preenchido ? _sobreOCheio(context, cor) : corDoChip,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -947,10 +955,10 @@ class _BotaoDeVoz extends StatelessWidget {
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.4,
-                          valueColor: AlwaysStoppedAnimation(context.cores.branco),
+                          valueColor: AlwaysStoppedAnimation(context.cores.sobreAcao),
                         ),
                       )
-                    : Icon(icone.desenho, size: 22, color: context.cores.branco),
+                    : Icon(icone.desenho, size: 22, color: context.cores.sobreAcao),
               ),
             ),
           ),

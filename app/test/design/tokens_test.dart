@@ -91,8 +91,31 @@ void main() {
     test('usa só os tamanhos declarados no design', () {
       // `double` não tem igualdade primitiva, então o conjunto não pode ser `const`.
       final permitidos = <double>{12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 30, 34, 38};
+      // Os tamanhos que o desenho escreve fora da escala, cada um com o artboard que o pede.
+      // Ficam nomeados aqui para que entrar nesta lista seja uma decisão, e não um descuido:
+      // 21 é o título de `27a` e o nome de `27b`; 26 é o campo de dinheiro de `27d`; 20,8, 10,4,
+      // 10 e 11 são números dentro do gráfico e da rosca de `26a`, que não são texto corrido.
+      final excecoes = <String, double>{
+        'nomeDoDevedor': 21,
+        'tituloDoInicio': 21,
+        'dinheiroDeNovaDivida': 26,
+        'percentualDaRosca': 20.8,
+        'legendaDaRosca': 10.4,
+        'valorSobreABarra': 10,
+        'rotuloDoMes': 11,
+      };
       final estilos = <String, TextStyle>{
         'heroi': Tipos.heroi,
+        'nomeDoDevedor': Tipos.nomeDoDevedor,
+        'tituloDoInicio': Tipos.tituloDoInicio,
+        'dinheiroDeNovaDivida': Tipos.dinheiroDeNovaDivida,
+        'percentualDaRosca': Tipos.percentualDaRosca,
+        'legendaDaRosca': Tipos.legendaDaRosca,
+        'valorSobreABarra': Tipos.valorSobreABarra,
+        'rotuloDoMes': Tipos.rotuloDoMes,
+        'rotuloDoMesCompacto': Tipos.rotuloDoMesCompacto,
+        'resumoDoDevedor': Tipos.resumoDoDevedor,
+        'valorDaLegenda': Tipos.valorDaLegenda,
         'rotuloDeCampo': Tipos.rotuloDeCampo,
         'valorDeCampo': Tipos.valorDeCampo,
         'dataDeCampo': Tipos.dataDeCampo,
@@ -131,6 +154,16 @@ void main() {
       };
 
       for (final entrada in estilos.entries) {
+        final excecao = excecoes[entrada.key];
+        if (excecao != null) {
+          expect(
+            entrada.value.fontSize,
+            excecao,
+            reason: '${entrada.key} está nas exceções com outro tamanho',
+          );
+          expect(entrada.value.fontFamily, 'Figtree', reason: entrada.key);
+          continue;
+        }
         expect(
           permitidos.contains(entrada.value.fontSize),
           isTrue,

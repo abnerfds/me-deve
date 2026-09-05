@@ -99,6 +99,29 @@ void main() {
     );
   });
 
+  testWidgets('27a — Início com uma busca ativa', (tester) async {
+    // O estado com a linha "Mostrando …/Limpar", que ganhou alvo de toque de verdade e nunca
+    // tinha sido retratado: a lista só aparecia sem busca.
+    await retratar(
+      tester,
+      TelaInicio(
+        estado: EstadoDoInicio.comDados,
+        nome: 'Marina',
+        pagina: inicio.retrato,
+        busca: 'joelma',
+        aoBuscar: () {},
+        aoLimparBusca: () {},
+        aoAbrirDevedor: (_) {},
+        aoNovaDivida: () {},
+        aoAbrirQuitados: () {},
+        aoTrocarAba: (_) {},
+        aoAbrirTeo: () {},
+        aoTentarDeNovo: () {},
+      ),
+      '27a-inicio-buscando',
+    );
+  });
+
   testWidgets('1f — Início vazio', (tester) async {
     await retratar(
       tester,

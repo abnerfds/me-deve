@@ -515,6 +515,15 @@ void main() {
       expect(registro.confirmada, 'p-1');
     });
 
+    testWidgets('o chip preenchido usa o par de contraste do fundo', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(conversa(Registro(), mensagens: [proposta()]));
+
+      // "Criar dívida" é o chip cheio verde: branco em cima dele dá 2:1 no tema escuro, e o
+      // mesmo vale para o vermelho do "Apagar dívida" (`16e`).
+      expect(tester.widget<Text>(find.text('Criar dívida')).style?.color, paletaClara.sobreAcao);
+    });
+
     testWidgets('"Corrigir" desiste da proposta', (tester) async {
       usarFrameDoDesign(tester);
       final registro = Registro();
@@ -605,7 +614,13 @@ void main() {
       final registro = Registro();
       await tester.pumpWidget(conversa(registro, mensagens: [confirmacao()]));
 
-      expect(tester.widget<Text>(find.text('Apagar dívida')).style?.color, paletaClara.branco);
+      // Sobre o vermelho cheio vale o par de contraste de `16e`, e não o branco: no tema
+      // escuro o vermelho clareia até virar salmão, e branco em cima dele dá 2,4:1 — no chip
+      // que confirma um apagamento.
+      expect(
+        tester.widget<Text>(find.text('Apagar dívida')).style?.color,
+        paletaClara.sobreDestrutiva,
+      );
       await tester.tap(find.text('Apagar dívida'));
       expect(registro.confirmada, 'p-9');
     });

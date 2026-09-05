@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../apoio/cor_do_texto.dart';
@@ -11,6 +12,7 @@ import 'package:medeve/telas/dividas/tela_editar_divida.dart';
 import 'package:medeve_api/api.dart';
 
 import '../apoio/erro_de_campo.dart';
+import '../apoio/fontes.dart';
 import 'detalhe_test.dart' show carlosComUmaDivida, hoje;
 
 void usarFrameDoDesign(WidgetTester tester) {
@@ -77,6 +79,33 @@ Widget tela({
 }
 
 void main() {
+  group('RN-180 — o dado não é cortado num aparelho estreito', () {
+    setUpAll(carregarFontes);
+
+    testWidgets('a data com ano inteiro cabe no campo de 360dp', (tester) async {
+      // O "×" que tira a data reserva a faixa dele à direita, e a reserva chegou a comer o ano:
+      // "15/08/2026" saía "15/08/2…" num aparelho de 360dp com a fonte normal. Data cortada é
+      // dado perdido; quem cede aqui é o corpo do texto.
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(tela());
+      await tester.pumpAndSettle();
+
+      final paragrafo = tester.renderObject<RenderParagraph>(find.text('15/08/2026'));
+      expect(paragrafo.didExceedMaxLines, isFalse);
+      expect(
+        paragrafo.size.width,
+        greaterThanOrEqualTo(paragrafo.getMaxIntrinsicWidth(double.infinity) - 0.5),
+        reason: 'a data está sendo pintada para fora do campo',
+      );
+    });
+  });
+
   group('11d — editar dívida', () {
     testWidgets('mostra os três campos com os valores atuais', (tester) async {
       usarFrameDoDesign(tester);

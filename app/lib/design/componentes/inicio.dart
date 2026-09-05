@@ -688,7 +688,13 @@ class EstadoIlustrado extends StatelessWidget {
         borderRadius: BorderRadius.circular(Medidas.raioCard),
       ),
       alignment: Alignment.center,
-      child: Icon(glifo, size: 30, color: context.cores.branco),
+      // Sobre o verde cheio vale o par de contraste de `16e`: branco em cima dele fica em 2:1
+      // no tema escuro, abaixo dos 3:1 que um elemento gráfico precisa.
+      child: Icon(
+        glifo,
+        size: 30,
+        color: corDaForma == context.cores.acao ? context.cores.sobreAcao : context.cores.branco,
+      ),
     );
   }
 }

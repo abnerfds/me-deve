@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
@@ -243,7 +242,7 @@ void main() {
             home: Scaffold(
               body: Center(
                 child: SizedBox(
-                  width: 220,
+                  width: 300,
                   child: CardDeQuitado(
                     nome: rico.nome,
                     valorFormatado: rico.totalPagoFormatado,
@@ -265,14 +264,36 @@ void main() {
         matching: find.byType(ValorGrande),
       );
       expect(tester.getRect(noCartao).right, lessThanOrEqualTo(cartao.right));
-      final paragrafo = tester.renderObject<RenderParagraph>(
-        find.descendant(of: noCartao, matching: find.byType(RichText)),
+      // O `FittedBox` mede o filho sem restrição, então comparar o parágrafo com o próprio
+      // intrínseco é sempre verdade aqui — quem prova que o valor coube é o estouro que não
+      // aconteceu (acima) e a borda do cartão (logo acima). O que falta é o nome ter sobrado
+      // com largura: sem isso, "cabe" poderia significar "o nome sumiu".
+      expect(tester.getRect(find.text(rico.nome)).width, greaterThan(60));
+    });
+
+    testWidgets('com duas dívidas acertadas, a linha conta as dívidas em vez da observação', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final duas = devedor(
+        nome: 'Ana Paula',
+        inicial: 'A',
+        descricao: 'Reforma',
+        referencia: DateTime(2026, 8, 20),
+        saldo: r'R$ 0,00',
+        pago: r'R$ 400,00',
+        percentual: 100,
+        status: 'quitada',
+        pagamentos: 2,
+        dividas: 2,
       );
-      expect(
-        paragrafo.size.width,
-        greaterThanOrEqualTo(paragrafo.getMaxIntrinsicWidth(double.infinity) - 0.5),
-        reason: 'o valor do quitado está sendo pintado para fora do cartão',
-      );
+
+      await tester.pumpWidget(tela(quitados: [duas]));
+
+      // "Reforma · 2 pagamentos" dizia que a Reforma teve dois pagamentos, quando o segundo era
+      // da outra dívida: a observação é de uma, a contagem é de todas.
+      expect(find.text('2 dívidas · 2 pagamentos · quitado em 20/08'), findsOneWidget);
+      expect(find.textContaining('Reforma'), findsNothing);
     });
 
     testWidgets('duas pessoas do mesmo mês ficam sob um rótulo só', (tester) async {

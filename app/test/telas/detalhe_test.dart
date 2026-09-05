@@ -6,6 +6,7 @@ import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
+import 'package:medeve/design/tipografia.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve_api/api.dart';
@@ -739,8 +740,12 @@ void main() {
     setUpAll(carregarFontes);
 
     /// 360×800 com a escala 1,3, que é o teto que `app.dart` declara suportar.
-    Future<void> montarApertado(WidgetTester tester, DetalheDoDevedor devedor) async {
-      tester.view.physicalSize = const Size(360, 800);
+    Future<void> montarApertado(
+      WidgetTester tester,
+      DetalheDoDevedor devedor, {
+      double largura = 360,
+    }) async {
+      tester.view.physicalSize = Size(largura, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
         tester.view.resetPhysicalSize();
@@ -748,7 +753,7 @@ void main() {
       });
       await tester.pumpWidget(
         MediaQuery(
-          data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(1.3)),
+          data: MediaQueryData(size: Size(largura, 800), textScaler: const TextScaler.linear(1.3)),
           child: MaterialApp(
             theme: construirTema(),
             home: TelaDetalhe(
@@ -787,6 +792,25 @@ void main() {
           reason: '"$rotulo" está sendo pintado para fora da coluna',
         );
       }
+
+      // E os três com o **mesmo** corpo, em cima e embaixo: uma régua com três tamanhos de
+      // texto deixa de ser régua.
+      double corpoDe(String texto) =>
+          tester.renderObject<RenderParagraph>(find.text(texto)).text.style!.fontSize!;
+      expect({corpoDe('EMPRESTADO'), corpoDe('COMBINADO'), corpoDe('ÚLTIMO PGTO.')}, hasLength(1));
+      expect({corpoDe('29/07/25'), corpoDe('05/05/26'), corpoDe('—')}, hasLength(1));
+    });
+
+    testWidgets('RN-180 — na tela mais estreita, a régua encolhe inteira', (tester) async {
+      // 320dp é o piso que ainda se encontra, e é onde a régua precisa mesmo ceder: aqui o
+      // fator sai de 1, e é onde um `FittedBox` por coluna dava a cada texto um tamanho.
+      await montarApertado(tester, construtoraHorizonte, largura: 320);
+
+      double corpoDe(String texto) =>
+          tester.renderObject<RenderParagraph>(find.text(texto)).text.style!.fontSize!;
+      expect(corpoDe('ÚLTIMO PGTO.'), lessThan(Tipos.rotuloDaRegua.fontSize!));
+      expect({corpoDe('EMPRESTADO'), corpoDe('COMBINADO'), corpoDe('ÚLTIMO PGTO.')}, hasLength(1));
+      expect({corpoDe('29/07/25'), corpoDe('05/05/26'), corpoDe('—')}, hasLength(1));
     });
   });
 

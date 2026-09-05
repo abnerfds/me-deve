@@ -528,23 +528,40 @@ class CampoDeData extends StatelessWidget {
                     raio: naLinha ? _raioDaLinha : Medidas.raioCampo,
                     child: Padding(
                       // A faixa do "×" fica reservada: sem ela a data passava por baixo dele.
-                      padding: EdgeInsets.only(right: aoLimpar == null ? 0 : 40),
-                      child: Text(
-                        texto,
-                        style:
-                            (naLinha
-                                    ? Tipos.dataNaLinha
-                                    : (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo))
-                                .copyWith(
-                                  // Vazio, o campo é estado e não dado: um peso abaixo, no
-                                  // cinza secundário de `27d`.
-                                  color: vazio
-                                      ? context.cores.textoSecundario
-                                      : context.cores.texto,
-                                  fontWeight: vazio ? FontWeight.w600 : null,
-                                ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      padding: EdgeInsets.only(right: aoLimpar == null ? 0 : 36),
+                      // A altura do campo continua sendo a da linha de texto **cheia**: o
+                      // `FittedBox` encolhe o que está escrito, e sem este piso ele encolhia a
+                      // caixa junto — o alvo de toque do campo caía para 45.
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: MediaQuery.textScalerOf(context).scale(
+                            (paraEditar ? Tipos.valorDeCampoEditar : Tipos.dataDeCampo).fontSize! *
+                                1.3,
+                          ),
+                        ),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            texto,
+                            style:
+                                (naLinha
+                                        ? Tipos.dataNaLinha
+                                        : (paraEditar
+                                              ? Tipos.valorDeCampoEditar
+                                              : Tipos.dataDeCampo))
+                                    .copyWith(
+                                      // Vazio, o campo é estado e não dado: um peso abaixo, no
+                                      // cinza secundário de `27d`.
+                                      color: vazio
+                                          ? context.cores.textoSecundario
+                                          : context.cores.texto,
+                                      fontWeight: vazio ? FontWeight.w600 : null,
+                                    ),
+                            maxLines: 1,
+                            softWrap: false,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -552,10 +569,9 @@ class CampoDeData extends StatelessWidget {
               ),
             ),
             if (aoLimpar != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: _TirarAData(aoTocar: aoLimpar!),
-              ),
+              // Sem folga à direita: o alvo tem 48 com o glifo de 16 no meio, então o "×" já
+              // nasce a 16 da borda do campo — com 10 a mais, ele andava para o meio da caixa.
+              _TirarAData(aoTocar: aoLimpar!),
           ],
         ),
       ],
@@ -803,7 +819,9 @@ class CabecalhoDeTela extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 14),
+        // 10, e não 14: o disco de 40 está centrado numa caixa de 48, e os 4 que sobram do
+        // lado direito já são parte da folga que o desenho mede até o título.
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             titulo,
@@ -816,9 +834,10 @@ class CabecalhoDeTela extends StatelessWidget {
     );
 
     // O disco tem 40 e a área de toque, 48: os 4 que sobram de cada lado saem para fora do
-    // padding da tela, e não para dentro. Sem isto o círculo desenhado nascia 4dp adiante da
-    // margem e 4dp abaixo do topo, e tudo o que vem embaixo descia junto.
-    return Transform.translate(offset: const Offset(-4, -4), child: linha);
+    // padding da tela, e não para dentro. Na vertical quem resolve é a tela, com 4 a menos de
+    // padding no topo e 4 a menos de respiro embaixo: um `Transform` mexeria só no desenho, e
+    // a linha continuaria medindo 48 e empurrando tudo o que vem abaixo.
+    return Transform.translate(offset: const Offset(-4, 0), child: linha);
   }
 }
 

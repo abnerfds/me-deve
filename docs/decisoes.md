@@ -569,3 +569,28 @@ quando tem sete dígitos". O número tem **seis** dígitos inteiros: pela escada
 40, e é o que o app faz. Para o herói dessa tela sair em 34, a escada teria de contar os dígitos
 **com** os centavos — o que mudaria todos os valores do app, inclusive os do cartão de `27a`, que
 o próprio turno mediu e aprovou.
+
+## Terceira rodada do `t27`: quatro tintas do desenho que o app não segue
+
+**`#1F5A30` nos discos verdes.** `27a`, `27b`, `27d` e `27e` escrevem esse verde no avatar do
+quitado, no disco do pagamento e no botão Contatos. Ele existe em `16e`, mas na linha "Balão do
+usuário"; a linha "Verde container" é `#17331F`, que é o que o app usa. A diferença é de
+contraste: a inicial `#6FCB80` sobre `#1F5A30` dá 4,17:1 — abaixo de AA para o texto que `27a`
+desenha ali —, e sobre `#17331F` dá 6,94:1. Se o container verde mudou de tom, é uma linha em
+`16e`; enquanto não mudar, o app segue a tabela.
+
+**`#C6CBCD` nos rótulos e nas observações.** Essa cor não existe em `16e`. Ela fica entre `texto`
+(`#E8EAED`) e `textoSecundario` (`#9AA0A6`) e não tem papel na tabela, então o app usa o
+secundário. É tinta solta do artboard: ou vira token, ou sai do desenho.
+
+**O peso da inicial do avatar.** `27b` escreve 800; `5a`, `5b`, `1h`, `7b` e `16b` escrevem 700, e
+o token é o mesmo em todas. O app fica nos 700 até o desenho decidir pelos dois lados.
+
+**O botão em voo não esmaece mais.** `11b` desenha `opacity:.85` no botão enquanto envia, e o app
+mantinha isso: o verde clareado punha o rótulo em 4,11:1 no tema claro — abaixo de AA justamente
+quando "Salvando…" é o único texto da tela. O spinner ao lado já diz que a ação está em curso.
+
+**E uma cor que o app inventou:** `sobreDestrutiva`. `16e` não tem linha para "texto sobre o
+vermelho cheio" e nenhum artboard escuro desenha o botão destrutivo — mas ele existe no app, e o
+branco sobre o salmão `#F28B82` do tema escuro dá 2,4:1 no "Excluir minha conta". O token entrou
+com o mesmo papel que `sobreAcao` já tinha para o verde.

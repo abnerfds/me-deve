@@ -353,8 +353,10 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
         // duplo-toque não chama nada.
         onTap: _bloqueado ? null : widget.aoTocar,
         child: Material(
-          // `11b` — enviando, o botão perde um pouco de cor: continua sendo o mesmo botão,
-          // mas ninguém espera que ele responda a um segundo toque.
+          // O verde cheio, inclusive enquanto envia: `11b` desenha `opacity:.85` no estado de
+          // envio, e o verde clareado punha o rótulo em 4,1:1 no tema claro — abaixo de AA
+          // justamente quando "Salvando…" é o único texto da tela. Quem diz que a ação está em
+          // curso é o spinner ao lado (ver `docs/decisoes.md`).
           color: fundo,
           borderRadius: Medidas.raioPillBorda,
           // Sem `AnelDeFoco.aoRedorDe` aqui: o anel de `12d` já está lá em cima, envolvendo
@@ -543,15 +545,23 @@ class _LarguraDoTexto extends StatelessWidget {
     // Fora de um `Flexible`, a `Row` entrega largura ilimitada — e o `Center` lá dentro não
     // sabe o que fazer com ela. O `IntrinsicWidth` fecha a conta na largura do texto, que é o
     // que a ação pede; o mínimo de 48 continua vindo do `ConstrainedBox` de dentro.
-    return flexivel ? Flexible(child: child) : IntrinsicWidth(child: child);
+    // Alinhado à direita dentro da fatia: a ação vive na ponta da linha, e encolher a caixa
+    // até o texto a jogava para o começo do espaço que sobrou — "Trocar" nascia 47dp adiante
+    // da borda, e "Editar" saía do prumo de "Remover", que não é flexível.
+    return flexivel
+        ? Flexible(
+            child: Align(alignment: Alignment.centerRight, child: child),
+          )
+        : IntrinsicWidth(child: child);
   }
 }
 
 /// Uma ação de texto dentro de uma linha: "Trocar", "Editar", "Remover", "+ Registrar".
 ///
-/// O alvo é expandido para 48dp por fora, com margem negativa: o toque cresce sem que a linha
-/// mude de altura. É o padrão do handoff para ação inline, e o que permite pôr uma ação ao lado
-/// de um texto sem transformar cada linha num botão de 48 de altura.
+/// O alvo tem 48 de altura **medidos**, e não desenhados por fora: com `OverflowBox` a caixa
+/// media a altura do texto e só pintava 48, e o toque para no que o pai mede — o dedo acertava
+/// 20dp enquanto o TalkBack e o gate liam 48. Numa linha que já tem 48 ou mais, isto não muda a
+/// altura dela; numa mais baixa, ela cresce, que é o preço de o alvo existir.
 class AcaoDeLinha extends StatelessWidget {
   const AcaoDeLinha({
     required this.rotulo,

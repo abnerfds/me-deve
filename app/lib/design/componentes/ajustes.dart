@@ -228,7 +228,7 @@ class CardDeAssinaturaAtiva extends StatelessWidget {
                       SeloDoPro(
                         rotulo: 'ATIVA',
                         fundo: context.cores.acao,
-                        cor: context.cores.branco,
+                        cor: context.cores.sobreAcao,
                       ),
                     ],
                   ),
@@ -289,7 +289,7 @@ class CardDoPro extends StatelessWidget {
                 ),
                 child: Text(
                   '1º MÊS GRÁTIS',
-                  style: Tipos.selo.copyWith(color: context.cores.branco),
+                  style: Tipos.selo.copyWith(color: context.cores.sobreAcao),
                 ),
               ),
             ],
