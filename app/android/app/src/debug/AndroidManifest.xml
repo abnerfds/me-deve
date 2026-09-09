@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Só no build de debug: a API de desenvolvimento roda em `http://` na rede local, e
+         a partir do alvo 28 o Android recusa texto puro sem que nada apareça na tela — a
+         chamada falha como se fosse queda de rede. O `release` continua sem isto, e é o que
+         garante que o app publicado só fale por TLS. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>
