@@ -99,10 +99,14 @@ async def sair(sessao: Sessao, portador: PortadorAtual, relogio: Agora) -> Respo
 
 @rotas.post("/auth/conta/excluir", status_code=status.HTTP_204_NO_CONTENT)
 async def excluir_conta(
-    pedido: esquemas.PedidoDeExclusaoDeConta, sessao: Sessao, usuario: UsuarioAtual
+    pedido: esquemas.PedidoDeExclusaoDeConta,
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    relogio: Agora,
+    verificador: VerificadorAtual,
 ) -> Response:
-    """`9c` — RN-092. Exigência do Google Play."""
-    await servico.excluir_conta(sessao, usuario, pedido.senha)
+    """`9c` — RN-092. Exigência do Google Play; RN-093 cancela a renovação antes."""
+    await servico.excluir_conta(sessao, usuario, pedido.senha, relogio.agora(), verificador)
     await sessao.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

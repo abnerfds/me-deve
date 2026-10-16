@@ -9,6 +9,7 @@ import '../design/componentes/inicio.dart';
 import '../design/medidas.dart';
 import '../estado/chamada.dart';
 import '../estado/provedores.dart';
+import '../estado/vigia_de_compras.dart';
 import 'ajustes/fluxo_ajustes.dart';
 import 'dividas/fluxo_detalhe.dart';
 import 'dividas/fluxo_nova_divida.dart';
@@ -54,6 +55,9 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
       final perfil = await chamarApi(ref, () => ref.read(contaApiProvider).lerConfiguracoes());
       if (!mounted) return;
       ref.read(perfilProvider.notifier).state = perfil;
+      // RN-140 — depois do perfil: o vigia precisa saber se a pessoa já é Pro para não
+      // reconferir no servidor, a cada abertura, a assinatura que já está em dia.
+      unawaited(ref.read(vigiaDeComprasProvider).iniciar());
       // A permissão de notificação é pedida uma vez, com o app já aberto e a lista à vista —
       // não na primeira tela, quando ninguém ainda sabe o que o app faz.
       if (perfil?.lembreteAtraso ?? false) await ref.read(lembretesProvider).preparar();

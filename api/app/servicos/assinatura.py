@@ -7,10 +7,11 @@ antes da hora (RN-142).
 
 from __future__ import annotations
 
+import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,8 +20,16 @@ from app.dominio.relogio import Relogio
 from app.esquemas import assinatura as esquemas
 from app.esquemas import autenticacao as esquemas_conta
 from app.infra import tabelas
-from app.infra.play import CompraInvalida, PlayIndisponivel, VerificadorDePlay
+from app.infra.play import (
+    CompraDoPlay,
+    CompraEncerrada,
+    CompraInvalida,
+    PlayIndisponivel,
+    VerificadorDePlay,
+)
 from app.servicos import autenticacao
+
+_log = logging.getLogger(__name__)
 
 
 async def assinatura_atual(
@@ -65,6 +74,96 @@ async def _assinatura_do_token(
     return linha
 
 
+#: De quanto em quanto tempo, no máximo, o servidor pergunta de novo por uma assinatura.
+RECONFERENCIA = timedelta(minutes=15)
+#: Na primeira hora depois do vencimento, a pergunta é a cada minuto: o Google renova no
+#: vencimento, mas leva alguns minutos para devolver a data nova — e com o freio de 15 minutos,
+#: quem abrisse o app nessa janela ficava sem o Pro que acabou de pagar.
+RECONFERENCIA_NA_VIRADA = timedelta(minutes=1)
+VIRADA = timedelta(hours=1)
+
+
+def _aplicar(
+    usuario: tabelas.Usuario,
+    assinatura: tabelas.Assinatura,
+    compra: CompraDoPlay,
+    agora: datetime,
+) -> None:
+    """O que o Google respondeu passa a valer — na validação e na reconferência."""
+    assinatura.expira_em = compra.expira_em
+    assinatura.em_carencia = compra.em_carencia
+    assinatura.conferida_em = agora
+    assinatura.encerrada = False
+
+    # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não. Nunca anda para
+    # trás: com dois produtos vivos, validar o mais curto depois do mais longo tiraria dias já
+    # pagos por causa da ordem em que as validações chegaram.
+    atual = usuario.pro_ate
+    usuario.pro_ate = compra.expira_em if atual is None else max(atual, compra.expira_em)
+
+
+async def renovar_se_vencida(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    agora: datetime,
+    verificador: VerificadorDePlay,
+) -> bool:
+    """RN-141 e RN-143 — o Google renovou, ou recuperou a cobrança? Devolve se escreveu algo.
+
+    `pro_ate` só sabia do período validado na compra. Sem perguntar de novo, quem pagava o
+    segundo mês perdia o Pro na virada; e quem acertava o cartão durante a carência continuava
+    com a faixa âmbar até o fim dela.
+
+    Pergunta só quando precisa: período vencido ou em carência, compra não encerrada, e o freio
+    da janela. Quem nunca assinou não custa nada. A vez de perguntar é **reservada** num `UPDATE`
+    atômico e commitada antes do HTTP: das N requisições que o app dispara ao abrir, uma só fala
+    com o Google — e nenhuma conexão do banco fica presa esperando por ele.
+    # ponytail: reconferência sob demanda; o RTDN do Play (Pub/Sub) a substitui e trata reembolso.
+    """
+    if usuario.pro_ate is None:
+        return False
+    atual = await assinatura_atual(sessao, usuario.id)
+    if atual is None or atual.encerrada:
+        return False
+    vencida = usuario.pro_ate <= agora
+    if not (vencida or atual.em_carencia):
+        return False
+
+    na_virada = vencida and agora - usuario.pro_ate < VIRADA
+    freio = RECONFERENCIA_NA_VIRADA if na_virada else RECONFERENCIA
+    reservada = await sessao.scalar(
+        update(tabelas.Assinatura)
+        .where(
+            tabelas.Assinatura.id == atual.id,
+            or_(
+                tabelas.Assinatura.conferida_em.is_(None),
+                tabelas.Assinatura.conferida_em <= agora - freio,
+            ),
+        )
+        .values(conferida_em=agora)
+        .returning(tabelas.Assinatura.id)
+    )
+    # O commit fecha a transação e devolve a conexão antes de falar com o Google.
+    await sessao.commit()
+    if reservada is None:
+        return False
+
+    try:
+        compra = await verificador.consultar(atual.token_de_compra)
+    except CompraEncerrada:
+        atual.encerrada = True
+    except (CompraInvalida, PlayIndisponivel):
+        pass
+    except Exception:
+        # Credencial colada errada, resposta que não é JSON: a reconferência não pode derrubar
+        # todas as rotas de quem já assinou. Fica no log, e o freio segura a próxima tentativa.
+        _log.exception("reconferência da assinatura %s falhou", atual.id)
+    else:
+        _aplicar(usuario, atual, compra, agora)
+    await sessao.flush()
+    return True
+
+
 async def validar(
     sessao: AsyncSession,
     usuario: tabelas.Usuario,
@@ -73,6 +172,10 @@ async def validar(
     verificador: VerificadorDePlay,
 ) -> esquemas_conta.Perfil:
     """RN-140 — o cliente nunca decide se é Pro; o Google responde e o servidor grava."""
+    # O dono é conferido antes de perguntar ao Google: a conta Google do aparelho pode assinar
+    # para outra conta do Me Deve, e a restauração de cada abertura não pode virar uma chamada
+    # ao Google só para ouvir a mesma recusa.
+    existente = await _assinatura_do_token(sessao, usuario, pedido.token_de_compra)
     try:
         compra = await verificador.consultar(pedido.token_de_compra)
     except CompraInvalida as erro:
@@ -85,8 +188,17 @@ async def validar(
         # Nada é revogado quando o Google não responde: a assinatura que já existe segue valendo.
         raise ServicoIndisponivel from erro
 
+    if compra.conta is not None and compra.conta != str(usuario.id):
+        # `campo="conta"`, e não o token: a compra é válida, só não é desta conta. O app usa a
+        # diferença para **não** confirmá-la ao Play — confirmada, quem pagou perderia o
+        # reembolso automático se não voltasse a entrar com a própria conta em três dias.
+        raise ErroDeRegra(
+            "RN-140",
+            "Essa compra foi feita por outra conta do Me Deve.",
+            "conta",
+        )
+
     agora = relogio.agora()
-    existente = await _assinatura_do_token(sessao, usuario, pedido.token_de_compra)
 
     if existente is None:
         # Ler e inserir em passos separados numa coluna `UNIQUE` é corrida: o app revalida a
@@ -116,14 +228,7 @@ async def validar(
         assert existente is not None
 
     existente.produto = compra.produto or pedido.produto
-    existente.expira_em = compra.expira_em
-    existente.em_carencia = compra.em_carencia
-
-    # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não. Nunca anda para
-    # trás: com dois produtos vivos, validar o mais curto depois do mais longo tiraria dias já
-    # pagos por causa da ordem em que as validações chegaram.
-    atual = usuario.pro_ate
-    usuario.pro_ate = compra.expira_em if atual is None else max(atual, compra.expira_em)
+    _aplicar(usuario, existente, compra, agora)
     await sessao.flush()
 
     return await autenticacao.perfil_da_conta(

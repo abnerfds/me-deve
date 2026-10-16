@@ -12,6 +12,7 @@ import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/escuta.dart';
 import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
@@ -21,15 +22,18 @@ import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/menus.dart';
 import 'package:medeve/design/componentes/orbe_do_teo.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
+import 'package:medeve/telas/pro/fluxo_pro.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
+import 'package:medeve/estado/vigia_de_compras.dart';
 import 'package:medeve/estado/tema.dart';
 import 'package:medeve/telas/casca.dart';
 
 import '../apoio/fixtures.dart';
 import '../flutter_test_config.dart';
 import 'package:medeve/design/componentes/campos.dart';
+import 'package:medeve_api/api.dart' show Perfil;
 
 /// Rola a lista até o alvo aparecer.
 ///
@@ -185,12 +189,61 @@ class AgendaComContato implements Agenda {
   Future<ContatoEscolhido?> escolher() async => ContatoEscolhido(nome: nome);
 }
 
+/// Um evento do Play. `pendingCompletePurchase` é o "ainda não confirmado ao Play".
+PurchaseDetails compraDoPlay(
+  PurchaseStatus status, {
+  String produto = 'pro_mensal',
+  String token = 'token-do-play',
+  bool aConfirmar = true,
+  IAPError? erro,
+}) =>
+    PurchaseDetails(
+        productID: produto,
+        verificationData: PurchaseVerificationData(
+          localVerificationData: 'local',
+          serverVerificationData: token,
+          source: 'google_play',
+        ),
+        transactionDate: '1756000000000',
+        status: status,
+      )
+      ..pendingCompletePurchase = aConfirmar
+      ..error = erro;
+
+/// A loja de mentira. Os eventos chegam pelo fluxo, como no Play — nunca pela folha que abriu.
 class LojaDeTeste implements Loja {
-  LojaDeTeste({this.oferecida, this.compra});
+  LojaDeTeste({
+    this.oferecida,
+    this.tokenDaCompra,
+    this.aoAbrir,
+    this.restauradas = const [],
+    this.falhaAoAbrir,
+  });
 
   final OfertaDoPro? oferecida;
-  final CompraFeita? compra;
+
+  /// A compra que a folha aprova. Sem ela, a pessoa fecha a folha: o Android responde
+  /// "cancelada", sem produto.
+  final String? tokenDaCompra;
+
+  /// O que a folha devolve, quando o roteiro é outro (pendente, recusa).
+  final List<PurchaseDetails>? aoAbrir;
+
+  /// O Play que recusa abrir a folha (sem conta Google no aparelho, por exemplo).
+  final Object? falhaAoAbrir;
+
+  /// O que a conta já tem no Play, devolvido a cada `restaurar` (RN-140).
+  List<PurchaseDetails> restauradas;
+
+  final _fluxo = StreamController<List<PurchaseDetails>>.broadcast();
   int compras = 0;
+
+  /// A conta do Me Deve com que a última folha foi aberta (RN-140).
+  String? conta;
+  int restauracoes = 0;
+  final List<String> concluidas = [];
+
+  void emitir(List<PurchaseDetails> eventos) => _fluxo.add(eventos);
 
   @override
   Future<bool> disponivel() async => oferecida != null;
@@ -199,9 +252,49 @@ class LojaDeTeste implements Loja {
   Future<OfertaDoPro?> oferta() async => oferecida;
 
   @override
-  Future<CompraFeita?> comprar(OfertaDoPro oferta) async {
+  Stream<List<PurchaseDetails>> get eventos => _fluxo.stream;
+
+  @override
+  Future<void> abrirCompra(OfertaDoPro oferta, {required String conta}) async {
     compras++;
-    return compra;
+    this.conta = conta;
+    final falha = falhaAoAbrir;
+    if (falha != null) throw falha;
+    final token = tokenDaCompra;
+    emitir(
+      aoAbrir ??
+          [
+            if (token != null)
+              compraDoPlay(PurchaseStatus.purchased, produto: oferta.id, token: token)
+            else
+              compraDoPlay(PurchaseStatus.canceled, produto: '', aConfirmar: false),
+          ],
+    );
+  }
+
+  /// Falha do Billing ao restaurar (aparelho sem conta Google).
+  Object? falhaAoRestaurar;
+
+  /// Como o plugin: a restauração reescreve o status de toda compra para `restored`. A
+  /// pendente sai como pendente porque o adaptador (`LojaDoPlay`) lê o estado real no Billing.
+  @override
+  Future<void> restaurar() async {
+    restauracoes++;
+    final falha = falhaAoRestaurar;
+    if (falha != null) throw falha;
+    if (restauradas.isEmpty) return;
+    emitir([
+      for (final compra in restauradas)
+        compra
+          ..status = compra.status == PurchaseStatus.pending
+              ? PurchaseStatus.pending
+              : PurchaseStatus.restored,
+    ]);
+  }
+
+  @override
+  Future<void> concluir(PurchaseDetails compra) async {
+    concluidas.add(compra.verificationData.serverVerificationData);
   }
 }
 
@@ -1209,7 +1302,7 @@ void main() {
       usarFrameDoDesign(tester);
       final loja = LojaDeTeste(
         oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
-        compra: const CompraFeita(produto: 'pro_mensal', token: 'token-do-play'),
+        tokenDaCompra: 'token-do-play',
       );
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
@@ -1244,56 +1337,511 @@ void main() {
       expect(api.corpos.last['token_de_compra'], 'token-do-play');
       // Virou Pro: a tela troca para `12b`.
       expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
-      // Validado, o token guardado sai do cofre — não há o que retentar.
-      expect(await montado.cofre.ler('compra_a_validar'), isNull);
+      // E só depois o Play fica sabendo da entrega.
+      expect(loja.concluidas, ['token-do-play']);
+      // A compra foi aberta em nome da conta do Me Deve que está dentro (RN-140).
+      expect(loja.conta, perfil()['id']);
     });
 
-    testWidgets('RN-140 — a compra que o servidor não confirmou é tentada de novo', (tester) async {
+    Future<void> abrirOPlano(WidgetTester tester) async {
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> assinarNoPlano(WidgetTester tester) async {
+      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('RN-140 — servidor fora: a compra não é confirmada ao Play', (tester) async {
       usarFrameDoDesign(tester);
       final loja = LojaDeTeste(
         oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
-        compra: const CompraFeita(produto: 'pro_mensal', token: 'token-do-play'),
+        tokenDaCompra: 'token-do-play',
       );
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
-        // A primeira validação falha — o Google já cobrou.
-        ..responder('POST /assinatura/validar', 503, {'mensagem': 'fora do ar'})
-        ..responder('POST /assinatura/validar', 200, perfil(pro: true));
-      final montado = montar(api, loja: loja);
+        // O Google já cobrou; o servidor não respondeu.
+        ..responder('POST /assinatura/validar', 503, {'mensagem': 'fora do ar'});
 
-      await tester.pumpWidget(montado.arvore);
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ajustes'));
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('Experimentar 1 mês grátis'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Experimentar 1 mês grátis'));
-      await tester.pumpAndSettle();
-      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Experimentar 1 mês grátis'));
-      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
 
-      // Falhou: a tela diz o que houve, e o token fica guardado.
       expect(find.text('fora do ar'), findsOneWidget);
-      expect(await montado.cofre.ler('compra_a_validar'), contains('token-do-play'));
+      // Sem a confirmação, o Play devolve a compra na próxima abertura — e, se o servidor nunca
+      // a validar, reembolsa em três dias. Confirmar aqui deixaria a pessoa cobrada e sem Pro.
+      expect(loja.concluidas, isEmpty);
+    });
 
-      // Reabrir `2a` tenta de novo, sem cobrar nada de novo.
-      await tester.tap(find.bySemanticsLabel('Voltar'));
+    testWidgets('RN-140 — a compra que o app não confirmou volta na abertura e é validada', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // O app morreu entre a cobrança e a resposta: o Play ainda tem a compra sem confirmação.
+      // E a conta tem outra compra, de outro produto, que não é da conta do Me Deve decidir.
+      final loja = LojaDeTeste(
+        restauradas: [
+          compraDoPlay(PurchaseStatus.purchased, produto: 'outro_produto', token: 'outro'),
+          compraDoPlay(PurchaseStatus.purchased),
+        ],
+      );
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('POST /assinatura/validar', 200, perfil(pro: true));
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
       await tester.pumpAndSettle();
-      await rolarAteVer(tester, find.text('Experimentar 1 mês grátis'));
+
+      expect(api.corpos.map((c) => c['token_de_compra']), ['token-do-play']);
+      expect(loja.concluidas, ['token-do-play']);
+    });
+
+    testWidgets('RN-140 — assinante em dia não reconfere a cada abertura', (tester) async {
+      usarFrameDoDesign(tester);
+      // A restauração devolve a assinatura já confirmada; o servidor já sabe dela.
+      final loja = LojaDeTeste(
+        restauradas: [compraDoPlay(PurchaseStatus.restored, aConfirmar: false)],
+      );
+      // O roteiro explícito: `apiComInicio` já responde o primeiro perfil sem Pro.
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, perfil(pro: true));
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+
+      expect(loja.restauracoes, 1);
+      expect(api.chamadas, isNot(contains('POST /assinatura/validar')));
+    });
+
+    testWidgets('2a — pagamento pendente: aviso neutro e botão desligado', (tester) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        aoAbrir: [compraDoPlay(PurchaseStatus.pending, aConfirmar: false)],
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
+
+      expect(
+        find.text('Pagamento em análise pelo Google. O Pro liga sozinho quando for aprovado.'),
+        findsOneWidget,
+      );
+      // Tocar de novo abriria uma segunda compra por cima da que o Google ainda analisa.
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      expect(loja.compras, 1);
+
+      // Dias depois, o Google aprova — com a tela aberta ou não, o vigia valida e confirma.
+      api.responder('POST /assinatura/validar', 200, perfil(pro: true));
+      loja.emitir([compraDoPlay(PurchaseStatus.purchased)]);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
+      expect(loja.concluidas, ['token-do-play']);
+    });
+
+    testWidgets('RN-140 — recusa definitiva do servidor é confirmada ao Play e explicada', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        tokenDaCompra: 'token-do-play',
+      );
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('POST /assinatura/validar', 422, {
+          'mensagem': 'Essa compra já está ligada a outra conta.',
+          'campo': 'token_de_compra',
+          'regra': 'RN-140',
+        });
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
+
+      expect(find.text('Essa compra já está ligada a outra conta.'), findsOneWidget);
+      // A resposta foi dada: sem confirmar, o Play voltaria com ela a cada abertura.
+      expect(loja.concluidas, ['token-do-play']);
+    });
+
+    testWidgets('2a — a folha que nem abre diz o que houve e libera o botão', (tester) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        falhaAoAbrir: StateError('o Google Play não devolveu o produto'),
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
+
+      // A mesma tela de servidor fora (RN-160) que qualquer falha sem forma conhecida mostra —
+      // e o botão volta: preso no spinner, não havia como tentar de novo.
+      expect(find.textContaining('Não conseguimos falar com a nuvem'), findsOneWidget);
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+      expect(loja.compras, 2);
+    });
+
+    testWidgets('2a — recusa do Play é confirmada, e só "já assina" pede a restauração', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // Cartão recusado: o Play nomeia o produto e pede a confirmação do evento.
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        aoAbrir: [compraDoPlay(PurchaseStatus.error)],
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
+
+      expect(loja.concluidas, ['token-do-play']);
+      expect(loja.restauracoes, 1);
+      expect(api.chamadas, isNot(contains('POST /assinatura/validar')));
+    });
+
+    testWidgets('RN-140 — pendente que volta na restauração continua pendente', (tester) async {
+      usarFrameDoDesign(tester);
+      // Pix ainda não pago, app reaberto. O plugin entrega a compra como `restored`; o
+      // adaptador devolve o estado real. Lida como paga, ia ao servidor, voltava recusada e era
+      // confirmada ao Play ainda pendente.
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        restauradas: [compraDoPlay(PurchaseStatus.pending)],
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+
+      expect(
+        find.text('Pagamento em análise pelo Google. O Pro liga sozinho quando for aprovado.'),
+        findsOneWidget,
+      );
+      expect(api.chamadas, isNot(contains('POST /assinatura/validar')));
+      expect(loja.concluidas, isEmpty);
+    });
+
+    testWidgets('RN-140 — restauração recusada que ninguém pediu não vira erro na tela', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // A conta Google do aparelho assina para outra conta do Me Deve.
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        restauradas: [compraDoPlay(PurchaseStatus.purchased, aConfirmar: false)],
+      );
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('POST /assinatura/validar', 422, {
+          'mensagem': 'Essa compra já está ligada a outra conta.',
+          'campo': 'token_de_compra',
+          'regra': 'RN-140',
+        });
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+
+      expect(find.text('Essa compra já está ligada a outra conta.'), findsNothing);
+    });
+
+    testWidgets('restauração que falha não derruba a abertura do app', (tester) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+      )..falhaAoRestaurar = StateError('restore_transactions_failed');
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+
+      expect(loja.restauracoes, 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('2a — resposta "comprado" sem produto também libera o botão', (tester) async {
+      usarFrameDoDesign(tester);
+      // OK com a lista vazia: o plugin a entrega como `purchased` sem produto.
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        aoAbrir: [compraDoPlay(PurchaseStatus.purchased, produto: '', aConfirmar: false)],
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
+      await assinarNoPlano(tester);
+
+      expect(loja.compras, 2);
+      expect(api.chamadas, isNot(contains('POST /assinatura/validar')));
+    });
+
+    testWidgets('2a — "já assina" com a restauração vazia não deixa o botão girando', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // O Billing caiu na hora de restaurar, ou devolveu a lista vazia: nenhum evento chega.
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        aoAbrir: [
+          compraDoPlay(
+            PurchaseStatus.error,
+            produto: '',
+            aConfirmar: false,
+            erro: IAPError(
+              source: 'google_play',
+              code: 'purchase_error',
+              message: 'BillingResponse.itemAlreadyOwned',
+            ),
+          ),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      await assinarNoPlano(tester);
+      await assinarNoPlano(tester);
+
+      expect(loja.compras, 2);
+    });
+
+    testWidgets('RN-140 — compra de outra conta do Me Deve não é confirmada ao Play', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // Marina assinou com o servidor fora e saiu; Bob entrou no mesmo aparelho. A compra é
+      // dela: confirmada por Bob, Marina perderia o reembolso automático se não voltasse.
+      final loja = LojaDeTeste(restauradas: [compraDoPlay(PurchaseStatus.purchased)]);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('POST /assinatura/validar', 422, {
+          'mensagem': 'Essa compra foi feita por outra conta do Me Deve.',
+          'campo': 'conta',
+          'regra': 'RN-140',
+        });
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('POST /assinatura/validar'));
+      expect(loja.concluidas, isEmpty);
+    });
+
+    testWidgets('2a — sem o perfil da abertura, a tela do plano o busca antes de assinar', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        tokenDaCompra: 'token-do-play',
+      );
+      // A leitura da abertura falhou (a casca a engole); a de `2a` também; a do toque, não.
+      final api = ApiDeTeste()
+        ..responder('GET /configuracoes', 503, {'mensagem': 'fora', 'campo': null, 'regra': null})
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('POST /assinatura/validar', 200, perfil(pro: true));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cofreProvider.overrideWithValue(cofre),
+            clienteHttpProvider.overrideWithValue(api.cliente),
+            enderecoProvider.overrideWithValue('http://teste'),
+            lojaProvider.overrideWithValue(loja),
+          ],
+          child: MaterialApp(theme: construirTema(), home: const FluxoDoPro()),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pumpAndSettle();
+
+      // Sem a busca, "Tente de novo" voltava para sempre: nada em `2a` lia o perfil.
+      expect(loja.compras, 1);
+      expect(loja.conta, perfil()['id']);
+      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
+    });
+
+    testWidgets('2a — dois toques enquanto o perfil chega abrem uma compra só', (tester) async {
+      usarFrameDoDesign(tester);
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+      );
+      final api = ApiDeTeste()
+        ..responder('GET /configuracoes', 503, {'mensagem': 'fora', 'campo': null, 'regra': null})
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cofreProvider.overrideWithValue(cofre),
+            clienteHttpProvider.overrideWithValue(api.cliente),
+            enderecoProvider.overrideWithValue('http://teste'),
+            lojaProvider.overrideWithValue(loja),
+          ],
+          child: MaterialApp(theme: construirTema(), home: const FluxoDoPro()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // A rede está lenta: a leitura do perfil fica no ar entre os dois toques.
+      api.segurar('GET /configuracoes');
+      await tester.tap(find.text('Experimentar 1 mês grátis'));
+      await tester.pump();
+      await tester.tap(find.text('Experimentar 1 mês grátis'), warnIfMissed: false);
+      await tester.pump();
+      api.soltar('GET /configuracoes');
       await tester.pumpAndSettle();
 
       expect(loja.compras, 1);
-      expect(find.textContaining('Você é Pro, Marina'), findsOneWidget);
-      expect(await montado.cofre.ler('compra_a_validar'), isNull);
+    });
+
+    group('o vigia sem a tela', () {
+      ProviderContainer recipiente(ApiDeTeste api, LojaDeTeste loja) {
+        final cofre = CofreEmMemoria()
+          ..gravar('token_de_acesso', 'a')
+          ..gravar('token_de_renovacao', 'r');
+        final container = ProviderContainer(
+          overrides: [
+            cofreProvider.overrideWithValue(cofre),
+            clienteHttpProvider.overrideWithValue(api.cliente),
+            enderecoProvider.overrideWithValue('http://teste'),
+            lojaProvider.overrideWithValue(loja),
+          ],
+        );
+        addTearDown(container.dispose);
+        return container;
+      }
+
+      for (final (status, corpo) in [
+        (200, perfil(pro: true)),
+        (503, <String, Object?>{'mensagem': 'fora do ar', 'campo': null, 'regra': null}),
+      ]) {
+        test(
+          'RN-140 — sair durante a validação ($status) não mexe na conta de quem entra',
+          () async {
+            final api = ApiDeTeste()..responder('POST /assinatura/validar', status, corpo);
+            api.segurar('POST /assinatura/validar');
+            final loja = LojaDeTeste(restauradas: [compraDoPlay(PurchaseStatus.purchased)]);
+            final container = recipiente(api, loja);
+            container.read(perfilProvider.notifier).state = Perfil.fromJson(perfil())!;
+
+            await container.read(vigiaDeComprasProvider).iniciar();
+            await pumpEventQueue();
+            expect(api.chamadas, ['POST /assinatura/validar']);
+
+            // Sair, como `app.dart` faz, com a validação ainda no ar.
+            container.read(perfilProvider.notifier).state = null;
+            container.invalidate(vigiaDeComprasProvider);
+            api.soltar('POST /assinatura/validar');
+            await pumpEventQueue();
+
+            expect(container.read(perfilProvider), isNull);
+            // E a compra fica sem confirmação: volta na próxima abertura, com a conta certa dentro.
+            expect(loja.concluidas, isEmpty);
+            // E o vigia novo não herda o erro da validação do vigia velho.
+            expect(container.read(vigiaDeComprasProvider).erro, isNull);
+          },
+        );
+      }
+
+      test('uma compra por vez, venha o pedido de onde vier', () async {
+        final loja = LojaDeTeste(
+          oferecida: const OfertaDoPro(id: 'pro_mensal', preco: 'x'),
+        );
+        final container = recipiente(ApiDeTeste(), loja);
+        container.read(perfilProvider.notifier).state = Perfil.fromJson(perfil())!;
+        final vigia = container.read(vigiaDeComprasProvider);
+        const oferta = OfertaDoPro(id: 'pro_mensal', preco: 'x');
+
+        // O segundo pedido chega com a folha do primeiro ainda aberta.
+        await Future.wait([vigia.assinar(oferta), vigia.assinar(oferta)]);
+
+        expect(loja.compras, 1);
+      });
+
+      test('RN-140 — sem perfil carregado, a compra não abre sem dono', () async {
+        final loja = LojaDeTeste(
+          oferecida: const OfertaDoPro(id: 'pro_mensal', preco: 'x'),
+        );
+        final container = recipiente(ApiDeTeste(), loja);
+
+        final vigia = container.read(vigiaDeComprasProvider);
+        await vigia.assinar(const OfertaDoPro(id: 'pro_mensal', preco: 'x'));
+
+        expect(loja.compras, 0);
+        expect(vigia.erro, 'Não conseguimos carregar a sua conta. Tente de novo.');
+      });
+    });
+
+    testWidgets('2a — a conta do Google que já assina restaura em vez de comprar', (tester) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        aoAbrir: [
+          compraDoPlay(
+            PurchaseStatus.error,
+            produto: '',
+            aConfirmar: false,
+            erro: IAPError(
+              source: 'google_play',
+              code: 'purchase_error',
+              message: 'BillingResponse.itemAlreadyOwned',
+            ),
+          ),
+        ],
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await abrirOPlano(tester);
+      // A compra que a conta Google já tem — ligada a outra conta do Me Deve.
+      loja.restauradas = [compraDoPlay(PurchaseStatus.purchased, aConfirmar: false)];
+      api.responder('POST /assinatura/validar', 422, {
+        'mensagem': 'Essa compra já está ligada a outra conta.',
+        'campo': 'token_de_compra',
+        'regra': 'RN-140',
+      });
+      await assinarNoPlano(tester);
+
+      // Uma na abertura do app, outra porque o Play disse que a conta já tem o Pro.
+      expect(loja.restauracoes, 2);
+      // E aqui a pessoa pediu: a recusa é explicada, em vez de o botão só parar de girar.
+      expect(find.text('Essa compra já está ligada a outra conta.'), findsOneWidget);
     });
 
     testWidgets('sem loja no aparelho, a tela diz o porquê', (tester) async {
@@ -2446,7 +2994,7 @@ void main() {
       usarFrameDoDesign(tester);
       final loja = LojaDeTeste(
         oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
-        compra: const CompraFeita(produto: 'pro_mensal', token: 'token-do-play'),
+        tokenDaCompra: 'token-do-play',
       );
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
@@ -2927,7 +3475,9 @@ void main() {
       expect(find.text('Experimentar 1 mês grátis'), findsOneWidget);
     });
 
-    testWidgets('RN-140 — compra guardada que a validação recusa diz o que houve', (tester) async {
+    testWidgets('RN-140 — compra devolvida na abertura que a validação recusa diz o que houve', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
@@ -2936,11 +3486,13 @@ void main() {
           'campo': null,
           'regra': 'RN-140',
         });
-      final montado = montar(api);
-      // O que sobra de uma compra paga cuja validação não terminou: o token fica no cofre, e a
-      // próxima abertura da tela do plano tenta de novo (RN-140).
-      await montado.cofre.gravar('compra_a_validar', 'token-do-play');
-      await montado.cofre.gravar('compra_a_validar_produto', 'medeve_pro_mensal');
+      // O que sobra de uma compra paga cuja validação não terminou: o Play a devolve sem
+      // confirmação a cada abertura, até o servidor validá-la (RN-140).
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
+        restauradas: [compraDoPlay(PurchaseStatus.purchased)],
+      );
+      final montado = montar(api, loja: loja);
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
@@ -2951,14 +3503,14 @@ void main() {
       await tester.tap(find.text('Experimentar 1 mês grátis'));
       await tester.pumpAndSettle();
 
-      // A falha aparece na tela. Sem isso ela sumia na zona de erro, e quem já tinha pago via um
-      // "Experimentar 1 mês grátis" como se nada tivesse sido tentado.
+      // A falha aparece na tela. Sem isso ela sumia, e quem já tinha pago via um "Experimentar
+      // 1 mês grátis" como se nada tivesse sido tentado.
       expect(
         find.text('Não conseguimos falar com o Google Play agora. Tente de novo em instantes.'),
         findsOneWidget,
       );
-      // E o token continua guardado: é o que dá a próxima chance.
-      expect(await montado.cofre.ler('compra_a_validar'), 'token-do-play');
+      // E a compra segue sem confirmação: é o que dá a próxima chance.
+      expect(loja.concluidas, isEmpty);
     });
 
     testWidgets('3c — fechar o sheet pelo véu desliga o microfone', (tester) async {
@@ -3653,7 +4205,7 @@ void main() {
       usarFrameDoDesign(tester);
       final loja = LojaDeTeste(
         oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99'),
-        compra: const CompraFeita(produto: 'pro_mensal', token: 'token-do-play'),
+        tokenDaCompra: 'token-do-play',
       );
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())

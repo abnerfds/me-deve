@@ -18,6 +18,7 @@ class TelaPlanoPro extends StatelessWidget {
     required this.aoVoltar,
     this.preco = r'R$ 7,99',
     this.comprando = false,
+    this.pendente = false,
     this.erro,
     super.key,
   });
@@ -30,6 +31,11 @@ class TelaPlanoPro extends StatelessWidget {
 
   /// A compra está aberta no Play — o botão espera sem travar a tela.
   final bool comprando;
+
+  /// O Google aceitou o pedido e ainda não cobrou (boleto, Pix, cartão em análise). Não há
+  /// estado no desenho: o aviso ocupa o lugar do erro, em texto secundário, e o botão desliga —
+  /// pedir de novo abriria uma segunda compra.
+  final bool pendente;
 
   /// Compra recusada ou Play indisponível. A tela continua inteira: dá para tentar de novo.
   final String? erro;
@@ -61,7 +67,14 @@ class TelaPlanoPro extends StatelessWidget {
                 valor: preco,
                 periodo: '/mês',
               ),
-              if (erro != null) ...[
+              if (pendente) ...[
+                const SizedBox(height: Medidas.espaco12),
+                Text(
+                  'Pagamento em análise pelo Google. O Pro liga sozinho quando for aprovado.',
+                  style: Tipos.erroDeCampo.copyWith(color: context.cores.textoSecundario),
+                  textAlign: TextAlign.center,
+                ),
+              ] else if (erro != null) ...[
                 const SizedBox(height: Medidas.espaco12),
                 Text(
                   erro!,
@@ -73,7 +86,7 @@ class TelaPlanoPro extends StatelessWidget {
               BotaoMeDeve.primario(
                 rotulo: 'Experimentar 1 mês grátis',
                 carregando: comprando,
-                aoTocar: aoAssinar,
+                aoTocar: pendente ? null : aoAssinar,
               ),
               const SizedBox(height: Medidas.espaco12),
               // Exigência do Play: renovação, cobrança e cancelamento ditos na própria tela.

@@ -308,4 +308,8 @@ class Assinatura(Base):
     inicia_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     em_carencia: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    #: A última vez que o servidor perguntou ao Google por esta compra — o freio da reconferência.
+    conferida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: O Google disse que acabou de vez (expirada): ninguém pergunta mais.
+    encerrada: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     criado_em: Mapped[datetime] = _criado_em()

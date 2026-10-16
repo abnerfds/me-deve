@@ -16,6 +16,7 @@ from app.dominio.relogio import Relogio, RelogioDoSistema
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, obter_correio
 from app.infra.play import VerificadorDePlay, obter_verificador
+from app.servicos import assinatura
 from app.teo.provedor import ProvedorDeModelo, ProvedorGemini
 from app.teo.provedor_openai import ProvedorOpenAI
 
@@ -124,9 +125,22 @@ async def obter_portador(
     return Portador(usuario=usuario, sessao_id=sessao_id)
 
 
-async def obter_usuario(portador: Annotated[Portador, Depends(obter_portador)]) -> tabelas.Usuario:
-    """A maioria das rotas só quer saber de quem é o pedido."""
-    return portador.usuario
+async def obter_usuario(
+    portador: Annotated[Portador, Depends(obter_portador)],
+    sessao: Sessao,
+    relogio: Agora,
+    verificador: VerificadorAtual,
+) -> tabelas.Usuario:
+    """A maioria das rotas só quer saber de quem é o pedido — já com o Pro em dia (RN-141).
+
+    É aqui, e não em cada leitura de `pro_ate`, porque as três (Téo, exportação e o perfil)
+    passam por esta dependência. O `commit` é dela: a reconferência é escrita própria, que vale
+    mesmo quando a rota que vem depois só lê.
+    """
+    usuario = portador.usuario
+    if await assinatura.renovar_se_vencida(sessao, usuario, relogio.agora(), verificador):
+        await sessao.commit()
+    return usuario
 
 
 UsuarioAtual = Annotated[tabelas.Usuario, Depends(obter_usuario)]

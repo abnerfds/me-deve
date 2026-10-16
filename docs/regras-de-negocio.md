@@ -234,8 +234,12 @@ recurso existe. Vale para toda rota que recebe id de recurso, sem exceção.
 **RN-092** — excluir a conta (`9c`) apaga em cascata devedores, dívidas, pagamentos, conversas com o
 Téo e sessões. É irreversível e exige a senha atual no mesmo pedido.
 
-**RN-093** — a exclusão de conta é permitida mesmo com assinatura Pro ativa; a API não cancela a
-assinatura no Google Play (isso acontece do lado do Play), e a tela avisa o usuário (`9c`).
+**RN-093** — a exclusão de conta é permitida mesmo com assinatura Pro ativa, e a API cancela a
+renovação no Google Play **antes** de apagar — sem a conta, ninguém mais saberia da assinatura e o
+Google seguiria cobrando. Vale para toda assinatura que o Google não deu por encerrada, vencida ou
+não: a suspensa por falta de pagamento volta a cobrar. Google fora do ar responde 503 e nada é
+apagado; recusa do Google ao cancelar só libera a exclusão se ele confirmar que a compra acabou
+ou que a renovação já está desligada (`9c`, `/excluir-conta`).
 
 ---
 
@@ -372,9 +376,16 @@ e não faz nada é pior que bloco parado.
 ## 12. Assinatura Pro
 
 **RN-140** — a validação do token de compra do Google Play acontece **só no servidor**. O cliente
-nunca decide se é Pro.
+nunca decide se é Pro. A compra é aberta em nome da conta do Me Deve (`obfuscatedAccountId`), e o
+servidor a recusa para qualquer outra (`campo: "conta"`) — a recusa que o app não confirma ao
+Play, para quem pagou continuar com o reembolso automático.
 
-**RN-141** — `pro_ate` guarda o fim do período pago. É Pro quando `pro_ate > agora`.
+**RN-141** — `pro_ate` guarda o fim do período pago. É Pro quando `pro_ate > agora`. Vencido o
+período (ou em carência, RN-143), o servidor pergunta de novo ao Google — que renova e cobra no
+vencimento — antes de responder qualquer rota autenticada: a cada minuto na primeira hora depois
+do vencimento, a cada 15 minutos depois disso, e nunca para a assinatura que o Google deu por
+encerrada (expirada, ou 410). Pedidos simultâneos: um reserva a pergunta, os outros respondem com
+o que o servidor já sabia.
 
 **RN-142** — cancelou? O Pro segue até o fim do período já pago (`12b`).
 

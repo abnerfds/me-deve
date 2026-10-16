@@ -17,11 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
 from app.dominio import validacoes
-from app.dominio.erros import ErroDeRegra
+from app.dominio.erros import ErroDeRegra, ServicoIndisponivel
 from app.dominio.relogio import Relogio
 from app.esquemas import autenticacao as esquemas
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, FalhaAoEnviar
+from app.infra.play import CompraEncerrada, CompraInvalida, VerificadorDePlay, rotulo_do_token
 from app.servicos import exportacao, journal
 
 _log = logging.getLogger(__name__)
@@ -325,14 +326,70 @@ async def sair(sessao: AsyncSession, sessao_id: uuid.UUID, agora: datetime) -> N
     await sessao.flush()
 
 
-async def excluir_conta(sessao: AsyncSession, usuario: tabelas.Usuario, senha: str) -> None:
+async def _cancelar_renovacao(viva: tabelas.Assinatura, verificador: VerificadorDePlay) -> None:
+    """RN-093 — cancela, ou confirma com o Google que não há o que cancelar."""
+    try:
+        await verificador.cancelar(viva.produto, viva.token_de_compra)
+        return
+    except CompraInvalida:
+        pass
+    except Exception as erro:
+        # Google fora do ar, ou credencial colada errada: nada é apagado, e a pessoa tenta de novo.
+        _log.exception(
+            "exclusão adiada: cancelar %s/%s falhou",
+            viva.produto,
+            rotulo_do_token(viva.token_de_compra),
+        )
+        raise ServicoIndisponivel from erro
+
+    # O Google recusou o cancelamento. Se a compra acabou de vez, ou a pessoa já desligou a
+    # renovação no Play, não há cobrança para impedir; qualquer outra resposta deixa a conta de
+    # pé — com o token no log para quem for cancelar à mão.
+    try:
+        situacao = await verificador.consultar(viva.token_de_compra)
+    except CompraEncerrada:
+        return
+    except Exception:
+        pass
+    else:
+        if situacao.cancelada:
+            return
+    _log.error(
+        "exclusão travada: o Google recusou cancelar %s/%s",
+        viva.produto,
+        rotulo_do_token(viva.token_de_compra),
+    )
+    raise ServicoIndisponivel
+
+
+async def excluir_conta(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    senha: str,
+    agora: datetime,
+    verificador: VerificadorDePlay,
+) -> None:
     """`9c` — RN-092: apaga tudo em cascata, e exige a senha no mesmo pedido.
 
-    RN-093: é permitido mesmo com Pro ativo; o cancelamento acontece do lado do Google Play, e
-    a tela avisa isso.
+    RN-093: é permitido mesmo com Pro ativo, e a renovação é cancelada no Google Play **antes**
+    de apagar — depois, sem a conta, não sobraria quem soubesse da assinatura, e o Google
+    continuaria cobrando todo mês. Google fora do ar vira 503 e nada é apagado: a pessoa tenta
+    de novo, em vez de seguir pagando por uma conta que não existe.
     """
     if not seguranca.conferir_senha(senha, usuario.senha_hash):
         raise ErroDeRegra("RN-092", "Senha incorreta", "senha")
+
+    # Toda compra que o Google não deu por encerrada, vencida ou não: a suspensa por falta de
+    # pagamento (`ON_HOLD`) volta a cobrar quando o cartão é acertado, e a recém-vencida pode
+    # estar sendo renovada agora. A data gravada no banco não diz quem ainda vai cobrar.
+    vivas = await sessao.scalars(
+        select(tabelas.Assinatura).where(
+            tabelas.Assinatura.usuario_id == usuario.id,
+            tabelas.Assinatura.encerrada.is_(False),
+        )
+    )
+    for viva in vivas:
+        await _cancelar_renovacao(viva, verificador)
     await sessao.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario.id))
     await sessao.flush()
 

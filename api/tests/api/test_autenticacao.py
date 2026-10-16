@@ -778,8 +778,8 @@ async def test_excluir_conta_com_pro_ativo_e_permitido(
 ) -> None:
     """RN-093 — assinatura ativa não prende ninguém à conta.
 
-    Quem cancela a cobrança é o Google Play, do lado de lá; a API não tem como (e não deve) usar
-    a assinatura como motivo para recusar a exclusão — seria exatamente o que o Play proíbe.
+    A API cancela a renovação no Play antes de apagar (`test_assinatura.py`), mas nunca usa a
+    assinatura como motivo para recusar a exclusão — seria exatamente o que o Play proíbe.
     """
     await sessao_da_api.execute(
         update(tabelas.Usuario)

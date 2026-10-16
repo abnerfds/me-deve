@@ -184,8 +184,9 @@ _SUPORTE = _pagina(
       sozinha.</li>
   <li><b>Esqueci a senha</b>: na tela de entrar, toque em "Esqueci minha senha" — o link chega
       por e-mail e vale por uma hora.</li>
-  <li><b>Paguei o Pro e o app não reconheceu</b>: abra a tela do plano de novo; a compra é
-      revalidada sozinha a cada abertura.</li>
+  <li><b>Paguei o Pro e o app não reconheceu</b>: feche e abra o app — a compra é conferida
+      com o Google Play sozinha. Pagamento por boleto ou Pix só vale depois que o Google
+      aprova.</li>
 </ul>
 """,
 )

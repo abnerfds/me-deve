@@ -6,15 +6,19 @@ O verificador é roteirizado: o que se prova aqui é o que o servidor faz com a 
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
+import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra import tabelas
-from app.infra.play import CompraDoPlay, CompraInvalida, PlayIndisponivel
+from app.infra.play import CompraDoPlay, CompraEncerrada, CompraInvalida, PlayIndisponivel
 from tests.api.conftest import Conta, VerificadorRoteirizado, criar_conta
+from tests.dominio import cenario
 
 TOKEN = "token-do-play"
 
@@ -24,12 +28,14 @@ def compra(
     expira: datetime = datetime(2026, 9, 27, 3, 0, tzinfo=UTC),
     em_carencia: bool = False,
     cancelada: bool = False,
+    conta: str | None = None,
 ) -> CompraDoPlay:
     return CompraDoPlay(
         produto="pro_mensal",
         expira_em=expira,
         em_carencia=em_carencia,
         cancelada=cancelada,
+        conta=conta,
     )
 
 
@@ -180,6 +186,30 @@ async def test_token_de_outra_conta_e_recusado(
     assert resposta.json()["mensagem"] == "Essa compra já está ligada a outra conta."
     perfil = await cliente.get("/configuracoes", headers=bob.cabecalho)
     assert perfil.json()["pro"] is False
+    # A recusa sai do banco, sem perguntar ao Google: a restauração de cada abertura do app de
+    # Bob traria o mesmo token, e cada uma seria uma chamada ao Google para a mesma resposta.
+    assert play.consultados == [TOKEN]
+
+
+async def test_compra_aberta_por_outra_conta_do_me_deve_e_recusada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """A compra leva a conta que abriu a folha; aprovada com outra pessoa logada, não vira dela.
+
+    O cenário: Marina assina por Pix e sai; Bob entra no mesmo aparelho. O Google aprova, e o
+    app de Bob recebe a compra — sem esta conferência, Bob ficava com o Pro que Marina pagou.
+    """
+    bob = await criar_conta(cliente, "bob@gmail.com")
+    play.responder_com(compra(conta=marina.id))
+
+    recusada = await _validar(cliente, bob)
+    assert recusada.status_code == 422
+    assert recusada.json()["mensagem"] == "Essa compra foi feita por outra conta do Me Deve."
+    # É a conta, e não o token, que está errada: o app usa isto para não confirmar a compra.
+    assert recusada.json()["campo"] == "conta"
+
+    # E a dona continua podendo validar a própria compra.
+    assert (await _validar(cliente, marina)).json()["pro"] is True
 
 
 async def test_token_invalido_responde_422(
@@ -230,3 +260,416 @@ async def test_corpo_vazio_e_recusado_antes_de_falar_com_a_loja(
 
     assert resposta.status_code == 422
     assert play.consultados == []
+
+
+# ---------------------------------------------------------------------------
+# RN-141 — a reconferência. `pro_ate` sabia só do período validado na compra: o Google renovava e
+# cobrava, e o servidor continuava com a data velha. No segundo mês a pessoa pagava e perdia o Pro.
+# Aqui a assinatura vencida é montada direto no banco, no instante do cenário — avançar o relógio
+# um mês venceria também o token de acesso, e o teste mediria o 401, não a renovação.
+# ---------------------------------------------------------------------------
+
+AGORA = cenario.RELOGIO.agora()
+
+
+async def _vencida(
+    sessao: AsyncSession,
+    conta: Conta,
+    *,
+    conferida_em: datetime | None = None,
+    encerrada: bool = False,
+    expira: datetime | None = None,
+    em_carencia: bool = False,
+    token: str = TOKEN,
+) -> None:
+    """Uma assinatura cujo período pago acabou há um minuto — ou em `expira`, se dado."""
+    venceu = expira or AGORA - timedelta(minutes=1)
+    sessao.add(
+        tabelas.Assinatura(
+            id=uuid.uuid4(),
+            usuario_id=uuid.UUID(conta.id),
+            token_de_compra=token,
+            produto="pro_mensal",
+            inicia_em=AGORA - timedelta(days=31),
+            expira_em=venceu,
+            em_carencia=em_carencia,
+            conferida_em=conferida_em,
+            encerrada=encerrada,
+        )
+    )
+    await sessao.execute(
+        update(tabelas.Usuario)
+        .where(tabelas.Usuario.id == uuid.UUID(conta.id))
+        .values(pro_ate=venceu)
+    )
+    await sessao.commit()
+
+
+async def _perfil(cliente: AsyncClient, conta: Conta) -> dict[str, Any]:
+    resposta = await cliente.get("/configuracoes", headers=conta.cabecalho)
+    assert resposta.status_code == 200, resposta.text
+    return dict(resposta.json())
+
+
+async def _linha(sessao: AsyncSession) -> tabelas.Assinatura:
+    linha = await sessao.scalar(
+        select(tabelas.Assinatura).where(tabelas.Assinatura.token_de_compra == TOKEN)
+    )
+    assert linha is not None
+    await sessao.refresh(linha)
+    return linha
+
+
+async def test_a_renovacao_do_google_mantem_o_pro(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """O cenário que motivou a regra: o mês virou, o Google cobrou, e o Pro continua."""
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    perfil = await _perfil(cliente, marina)
+
+    assert perfil["pro"] is True
+    assert perfil["pro_ate"].startswith("2026-09-27")
+    assert play.consultados == [TOKEN]
+    assert (await _linha(sessao_da_api)).conferida_em == AGORA
+
+
+async def test_a_renovacao_vale_para_o_que_exige_pro(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """Não é só o perfil: a exportação (RN-145) lê o mesmo `pro_ate`, já em dia."""
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    resposta = await cliente.get("/exportacoes/dados.csv", headers=marina.cabecalho)
+
+    assert resposta.status_code == 200, resposta.text
+
+
+async def test_a_conexao_nao_fica_presa_esperando_o_google(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """A pergunta ao Google acontece **fora** de transação.
+
+    Com a transação aberta, a conexão e a trava da linha ficavam presas pelos até 30 s do
+    Google — e quatro ex-assinantes abrindo o app ao mesmo tempo esgotavam o pool de todo mundo.
+    """
+    em_transacao: list[bool] = []
+    play.ao_consultar = lambda: em_transacao.append(sessao_da_api.in_transaction())
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    await _perfil(cliente, marina)
+
+    assert em_transacao == [False]
+
+
+async def test_dentro_do_periodo_ninguem_pergunta(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """Quem está com o Pro em dia, ou nunca assinou, não custa uma chamada ao Google."""
+    await _perfil(cliente, marina)
+    play.responder_com(compra())
+    await _validar(cliente, marina)
+
+    await _perfil(cliente, marina)
+
+    assert play.consultados == [TOKEN]
+
+
+@pytest.mark.parametrize(("minutos", "pergunta"), [(14, False), (16, True)])
+async def test_a_reconferencia_tem_freio(
+    cliente: AsyncClient,
+    marina: Conta,
+    play: VerificadorRoteirizado,
+    sessao_da_api: AsyncSession,
+    minutos: int,
+    pergunta: bool,
+) -> None:
+    """Uma pergunta por janela de 15 minutos, e não uma por requisição — o app faz várias."""
+    await _vencida(
+        sessao_da_api,
+        marina,
+        expira=AGORA - timedelta(hours=2),
+        conferida_em=AGORA - timedelta(minutes=minutos),
+    )
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    perfil = await _perfil(cliente, marina)
+
+    assert play.consultados == ([TOKEN] if pergunta else [])
+    assert perfil["pro"] is pergunta
+
+
+async def test_google_fora_do_ar_nao_concede_e_espera_a_janela(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """Sem resposta não há Pro novo — e a próxima requisição não insiste na mesma hora."""
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(PlayIndisponivel("fora do ar"))
+
+    assert (await _perfil(cliente, marina))["pro"] is False
+    await _perfil(cliente, marina)
+
+    assert play.consultados == [TOKEN]
+    linha = await _linha(sessao_da_api)
+    assert linha.conferida_em == AGORA
+    assert linha.encerrada is False
+
+
+async def test_assinatura_encerrada_nao_e_mais_consultada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """Expirada de vez: marcada, e nenhuma requisição dali em diante pergunta ao Google."""
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(CompraEncerrada("expirada"))
+
+    assert (await _perfil(cliente, marina))["pro"] is False
+    assert (await _linha(sessao_da_api)).encerrada is True
+
+    # Mesmo com a janela vencida, a encerrada fica quieta.
+    await sessao_da_api.execute(
+        update(tabelas.Assinatura).values(conferida_em=AGORA - timedelta(days=1))
+    )
+    await sessao_da_api.commit()
+    await _perfil(cliente, marina)
+
+    assert play.consultados == [TOKEN]
+
+
+async def test_suspensa_continua_sendo_conferida_e_volta(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """Pagamento recusado (`ON_HOLD`) não é o fim: quando o Google cobrar, o Pro volta."""
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA - timedelta(hours=1))
+    play.responder_com(CompraInvalida("suspensa"))
+    assert (await _perfil(cliente, marina))["pro"] is False
+    assert (await _linha(sessao_da_api)).encerrada is False
+
+    await sessao_da_api.execute(
+        update(tabelas.Assinatura).values(conferida_em=AGORA - timedelta(hours=1))
+    )
+    await sessao_da_api.commit()
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC), em_carencia=True))
+
+    perfil = await _perfil(cliente, marina)
+    assert perfil["pro"] is True
+    assert perfil["em_carencia"] is True
+    assert play.consultados == [TOKEN, TOKEN]
+
+
+async def test_na_virada_a_resposta_velha_nao_segura_o_pro_por_15_minutos(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """O Google renova no vencimento, mas devolve a data nova minutos depois.
+
+    Na primeira hora depois do vencimento, a pergunta é a cada minuto: com o freio de 15, quem
+    abria o app logo após a virada recebia a data velha e ficava sem o Pro que acabou de pagar.
+    """
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA - timedelta(minutes=2))
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    assert (await _perfil(cliente, marina))["pro"] is True
+    assert play.consultados == [TOKEN]
+
+
+async def test_em_carencia_a_recuperacao_apaga_a_faixa(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """RN-143 — o cartão foi acertado no 2º dia: a faixa âmbar não espera o fim da carência."""
+    await _vencida(
+        sessao_da_api,
+        marina,
+        expira=AGORA + timedelta(days=5),
+        em_carencia=True,
+        conferida_em=AGORA - timedelta(hours=1),
+    )
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    perfil = await _perfil(cliente, marina)
+
+    assert perfil["em_carencia"] is False
+    assert play.consultados == [TOKEN]
+
+
+async def test_erro_inesperado_na_reconferencia_nao_derruba_as_rotas(
+    cliente: AsyncClient,
+    marina: Conta,
+    play: VerificadorRoteirizado,
+    sessao_da_api: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Credencial do Play colada errada: o resto do app segue, e o erro vai para o log.
+
+    Sem isto, todo ex-assinante tomava 500 em qualquer rota — e a cada requisição, porque o freio
+    não era gravado nesse caminho.
+    """
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(KeyError("private_key"))
+
+    assert (await cliente.get("/devedores", headers=marina.cabecalho)).status_code == 200
+    assert (await cliente.get("/devedores", headers=marina.cabecalho)).status_code == 200
+
+    assert play.consultados == [TOKEN]
+    assert "reconferência da assinatura" in caplog.text
+
+
+# ---------------------------------------------------------------------------
+# RN-093 — excluir a conta cancela a renovação. Sem isso, a página de exclusão prometia o
+# cancelamento e o servidor só apagava o usuário: o Google seguia cobrando por uma conta que não
+# existia mais, e não sobrava ninguém que soubesse da assinatura.
+# ---------------------------------------------------------------------------
+
+
+async def _excluir(cliente: AsyncClient, conta: Conta) -> Response:
+    return await cliente.post(
+        "/auth/conta/excluir", json={"senha": "senha-boa"}, headers=conta.cabecalho
+    )
+
+
+async def test_excluir_com_pro_cancela_a_renovacao_antes(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    play.responder_com(compra())
+    await _validar(cliente, marina)
+
+    assert (await _excluir(cliente, marina)).status_code == 204
+    assert play.cancelados == [TOKEN]
+
+
+async def test_google_fora_do_ar_nao_apaga_a_conta(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """503, e a conta fica: apagar sem cancelar deixaria a pessoa pagando por nada."""
+    play.responder_com(compra())
+    await _validar(cliente, marina)
+    play.falha_ao_cancelar = PlayIndisponivel("fora do ar")
+
+    assert (await _excluir(cliente, marina)).status_code == 503
+    entrada = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    assert entrada.status_code == 200
+
+
+async def test_senha_errada_nao_cancela_nada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """A senha é conferida primeiro: ninguém cancela a assinatura alheia com um token roubado."""
+    play.responder_com(compra())
+    await _validar(cliente, marina)
+
+    resposta = await cliente.post(
+        "/auth/conta/excluir", json={"senha": "senha-errada"}, headers=marina.cabecalho
+    )
+
+    assert resposta.status_code == 422
+    assert play.cancelados == []
+
+
+async def test_assinatura_encerrada_nao_e_cancelada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """O Google já disse que acabou: não há cobrança para impedir — e fora do ar não trava."""
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA, encerrada=True)
+    play.falha_ao_cancelar = PlayIndisponivel("fora do ar")
+
+    assert (await _excluir(cliente, marina)).status_code == 204
+    assert play.cancelados == []
+
+
+async def test_vencida_ou_suspensa_tambem_e_cancelada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """A data no banco não diz quem ainda vai cobrar.
+
+    Suspensa por falta de pagamento (`ON_HOLD`), a assinatura fica com `expira_em` no passado — e
+    volta a cobrar quando o cartão é acertado. Recém-vencida, pode estar sendo renovada agora.
+    """
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA)
+
+    assert (await _excluir(cliente, marina)).status_code == 204
+    assert play.cancelados == [TOKEN]
+
+
+async def test_excluir_uma_conta_nao_cancela_a_assinatura_de_outra(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """Sem o filtro do dono, excluir uma conta cancelaria a renovação de todo mundo."""
+    joao = await criar_conta(cliente, "joao@gmail.com")
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA)
+    await _vencida(sessao_da_api, joao, conferida_em=AGORA, token="token-do-joao")
+
+    assert (await _excluir(cliente, marina)).status_code == 204
+    assert play.cancelados == [TOKEN]
+
+
+async def test_recusa_do_google_libera_a_renovacao_ja_desligada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """A pessoa cancelou no Play e depois excluiu a conta: não há cobrança para impedir.
+
+    Sem isto, a exclusão respondia 503 até o fim do período já pago — semanas.
+    """
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA)
+    play.falha_ao_cancelar = CompraInvalida("400")
+    play.responder_com(compra(cancelada=True))
+
+    assert (await _excluir(cliente, marina)).status_code == 204
+
+
+async def test_erro_inesperado_ao_cancelar_nao_apaga_e_deixa_rastro(
+    cliente: AsyncClient,
+    marina: Conta,
+    play: VerificadorRoteirizado,
+    sessao_da_api: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Credencial colada errada: 503 em vez de 500, a conta fica e o token vai para o log."""
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA)
+    play.falha_ao_cancelar = KeyError("private_key")
+
+    assert (await _excluir(cliente, marina)).status_code == 503
+    # O começo do token, que basta para achar a compra — nunca ele inteiro (vale Pro).
+    assert f"pro_mensal/{TOKEN[:12]}" in caplog.text
+    assert TOKEN not in caplog.text
+
+
+async def test_recusa_do_google_libera_so_a_compra_encerrada(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """400 no cancelamento: o servidor pergunta se a compra acabou antes de apagar a conta."""
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA)
+    play.falha_ao_cancelar = CompraInvalida("400")
+    play.responder_com(CompraEncerrada("expirada"))
+
+    assert (await _excluir(cliente, marina)).status_code == 204
+
+
+@pytest.mark.parametrize(
+    "consulta",
+    [compra(), CompraInvalida("suspensa"), PlayIndisponivel("fora do ar")],
+    ids=["viva", "suspensa", "sem-resposta"],
+)
+async def test_recusa_do_google_sem_confirmar_o_fim_nao_apaga_e_deixa_rastro(
+    cliente: AsyncClient,
+    marina: Conta,
+    play: VerificadorRoteirizado,
+    sessao_da_api: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+    consulta: CompraDoPlay | Exception,
+) -> None:
+    """400 com a compra de pé (pacote errado, produto errado): calar apagaria a conta cobrando.
+
+    A conta fica, a resposta é 503, e o log leva produto e token — o que alguém precisa para
+    cancelar à mão.
+    """
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA)
+    play.falha_ao_cancelar = CompraInvalida("400")
+    play.responder_com(consulta)
+
+    assert (await _excluir(cliente, marina)).status_code == 503
+    # O começo do token, que basta para achar a compra — nunca ele inteiro (vale Pro).
+    assert f"pro_mensal/{TOKEN[:12]}" in caplog.text
+    assert TOKEN not in caplog.text
+    entrada = await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+    assert entrada.status_code == 200

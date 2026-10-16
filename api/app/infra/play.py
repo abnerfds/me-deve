@@ -7,6 +7,7 @@ com `respx` e nunca tocar a rede.
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -17,6 +18,8 @@ import httpx
 import jwt
 
 from app.configuracoes import Configuracoes
+
+_log = logging.getLogger(__name__)
 
 URL_DO_TOKEN = "https://oauth2.googleapis.com/token"
 #: O que a coluna `assinaturas.produto` guarda.
@@ -48,10 +51,31 @@ class CompraDoPlay:
 
     #: RN-142 — cancelada continua valendo até o fim do período já pago.
     cancelada: bool
+    #: A conta do Me Deve que abriu a compra (`obfuscatedExternalAccountId`). O app a manda ao
+    #: abrir a folha; sem ela, uma compra aprovada com outra pessoa logada no aparelho ia para
+    #: quem estivesse dentro, e não para quem pagou.
+    conta: str | None = None
+
+
+def rotulo_do_token(token_de_compra: str) -> str:
+    """O que do token vai para o log: o começo, que basta para achar a linha.
+
+    O token inteiro, depois da exclusão da conta, valeria Pro para quem lesse o log — a ligação
+    com o dono antigo foi apagada junto, e RN-140 não teria mais quem recusar.
+    """
+    return f"{token_de_compra[:12]}…"
 
 
 class CompraInvalida(Exception):
-    """Token que o Google não reconhece, ou assinatura já expirada."""
+    """Token que o Google não reconhece, ou assinatura que não vale agora."""
+
+
+class CompraEncerrada(CompraInvalida):
+    """A assinatura acabou de vez: expirou, e o Google não vai mais renová-la.
+
+    Separada das outras recusas porque é a única definitiva. Suspensa por falta de pagamento
+    (`ON_HOLD`), pausada ou pendente ainda podem voltar — e o servidor continua conferindo.
+    """
 
 
 class PlayIndisponivel(Exception):
@@ -63,6 +87,9 @@ class VerificadorDePlay(Protocol):
 
     async def consultar(self, token_de_compra: str) -> CompraDoPlay:
         """Devolve o estado da compra, ou levanta `CompraInvalida`/`PlayIndisponivel`."""
+
+    async def cancelar(self, produto: str, token_de_compra: str) -> None:
+        """Desliga a renovação; o período pago segue (RN-142). 400 e 404 são `CompraInvalida`."""
 
 
 class VerificadorDoGooglePlay:
@@ -83,12 +110,53 @@ class VerificadorDoGooglePlay:
             except httpx.HTTPError as erro:
                 raise PlayIndisponivel(str(erro)) from erro
 
-            if resposta.status_code in (400, 404, 410):
+            # Só o 410 é definitivo: "a compra não está mais disponível". 404 é quase sempre o
+            # pacote que o Google não acha — configuração errada, que marcar como encerrada
+            # tornaria permanente para cada assinante que abrisse o app.
+            if resposta.status_code == 410:
+                raise CompraEncerrada("o Google não guarda mais essa compra (410)")
+            if resposta.status_code in (400, 404):
                 raise CompraInvalida(f"o Google recusou o token ({resposta.status_code})")
             if resposta.status_code != 200:
                 raise PlayIndisponivel(f"o Google respondeu {resposta.status_code}")
 
         return _ler(resposta.json())
+
+    async def cancelar(self, produto: str, token_de_compra: str) -> None:
+        """RN-093 — quem exclui a conta não pode continuar sendo cobrado por ela.
+
+        É a API v1 (`purchases.subscriptions.cancel`): desliga a renovação e deixa o período já
+        pago correr, que é o que a pessoa teria feito sozinha no Play.
+        """
+        async with httpx.AsyncClient(timeout=15.0) as cliente:
+            acesso = await self._token_de_acesso(cliente)
+            url = (
+                f"{URL_DO_PLAY}/{self._configuracoes.play_pacote}"
+                f"/purchases/subscriptions/{quote(produto, safe='')}"
+                f"/tokens/{quote(token_de_compra, safe='')}:cancel"
+            )
+            try:
+                resposta = await cliente.post(url, headers={"Authorization": f"Bearer {acesso}"})
+            except httpx.HTTPError as erro:
+                raise PlayIndisponivel(str(erro)) from erro
+
+        # 410: o Google não guarda mais a compra — não há renovação para impedir.
+        if resposta.status_code == 410:
+            _log.warning(
+                "cancelamento de %s/%s: compra que o Google já esqueceu",
+                produto,
+                rotulo_do_token(token_de_compra),
+            )
+            return
+        # 400 e 404 podem ser compra já cancelada ou expirada — ou configuração errada (pacote,
+        # produto). Quem decide é o serviço, perguntando ao Google como a compra está: calar aqui
+        # apagaria a conta com a cobrança de pé, sem rastro para cancelar à mão.
+        if resposta.status_code in (400, 404):
+            raise CompraInvalida(
+                f"o Google recusou o cancelamento ({resposta.status_code}): {resposta.text[:200]}"
+            )
+        if resposta.status_code not in (200, 204):
+            raise PlayIndisponivel(f"o Google respondeu {resposta.status_code}")
 
     async def _token_de_acesso(self, cliente: httpx.AsyncClient) -> str:
         """OAuth de conta de serviço: uma asserção assinada trocada por um token de acesso."""
@@ -125,6 +193,8 @@ class VerificadorDoGooglePlay:
 
 def _ler(dados: dict[str, Any]) -> CompraDoPlay:
     estado = str(dados.get("subscriptionState", ""))
+    if estado == "SUBSCRIPTION_STATE_EXPIRED":
+        raise CompraEncerrada("assinatura expirada")
     if estado not in _ATIVOS:
         raise CompraInvalida(f"assinatura em estado {estado or 'desconhecido'}")
 
@@ -154,11 +224,14 @@ def _ler(dados: dict[str, Any]) -> CompraDoPlay:
     if len(produto) > TAMANHO_MAXIMO_PRODUTO:
         raise CompraInvalida("identificador de produto acima do tamanho previsto")
 
+    identificadores = dados.get("externalAccountIdentifiers") or {}
+    conta = identificadores.get("obfuscatedExternalAccountId")
     return CompraDoPlay(
         produto=produto,
         expira_em=expira_em,
         em_carencia=estado == _CARENCIA,
         cancelada=estado == "SUBSCRIPTION_STATE_CANCELED",
+        conta=str(conta) if conta else None,
     )
 
 
@@ -170,6 +243,9 @@ class VerificadorIndisponivel:
     """
 
     async def consultar(self, token_de_compra: str) -> CompraDoPlay:
+        raise PlayIndisponivel("nenhuma credencial do Google Play configurada")
+
+    async def cancelar(self, produto: str, token_de_compra: str) -> None:
         raise PlayIndisponivel("nenhuma credencial do Google Play configurada")
 
 

@@ -18,6 +18,9 @@ from pathlib import Path
 import pytest
 
 ROTAS = Path(__file__).resolve().parents[2] / "app" / "rotas"
+#: Dependência que escreve é rota que escreve: a reconferência do Pro (RN-141) grava em
+#: `obter_usuario`, antes de qualquer rota autenticada.
+DEPENDENCIAS = Path(__file__).resolve().parents[2] / "app" / "dependencias.py"
 SERVICOS = Path(__file__).resolve().parents[2] / "app" / "servicos"
 
 #: O que caracteriza uma função de serviço que escreve.
@@ -58,6 +61,10 @@ def _rotas() -> list[tuple[str, ast.AsyncFunctionDef | ast.FunctionDef, str]]:
                 continue
             if any("rotas." in ast.unparse(d) for d in no.decorator_list):
                 achadas.append((arquivo.name, no, texto))
+    texto = DEPENDENCIAS.read_text(encoding="utf-8")
+    for no in ast.parse(texto).body:
+        if isinstance(no, ast.AsyncFunctionDef | ast.FunctionDef) and no.name.startswith("obter_"):
+            achadas.append((DEPENDENCIAS.name, no, texto))
     return achadas
 
 

@@ -7,7 +7,7 @@ camada significar alguma coisa.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from typing import Any
 
 import pytest
@@ -76,15 +76,26 @@ class VerificadorRoteirizado:
     def __init__(self) -> None:
         self.resposta: CompraDoPlay | Exception = PlayIndisponivel("nada roteirizado")
         self.consultados: list[str] = []
+        self.cancelados: list[str] = []
+        self.falha_ao_cancelar: Exception | None = None
+        #: Chamado no instante da consulta — para ver o que o servidor segura enquanto espera.
+        self.ao_consultar: Callable[[], None] | None = None
 
     def responder_com(self, resposta: CompraDoPlay | Exception) -> None:
         self.resposta = resposta
 
     async def consultar(self, token_de_compra: str) -> CompraDoPlay:
         self.consultados.append(token_de_compra)
+        if self.ao_consultar is not None:
+            self.ao_consultar()
         if isinstance(self.resposta, Exception):
             raise self.resposta
         return self.resposta
+
+    async def cancelar(self, produto: str, token_de_compra: str) -> None:
+        self.cancelados.append(token_de_compra)
+        if self.falha_ao_cancelar is not None:
+            raise self.falha_ao_cancelar
 
 
 @pytest.fixture

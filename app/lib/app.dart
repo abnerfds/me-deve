@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'design/tema.dart';
 import 'estado/tema.dart';
 import 'estado/provedores.dart';
+import 'estado/vigia_de_compras.dart';
 import 'telas/casca.dart';
 import 'telas/onboarding/fluxo.dart';
 
@@ -50,6 +51,8 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
 
   void _sair() {
     ref.read(perfilProvider.notifier).state = null;
+    // A compra em análise, o erro da última validação: são da conta que saiu.
+    ref.invalidate(vigiaDeComprasProvider);
     // RN-149 — a pele é da conta. Sem isto, a de quem saiu ficava na tela de entrar e nos
     // primeiros quadros de quem entrasse depois.
     unawaited(ref.read(temaEscolhidoProvider.notifier).esquecer());

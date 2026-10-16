@@ -1326,3 +1326,65 @@ e os scripts saem com o tipo certo, gzip, `nosniff` e a CSP.
 **O que a rodada ensinou.** Cabeçalho de segurança tem de ser testado pelo **efeito** sobre o que
 a aplicação serve, não pela presença no arquivo de configuração — a mesma lição do `letterSpacing`
 de AC, numa camada que a suíte nem roda.
+
+## AE. Décima quinta rodada — o Pro que se mantém (Fase 2 do lançamento)
+
+O review de lançamento achou que o Pro pago não sobrevivia ao primeiro mês: o servidor só sabia
+do período validado na compra, o app só ouvia o Play com a tela do plano aberta e confirmava a
+compra antes de validar, e excluir a conta apagava o usuário com a cobrança de pé. A fase foi
+feita em três partes — 2a (renovação), 2b (vigia de compras no app), 2c (cancelar ao excluir) —
+e revista pelo `caca-defeito` em oito rodadas: servidor 8, 6, 1; app 7, 4, 1, 1, 0.
+
+### O que a fase entregou
+
+- [x] AE01 **Renovação (RN-141, RN-143).** Período vencido ou em carência: o servidor pergunta
+  ao Google antes de responder qualquer rota autenticada (`obter_usuario`). A cada minuto na
+  primeira hora após o vencimento, a cada 15 depois; nunca para a compra encerrada (EXPIRED ou
+  410). A vez de perguntar é reservada num `UPDATE` atômico e commitada antes do HTTP. Migration
+  `0007`: `assinaturas.conferida_em` e `assinaturas.encerrada`.
+- [x] AE02 **Exclusão cancela a cobrança (RN-093).** Toda assinatura não encerrada, vencida ou
+  não, tem a renovação cancelada no Play antes do `DELETE`. Recusa do Google só libera a
+  exclusão se ele confirmar que a compra acabou ou que a renovação já está desligada; qualquer
+  outra coisa é 503, com produto e o começo do token no log.
+- [x] AE03 **Vigia de compras no app (RN-140).** Um ouvinte só, desde a abertura, com
+  restauração; a confirmação ao Play só depois do servidor. Pendente (Pix, boleto) tem estado
+  próprio em `2a`, aprovado pelo dono: texto neutro, botão desligado.
+- [x] AE04 **Dono da compra.** A folha abre com `obfuscatedAccountId` = id da conta; o servidor
+  recusa outra conta com `campo: "conta"`, a recusa que o app **não** confirma ao Play.
+
+### O que as rodadas acharam (resumo; o detalhe está nos commits)
+
+- [x] AE05 [ALTA] A exclusão pulava assinatura suspensa (`ON_HOLD`) ou recém-vencida, que
+  voltaria a cobrar uma conta inexistente.
+- [x] AE06 [ALTA] Erro inesperado do verificador (credencial colada errada) derrubava toda rota
+  autenticada de ex-assinante.
+- [x] AE07 [ALTA] A restauração reescreve o status de toda compra para `restored`: a pendente
+  ia ao servidor, voltava recusada, era confirmada ao Play ainda pendente e `2a` trocava "em
+  análise" por erro. O adaptador lê o estado real no Billing.
+- [x] AE08 [MÉDIA] Freio de 15 min segurava a resposta velha do Google na virada; conexão do
+  banco presa durante o HTTP; N requisições simultâneas, N perguntas.
+- [x] AE09 [MÉDIA] 404 do Google tratado como fim de compra (é configuração errada); 400 no
+  cancelamento calado (apagava a conta com a cobrança de pé); assinatura já cancelada pela
+  pessoa travava a exclusão até o fim do período.
+- [x] AE10 [MÉDIA] Vigia sobrevivendo à troca de conta: estado de uma pessoa na tela da
+  outra, compra de A validada na sessão de B, perfil de quem saiu regravado por validação no ar.
+- [x] AE11 [MÉDIA] Folha que fecha sem produto (cancelada, erro, OK vazio) deixava o botão
+  girando para sempre — defeito anterior à fase. "Já assina" com restauração vazia, idem.
+- [x] AE12 [MÉDIA] Dois toques enquanto o perfil carregava abriam duas compras no Play.
+- [x] AE13 [BAIXA] Token de compra inteiro no log (valia Pro depois da exclusão); restauração
+  que lança derrubava a abertura; recusa de restauração que ninguém pediu aparecia em `2a`;
+  `2a` sem perfil não tinha saída.
+
+### Limites registrados
+
+- App aberto na virada só mostra o Pro renovado ao reabrir (a casca lê o perfil uma vez).
+- Pendente que o Google cancela sem evento só sai ao reabrir o app.
+- Códigos do cancelamento, `itemAlreadyOwned` e a reentrega de compras: confirmados por leitura
+  do plugin e da documentação; a prova é o teste ponta a ponta com license tester (Fase 4).
+- Fora da fase: o preço exibido é o da primeira oferta do produto — acertar junto com o
+  cadastro de `pro_mensal` no Console.
+
+**O que a fase ensinou.** Em compra, a semântica que importa é a do plugin e a do Google, não a
+da documentação de uma linha: duas das falhas mais graves (pendente disfarçado de restaurado,
+evento sem produto) só apareceram quando o revisor leu o código-fonte do plugin. A loja falsa
+dos testes passou a imitar o plugin, e não a intenção.

@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:medeve_api/api.dart';
 
 import '../../dados/links.dart';
 import '../../dados/loja.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
+import '../../estado/vigia_de_compras.dart';
 import 'tela_assinatura_ativa.dart';
 import 'tela_plano_pro.dart';
 
@@ -22,55 +22,32 @@ class FluxoDoPro extends ConsumerStatefulWidget {
   ConsumerState<FluxoDoPro> createState() => _FluxoDoProState();
 }
 
-/// Onde a compra espera pela confirmação do servidor.
-const _chaveDoToken = 'compra_a_validar';
-const _chaveDoProduto = 'compra_a_validar_produto';
-
 class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
   OfertaDoPro? _oferta;
-  bool _comprando = false;
   String? _erro;
+
+  /// O toque foi aceito e o perfil ainda está chegando: o botão gira e não aceita outro.
+  bool _preparando = false;
 
   @override
   void initState() {
     super.initState();
     unawaited(_carregarOferta());
-    unawaited(_validarCompraPendente());
+    unawaited(_carregarPerfilSeFaltar());
+    // A casca já liga o vigia; aqui é só a garantia de que ele ouve antes da folha abrir.
+    unawaited(ref.read(vigiaDeComprasProvider).iniciar());
   }
 
-  /// RN-140 — o token de uma compra que o servidor ainda não confirmou.
-  ///
-  /// O Google cobra na hora; a validação pode falhar logo depois (sem sinal, servidor fora, app
-  /// morto no meio). Guardado, o token volta a ser tentado toda vez que esta tela abre — sem
-  /// isso, a pessoa pagava, não virava Pro e não tinha caminho nenhum no app para consertar.
-  Future<void> _validarCompraPendente() async {
-    final cofre = ref.read(cofreProvider);
-    final token = await cofre.ler(_chaveDoToken);
-    final produto = await cofre.ler(_chaveDoProduto);
-    if (token == null || produto == null || !mounted) return;
-
+  /// O perfil que a casca não conseguiu ler na abertura. Sem ele, a compra não abre (ela leva a
+  /// conta, RN-140) e quem já é Pro via o convite de assinar — e nada em `2a` o buscava.
+  Future<void> _carregarPerfilSeFaltar() async {
+    if (ref.read(perfilProvider) != null) return;
     try {
-      await _validar(CompraFeita(produto: produto, token: token));
-    } catch (bruto) {
-      // Sem isto o erro sumia na zona: quem já tinha pago via a tela oferecer "Assinar" como se
-      // nada tivesse sido tentado. O token continua no cofre, e a próxima abertura tenta de novo.
-      if (!mounted) return;
-      setState(() => _erro = FalhaNaTela.de(bruto).mensagem);
+      final perfil = await chamarApi(ref, () => ref.read(contaApiProvider).lerConfiguracoes());
+      if (mounted) ref.read(perfilProvider.notifier).state = perfil;
+    } catch (_) {
+      // Continua sem perfil: "Assinar" diz que não carregou, e tocar de novo tenta outra vez.
     }
-  }
-
-  /// Confere o token com o servidor e, dando certo, apaga o rascunho.
-  Future<void> _validar(CompraFeita compra) async {
-    final perfil = await chamarApi(
-      ref,
-      () => ref
-          .read(contaApiProvider)
-          .validarAssinatura(PedidoDeCompra(tokenDeCompra: compra.token, produto: compra.produto)),
-    );
-    await ref.read(cofreProvider).apagar(_chaveDoToken);
-    await ref.read(cofreProvider).apagar(_chaveDoProduto);
-    if (!mounted) return;
-    ref.read(perfilProvider.notifier).state = perfil;
   }
 
   Future<void> _carregarOferta() async {
@@ -78,37 +55,22 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
     if (mounted) setState(() => _oferta = oferta);
   }
 
+  /// RN-140 — abre a folha do Play. Quem valida no servidor e confirma ao Play é o vigia.
   Future<void> _assinar() async {
     final oferta = _oferta;
-    setState(() {
-      _comprando = true;
-      _erro = null;
-    });
-
-    try {
-      if (oferta == null) {
-        setState(() => _erro = 'A loja do Google Play não está disponível neste aparelho.');
-        return;
-      }
-
-      final compra = await ref.read(lojaProvider).comprar(oferta);
-      if (compra == null) return;
-
-      // Guardado **antes** de validar: se a validação falhar, o token sobrevive e a próxima
-      // abertura desta tela tenta de novo.
-      final cofre = ref.read(cofreProvider);
-      await cofre.gravar(_chaveDoToken, compra.token);
-      await cofre.gravar(_chaveDoProduto, compra.produto);
-      if (!mounted) return;
-
-      // RN-140 — o token só vale depois que o servidor conferir com o Google.
-      await _validar(compra);
-    } catch (bruto) {
-      if (!mounted) return;
-      setState(() => _erro = FalhaNaTela.de(bruto).mensagem);
-    } finally {
-      if (mounted) setState(() => _comprando = false);
+    if (oferta == null) {
+      setState(() => _erro = 'A loja do Google Play não está disponível neste aparelho.');
+      return;
     }
+    // O segundo toque não chega aqui: com `_preparando`, o botão gira e não aceita toque.
+    setState(() {
+      _erro = null;
+      _preparando = true;
+    });
+    await _carregarPerfilSeFaltar();
+    if (!mounted) return;
+    setState(() => _preparando = false);
+    await ref.read(vigiaDeComprasProvider).assinar(oferta);
   }
 
   String? _data(DateTime? quando) {
@@ -120,6 +82,7 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
   @override
   Widget build(BuildContext context) {
     final perfil = ref.watch(perfilProvider);
+    final vigia = ref.watch(vigiaDeComprasProvider);
 
     if (perfil != null && perfil.pro) {
       return TelaAssinaturaAtiva(
@@ -139,8 +102,12 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
 
     return TelaPlanoPro(
       preco: _oferta?.preco ?? r'R$ 7,99',
-      comprando: _comprando,
-      erro: _erro,
+      comprando:
+          _preparando ||
+          vigia.etapa == EtapaDaCompra.naLoja ||
+          vigia.etapa == EtapaDaCompra.validando,
+      pendente: vigia.etapa == EtapaDaCompra.pendente,
+      erro: _erro ?? vigia.erro,
       aoAssinar: () => unawaited(_assinar()),
       aoVoltar: () => Navigator.of(context).maybePop(),
     );

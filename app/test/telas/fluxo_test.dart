@@ -8,11 +8,13 @@ import 'package:http/testing.dart';
 import 'package:medeve/app.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/lembretes.dart';
+import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/provedores.dart';
+import 'package:medeve/estado/vigia_de_compras.dart';
 import 'package:medeve/estado/tema.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/telas/onboarding/fluxo.dart';
@@ -434,6 +436,8 @@ void main() {
           cofreProvider.overrideWithValue(cofre),
           clienteHttpProvider.overrideWithValue(api.cliente),
           enderecoProvider.overrideWithValue('http://teste'),
+          // Fronteira de plataforma: sem isto, o vigia de compras falaria com o Play de verdade.
+          lojaProvider.overrideWithValue(const LojaIndisponivel()),
         ],
         // Sem `const`, o construtor é de fato chamado — em contexto const ele é avaliado
         // em tempo de compilação e some da medição de cobertura.
@@ -524,6 +528,31 @@ void main() {
       final material = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(material.themeMode, ThemeMode.system);
       expect(await cofre.ler(chaveDoTema), isNull);
+    });
+
+    testWidgets('RN-140 — sair da conta recria o vigia de compras', (tester) async {
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista);
+
+      await tester.pumpWidget(appCom(api, cofre));
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(AppMeDeve)));
+      // O que sobrou da conta anterior: uma compra em análise e um erro.
+      final antes = container.read(vigiaDeComprasProvider)
+        ..etapa = EtapaDaCompra.pendente
+        ..erro = 'da conta anterior';
+
+      container.read(sessaoPerdidaProvider.notifier).state++;
+      await tester.pumpAndSettle();
+
+      final depois = container.read(vigiaDeComprasProvider);
+      expect(depois, isNot(same(antes)));
+      expect(depois.etapa, EtapaDaCompra.parada);
+      expect(depois.erro, isNull);
     });
 
     testWidgets('o Início mostra 1m quando a nuvem não responde', (tester) async {
