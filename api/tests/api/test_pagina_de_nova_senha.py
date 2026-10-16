@@ -11,6 +11,7 @@ from httpx import AsyncClient
 
 from app.infra.email import CorreioSilencioso
 from tests.api.conftest import Conta, token_do_link
+from tests.api.test_paginas_executadas import script_da_pagina
 
 
 async def test_o_link_do_email_leva_a_uma_pagina_que_responde(
@@ -61,9 +62,10 @@ async def test_o_token_nao_passa_pelo_servidor(
     pagina = await cliente.get(caminho)
     assert pagina.status_code == 200
     assert fragmento.removeprefix("t=") not in pagina.text
-    assert "location.hash" in pagina.text
+    script = await script_da_pagina(cliente, caminho)
+    assert "location.hash" in script
     # O token some da barra de endereço depois de lido: senão fica no histórico do navegador.
-    assert "history.replaceState" in pagina.text
+    assert "history.replaceState" in script
 
 
 async def test_pagina_nao_entra_no_contrato(cliente: AsyncClient) -> None:

@@ -52,7 +52,10 @@ def test_relogio_padrao_e_o_do_sistema() -> None:
 
 
 def test_correio_padrao_segue_a_configuracao() -> None:
-    sem_chave = Configuracoes(banco_url="postgresql+asyncpg://x/y", jwt_segredo="a" * 32)
+    # Vazia **declarada**, e não herdada: com a chave no `.env` de quem roda, o padrão vinha dela.
+    sem_chave = Configuracoes(
+        banco_url="postgresql+asyncpg://x/y", jwt_segredo="a" * 32, resend_api_key=""
+    )
     com_chave = Configuracoes(
         banco_url="postgresql+asyncpg://x/y", jwt_segredo="a" * 32, resend_api_key="chave"
     )

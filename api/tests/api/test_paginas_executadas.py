@@ -6,12 +6,14 @@ linha estourava `ReferenceError` antes de encerrar a sessão. O token de 60 dias
 num navegador que pode não ser o da pessoa, e o botão ficava travado para sempre porque o
 `disabled = false` também não era alcançado.
 
-Aqui o `<script>` que a API serve é executado no Node, com `fetch` roteirizado e um DOM mínimo.
+Aqui o script que a página carrega — seguindo o `src` do HTML até o arquivo que a API serve — é
+executado no Node, com `fetch` roteirizado e um DOM mínimo.
 """
 
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 from typing import Any, cast
@@ -26,6 +28,7 @@ NODE = shutil.which("node")
 BANCADA = """
 const chamadas = [];
 const roteiro = ROTEIRO;
+const IDS = LISTA_DE_IDS;
 globalThis.fetch = async (url, opcoes) => {
   // Registra a chamada **inteira**: só a URL deixava passar trocar a chave do token no
   // fragmento (matando o "esqueci minha senha") e parar de mandar a senha na exclusão — a
@@ -47,10 +50,14 @@ globalThis.fetch = async (url, opcoes) => {
 
 const elementos = {};
 function elemento(id) {
+  // Só existe o que o HTML declara: renomear um `id` na página quebrava o script com a suíte
+  // verde, porque esta bancada criava qualquer elemento que o script pedisse.
+  if (!IDS.includes(id)) return null;
   if (!elementos[id]) {
     elementos[id] = {
       id, value: id === 'email' ? 'marina@medeve.app' : 'senha-boa',
-      className: '', textContent: '', disabled: false, removido: false,
+      className: '', textContent: id === 'aviso' ? 'texto do HTML' : '',
+      disabled: id === 'botao', removido: false,
       remove() { this.removido = true; },
       addEventListener(_, ouvinte) { this.ouvinte = ouvinte; },
     };
@@ -63,6 +70,9 @@ globalThis.history = { replaceState() {} };
 """
 
 RELATO = """
+// O botão nasce desligado no HTML, e quem o liga é o script ao carregar.
+const ligadoAoCarregar = !document.getElementById('botao').disabled;
+const avisoAoCarregar = document.getElementById('aviso').textContent;
 // Nome próprio: a própria página já declara `formulario` no escopo do módulo.
 await document.getElementById('formulario').ouvinte({ preventDefault() {} });
 console.log(JSON.stringify({
@@ -70,21 +80,36 @@ console.log(JSON.stringify({
   enderecos: chamadas.map((c) => c.url),
   aviso: document.getElementById('aviso').textContent,
   travado: document.getElementById('botao').disabled,
+  ligadoAoCarregar,
+  avisoAoCarregar,
 }));
 """
 
 
+async def bancada_da_pagina(cliente: AsyncClient, caminho: str) -> tuple[str, list[str]]:
+    """O script que a página carrega (o `src` do HTML) e os `id` que o HTML declara."""
+    pagina = (await cliente.get(caminho)).text
+    (endereco,) = re.findall(r'<script src="([^"]+)"', pagina)
+    return (await cliente.get(endereco)).text, re.findall(r' id="([^"]+)"', pagina)
+
+
+async def script_da_pagina(cliente: AsyncClient, caminho: str) -> str:
+    """Só o script — para quem lê o código em vez de executá-lo."""
+    return (await bancada_da_pagina(cliente, caminho))[0]
+
+
 def _rodar(
-    pagina: str,
+    bancada: tuple[str, list[str]],
     roteiro: list[dict[str, object]],
     *,
     caminho: str = "/excluir-conta",
     hash_da_url: str = "",
 ) -> dict[str, object]:
     """Executa o script da página com o roteiro de rede pedido e devolve o que sobrou na tela."""
-    script = pagina.split("<script>", 1)[1].split("</script>", 1)[0]
+    script, ids = bancada
     fonte = (
         BANCADA.replace("ROTEIRO", json.dumps(roteiro))
+        .replace("LISTA_DE_IDS", json.dumps(ids))
         .replace("HASH", json.dumps(hash_da_url))
         .replace("CAMINHO", json.dumps(caminho))
         + script
@@ -97,15 +122,18 @@ def _rodar(
     assert saida.returncode == 0, saida.stderr
     # Nada de exceção escapando do manipulador: uma que escape deixa a página muda e travada.
     assert "ReferenceError" not in saida.stderr, saida.stderr
-    return dict(json.loads(saida.stdout.strip().splitlines()[-1]))
+    tela = dict(json.loads(saida.stdout.strip().splitlines()[-1]))
+    assert tela["ligadoAoCarregar"] is True, "o script não liga o botão que nasce desligado"
+    assert tela["avisoAoCarregar"] == "", "o script não limpa o aviso de quando ele não chega"
+    return tela
 
 
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
 async def test_a_rede_caindo_apos_o_login_encerra_a_sessao(cliente: AsyncClient) -> None:
     """O ramo mais provável dos dois: entrou, e a rede caiu antes de a conta ser apagada."""
-    pagina = (await cliente.get("/excluir-conta")).text
+    bancada = await bancada_da_pagina(cliente, "/excluir-conta")
     tela = _rodar(
-        pagina,
+        bancada,
         [
             {"status": 200, "corpo": {"sessao": {"token_de_acesso": "t"}}},
             {"erro": "Failed to fetch"},
@@ -130,8 +158,8 @@ async def test_a_rede_caindo_apos_o_login_encerra_a_sessao(cliente: AsyncClient)
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
 async def test_a_rede_caindo_antes_do_login_nao_quebra_a_pagina(cliente: AsyncClient) -> None:
     """Sem sessão aberta não há o que encerrar — e o `catch` não pode estourar por causa disso."""
-    pagina = (await cliente.get("/excluir-conta")).text
-    tela = _rodar(pagina, [{"erro": "Failed to fetch"}])
+    bancada = await bancada_da_pagina(cliente, "/excluir-conta")
+    tela = _rodar(bancada, [{"erro": "Failed to fetch"}])
 
     assert tela["enderecos"] == ["/auth/login"]
     assert tela["aviso"] == "Sem conexão. Tente de novo."
@@ -141,9 +169,9 @@ async def test_a_rede_caindo_antes_do_login_nao_quebra_a_pagina(cliente: AsyncCl
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
 async def test_a_exclusao_recusada_tambem_encerra_a_sessao(cliente: AsyncClient) -> None:
     """Senha certa no login e recusa na exclusão: a sessão aberta aqui não pode sobrar."""
-    pagina = (await cliente.get("/excluir-conta")).text
+    bancada = await bancada_da_pagina(cliente, "/excluir-conta")
     tela = _rodar(
-        pagina,
+        bancada,
         [
             {"status": 200, "corpo": {"sessao": {"token_de_acesso": "t"}}},
             {"status": 422, "corpo": {"mensagem": "Senha incorreta."}},
@@ -167,9 +195,9 @@ async def test_a_exclusao_recusada_tambem_encerra_a_sessao(cliente: AsyncClient)
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
 async def test_a_nova_senha_e_salva_com_o_token_do_fragmento(cliente: AsyncClient) -> None:
     """O token vem do `#`, e não da query: RN-164 — não pode entrar no histórico nem em log."""
-    pagina = (await cliente.get("/nova-senha")).text
+    bancada = await bancada_da_pagina(cliente, "/nova-senha")
     tela = _rodar(
-        pagina,
+        bancada,
         [{"status": 200}],
         caminho="/nova-senha",
         hash_da_url="#t=token-do-email",
@@ -189,9 +217,9 @@ async def test_a_nova_senha_e_salva_com_o_token_do_fragmento(cliente: AsyncClien
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
 async def test_a_nova_senha_recusada_libera_o_botao(cliente: AsyncClient) -> None:
     """Token expirado (RN-105): a mensagem do servidor aparece e dá para tentar de novo."""
-    pagina = (await cliente.get("/nova-senha")).text
+    bancada = await bancada_da_pagina(cliente, "/nova-senha")
     tela = _rodar(
-        pagina,
+        bancada,
         [{"status": 422, "corpo": {"mensagem": "Esse link expirou."}}],
         caminho="/nova-senha",
         hash_da_url="#t=token-velho",
@@ -204,9 +232,9 @@ async def test_a_nova_senha_recusada_libera_o_botao(cliente: AsyncClient) -> Non
 @pytest.mark.skipif(NODE is None, reason="sem node nesta máquina")
 async def test_a_nova_senha_sem_rede_libera_o_botao(cliente: AsyncClient) -> None:
     """E o ramo que travava a página irmã: sem conexão, o botão volta a responder."""
-    pagina = (await cliente.get("/nova-senha")).text
+    bancada = await bancada_da_pagina(cliente, "/nova-senha")
     tela = _rodar(
-        pagina,
+        bancada,
         [{"erro": "Failed to fetch"}],
         caminho="/nova-senha",
         hash_da_url="#t=token-do-email",

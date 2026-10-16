@@ -12,7 +12,7 @@ site separado seria outro deploy, outro domínio e outro jeito de sair do ar.
 from __future__ import annotations
 
 from fastapi import APIRouter
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 
 rotas = APIRouter()
 
@@ -47,13 +47,21 @@ _ESTILO = """
   }
   button:disabled { background: #E8EAED; color: #6B7570; cursor: default; }
   #aviso { font-size: 13px; font-weight: 700; margin-top: 12px; min-height: 18px; }
+  /* O aviso de quando o script não chega só aparece depois de 4 s: quem o apaga é o script, ao
+     carregar, e numa visita normal ele não pode piscar na tela. */
+  .atrasado { animation: atrasado 4s step-end; }
+  @keyframes atrasado { from { visibility: hidden; } }
   .erro { color: #C5221F; }
   .certo { color: #197A34; }
 """
 
 
 def _pagina(titulo: str, corpo: str, *, script: str = "") -> str:
-    """A moldura das quatro: mesmo tipo, mesmas cores e o mesmo cartão branco do app."""
+    """A moldura das quatro: mesmo tipo, mesmas cores e o mesmo cartão branco do app.
+
+    `script` é o **caminho** do arquivo, nunca o código: a CSP do Caddy recusa script inline.
+    """
+    carregar = f'<script src="{script}" defer></script>' if script else ""
     return f"""<!doctype html>
 <html lang="pt-BR">
 <head>
@@ -67,7 +75,7 @@ def _pagina(titulo: str, corpo: str, *, script: str = "") -> str:
 {corpo}
 <p class="rodape">Me Deve · <a href="mailto:{CONTATO}">{CONTATO}</a></p>
 </main>
-{script}
+{carregar}
 </body>
 </html>
 """
@@ -196,19 +204,34 @@ _EXCLUIR = _pagina(
 </ul>
 <p>Entre com o e-mail e a senha da conta para confirmar. Não há como desfazer.</p>
 
-<form id="formulario">
+<form id="formulario" method="post">
   <label for="email">Seu e-mail</label>
   <input id="email" type="email" autocomplete="email" required>
   <label for="senha">Sua senha</label>
   <input id="senha" type="password" autocomplete="current-password" required>
-  <button id="botao" type="submit">Excluir minha conta</button>
+  <button id="botao" type="submit" disabled>Excluir minha conta</button>
 </form>
-<p id="aviso"></p>
+<p id="aviso" class="atrasado" role="status">Se o botão continuar cinza, recarregue a página ou
+use o aplicativo.</p>
+<noscript>
+  <p class="erro">Esta página precisa de JavaScript. Você também pode excluir a conta pelo
+  aplicativo, em Ajustes &rsaquo; Excluir conta.</p>
+</noscript>
 """,
-    script="""<script>
+    script="/excluir-conta.js",
+)
+
+
+#: O script de `/excluir-conta`, servido como arquivo próprio — mesma razão de `/nova-senha.js`.
+_SCRIPT_EXCLUIR = """
   const formulario = document.getElementById('formulario');
   const botao = document.getElementById('botao');
   const aviso = document.getElementById('aviso');
+  // O botão nasce desligado no HTML: antes deste arquivo chegar, o Enter não envia nada. E o
+  // aviso nasce dizendo o que fazer se este arquivo não chegar — senão a tela ficava muda.
+  botao.disabled = false;
+  aviso.textContent = '';
+  aviso.className = '';
 
   // Entrar para excluir abre uma sessão de 60 dias. Se a exclusão não acontecer, ela não pode
   // ficar de pé: o dono não a vê em tela nenhuma e não teria como revogá-la.
@@ -285,8 +308,7 @@ _EXCLUIR = _pagina(
       botao.disabled = false;
     }
   });
-</script>""",
-)
+"""
 
 
 @rotas.get("/termos", response_class=HTMLResponse, include_in_schema=False)
@@ -315,3 +337,9 @@ async def excluir_conta() -> HTMLResponse:
     mesmas que o app usa, com a senha conferida dos dois lados.
     """
     return HTMLResponse(_EXCLUIR)
+
+
+@rotas.get("/excluir-conta.js", include_in_schema=False)
+async def script_de_excluir_conta() -> Response:
+    """O script de `/excluir-conta`. Com `text/javascript`: o Caddy manda `nosniff`."""
+    return Response(_SCRIPT_EXCLUIR, media_type="text/javascript")

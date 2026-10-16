@@ -1278,3 +1278,51 @@ mostrou que medir o token solto não vê o que o tema faz com ele — a conferê
 **estilo efetivo, dentro de um `Material`**. E o commit ausente mostrou que uma suíte que usa uma
 transação por teste não distingue gravar de gravar-e-commitar: essa diferença só existe na camada
 do código, e por isso o gate novo é sobre o código.
+
+## AD. Décima quarta rodada — o review de lançamento e a CSP do Caddy
+
+Antes de publicar, um review de prontidão de produção sobre `0876a93`. O `caca-defeito` achou que
+as páginas web não rodavam em produção: o `Caddyfile` manda `default-src 'self'` sem
+`script-src`, e o navegador recusava todo `<script>` escrito dentro do HTML. A suíte não podia ver
+— o Caddy não existe em teste, e o gate conferia só que a linha estava no arquivo.
+
+### O que estava errado antes da correção
+
+- [x] AD01 [CRÍTICA] **`/excluir-conta` não fazia nada.** É a URL de exclusão pela web que o Play
+  exige. Provado no Chrome headless com a CSP do `Caddyfile`: "Executing inline script violates
+  … The action has been blocked."
+- [x] AD02 [CRÍTICA] **`/nova-senha` não trocava a senha, e a mandava para o log.** O `<form>` não
+  tinha `method`: sem o script, virava GET, e `/nova-senha?senha=…` ia em texto puro para
+  `/var/log/caddy/api.log`. O token também ficava na barra, porque o `replaceState` não rodava.
+
+A correção: o script virou arquivo da mesma origem (`/nova-senha.js`, `/excluir-conta.js`, com
+`text/javascript` por causa do `nosniff`), os formulários são `method="post"` sem `name` em campo
+nenhum, e o botão nasce desligado — quem o liga é o script. A CSP ficou como estava.
+
+### O que o revisor de funcionamento achou nas cinco rodadas sobre a correção
+
+- [x] AD03 [MÉDIA] O gate novo só conferia que o HTML não tinha script inline: aprovava
+  `default-src 'none'`, `connect-src 'none'` e `style-src` sem `'unsafe-inline'`, que matam as
+  páginas. Agora resolve a cadeia de recuo de cada diretiva e exige o que a página usa.
+- [x] AD04 [MÉDIA] A lista de páginas do gate nascia do mesmo filtro que ela deveria conferir.
+  Agora vem da aplicação inteira — qualquer tipo de rota, por declaração ou por resposta — e de
+  uma regra de código: HTML (`HTMLResponse`, `text/html`, `FileResponse`, `StaticFiles`, molde)
+  só nasce em `pagina.py` e `paginas.py`, e toda rota deles é uma página conhecida ou o script
+  dela.
+- [x] AD05 [BAIXA] Formulário enviado antes de o `.js` chegar caía num 405 em JSON cru. O botão
+  nasce desligado, e o aviso nasce dizendo o que fazer — escondido por 4 s, para não piscar numa
+  visita normal.
+- [x] AD06 [BAIXA] A bancada Node criava qualquer elemento que o script pedisse: renomear um `id`
+  no HTML quebrava a página com a suíte verde. Agora só existe o que o HTML declara.
+- [x] AD07 [BAIXA] O gate aceitava políticas que o navegador usa para bloquear: `sandbox`,
+  `'strict-dynamic'`, nonce ao lado de `'unsafe-inline'`, diretiva repetida.
+- [x] AD08 [BAIXA] `test_correio_padrao_segue_a_configuracao` herdava `RESEND_API_KEY` do `.env`
+  de quem roda — passava enquanto a chave local estava vazia.
+
+Rodadas: 4, 3, 2, 1 e 0 achados. Cada gate foi visto vermelho com cópia e reposição. Na última, o
+revisor subiu o `caddy:2.10-alpine` com o bloco de `api.medeve.app` na frente da API: as páginas
+e os scripts saem com o tipo certo, gzip, `nosniff` e a CSP.
+
+**O que a rodada ensinou.** Cabeçalho de segurança tem de ser testado pelo **efeito** sobre o que
+a aplicação serve, não pela presença no arquivo de configuração — a mesma lição do `letterSpacing`
+de AC, numa camada que a suíte nem roda.
