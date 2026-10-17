@@ -27,10 +27,34 @@ services:
       # `:?` e não `:-`: aqui, faltar é erro. O Compose recusa o comando inteiro com a mensagem
       # abaixo, em vez de subir a API apontando para lugar nenhum.
       BANCO_URL: ${BANCO_URL:?defina BANCO_URL no .env da VM — o banco de produção}
+      # As chaves sem as quais a produção sobe **calada**: sem a do Resend, "esqueci minha
+      # senha" responde 202 e o e-mail não sai; sem a do Gemini, o Téo falha; sem a conta do
+      # Play, ninguém vira Pro e a exclusão de quem assina fica em 503. No desenvolvimento,
+      # faltar é normal e vira aviso no log; aqui é erro antes de subir.
+      JWT_SEGREDO: ${JWT_SEGREDO:?defina JWT_SEGREDO no .env da VM — 32 caracteres ou mais}
+      RESEND_API_KEY: ${RESEND_API_KEY:?defina RESEND_API_KEY no .env da VM — o e-mail de senha}
+      # O Téo de produção é o Gemini (`TEO_PROVEDOR` no padrão). Trocar para a OpenAI pede trocar
+      # esta linha pela da `OPENAI_API_KEY` — e a política de privacidade, que nomeia o Google.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?defina GEMINI_API_KEY no .env da VM — o Téo}
+      PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:?defina PLAY_CONTA_DE_SERVICO no .env da VM — o Pro}
+      # O Caddy tem endereço fixo nesta rede (logo abaixo): é ele quem escreve o
+      # `X-Forwarded-For`. Vazio, o limite de tentativas virava um balde só para o mundo inteiro
+      # (RN-165); com o padrão aqui, esquecer a variável não tem mais esse efeito.
+      # O endereço, e não a faixa da rede: a faixa inclui o gateway (`10.77.0.1`), por onde
+      # chega quem fala com `127.0.0.1:8000` de dentro da VM — e quem confia no gateway aceita
+      # qualquer `X-Forwarded-For` de qualquer processo da máquina. O endereço do Caddy é fixo
+      # (`ipv4_address`) e sobrevive a `down && up`.
+      PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-10.77.0.2}
     # O `depends_on` do arquivo base arrastava o Postgres descartável para a VM: `up -d api
     # caddy` subia o `banco` junto, com senha `medeve` e a porta publicada. Em produção o banco
     # é o da VM, e este serviço não pode nem existir.
     depends_on: !reset []
+    # Só a API, sem `alembic upgrade head` na frente: em produção a migration é um passo do
+    # deploy, antes do `up`. No arquivo base ela roda na partida, e isso derrubava o rollback —
+    # o código anterior não conhece a revisão nova, o alembic dele para com "Can't locate
+    # revision", e pelo `&&` a API nunca subia. Separadas, o código anterior sobe sobre o schema
+    # novo, que é sempre aditivo (gate em `test_implantacao.py`).
+    command: ["uvicorn", "app.principal:app", "--host", "0.0.0.0", "--port", "8000"]
     # Só o Caddy alcança. `expose` em vez de `ports` bastaria, mas manter o mapeamento em
     # localhost deixa o `curl http://127.0.0.1:8000/saude` funcionando na VM, que é como se
     # descobre se o problema é a API ou o proxy.

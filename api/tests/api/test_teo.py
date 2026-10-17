@@ -16,6 +16,7 @@ from httpx import AsyncClient
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.configuracoes import Configuracoes
 from app.dependencias import obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
@@ -876,7 +877,7 @@ async def test_assinante_nao_tem_limite(
     marina: Conta,
     provedor: ProvedorRoteirizado,
 ) -> None:
-    """RN-141 e RN-144 — sem contador e sem teto."""
+    """RN-141 e RN-144 — sem contador grátis; o teto de quem assina é outro (RN-153)."""
     await _virar_pro(sessao_da_api, marina, datetime(2026, 9, 27, tzinfo=FUSO))
 
     for _ in range(5):
@@ -886,6 +887,34 @@ async def test_assinante_nao_tem_limite(
 
     historico = await cliente.get("/teo/mensagens", headers=marina.cabecalho)
     assert historico.json()["pro"] is True
+    assert historico.json()["comandos_gratis_restantes"] is None
+
+
+async def test_assinante_tem_teto_diario_proprio(
+    cliente: AsyncClient,
+    sessao_da_api: AsyncSession,
+    marina: Conta,
+    provedor: ProvedorRoteirizado,
+    configuracoes: Configuracoes,
+) -> None:
+    """RN-153 — cada mensagem é uma chamada paga ao modelo; quem assina também tem teto.
+
+    A recusa não é a RN-144: com ela, o app de quem já assina abriria o convite para assinar.
+    É uma recusa comum, que o app mostra como fala do Téo — e a mensagem não entra na conversa.
+    """
+    configuracoes.comandos_do_teo_pro_por_dia = 2
+    await _virar_pro(sessao_da_api, marina, datetime(2026, 9, 27, tzinfo=FUSO))
+
+    for _ in range(2):
+        assert (await _falar(cliente, marina, "oi")).status_code == 200
+
+    terceira = await _falar(cliente, marina, "oi de novo")
+    assert terceira.status_code == 422
+    assert terceira.json()["regra"] == "RN-153"
+    assert "limite de hoje do Téo" in terceira.json()["mensagem"]
+    historico = await cliente.get("/teo/mensagens", headers=marina.cabecalho)
+    assert all(m["texto"] != "oi de novo" for m in historico.json()["mensagens"])
+    # E o contador grátis continua invisível para quem assina.
     assert historico.json()["comandos_gratis_restantes"] is None
 
 

@@ -1388,3 +1388,44 @@ e revista pelo `caca-defeito` em oito rodadas: servidor 8, 6, 1; app 7, 4, 1, 1,
 da documentação de uma linha: duas das falhas mais graves (pendente disfarçado de restaurado,
 evento sem produto) só apareceram quando o revisor leu o código-fonte do plugin. A loja falsa
 dos testes passou a imitar o plugin, e não a intenção.
+
+## AF. Décima sexta rodada — a Fase 3 do lançamento
+
+Os médios do review de lançamento, antes de abrir para o público: a política de privacidade, a
+produção que subia calada sem chaves, o rollback que rodava `alembic downgrade` sozinho e o Téo
+sem teto para quem assina. Três rodadas do `caca-defeito`: 9, 4, 0.
+
+### O que a fase entregou
+
+- [x] AF01 **Política fiel ao app.** Voz compartilhada com o reconhecimento do Android; Gemini
+  com o que recebe de fato (conversa recente, dados das anotações) e a retenção dos termos dele;
+  AdMob com identificador de publicidade e IP; registros técnicos de acesso; backups por 14 dias
+  depois da exclusão. Saiu a frase falsa de que quem não assina não usa o Téo (RN-144).
+- [x] AF02 **Produção não sobe calada.** `JWT_SEGREDO`, `RESEND_API_KEY`, `GEMINI_API_KEY` e
+  `PLAY_CONTA_DE_SERVICO` com `${VAR:?}` no compose de produção; `PROXIES_CONFIAVEIS` com o
+  endereço fixo do Caddy como padrão.
+- [x] AF03 **Rollback sem `downgrade`, migration como passo do deploy.** Em produção o container
+  só sobe a API; o deploy roda `alembic upgrade head` antes do `up`, e o rollback só volta o
+  código. Gate: toda migration posterior à 0006 só acrescenta.
+- [x] AF04 **Teto do Téo para Pro (RN-153).** 100 por dia, ajustável na VM; a recusa é fala do
+  Téo, não o convite de assinar.
+
+### O que as rodadas acharam
+
+- [x] AF05 [CRÍTICA] Rollback "só o código" com a migration na partida do container: o alembic do
+  código anterior parava em "Can't locate revision" e, pelo `&&`, a API nunca subia — provado
+  num Postgres descartável.
+- [x] AF06 [MÉDIA] O gate de migrations não via arquivo com nome hexadecimal (o padrão do
+  `alembic revision`), helper fora do `upgrade`, índice único, `CHECK`, nem FK sem `ondelete`
+  nas duas formas; e quebrava a coleta com aspas simples (o template do projeto).
+- [x] AF07 [MÉDIA] O JSON da conta do Play sem aspas no `.env` derrubava o cron do backup
+  (`. .env` no `sh`), calado.
+- [x] AF08 [MÉDIA] A política dizia que a voz ficava no aparelho e que não ficava cópia — o
+  áudio vai ao Google e os backups guardam 14 dias.
+- [x] AF09 [BAIXA] A faixa `/24` como proxy confiável incluía o gateway da rede, por onde chega
+  qualquer processo da VM; voltou ao endereço exato.
+
+**O que a fase ensinou.** Rollback seguro não é "voltar o banco junto": é o código anterior
+conseguir subir sobre o schema novo. Isso pede duas coisas ao mesmo tempo — migrations que só
+acrescentam, e a migration fora da partida do container — e faltando qualquer uma o rollback
+derruba o que devia salvar.

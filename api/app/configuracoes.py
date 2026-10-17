@@ -69,6 +69,9 @@ class Configuracoes(BaseSettings):
     cors_origens: str = ""
 
     comandos_gratis_do_teo_por_dia: int = 3
+    #: RN-153 — o teto de quem assina. Cada mensagem é uma chamada ao modelo, paga por nós: sem
+    #: teto, uma conta automatizada esvaziava a conta do Gemini. Uso real fica bem abaixo.
+    comandos_do_teo_pro_por_dia: int = 100
     dias_de_carencia_da_assinatura: int = 7
 
     #: Pacote publicado e a conta de serviço que consulta a compra (RN-140). Sem a credencial,

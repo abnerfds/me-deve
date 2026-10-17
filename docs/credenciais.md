@@ -62,7 +62,7 @@ anúncio render é o app publicado.
 |---|---|---|
 | **ID do produto** (assinatura) | `pro_mensal` | `--dart-define=MEDEVE_PRODUTO_PRO=...`, e o mesmo valor precisa existir no Play Console |
 | **Nome do pacote** | `br.com.medeve.app` | já fixado em `app/android/app/build.gradle.kts` e em `PLAY_PACOTE` na API |
-| **Conta de serviço** (JSON) | vazio | `PLAY_CONTA_DE_SERVICO` no `.env` da API — o JSON inteiro, numa linha |
+| **Conta de serviço** (JSON) | vazio | `PLAY_CONTA_DE_SERVICO` no `.env` da API — o JSON inteiro, numa linha, entre aspas simples (`jq -c . chave.json`) |
 
 **Como obter a conta de serviço:** Play Console → Configurações → Acesso à API → vincular um
 projeto do Google Cloud → criar conta de serviço → conceder a permissão *Ver dados financeiros* e
@@ -85,25 +85,27 @@ O arquivo vive **só na VM** e nunca entra no repositório. `api/.env.exemplo` �
 |---|---|---|---|
 | `BANCO_URL` | exemplo local | o banco de verdade | **sim** — a API não sobe sem |
 | `JWT_SEGREDO` | texto de exemplo | assinatura dos tokens | **sim** — mínimo de 32 caracteres, e a API recusa subir sem |
-| `RESEND_API_KEY` | vazio | o e-mail de "esqueci minha senha" | não |
-| `GEMINI_API_KEY` | vazio | as respostas do Téo | não |
-| `PROXIES_CONFIAVEIS` | vazio | o limite de tentativas atrás do proxy | **na prática, sim** |
+| `RESEND_API_KEY` | vazio | o e-mail de "esqueci minha senha" | **sim em produção** — o compose da VM recusa subir sem |
+| `GEMINI_API_KEY` | vazio | as respostas do Téo | **sim em produção** — idem |
+| `PLAY_CONTA_DE_SERVICO` | vazio | validar o Pro e cancelar ao excluir a conta | **sim em produção** — idem |
+| `PROXIES_CONFIAVEIS` | vazio | o limite de tentativas atrás do proxy | não na VM: o compose de produção já usa o endereço fixo do Caddy (`10.77.0.2`) |
+| `COMANDOS_DO_TEO_PRO_POR_DIA` | `100` | o teto diário do Téo para quem assina (RN-153) | não |
 
-Sobre as duas últimas linhas, que são as que mais dão problema se passarem batido:
+Sobre `JWT_SEGREDO` e `PROXIES_CONFIAVEIS`, que são as que mais dão problema se passarem batido:
 
 - **`JWT_SEGREDO`**: gere com `openssl rand -base64 48`. Um segredo versionado assina token que
   qualquer pessoa com acesso ao código forja. A API se recusa a subir com ele vazio ou curto — e
   isso é conferido no health check, não só na primeira requisição.
 - **`PROXIES_CONFIAVEIS`**: quem escreve o `X-Forwarded-For` — o terminador TLS na frente da
-  API. **Com o valor errado, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165
+  API. Na VM ele já vem certo (o Caddy tem endereço fixo na rede do compose); só defina se o
+  proxy mudar. **Com o valor errado, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165
   passa a valer para o mundo inteiro junto**: dez senhas erradas de qualquer pessoa trancam o
   login do app para todos.
 
-  Com o `docker-compose.producao.yml` deste repositório o valor é **`10.77.0.0/24`** — a rede
-  `frente`, em que o Caddy tem endereço fixo `10.77.0.2`. A faixa é aceita além do endereço
-  solto, e é ela que se recomenda: um `docker compose down && up` recria o container, e um
-  endereço exato deixaria de casar exatamente depois de um reinício. Atrás de Cloudflare ou de
-  um proxy fora do Docker, o valor é o IP (ou a faixa) dele, separando por vírgula.
+  Com o `docker-compose.producao.yml` deste repositório o valor já vem como **`10.77.0.2`** — o
+  endereço fixo do Caddy na rede `frente` —, sem nada no `.env`. A faixa da rede (`/24`) não:
+  ela inclui o gateway, por onde chega qualquer processo da VM. Atrás de Cloudflare ou de um
+  proxy fora do Docker, defina o IP (ou a faixa) dele, separando por vírgula.
 
 Também no `.env`, opcionais com padrão sensato: `MEDEVE_DOCS` (deixe **fora** do arquivo em
 produção — a documentação aberta entrega o mapa da API), `RESEND_REMETENTE`, `URL_DO_APP`,

@@ -9,6 +9,8 @@ arquivo que o deploy usa, não só no código.
 
 from __future__ import annotations
 
+import ast
+import ipaddress
 import json
 import os
 import re
@@ -113,6 +115,107 @@ CADDYFILE = RAIZ / "api" / "Caddyfile"
 DEPLOY = RAIZ / ".github" / "workflows" / "deploy.yml"
 
 
+#: O mínimo para o compose de produção renderizar: todas as obrigatórias, com valores falsos.
+_OBRIGATORIAS_DE_PRODUCAO = {
+    "BANCO_URL": "postgresql+asyncpg://x:x@banco-da-vm:5432/x",
+    "JWT_SEGREDO": "x" * 32,
+    "RESEND_API_KEY": "re_teste",
+    "GEMINI_API_KEY": "chave-de-teste",
+    "PLAY_CONTA_DE_SERVICO": "{}",
+}
+_ENV_DE_PRODUCAO = "".join(f"{nome}={valor}\n" for nome, valor in _OBRIGATORIAS_DE_PRODUCAO.items())
+
+
+@pytest.mark.parametrize("faltando", sorted(_OBRIGATORIAS_DE_PRODUCAO))
+def test_sem_uma_chave_obrigatoria_a_producao_recusa_subir(tmp_path: Path, faltando: str) -> None:
+    """Cada uma falta sozinha, e o erro diz qual: a produção não sobe calada sem ela.
+
+    Antes só a do banco barrava. Sem a do Resend o "esqueci minha senha" respondia 202 e o
+    e-mail não saía; sem a do Play ninguém virava Pro — tudo com a API de pé e o log avisando.
+    """
+    if shutil.which("docker") is None:
+        pytest.skip("sem docker nesta máquina")
+    env = tmp_path / ".env"
+    env.write_text(
+        "".join(f"{n}={v}\n" for n, v in _OBRIGATORIAS_DE_PRODUCAO.items() if n != faltando)
+    )
+    saida = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            str(env),
+            "-f",
+            str(COMPOSE),
+            "-f",
+            str(PRODUCAO),
+            "config",
+        ],
+        cwd=COMPOSE.parent,
+        capture_output=True,
+        text=True,
+    )
+    assert saida.returncode != 0
+    assert faltando in saida.stderr
+
+
+def test_a_conta_do_play_no_env_serve_ao_compose_e_ao_cron_do_backup(tmp_path: Path) -> None:
+    """O mesmo `.env` é lido de dois jeitos: o Compose interpola, e o cron do backup o carrega
+    com `. .env` no `sh`. Com o JSON sem aspas, o `sh` tentava executar o que vinha depois do
+    primeiro espaço e o backup nunca rodava. O formato documentado tem de servir aos dois.
+    """
+    if shutil.which("docker") is None:
+        pytest.skip("sem docker nesta máquina")
+    conta = {
+        "type": "service_account",
+        "client_email": "medeve@exemplo.iam.gserviceaccount.com",
+        "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvABC+/=\n-----END PRIVATE KEY-----\n",
+    }
+    linha = f"PLAY_CONTA_DE_SERVICO='{json.dumps(conta)}'"
+    outras = {k: v for k, v in _OBRIGATORIAS_DE_PRODUCAO.items() if k != "PLAY_CONTA_DE_SERVICO"}
+    env = tmp_path / ".env"
+    env.write_text("".join(f"{n}={v}\n" for n, v in outras.items()) + linha + "\n")
+
+    pelo_sh = subprocess.run(
+        ["sh", "-c", '. "$1" && printf %s "$PLAY_CONTA_DE_SERVICO"', "sh", str(env)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert json.loads(pelo_sh) == conta
+
+    renderizado = subprocess.run(
+        [
+            "docker",
+            "compose",
+            "--env-file",
+            str(env),
+            "-f",
+            str(COMPOSE),
+            "-f",
+            str(PRODUCAO),
+            "config",
+            "--format",
+            "json",
+        ],
+        cwd=COMPOSE.parent,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    ambiente = json.loads(renderizado)["services"]["api"]["environment"]
+    assert json.loads(ambiente["PLAY_CONTA_DE_SERVICO"]) == conta
+
+
+def test_a_producao_confia_no_caddy_sem_ninguem_lembrar(
+    producao_renderizado: dict[str, Any],
+) -> None:
+    """RN-165 — o proxy confiável é o endereço fixo do Caddy, mesmo sem a variável no `.env`."""
+    caddy = producao_renderizado["services"]["caddy"]["networks"]["frente"]["ipv4_address"]
+    confiavel = producao_renderizado["services"]["api"]["environment"]["PROXIES_CONFIAVEIS"]
+    assert ipaddress.ip_address(caddy) in ipaddress.ip_network(confiavel)
+
+
 @pytest.fixture(scope="module")
 def producao_renderizado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Any]:
     """O compose de produção como o Docker o entende, e não como os dois arquivos se leem.
@@ -124,10 +227,10 @@ def producao_renderizado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, 
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
-    # `BANCO_URL` é obrigatório no compose de produção — de propósito, para a VM não subir
-    # apontando para lugar nenhum. Aqui ele existe só para o arquivo renderizar.
+    # As obrigatórias do compose de produção — de propósito, para a VM não subir apontando para
+    # lugar nenhum nem calada. Aqui elas existem só para o arquivo renderizar.
     env = tmp_path_factory.mktemp("env") / ".env"
-    env.write_text("BANCO_URL=postgresql+asyncpg://x:x@banco-da-vm:5432/x\n")
+    env.write_text(_ENV_DE_PRODUCAO)
     saida = subprocess.run(
         [
             "docker",
@@ -173,7 +276,12 @@ def test_o_banco_de_producao_vem_do_env_da_vm(tmp_path: Path) -> None:
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
     env = tmp_path / ".env"
-    env.write_text("BANCO_URL=postgresql+asyncpg://real:real@banco-da-vm:5432/producao\n")
+    env.write_text(
+        _ENV_DE_PRODUCAO.replace(
+            "postgresql+asyncpg://x:x@banco-da-vm:5432/x",
+            "postgresql+asyncpg://real:real@banco-da-vm:5432/producao",
+        )
+    )
     saida = subprocess.run(
         [
             "docker",
@@ -291,9 +399,10 @@ def test_o_proxy_tem_endereco_fixo(producao_renderizado: dict[str, Any]) -> None
     faixa = producao_renderizado["networks"]["frente"]["ipam"]["config"][0]["subnet"]
     assert faixa == "10.77.0.0/24"
 
-    # E a faixa documentada é a mesma, nos dois lugares que o operador lê.
+    # E o endereço documentado é o mesmo, nos dois lugares que o operador lê. O da faixa não: ela
+    # inclui o gateway, e confiar nele é aceitar `X-Forwarded-For` de qualquer processo da VM.
     for arquivo in (RAIZ / "docs" / "credenciais.md", RAIZ / "api" / ".env.exemplo"):
-        assert faixa in arquivo.read_text(), f"{arquivo.name} não diz qual faixa confiar"
+        assert caddy["ipv4_address"] in arquivo.read_text(), f"{arquivo.name} não diz o endereço"
 
 
 def test_o_terminador_tls_manda_o_pedido_para_a_api() -> None:
@@ -551,3 +660,119 @@ def test_o_backup_confere_todas_as_tabelas() -> None:
     assert set(declarada.group(1).split()) == do_banco, (
         f"o backup não confere {do_banco - set(declarada.group(1).split())}"
     )
+
+
+# ---------------------------------------------------------------------------
+# O rollback do deploy volta só o código. Isso só é seguro se o código anterior rodar sobre o
+# schema novo — ou seja, se toda migration daqui em diante só **acrescentar**. O `downgrade`
+# automático que existia fazia o contrário do que um rollback promete: um smoke que falhasse por
+# um soluço de rede apagava colunas e tabelas com o que as pessoas escreveram nelas.
+# ---------------------------------------------------------------------------
+
+MIGRATIONS = RAIZ / "api" / "app" / "migrations" / "versions"
+
+#: As que rodaram antes de a produção existir. Toda outra — com o nome que tiver: `alembic
+#: revision` sem `--rev-id` gera um hexadecimal — está sob a regra.
+_HISTORICAS = {"0001", "0002", "0003", "0004", "0005", "0006"}
+
+#: O que uma migration pode fazer sem que o código anterior quebre ou perca dado. Índice único e
+#: `CHECK` ficam de fora: o código anterior grava o que eles recusariam, e cada gravação vira 500.
+_ADITIVAS = {"add_column", "create_table", "create_index"}
+
+
+def test_o_rollback_nunca_desfaz_o_schema() -> None:
+    # O comando, e não a palavra: o comentário que explica por que ele saiu também a cita.
+    assert not re.search(r"alembic\s+downgrade", DEPLOY.read_text())
+
+
+def test_a_migration_e_passo_do_deploy_e_nao_da_partida(
+    producao_renderizado: dict[str, Any],
+) -> None:
+    """Em produção a API só sobe; a migration roda antes, no deploy, e nunca no rollback.
+
+    Na partida, o alembic do código anterior para em "Can't locate revision" diante de uma
+    revisão nova — e com o `&&` a API nunca subia: o rollback derrubava a produção.
+    """
+    comando = " ".join(producao_renderizado["services"]["api"]["command"])
+    assert "alembic" not in comando
+    assert comando.startswith("uvicorn ")
+
+    texto = DEPLOY.read_text()
+    subida, volta = texto.split("Voltar atrás quando o smoke falha", 1)
+    assert subida.index("alembic upgrade head") < subida.index("up -d api caddy")
+    assert "alembic" not in volta
+
+
+def _revisao(arquivo: Path) -> str:
+    # Aspas simples ou duplas: o template do projeto (`script.py.mako`) escreve com `repr`.
+    achada = re.search(
+        r"""^revision(?:: str)? = ['"]([^'"]+)['"]""", arquivo.read_text(), re.MULTILINE
+    )
+    assert achada, f"{arquivo.name} sem `revision`"
+    return achada.group(1)
+
+
+def _migrations_aditivas() -> list[Path]:
+    return [
+        arquivo
+        for arquivo in sorted(MIGRATIONS.glob("*.py"))
+        if _revisao(arquivo) not in _HISTORICAS
+    ]
+
+
+def test_ha_migrations_sob_a_regra() -> None:
+    """A varredura vazia passaria calada — e as históricas são todas conhecidas."""
+    assert _migrations_aditivas()
+    assert {_revisao(a) for a in MIGRATIONS.glob("*.py")} >= _HISTORICAS
+
+
+@pytest.mark.parametrize("arquivo", _migrations_aditivas(), ids=lambda a: a.name)
+def test_a_migration_so_acrescenta(arquivo: Path) -> None:
+    """Nada de apagar, renomear, alterar ou restringir; e o código anterior grava na tabela nova.
+
+    O módulo inteiro é lido, menos o `downgrade`: um `op.drop_table` num helper chamado pelo
+    `upgrade` passava pela varredura que só olhava o corpo dele.
+    """
+    arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
+    corpo = [
+        no for no in arvore.body if not (isinstance(no, ast.FunctionDef) and no.name == "downgrade")
+    ]
+    chamadas = [
+        no
+        for raiz in corpo
+        for no in ast.walk(raiz)
+        if isinstance(no, ast.Call)
+        and isinstance(no.func, ast.Attribute)
+        and isinstance(no.func.value, ast.Name)
+        and no.func.value.id == "op"
+    ]
+    assert chamadas, "upgrade sem operação nenhuma"
+    for chamada in chamadas:
+        assert isinstance(chamada.func, ast.Attribute)
+        operacao = chamada.func.attr
+        argumentos = {k.arg: ast.unparse(k.value) for k in chamada.keywords}
+        assert operacao in _ADITIVAS, f"{arquivo.name}: op.{operacao}"
+        assert argumentos.get("unique") != "True", f"{arquivo.name}: índice único"
+        if operacao == "add_column":
+            coluna = next(
+                a
+                for a in chamada.args
+                if isinstance(a, ast.Call) and ast.unparse(a.func) == "sa.Column"
+            )
+            da_coluna = {k.arg: ast.unparse(k.value) for k in coluna.keywords}
+            # Sem o padrão, o código anterior — que não conhece a coluna — falharia em todo
+            # `INSERT` naquela tabela depois de um rollback.
+            if da_coluna.get("nullable") == "False":
+                assert "server_default" in da_coluna, f"{arquivo.name}: {ast.unparse(coluna)}"
+
+    # Chave estrangeira sem `ondelete`: excluir a conta (RN-092) apaga em cascata, e uma tabela
+    # nova que não acompanhe faz o `DELETE` do usuário falhar com 500.
+    for no in ast.walk(arvore):
+        # As duas formas: `sa.ForeignKey(...)` na coluna e `sa.ForeignKeyConstraint(...)` na
+        # tabela — esta é a que as migrations do projeto usam.
+        if isinstance(no, ast.Call) and re.search(
+            r"ForeignKey(Constraint)?$", ast.unparse(no.func)
+        ):
+            assert any(k.arg == "ondelete" for k in no.keywords), (
+                f"{arquivo.name}: {ast.unparse(no)} sem ondelete"
+            )

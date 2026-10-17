@@ -15,7 +15,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
-from app.dominio.erros import NaoEncontrado, PrecisaSerPro
+from app.dominio.erros import ErroDeRegra, NaoEncontrado, PrecisaSerPro
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas_devedores
 from app.esquemas.teo import (
@@ -84,16 +84,22 @@ async def _consumir(
     relogio: Relogio,
     configuracoes: Configuracoes,
 ) -> int | None:
-    """Gasta um comando grátis, ou recusa com 402 e o app abre `4f` (RN-144)."""
-    if e_pro(usuario, relogio.agora()):
-        return None
+    """Gasta um comando do dia, ou recusa (RN-144 e RN-153). Nulo em quem é Pro.
 
+    Grátis que esgota recebe 402 e o app abre `4f`. Pro também tem teto — mais alto, e a
+    recusa é outra regra: com a RN-144, o app de quem já assina abriria o convite para assinar.
+    """
+    pro = e_pro(usuario, relogio.agora())
     hoje = relogio.hoje()
     await _garantir_contador(sessao, usuario.id, hoje)
 
     # O incremento e a checagem do teto acontecem no mesmo UPDATE: ler, comparar e gravar em
     # passos separados deixava duas mensagens simultâneas gastarem um comando só.
-    limite = configuracoes.comandos_gratis_do_teo_por_dia
+    limite = (
+        configuracoes.comandos_do_teo_pro_por_dia
+        if pro
+        else configuracoes.comandos_gratis_do_teo_por_dia
+    )
     sobrando = await sessao.scalar(
         update(tabelas.ComandoDoTeo)
         .where(
@@ -104,12 +110,18 @@ async def _consumir(
         .values(usados=tabelas.ComandoDoTeo.usados + 1)
         .returning(tabelas.ComandoDoTeo.usados)
     )
+    if sobrando is None and pro:
+        raise ErroDeRegra(
+            "RN-153",
+            "Você chegou ao limite de hoje do Téo. Ele volta amanhã — suas anotações pela tela "
+            "continuam normais.",
+        )
     if sobrando is None:
         raise PrecisaSerPro(
             "RN-144",
             "Seus comandos grátis de hoje acabaram. O Téo faz parte do Me Deve Pro.",
         )
-    return max(0, limite - int(sobrando))
+    return None if pro else max(0, limite - int(sobrando))
 
 
 def _bloco_de_texto(texto: str) -> BlocoDaConversa:

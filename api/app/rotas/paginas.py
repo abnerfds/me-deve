@@ -122,7 +122,7 @@ _PRIVACIDADE = _pagina(
     "Política de Privacidade",
     f"""
 <h1>Política de Privacidade</h1>
-<p class="sub">Última atualização: 31 de agosto de 2026.</p>
+<p class="sub">Última atualização: 16 de outubro de 2026.</p>
 
 <h2>O que guardamos</h2>
 <ul>
@@ -135,6 +135,16 @@ _PRIVACIDADE = _pagina(
   <li><b>Sua assinatura</b> — se o Pro está ativo e até quando, confirmado com o Google Play.</li>
 </ul>
 
+<h2>O que fica só no seu aparelho</h2>
+<ul>
+  <li><b>Lembretes</b> — os avisos de cobrança são agendados no próprio aparelho.</li>
+</ul>
+
+<h2>Registros técnicos</h2>
+<p>O servidor registra cada acesso — endereço IP, horário e o tipo de aparelho — para segurança
+e para achar defeitos. Esses registros não levam o conteúdo das suas anotações e são apagados em
+rodízio, conforme novos entram.</p>
+
 <h2>O que não guardamos</h2>
 <p>Não pedimos documento, telefone, endereço nem dado bancário. Não lemos sua agenda: quando você
 escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra no app.</p>
@@ -142,16 +152,30 @@ escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra
 <h2>Com quem os dados são compartilhados</h2>
 <ul>
   <li><b>Google Play</b> — para confirmar a assinatura.</li>
-  <li><b>Google (Gemini)</b> — recebe o texto do que você fala com o Téo, para interpretá-lo.
-      Quem não assina o Pro não usa o Téo, e nada é enviado.</li>
+  <li><b>Google (reconhecimento de voz do Android)</b> — enquanto a escuta do Téo está aberta na
+      tela, o áudio do que você fala vai para o serviço de voz do Android, que devolve o texto.
+      O Me Deve recebe só o texto: o áudio não passa pelos nossos servidores e não é guardado
+      por nós.</li>
+  <li><b>Google (Gemini)</b> — recebe o texto do que você diz ao Téo, as últimas mensagens da
+      conversa e os dados das suas anotações que ele precisa para responder (nomes, valores,
+      datas, atrasos). O Google pode guardar esse conteúdo por um período limitado, conforme os
+      termos da API do Gemini. Quem não usa o Téo não envia nada.</li>
+  <li><b>Google (AdMob)</b> — mostra os anúncios para quem não assina o Pro. Recebe o
+      identificador de publicidade do aparelho, o endereço IP (e a região aproximada que ele
+      indica) e dados técnicos (modelo, idioma, versão do Android), usados para escolher e medir
+      os anúncios. Você pode zerar ou desligar esse
+      identificador nas configurações do Android, em Privacidade &rsaquo; Anúncios. Quem assina
+      o Pro não carrega anúncio nenhum.</li>
   <li><b>Resend</b> — envia o e-mail de "esqueci minha senha".</li>
 </ul>
-<p>Não vendemos dado nenhum, e não há rede de anúncios com acesso às suas anotações: o banner do
-app não recebe o que você anotou.</p>
+<p>Não vendemos dado nenhum, e a rede de anúncios não tem acesso às suas anotações: nomes,
+valores e conversas nunca vão para o AdMob.</p>
 
 <h2>Por quanto tempo</h2>
 <p>Enquanto a sua conta existir. Ao excluir a conta, tudo é apagado do banco na hora — dívidas,
-pagamentos, conversas com o Téo e o registro da assinatura —, e não fica cópia.</p>
+pagamentos, conversas com o Téo e o registro da assinatura. As cópias de segurança diárias do
+banco guardam esses dados por mais 14 dias, e depois são apagadas; nenhuma é usada para outra
+coisa além de recuperar o serviço.</p>
 
 <h2>Seus direitos</h2>
 <p>Você pode ver tudo o que anotou dentro do app, exportar o histórico em PDF ou CSV (Pro), e

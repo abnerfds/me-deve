@@ -429,6 +429,11 @@ confirmar, nunca antes de uma ação e nunca no primeiro uso. O contador é loca
 
 **RN-152** — assinante Pro não vê nenhum anúncio.
 
+**RN-153** — assinante Pro também tem teto no Téo: **100 mensagens por dia** (ajustável em
+`COMANDOS_DO_TEO_PRO_POR_DIA`, na VM), no mesmo contador diário de RN-144. Cada mensagem é uma
+chamada paga ao modelo. Passado o teto, a resposta é `422` com a regra RN-153 — e não a RN-144,
+que abriria o convite para assinar a quem já assina —, e o app a mostra como fala do Téo.
+
 ---
 
 ## 14. Comportamento de erro

@@ -51,24 +51,18 @@ jobs:
             # rollback volta. `HEAD~1` era o pai do commit publicado, que pode nunca ter
             # passado por smoke nenhum.
             git rev-parse HEAD > .versao-anterior
-            # E a revisão em que o schema está **agora**, com o código que ainda está no disco:
-            # é para ela que o `downgrade` volta se o smoke falhar. Sem isto, o rollback devolvia
-            # o código antigo e deixava o schema novo em cima — que é justamente o estado que o
-            # segundo smoke acusa sem ter como consertar.
-            #
-            # `|| : >` porque no **primeiro** deploy não há nada disto: sem imagem construída e
-            # sem banco alcançável, o `alembic` falha e o `set -e` matava o passo antes do
-            # `git reset` — o deploy só funcionava se já estivesse no ar. Arquivo vazio é a
-            # resposta certa para "não havia revisão anterior", e o rollback já a trata.
-            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
-              run --rm --no-deps -T api \
-              alembic current 2>/dev/null | tail -1 | awk '{print $1}' > .revisao-anterior \
-              || : > .revisao-anterior
             git fetch --all && git reset --hard ${{ github.sha }}
+            # A migration é um passo próprio, com a imagem nova e antes de a API subir — e não
+            # mais na partida do container, onde travava a volta ao código anterior. Falhando,
+            # o `set -e` para aqui: o alembic roda numa transação, e a API velha segue no ar.
+            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              build api
+            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              run --rm --no-deps -T api alembic upgrade head
             # Em produção sobe a API e o terminador TLS: o Postgres é o da VM,
             # compartilhado com outra aplicação, e o schema `medeve` já existe.
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
-              up -d --build api caddy
+              up -d api caddy
       - name: Smoke — o que subiu responde e fala com o banco
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
       - name: Voltar atrás quando o smoke falha
@@ -82,20 +76,11 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/medeve
-            # O `downgrade` roda **antes** do `git reset`: só o código novo conhece as migrations
-            # novas. Depois de voltar o repositório, o `alembic` nem enxergaria a revisão que
-            # precisa desfazer. Banco sem revisão nenhuma (primeira subida) não tem o que voltar.
-            REVISAO="$(cat .revisao-anterior || true)"
-            if [ -n "$REVISAO" ]; then
-              # `|| echo` e não deixar o `set -e` matar: se o `downgrade` não passar, voltar o
-              # **código** ainda é melhor que não voltar nada. Morrendo aqui, o passo inteiro
-              # falhava e a verificação do rollback — que só roda com ele "success" — nunca
-              # acontecia: o deploy terminava com o código quebrado no ar e ninguém conferindo.
-              docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
-                run --rm --no-deps -T api \
-                alembic downgrade "$REVISAO" \
-                || echo "::warning::o downgrade para $REVISAO falhou; voltando só o código"
-            fi
+            # Só o código volta; o schema fica. Toda migration é aditiva (gate em
+            # `test_implantacao.py`), então o código anterior roda sobre o schema novo. O
+            # `downgrade` automático fazia o contrário do que um rollback promete: um smoke que
+            # falhasse por um soluço de rede apagava colunas e tabelas com o que as pessoas
+            # escreveram nelas entre a subida e a volta.
             git reset --hard "$(cat .versao-anterior)"
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
               up -d --build api caddy
