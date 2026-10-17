@@ -7,7 +7,8 @@ camada significar alguma coisa.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Iterator
+import inspect
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from typing import Any
 
 import pytest
@@ -78,8 +79,9 @@ class VerificadorRoteirizado:
         self.consultados: list[str] = []
         self.cancelados: list[str] = []
         self.falha_ao_cancelar: Exception | None = None
-        #: Chamado no instante da consulta — para ver o que o servidor segura enquanto espera.
-        self.ao_consultar: Callable[[], None] | None = None
+        #: Chamado no instante da consulta — para ver o que o servidor segura enquanto espera, ou
+        #: para fazer outra coisa acontecer **enquanto** o Google responde (a revogação, RN-154).
+        self.ao_consultar: Callable[[], Awaitable[None] | None] | None = None
 
     def responder_com(self, resposta: CompraDoPlay | Exception) -> None:
         self.resposta = resposta
@@ -87,7 +89,9 @@ class VerificadorRoteirizado:
     async def consultar(self, token_de_compra: str) -> CompraDoPlay:
         self.consultados.append(token_de_compra)
         if self.ao_consultar is not None:
-            self.ao_consultar()
+            resultado = self.ao_consultar()
+            if inspect.isawaitable(resultado):
+                await resultado
         if isinstance(self.resposta, Exception):
             raise self.resposta
         return self.resposta

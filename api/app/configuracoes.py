@@ -46,6 +46,11 @@ class Configuracoes(BaseSettings):
     #: O modelo barato da casa, para conversa curta com ferramenta.
     openai_modelo: str = "gpt-5.6-luna"
 
+    #: RTDN — o push do Pub/Sub chega com um token OIDC desta audiência (a URL configurada na
+    #: assinatura do Pub/Sub) e desta conta de serviço. Vazios, a rota recusa todo aviso.
+    rtdn_audiencia: str = ""
+    rtdn_conta: str = ""
+
     resend_api_key: str = ""
     resend_remetente: str = "Me Deve <ola@medeve.app>"
     url_do_app: str = "https://medeve.app"

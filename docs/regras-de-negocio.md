@@ -434,6 +434,11 @@ confirmar, nunca antes de uma ação e nunca no primeiro uso. O contador é loca
 chamada paga ao modelo. Passado o teto, a resposta é `422` com a regra RN-153 — e não a RN-144,
 que abriria o convite para assinar a quem já assina —, e o app a mostra como fala do Téo.
 
+**RN-154** — o Play avisa o servidor na hora (RTDN, via Pub/Sub). Reembolso com corte de acesso
+(`SUBSCRIPTION_REVOKED`, ou compra de assinatura anulada) acaba com o Pro **no momento do aviso**
+e encerra a assinatura. Qualquer outro aviso faz o servidor reconferir a compra com o Google. Só
+avisos com o token OIDC da conta de serviço e da audiência configuradas são aceitos.
+
 ---
 
 ## 14. Comportamento de erro

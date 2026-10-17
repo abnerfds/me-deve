@@ -90,6 +90,8 @@ O arquivo vive **só na VM** e nunca entra no repositório. `api/.env.exemplo` �
 | `PLAY_CONTA_DE_SERVICO` | vazio | validar o Pro e cancelar ao excluir a conta | **sim em produção** — idem |
 | `PROXIES_CONFIAVEIS` | vazio | o limite de tentativas atrás do proxy | não na VM: o compose de produção já usa o endereço fixo do Caddy (`10.77.0.2`) |
 | `COMANDOS_DO_TEO_PRO_POR_DIA` | `100` | o teto diário do Téo para quem assina (RN-153) | não |
+| `RTDN_AUDIENCIA` | vazio | os avisos do Play na hora — reembolso corta o Pro (RN-154) | não; vazio, a reconferência por vencimento segue valendo |
+| `RTDN_CONTA` | vazio | idem: a conta de serviço da assinatura do Pub/Sub | idem |
 
 Sobre `JWT_SEGREDO` e `PROXIES_CONFIAVEIS`, que são as que mais dão problema se passarem batido:
 
@@ -187,14 +189,16 @@ o Play exige política de privacidade acessível:
 
 ## Ordem sugerida
 
-1. **JWT_SEGREDO e BANCO_URL** na VM — sem isso nada sobe.
-2. **PROXIES_CONFIAVEIS** junto, no mesmo momento em que o proxy for configurado.
-3. **Domínio** apontando para a VM — as páginas do Play passam a existir.
-4. **Keystore** e primeira publicação em faixa interna.
-5. **Play**: produto `pro_mensal` e conta de serviço — o Pro passa a funcionar.
-6. **AdMob**: os três IDs — os anúncios passam a render.
-7. **Resend e Gemini** — e-mail de recuperação e o Téo.
-8. **Firebase**, se e quando o push valer o trabalho.
+O passo a passo, com os comandos, está em `lancamento.md`. Resumindo a ordem:
 
-Os passos 1 a 4 são o caminho para o app existir publicado. Do 5 em diante, cada um destrava uma
-funcionalidade e nenhum bloqueia os outros.
+1. **Cópia da keystore** fora desta máquina.
+2. **Play Console**: app, produto `pro_mensal` com a oferta do mês grátis, conta de serviço,
+   testadores e a faixa interna com o primeiro `.aab` à mão.
+3. **Domínio** apontando para a VM, antes do Caddy subir.
+4. **VM**: usuário do banco restrito ao schema `medeve` e o `.env` com `BANCO_URL`,
+   `JWT_SEGREDO`, `RESEND_API_KEY`, `GEMINI_API_KEY` e `PLAY_CONTA_DE_SERVICO`. Desde a Fase 3,
+   **a produção não sobe sem qualquer uma delas**.
+5. **Backup** no cron, e uma restauração de verdade.
+6. **AdMob**: os três IDs — os anúncios passam a render.
+7. **GitHub**, para o deploy e o release automáticos.
+8. **Firebase**, se e quando o push valer o trabalho.

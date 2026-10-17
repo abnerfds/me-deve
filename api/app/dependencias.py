@@ -16,6 +16,7 @@ from app.dominio.relogio import Relogio, RelogioDoSistema
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, obter_correio
 from app.infra.play import VerificadorDePlay, obter_verificador
+from app.infra.rtdn import ConferenteDeEmpurrao, ConferenteDoGoogle
 from app.servicos import assinatura
 from app.teo.provedor import ProvedorDeModelo, ProvedorGemini
 from app.teo.provedor_openai import ProvedorOpenAI
@@ -73,12 +74,18 @@ def obter_verificador_do_play(configuracoes: Config) -> VerificadorDePlay:
     return obter_verificador(configuracoes)
 
 
+def obter_conferente_do_play(configuracoes: Config) -> ConferenteDeEmpurrao:
+    """Quem confere que o aviso do Play veio mesmo do Pub/Sub configurado (RTDN)."""
+    return ConferenteDoGoogle(configuracoes)
+
+
 Sessao = Annotated[AsyncSession, Depends(obter_sessao)]
 Config = Annotated[Configuracoes, Depends(obter_configuracoes)]
 Agora = Annotated[Relogio, Depends(obter_relogio)]
 CorreioAtual = Annotated[Correio, Depends(obter_correio_configurado)]
 ProvedorAtual = Annotated[ProvedorDeModelo, Depends(obter_provedor)]
 VerificadorAtual = Annotated[VerificadorDePlay, Depends(obter_verificador_do_play)]
+ConferenteAtual = Annotated[ConferenteDeEmpurrao, Depends(obter_conferente_do_play)]
 
 
 @dataclass(frozen=True, slots=True)

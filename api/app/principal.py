@@ -29,7 +29,7 @@ from app.dominio.erros import (
 from app.esquemas.erros import ErroDaApi
 from app.infra.limite import Limitador, Teto
 from app.infra.observabilidade import gritar, registrar
-from app.rotas import autenticacao, devedores, pagina, paginas, teo
+from app.rotas import autenticacao, devedores, pagina, paginas, play, teo
 
 #: RN-165 — quanta tentativa cabe em cada porta de entrada, por origem.
 #:
@@ -370,6 +370,7 @@ def criar_app() -> FastAPI:
     app.include_router(autenticacao.rotas)
     app.include_router(devedores.rotas)
     app.include_router(teo.rotas)
+    app.include_router(play.rotas)
     # A página de `11e`, servida pela própria API: é o destino do link do e-mail.
     app.include_router(pagina.rotas)
     # E as quatro que o app abre no navegador: termos, privacidade, suporte e exclusão pela web.

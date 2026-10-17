@@ -1429,3 +1429,40 @@ sem teto para quem assina. Três rodadas do `caca-defeito`: 9, 4, 0.
 conseguir subir sobre o schema novo. Isso pede duas coisas ao mesmo tempo — migrations que só
 acrescentam, e a migration fora da partida do container — e faltando qualquer uma o rollback
 derruba o que devia salvar.
+
+## AG. Décima sétima rodada — a oferta do Pro, o limite por conta e o RTDN
+
+A parte de código que sobrava do lançamento: a oferta do mês grátis (commit `e77b66f`), um
+limite de login por conta e os avisos do Play em tempo real (RTDN). Rodadas do `caca-defeito`:
+oferta e limite, 7 e 0; RTDN, 5, 3 e 0.
+
+### O que entrou
+
+- [x] AG01 **Oferta do mês grátis.** O app vende a oferta cuja primeira fase é grátis e mostra o
+  preço da fase que se repete; a `LojaDoPlay` saiu da exclusão de cobertura (teto 245 → 205).
+- [x] AG02 **RTDN (RN-154).** `POST /play/notificacoes`, com o token OIDC do Pub/Sub conferido
+  contra a audiência e a conta de serviço configuradas. Revogação corta o Pro na hora; qualquer
+  outro aviso reconfere a compra pelo mesmo caminho da reconferência por vencimento.
+
+### O que foi retirado
+
+- [x] AG03 [ALTA] **Limite de login por conta.** Implementado e retirado: quem soubesse o e-mail
+  trancava a vítima para sempre, com um pedido a cada 45 s, e nem redefinir a senha destrancava;
+  pedidos simultâneos atravessavam o teto; a chave por e-mail aceitava 256 KB escolhidos pelo
+  atacante. A defesa contra ataque distribuído virou decisão do dono (`lancamento.md` §7).
+
+### O que as rodadas acharam no RTDN
+
+- [x] AG04 [BAIXA] Anulação de compra cortava o mês em curso — ela é por ordem, e pode ser de
+  uma cobrança antiga. Agora só reconfere; o corte vem por `SUBSCRIPTION_REVOKED`.
+- [x] AG05 [BAIXA] Corrida entre a revogação e uma validação em andamento ressuscitava o Pro. A
+  resposta do Google é aplicada sob trava, com a assinatura e o usuário relidos; encerrada não
+  volta. Testado com a revogação gravada **durante** a consulta ao Google.
+- [x] AG06 [BAIXA] O `refresh` descartava a troca de produto da revalidação — o produto é o que
+  o cancelamento manda ao Google na exclusão da conta.
+- [x] AG07 [BAIXA] Revogação de uma compra antiga derrubava a assinatura nova; relógio da VM
+  atrasado recusava token; com o Google fora, cada pedido anônimo buscava as chaves de novo.
+
+**O que a rodada ensinou.** Trava de banco não se testa num arnês de uma conexão só — o que se
+testa é o efeito da releitura, provocando a corrida no meio da chamada externa. E uma correção de
+segurança que cria um ataque pior (o bloqueio por conta) tem de sair, não ser remendada.

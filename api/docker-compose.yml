@@ -72,6 +72,10 @@ services:
       # RN-153 — ajustável na VM sem novo deploy de código, se o custo do modelo pedir.
       COMANDOS_DO_TEO_PRO_POR_DIA: ${COMANDOS_DO_TEO_PRO_POR_DIA:-100}
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:-}
+      # Os avisos do Play (RTDN). Vazios, a rota de avisos recusa tudo — e a reconferência
+      # por vencimento continua cuidando das renovações.
+      RTDN_AUDIENCIA: ${RTDN_AUDIENCIA:-}
+      RTDN_CONTA: ${RTDN_CONTA:-}
     ports: ["8000:8000"]
     command: >
       sh -c "alembic upgrade head &&

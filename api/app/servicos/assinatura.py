@@ -27,6 +27,7 @@ from app.infra.play import (
     PlayIndisponivel,
     VerificadorDePlay,
 )
+from app.infra.rtdn import Aviso
 from app.servicos import autenticacao
 
 _log = logging.getLogger(__name__)
@@ -83,17 +84,32 @@ RECONFERENCIA_NA_VIRADA = timedelta(minutes=1)
 VIRADA = timedelta(hours=1)
 
 
-def _aplicar(
+async def _aplicar(
+    sessao: AsyncSession,
     usuario: tabelas.Usuario,
     assinatura: tabelas.Assinatura,
     compra: CompraDoPlay,
     agora: datetime,
 ) -> None:
-    """O que o Google respondeu passa a valer — na validação e na reconferência."""
+    """O que o Google respondeu passa a valer — na validação, na reconferência e no aviso.
+
+    A linha é travada e relida **depois** da resposta: uma revogação (RN-154) que chegou enquanto
+    o Google respondia já a encerrou, e aplicar a resposta por cima devolveria o Pro de quem foi
+    reembolsado. Encerrada não volta — assinar de novo é outra compra, com outro token.
+    """
+    # O que já foi mudado nesta linha (o produto, na validação) vai para o banco antes: o
+    # `refresh` descarta atributo pendente, e a troca de produto se perderia calada.
+    await sessao.flush()
+    # A assinatura e depois o usuário — a mesma ordem da revogação, que não deixa ciclo de trava.
+    # O usuário também é relido: com o `pro_ate` de antes da revogação, a validação que perdeu a
+    # corrida responderia "Pro" ao app, e o banco já diria que não.
+    await sessao.refresh(assinatura, with_for_update=True)
+    await sessao.refresh(usuario, with_for_update=True)
+    if assinatura.encerrada:
+        return
     assinatura.expira_em = compra.expira_em
     assinatura.em_carencia = compra.em_carencia
     assinatura.conferida_em = agora
-    assinatura.encerrada = False
 
     # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não. Nunca anda para
     # trás: com dois produtos vivos, validar o mais curto depois do mais longo tiraria dias já
@@ -118,7 +134,8 @@ async def renovar_se_vencida(
     da janela. Quem nunca assinou não custa nada. A vez de perguntar é **reservada** num `UPDATE`
     atômico e commitada antes do HTTP: das N requisições que o app dispara ao abrir, uma só fala
     com o Google — e nenhuma conexão do banco fica presa esperando por ele.
-    # ponytail: reconferência sob demanda; o RTDN do Play (Pub/Sub) a substitui e trata reembolso.
+    # O RTDN (`aplicar_aviso`) avisa na hora e trata o reembolso; esta reconferência é a rede de
+    # segurança para quando o aviso não chega (RTDN não configurado, Pub/Sub fora do ar).
     """
     if usuario.pro_ate is None:
         return False
@@ -159,9 +176,56 @@ async def renovar_se_vencida(
         # todas as rotas de quem já assinou. Fica no log, e o freio segura a próxima tentativa.
         _log.exception("reconferência da assinatura %s falhou", atual.id)
     else:
-        _aplicar(usuario, atual, compra, agora)
+        await _aplicar(sessao, usuario, atual, compra, agora)
     await sessao.flush()
     return True
+
+
+async def aplicar_aviso(
+    sessao: AsyncSession,
+    aviso: Aviso,
+    agora: datetime,
+    verificador: VerificadorDePlay,
+) -> None:
+    """RTDN — o Google avisou que uma compra mudou.
+
+    Revogação (reembolso com corte) acaba com o Pro **agora**: a reconferência nunca encurta
+    `pro_ate` (RN-141), e por isso a revogação não passa por ela. Qualquer outro aviso — renovou,
+    entrou em carência, foi cancelada — é só a ocasião de perguntar ao Google como a compra está,
+    pelo mesmo caminho da reconferência. `PlayIndisponivel` sobe: vira 503, e o Pub/Sub reenvia.
+    """
+    linha = await sessao.scalar(
+        select(tabelas.Assinatura).where(tabelas.Assinatura.token_de_compra == aviso.token)
+    )
+    if linha is None:
+        # Compra que o servidor ainda não viu: quem a valida é o app, ao abrir.
+        return
+    usuario = await sessao.get(tabelas.Usuario, linha.usuario_id)
+    assert usuario is not None  # a assinatura apaga em cascata com o usuário
+    linha.conferida_em = agora
+
+    if aviso.revogado:
+        # Só a assinatura que sustenta o Pro corta o Pro: a revogação de uma compra antiga,
+        # reentregue depois de a pessoa assinar de novo, não derruba a assinatura nova.
+        vigente = await assinatura_atual(sessao, usuario.id)
+        linha.encerrada = True
+        linha.em_carencia = False
+        linha.expira_em = min(linha.expira_em, agora)
+        sustenta = vigente is not None and vigente.id == linha.id
+        if sustenta and usuario.pro_ate is not None and usuario.pro_ate > agora:
+            usuario.pro_ate = agora
+        await sessao.flush()
+        return
+
+    try:
+        compra = await verificador.consultar(aviso.token)
+    except CompraEncerrada:
+        linha.encerrada = True
+    except CompraInvalida:
+        pass
+    else:
+        await _aplicar(sessao, usuario, linha, compra, agora)
+    await sessao.flush()
 
 
 async def validar(
@@ -228,13 +292,13 @@ async def validar(
         assert existente is not None
 
     existente.produto = compra.produto or pedido.produto
-    _aplicar(usuario, existente, compra, agora)
+    await _aplicar(sessao, usuario, existente, compra, agora)
     await sessao.flush()
 
     return await autenticacao.perfil_da_conta(
         sessao,
         usuario,
         agora,
-        em_carencia=compra.em_carencia,
+        em_carencia=existente.em_carencia,
         assinante_desde=existente.inicia_em,
     )

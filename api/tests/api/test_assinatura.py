@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import func, select, update
+from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.infra import tabelas
@@ -363,6 +363,81 @@ async def test_a_conexao_nao_fica_presa_esperando_o_google(
     await _perfil(cliente, marina)
 
     assert em_transacao == [False]
+
+
+async def _revogar_por_fora(sessao: AsyncSession) -> None:
+    """O aviso de revogação commitado por **outro** pedido, enquanto o Google responde.
+
+    SQL cru, e não o ORM: a mudança tem de chegar ao banco sem passar pelos objetos que o pedido
+    em andamento já carregou — é exatamente o que ele precisa reler.
+    """
+    await sessao.execute(text("UPDATE medeve.assinaturas SET encerrada = true"))
+    # Data fixa, e não `now()`: o relógio do Postgres é o de verdade, e o da aplicação, no teste,
+    # é o do cenário (agosto) — "ontem" pelo banco ficaria no futuro da aplicação.
+    await sessao.execute(text("UPDATE medeve.usuarios SET pro_ate = '2026-08-01T00:00:00+00:00'"))
+
+
+async def test_a_revogacao_durante_a_reconferencia_vence(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """RN-154 — a corrida de verdade: o Google diz "ativa" e a revogação chega no meio."""
+    await _vencida(sessao_da_api, marina)
+    play.responder_com(compra(expira=datetime(2026, 11, 27, 3, 0, tzinfo=UTC)))
+    play.ao_consultar = lambda: _revogar_por_fora(sessao_da_api)
+
+    assert (await _perfil(cliente, marina))["pro"] is False
+
+
+async def test_a_validacao_que_perde_a_corrida_responde_a_verdade(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """E a resposta da validação diz o que o banco diz — senão o app mostrava Pro a quem perdeu."""
+    play.responder_com(compra())
+    await _validar(cliente, marina)
+    play.responder_com(compra(expira=datetime(2026, 11, 27, 3, 0, tzinfo=UTC)))
+    play.ao_consultar = lambda: _revogar_por_fora(sessao_da_api)
+
+    resposta = (await _validar(cliente, marina)).json()
+
+    assert resposta["pro"] is False
+    assert (await _perfil(cliente, marina))["pro"] is False
+
+
+async def test_a_revalidacao_corrige_o_produto(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """O produto é o que o cancelamento manda ao Google (RN-093): errado, a exclusão trava."""
+    play.responder_com(compra())
+    await _validar(cliente, marina)
+    play.responder_com(
+        CompraDoPlay(
+            produto="pro_anual",
+            expira_em=datetime(2026, 9, 27, 3, 0, tzinfo=UTC),
+            em_carencia=False,
+            cancelada=False,
+        )
+    )
+
+    await _validar(cliente, marina)
+
+    assert (await _linha(sessao_da_api)).produto == "pro_anual"
+
+
+async def test_assinatura_encerrada_nao_volta_nem_pela_validacao(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado, sessao_da_api: AsyncSession
+) -> None:
+    """RN-154 — revogada é revogada: a validação que corria junto não devolve o Pro.
+
+    O cenário: o app valida o token, o Google responde "ativa" e, nesse meio-tempo, chega o
+    aviso de revogação. Aplicar a resposta por cima da linha encerrada devolveria o Pro a quem
+    foi reembolsado. Assinar de novo é outra compra, com outro token.
+    """
+    await _vencida(sessao_da_api, marina, conferida_em=AGORA, encerrada=True)
+    play.responder_com(compra(expira=datetime(2026, 9, 27, 3, 0, tzinfo=UTC)))
+
+    perfil = (await _validar(cliente, marina)).json()
+
+    assert perfil["pro"] is False
 
 
 async def test_dentro_do_periodo_ninguem_pergunta(
