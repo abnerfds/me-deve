@@ -198,7 +198,7 @@ class FaixaDePreco extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
-      label: '$oferta, $condicao, $valor$periodo',
+      label: [if (oferta.isNotEmpty) oferta, condicao, '$valor$periodo'].join(', '),
       excludeSemantics: true,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -214,7 +214,8 @@ class FaixaDePreco extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // Aqui é texto, não o selo em pílula de `1l`: 12/700.
-                  Text(oferta, style: Tipos.minimoForte.copyWith(color: context.cores.acao)),
+                  if (oferta.isNotEmpty)
+                    Text(oferta, style: Tipos.minimoForte.copyWith(color: context.cores.acao)),
                   Text(
                     condicao,
                     style: Tipos.status.copyWith(color: context.cores.textoSecundario),

@@ -31,7 +31,7 @@ responde `409` e o app mostra "Esse e-mail já tem conta · Entrar" (tela `11b`)
 **RN-003** — `email` é normalizado para minúsculas e sem espaços nas pontas antes de gravar e antes
 de comparar no login. `Marina@Gmail.com` e `marina@gmail.com` são a mesma conta.
 
-**RN-004** — senha tem no mínimo 6 caracteres (telas `8b`, `9a`). Máximo de 128, para limitar o custo
+**RN-004** — senha tem no mínimo 8 caracteres (telas `8b`, `9a`). Máximo de 128, para limitar o custo
 do hash. Hash com Argon2id; comparação sempre em tempo constante.
 
 ### 1.2 Devedor
@@ -274,7 +274,7 @@ Erro aparece **embaixo do campo, no envio — nunca enquanto digita** (`11b`).
 | `1c` | nome | RN-002 | "Digite seu nome" |
 | `8a` | e-mail | formato | "Digite um e-mail válido" |
 | `8a` | e-mail | RN-001 | "Esse e-mail já tem conta · Entrar" |
-| `8b` | senha | RN-004 | "A senha precisa ter pelo menos 6 caracteres" |
+| `8b` | senha | RN-004 | "A senha precisa ter pelo menos 8 caracteres" |
 | `8c` | senha | RN-101 | "Senha incorreta · Esqueci minha senha" |
 | `1g` | nome | RN-002 | "Digite o nome de quem pegou emprestado" |
 | `1g` | valor | RN-021 | "Digite um valor maior que zero" |
@@ -460,7 +460,7 @@ servidor: na query ele apareceria em texto puro no log de acesso.
 
 **RN-165** — tentar entrar, pedir link de senha ou redefinir tem limite por origem: passando do
 teto na janela, a API responde `429` com "Muitas tentativas. Espere um pouco e tente de novo."
-Senha de 6 caracteres (RN-004) sem limite é senha adivinhada, e cada tentativa custa um Argon2
+Senha curta (RN-004) sem limite é senha adivinhada, e cada tentativa custa um Argon2
 inteiro de CPU — o que faz do próprio login um alvo de negação de serviço.
 
 ---

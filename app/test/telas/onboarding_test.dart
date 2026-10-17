@@ -152,7 +152,7 @@ void main() {
       await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {})));
 
       expect(find.text('Crie uma senha'), findsOneWidget);
-      expect(find.text('Pelo menos 6 caracteres. Só você acessa suas dívidas.'), findsOneWidget);
+      expect(find.text('Pelo menos 8 caracteres. Só você acessa suas dívidas.'), findsOneWidget);
       expect(find.text('Criar conta'), findsOneWidget);
       expect(find.bySemanticsLabel('Passo 4 de 4'), findsOneWidget);
       expect(find.textContaining('Termos de Uso'), findsOneWidget);
@@ -161,24 +161,41 @@ void main() {
     testWidgets('senha curta mostra a mensagem de 8b', (tester) async {
       await tester.pumpWidget(montar(TelaSenha(aoCriarConta: (_) {}, aoIrParaEntrar: () {})));
 
-      await tester.enterText(find.byType(TextField), '12345');
+      await tester.enterText(find.byType(TextField), '1234567');
       await tester.pump();
       await tester.tap(find.text('Criar conta'));
       await tester.pump();
 
-      expect(find.text('A senha precisa ter pelo menos 6 caracteres'), findsOneWidget);
+      expect(find.text('A senha precisa ter pelo menos 8 caracteres'), findsOneWidget);
     });
 
-    testWidgets('senha de 6 caracteres é aceita', (tester) async {
+    testWidgets('senha conta caracteres como o servidor, e não unidades de texto', (tester) async {
+      // Sete emojis são catorze unidades UTF-16 e sete caracteres: o servidor recusa (RN-004),
+      // e o app não pode aceitar para ver a recusa voltar da rede.
       String? recebida;
       await tester.pumpWidget(
         montar(TelaSenha(aoCriarConta: (s) => recebida = s, aoIrParaEntrar: () {})),
       );
 
-      await tester.enterText(find.byType(TextField), '123456');
+      await tester.enterText(find.byType(TextField), '😀😀😀😀😀😀😀');
       await tester.pump();
       await tester.tap(find.text('Criar conta'));
-      expect(recebida, '123456');
+      await tester.pump();
+
+      expect(recebida, isNull);
+      expect(find.text('A senha precisa ter pelo menos 8 caracteres'), findsOneWidget);
+    });
+
+    testWidgets('senha de 8 caracteres é aceita', (tester) async {
+      String? recebida;
+      await tester.pumpWidget(
+        montar(TelaSenha(aoCriarConta: (s) => recebida = s, aoIrParaEntrar: () {})),
+      );
+
+      await tester.enterText(find.byType(TextField), '12345678');
+      await tester.pump();
+      await tester.tap(find.text('Criar conta'));
+      expect(recebida, '12345678');
     });
 
     testWidgets('11b — o erro do servidor traz a saída sublinhada e ela leva a `8c`', (

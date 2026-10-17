@@ -19,6 +19,7 @@ class TelaPlanoPro extends StatelessWidget {
     this.preco = r'R$ 7,99',
     this.comprando = false,
     this.pendente = false,
+    this.mesGratis = true,
     this.erro,
     super.key,
   });
@@ -36,6 +37,9 @@ class TelaPlanoPro extends StatelessWidget {
   /// estado no desenho: o aviso ocupa o lugar do erro, em texto secundário, e o botão desliga —
   /// pedir de novo abriria uma segunda compra.
   final bool pendente;
+
+  /// Falso para quem já usou o mês grátis: a faixa e o botão param de prometê-lo.
+  final bool mesGratis;
 
   /// Compra recusada ou Play indisponível. A tela continua inteira: dá para tentar de novo.
   final String? erro;
@@ -62,7 +66,7 @@ class TelaPlanoPro extends StatelessWidget {
               ),
               const SizedBox(height: Medidas.espaco12),
               FaixaDePreco(
-                oferta: '1º MÊS GRÁTIS',
+                oferta: mesGratis ? '1º MÊS GRÁTIS' : '',
                 condicao: 'cancele quando quiser',
                 valor: preco,
                 periodo: '/mês',
@@ -84,7 +88,7 @@ class TelaPlanoPro extends StatelessWidget {
               ],
               const SizedBox(height: Medidas.espaco12),
               BotaoMeDeve.primario(
-                rotulo: 'Experimentar 1 mês grátis',
+                rotulo: mesGratis ? 'Experimentar 1 mês grátis' : 'Assinar o Pro',
                 carregando: comprando,
                 aoTocar: pendente ? null : aoAssinar,
               ),

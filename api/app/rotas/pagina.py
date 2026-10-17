@@ -65,11 +65,11 @@ _PAGINA = """<!doctype html>
 <body>
 <main>
   <h1>Criar nova senha</h1>
-  <p>Escolha a senha que você vai usar para entrar no Me Deve. Pelo menos 6 caracteres.</p>
+  <p>Escolha a senha que você vai usar para entrar no Me Deve. Pelo menos 8 caracteres.</p>
 
   <form id="formulario" method="post">
     <label for="senha">Nova senha</label>
-    <input id="senha" type="password" autocomplete="new-password" minlength="6"
+    <input id="senha" type="password" autocomplete="new-password" minlength="8"
            required>
     <button id="botao" type="submit" disabled>Salvar nova senha</button>
   </form>

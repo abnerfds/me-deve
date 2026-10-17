@@ -16,6 +16,7 @@ class ConviteDoTeo extends StatelessWidget {
     required this.usados,
     required this.aoAssinar,
     required this.aoUsarComandoGratis,
+    this.mesGratis = true,
     this.total = 3,
     super.key,
   });
@@ -26,6 +27,9 @@ class ConviteDoTeo extends StatelessWidget {
 
   final VoidCallback aoAssinar;
   final VoidCallback aoUsarComandoGratis;
+
+  /// Falso para quem já usou o mês grátis: o botão não o promete.
+  final bool mesGratis;
 
   bool get _acabaram => usados >= total;
 
@@ -60,7 +64,7 @@ class ConviteDoTeo extends StatelessWidget {
         ),
         const SizedBox(height: Medidas.espaco16),
         BotaoMeDeve.primario(
-          rotulo: 'Assinar Pro · 1 mês grátis',
+          rotulo: mesGratis ? 'Assinar Pro · 1 mês grátis' : 'Assinar Pro',
           rotuloMenor: true,
           aoTocar: aoAssinar,
         ),

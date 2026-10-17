@@ -103,7 +103,8 @@ conta quando quiser, pelo próprio aplicativo (Ajustes → Excluir conta) ou por
 de anotar, e trate o dado de outra pessoa com o cuidado que gostaria que tivessem com o seu.</p>
 
 <h2>Me Deve Pro</h2>
-<p>A assinatura é mensal, cobrada pelo Google Play, com o primeiro mês grátis. Ela dá acesso ao
+<p>A assinatura é mensal, cobrada pelo Google Play, com o primeiro mês grátis para quem ainda não
+usou o período de teste. Ela dá acesso ao
 Téo (o assistente de voz), tira os anúncios e libera a exportação em PDF e CSV. Cancelar acontece
 no Google Play, e o Pro continua até o fim do período já pago.</p>
 

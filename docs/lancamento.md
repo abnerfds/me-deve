@@ -202,20 +202,12 @@ testador pelo Console, marcando "revogar acesso", e ver o Pro sumir do app.
 
 ---
 
-## 7. Uma decisão sua — limite de tentativas por conta
+## 7. Limite de tentativas — decidido
 
-Hoje o login tem limite por **IP** (10 por minuto, RN-165). Um ataque distribuído, com muitos
-IPs tentando a senha de uma mesma conta, não esbarra nele. Um limite por **conta** foi
-implementado e retirado na revisão: qualquer pessoa que soubesse o e-mail trancava a vítima para
-sempre, com um pedido a cada 45 segundos. Nem redefinir a senha destrancava.
-
-Fechar esse buraco sem abrir o outro pede uma decisão de produto. As saídas usuais são:
-
-- senha mínima maior (hoje 6 caracteres, RN-004), que encarece o ataque sem trancar ninguém;
-- o limite por conta valendo só para aparelhos onde a pessoa nunca entrou;
-- um desafio, como captcha, depois de N erros.
-
-Diga qual prefere, e entra numa fase própria.
+O login tem limite por **IP** (10 por minuto, RN-165). Contra o ataque espalhado por muitos IPs,
+a escolha foi a **senha mínima de 8 caracteres** (RN-004), no lugar de um limite por conta. O
+limite por conta chegou a ser implementado e foi retirado: com ele, qualquer pessoa que soubesse
+o e-mail trancava a vítima para sempre.
 
 ## 8. O teste de ponta a ponta, com o testador de licença
 

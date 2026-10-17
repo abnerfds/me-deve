@@ -49,8 +49,8 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
   }
 
   void _salvar() {
-    if (_nova.text.length < 6) {
-      setState(() => _erroDaNova = 'A senha precisa ter pelo menos 6 caracteres');
+    if (_nova.text.runes.length < 8) {
+      setState(() => _erroDaNova = 'A senha precisa ter pelo menos 8 caracteres');
       return;
     }
     setState(() => _erroDaNova = null);
@@ -139,7 +139,7 @@ class _TelaAlterarSenhaState extends State<TelaAlterarSenha> {
               ),
             ),
             const SizedBox(height: 8),
-            Text('Pelo menos 6 caracteres.', style: Tipos.minimo),
+            Text('Pelo menos 8 caracteres.', style: Tipos.minimo),
           ],
         ),
         BotaoMeDeve.primario(

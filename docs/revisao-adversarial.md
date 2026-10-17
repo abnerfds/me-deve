@@ -1466,3 +1466,23 @@ oferta e limite, 7 e 0; RTDN, 5, 3 e 0.
 **O que a rodada ensinou.** Trava de banco não se testa num arnês de uma conexão só — o que se
 testa é o efeito da releitura, provocando a corrida no meio da chamada externa. E uma correção de
 segurança que cria um ataque pior (o bloqueio por conta) tem de sair, não ser remendada.
+
+## AH. Décima oitava rodada — senha de 8 e a tela sem o mês grátis
+
+As duas decisões do dono que fechavam o código do lançamento. Duas rodadas do `caca-defeito`:
+6 e 1, todos corrigidos.
+
+- [x] AH01 **RN-004: senha mínima de 8** — no lugar do limite por conta retirado em AG03.
+  Servidor, página de nova senha, `8b` e `9a`, desenho local e os dois goldens. Conferir a senha
+  que já existe (login, `9a`, exclusão) não exige o mínimo novo.
+- [x] AH02 **Quem já usou o mês grátis não o vê prometido.** `OfertaDoPro.mesGratis`, calculado
+  da oferta que o Google devolve à conta; `1l`, `2a` e o convite `4f` trocam o texto, e os Termos
+  dizem "para quem ainda não usou o período de teste".
+- [x] AH03 [MÉDIA] O convite `4f` abria antes de o Play responder e não se corrigia — o sheet é
+  outra rota. Agora ouve um notificador.
+- [x] AH04 [MÉDIA] Três linhas longas deixariam o CI do backend vermelho.
+- [x] AH05 [BAIXA] O app contava a senha em unidades UTF-16 e o servidor em caracteres: sete
+  emojis passavam no app e voltavam recusados. As duas telas contam por ponto de código, cada
+  uma com teste.
+- Aceito: antes de o Play responder, ou sem loja no aparelho, as telas mostram a promessa — não
+  há compra possível nesses casos.

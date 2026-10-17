@@ -102,6 +102,7 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
 
     return TelaPlanoPro(
       preco: _oferta?.preco ?? r'R$ 7,99',
+      mesGratis: _oferta?.mesGratis ?? true,
       comprando:
           _preparando ||
           vigia.etapa == EtapaDaCompra.naLoja ||

@@ -208,7 +208,7 @@ def criar_app() -> FastAPI:
     async def _limitar(
         pedido: Request, seguir: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        """RN-165 — força bruta contra senha de seis caracteres, não.
+        """RN-165 — força bruta contra senha, não.
 
         A origem é o IP do cliente, ou o primeiro endereço de `X-Forwarded-For` quando há proxy
         na frente: sem isso, atrás de um terminador TLS o balde vira um só para o mundo inteiro,

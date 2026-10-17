@@ -54,6 +54,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   /// no código: a versão muda a cada publicação, e o preço muda por país.
   String _versao = '';
   String? _preco;
+  bool _mesGratis = true;
 
   /// `1l` — o que impediu de gravar o interruptor. É o único caminho de escrita do app cujo erro
   /// não tinha para onde ir.
@@ -73,7 +74,11 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   Future<void> _lerPreco() async {
     final oferta = await ref.read(lojaProvider).oferta();
-    if (mounted) setState(() => _preco = oferta?.preco);
+    if (!mounted) return;
+    setState(() {
+      _preco = oferta?.preco;
+      _mesGratis = oferta?.mesGratis ?? true;
+    });
   }
 
   Future<void> _carregar() async {
@@ -238,6 +243,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       aoEscolherAparencia: (modo) => unawaited(_mudarAparencia(modo)),
       versao: _versao,
       precoDoPro: _preco,
+      mesGratis: _mesGratis,
       avisoDeFalha: falha == null
           ? null
           : (

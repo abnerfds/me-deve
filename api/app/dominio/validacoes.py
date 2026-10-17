@@ -26,7 +26,7 @@ TAMANHO_MAXIMO_DESCRICAO = 120
 #: As três opções de `16d`. Em português como o resto do domínio; o app traduz para o
 #: `ThemeMode` do Flutter na borda.
 APARENCIAS = frozenset({"sistema", "claro", "escuro"})
-TAMANHO_MINIMO_SENHA = 6
+TAMANHO_MINIMO_SENHA = 8
 TAMANHO_MAXIMO_SENHA = 128
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
@@ -101,9 +101,17 @@ def exigir_email(bruto: str, campo: str = "email") -> str:
 
 
 def exigir_senha(bruta: str, campo: str = "senha") -> str:
-    """RN-004 — mínimo de 6 caracteres (`8b`, `9a`), máximo de 128 para limitar o custo do hash."""
+    """RN-004 — mínimo de 8 caracteres (`8b`, `9a`), máximo de 128 para limitar o custo do hash.
+
+    Oito, e não seis: o limite de tentativas é por IP (RN-165), e um ataque espalhado por muitos
+    IPs não esbarra nele. O limite por conta, que conteria esse ataque, abria outro — trancar a
+    vítima para sempre sabendo só o e-mail. A senha maior encarece a adivinhação sem trancar
+    ninguém.
+    """
     if len(bruta) < TAMANHO_MINIMO_SENHA:
-        raise ErroDeRegra("RN-004", "A senha precisa ter pelo menos 6 caracteres", campo)
+        raise ErroDeRegra(
+            "RN-004", f"A senha precisa ter pelo menos {TAMANHO_MINIMO_SENHA} caracteres", campo
+        )
     if len(bruta) > TAMANHO_MAXIMO_SENHA:
         raise ErroDeRegra(
             "RN-004", f"A senha pode ter no máximo {TAMANHO_MAXIMO_SENHA} caracteres", campo

@@ -1,6 +1,6 @@
 """Limite de tentativas por origem (RN-165).
 
-Senha de seis caracteres sem limite é senha adivinhada, e cada tentativa custa um Argon2 inteiro
+Senha curta sem limite é senha adivinhada, e cada tentativa custa um Argon2 inteiro
 de CPU — o que transforma o próprio `/auth/login` em alvo de negação de serviço. O que está aqui
 é a contagem, sem HTTP nenhum: janela deslizante em memória, uma fila de instantes por chave.
 

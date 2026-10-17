@@ -231,8 +231,8 @@ class _TelaSenhaState extends State<TelaSenha> {
 
   void _enviar() {
     final senha = _controlador.text;
-    if (senha.length < 6) {
-      setState(() => _erroLocal = 'A senha precisa ter pelo menos 6 caracteres');
+    if (senha.runes.length < 8) {
+      setState(() => _erroLocal = 'A senha precisa ter pelo menos 8 caracteres');
       return;
     }
     setState(() => _erroLocal = null);
@@ -244,7 +244,7 @@ class _TelaSenhaState extends State<TelaSenha> {
     return MolduraDeOnboarding(
       passo: 4,
       titulo: 'Crie uma senha',
-      subtitulo: 'Pelo menos 6 caracteres. Só você acessa suas dívidas.',
+      subtitulo: 'Pelo menos 8 caracteres. Só você acessa suas dívidas.',
       campos: [
         CampoDeOnboarding(
           controlador: _controlador,

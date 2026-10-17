@@ -7,10 +7,14 @@ const produtoDoPro = String.fromEnvironment('MEDEVE_PRODUTO_PRO', defaultValue: 
 
 /// O que a loja informa sobre a assinatura (`2a`): o preço vem de lá, não do app — muda por país.
 class OfertaDoPro {
-  const OfertaDoPro({required this.id, required this.preco});
+  const OfertaDoPro({required this.id, required this.preco, this.mesGratis = true});
 
   final String id;
   final String preco;
+
+  /// Se o Google oferece o mês grátis **a esta conta**. Quem já usou não ganha outro, e a tela
+  /// não pode prometer o que a folha do Play vai cobrar na hora.
+  final bool mesGratis;
 }
 
 /// A loja do aparelho. Interface porque comprar abre a folha do Google Play.
@@ -110,8 +114,15 @@ class LojaDoPlay implements Loja {
     if (item == null) return null;
     final ofertas = item.productDetails.subscriptionOfferDetails;
     final indice = item.subscriptionIndex;
-    final preco = ofertas != null && indice != null ? precoRecorrente(ofertas[indice]) : item.price;
-    return OfertaDoPro(id: item.id, preco: preco);
+    if (ofertas == null || indice == null) {
+      return OfertaDoPro(id: item.id, preco: item.price, mesGratis: false);
+    }
+    final escolhida = ofertas[indice];
+    return OfertaDoPro(
+      id: item.id,
+      preco: precoRecorrente(escolhida),
+      mesGratis: escolhida.pricingPhases.first.priceAmountMicros == 0,
+    );
   }
 
   @override

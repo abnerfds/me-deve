@@ -68,11 +68,24 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   void initState() {
     super.initState();
     unawaited(_carregar());
+    unawaited(_lerOferta());
+  }
+
+  /// Se o convite pode prometer o mês grátis — o Google só o oferece a quem nunca usou.
+  ///
+  /// Notificador, e não estado da tela: o convite pode abrir antes de o Play responder, e o
+  /// sheet é outra rota — um `setState` aqui não o redesenharia, e a promessa ficava na tela.
+  final _mesGratis = ValueNotifier<bool>(true);
+
+  Future<void> _lerOferta() async {
+    final oferta = await ref.read(lojaProvider).oferta();
+    if (mounted && oferta != null) _mesGratis.value = oferta.mesGratis;
   }
 
   @override
   void dispose() {
     _momento.dispose();
+    _mesGratis.dispose();
     super.dispose();
   }
 
@@ -198,14 +211,18 @@ class _FluxoDoTeoState extends ConsumerState<FluxoDoTeo> {
   Future<void> _abrirConvite() async {
     await abrirSheet<void>(
       context,
-      (contexto) => ConviteDoTeo(
-        usados: _porDia - (_restantes ?? 0),
-        total: _porDia,
-        aoAssinar: () {
-          Navigator.of(contexto).pop();
-          widget.aoAbrirPro();
-        },
-        aoUsarComandoGratis: () => Navigator.of(contexto).pop(),
+      (contexto) => ValueListenableBuilder<bool>(
+        valueListenable: _mesGratis,
+        builder: (_, mesGratis, __) => ConviteDoTeo(
+          usados: _porDia - (_restantes ?? 0),
+          total: _porDia,
+          aoAssinar: () {
+            Navigator.of(contexto).pop();
+            widget.aoAbrirPro();
+          },
+          aoUsarComandoGratis: () => Navigator.of(contexto).pop(),
+          mesGratis: mesGratis,
+        ),
       ),
     );
   }

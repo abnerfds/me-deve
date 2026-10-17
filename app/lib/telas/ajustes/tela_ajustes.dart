@@ -38,6 +38,7 @@ class TelaAjustes extends StatelessWidget {
     this.perfil,
     required this.versao,
     this.precoDoPro,
+    this.mesGratis = true,
     this.avisoDeFalha,
     this.semInternet = false,
     this.falhasSeguidas = 0,
@@ -87,6 +88,9 @@ class TelaAjustes extends StatelessWidget {
 
   /// O preço do Pro dito pela loja, quando ela já respondeu.
   final String? precoDoPro;
+
+  /// Se o Google oferece o mês grátis a esta conta (`OfertaDoPro.mesGratis`).
+  final bool mesGratis;
   final bool semInternet;
   final int falhasSeguidas;
   final VoidCallback? aoFalarComSuporte;
@@ -200,7 +204,7 @@ class TelaAjustes extends StatelessWidget {
         if (dados.pro)
           CardDeAssinaturaAtiva(aoAbrir: aoAbrirPro, emCarencia: dados.emCarencia)
         else
-          CardDoPro(aoAssinar: aoAbrirPro, preco: precoDoPro),
+          CardDoPro(aoAssinar: aoAbrirPro, preco: precoDoPro, mesGratis: mesGratis),
         const SizedBox(height: Medidas.espaco12),
         _rodape(context),
       ],

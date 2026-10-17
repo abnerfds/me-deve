@@ -72,7 +72,7 @@ async def test_email_repetido_responde_409_com_a_mensagem_de_11b(cliente: AsyncC
         (
             {"nome": "Marina", "email": "marina@gmail.com", "senha": "12345"},
             "senha",
-            "A senha precisa ter pelo menos 6 caracteres",
+            "A senha precisa ter pelo menos 8 caracteres",
             "RN-004",
         ),
     ],
@@ -209,7 +209,7 @@ async def test_esqueci_senha_responde_202_para_quem_nao_tem_conta(
 
 
 async def test_login_tem_limite_de_tentativas(cliente: AsyncClient, marina: Conta) -> None:
-    """RN-165 — força bruta contra senha de seis caracteres, não.
+    """RN-165 — força bruta contra senha, não.
 
     Cada tentativa custa um Argon2 inteiro (RN-101 confere o hash falso mesmo sem conta), então
     sem teto o próprio login vira negação de serviço por CPU.
@@ -479,7 +479,7 @@ async def test_redefinir_derruba_as_sessoes_abertas(
     """RN-104 — quem redefiniu a senha invalida o que estava aberto em outro aparelho."""
     await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
     await cliente.post(
-        "/auth/redefinir", json={"token": token_do_link(correio), "nova_senha": "abc123"}
+        "/auth/redefinir", json={"token": token_do_link(correio), "nova_senha": "abc12345"}
     )
     renovacao = await cliente.post(
         "/auth/renovar", json={"token_de_renovacao": marina.token_de_renovacao}
@@ -495,9 +495,11 @@ async def test_link_de_redefinicao_e_de_uso_unico(
     token = token_do_link(correio)
 
     assert (
-        await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "abc123"})
+        await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "abc12345"})
     ).status_code == 204
-    repetido = await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "def456"})
+    repetido = await cliente.post(
+        "/auth/redefinir", json={"token": token, "nova_senha": "def45678"}
+    )
     assert repetido.status_code == 401
     assert repetido.json()["mensagem"] == "Esse link expirou. Peça um novo."
 
@@ -512,7 +514,9 @@ async def test_link_de_redefinicao_expira_em_uma_hora(
     depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=61))
     aplicacao.dependency_overrides[obter_relogio] = lambda: depois
 
-    resposta = await cliente.post("/auth/redefinir", json={"token": token, "nova_senha": "abc123"})
+    resposta = await cliente.post(
+        "/auth/redefinir", json={"token": token, "nova_senha": "abc12345"}
+    )
     assert resposta.status_code == 401
 
 
@@ -561,7 +565,7 @@ async def test_esqueci_senha_responde_202_mesmo_com_o_correio_fora(
 
 async def test_token_de_redefinicao_desconhecido_responde_401(cliente: AsyncClient) -> None:
     resposta = await cliente.post(
-        "/auth/redefinir", json={"token": "nao-existe", "nova_senha": "abc123"}
+        "/auth/redefinir", json={"token": "nao-existe", "nova_senha": "abc12345"}
     )
     assert resposta.status_code == 401
 
@@ -575,7 +579,7 @@ async def test_redefinicao_valida_o_tamanho_da_nova_senha(
         "/auth/redefinir", json={"token": token_do_link(correio), "nova_senha": "123"}
     )
     assert resposta.status_code == 422
-    assert resposta.json()["mensagem"] == "A senha precisa ter pelo menos 6 caracteres"
+    assert resposta.json()["mensagem"] == "A senha precisa ter pelo menos 8 caracteres"
 
 
 # ---------------------------------------------------------------------------

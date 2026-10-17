@@ -250,7 +250,7 @@ class CardDeAssinaturaAtiva extends StatelessWidget {
 }
 
 class CardDoPro extends StatelessWidget {
-  const CardDoPro({required this.aoAssinar, this.preco, super.key});
+  const CardDoPro({required this.aoAssinar, this.preco, this.mesGratis = true, super.key});
 
   final VoidCallback aoAssinar;
 
@@ -258,6 +258,9 @@ class CardDoPro extends StatelessWidget {
   /// o que a loja informou. Nulo enquanto a loja não respondeu — aí a linha fala só do que não
   /// depende de preço.
   final String? preco;
+
+  /// Falso para quem já usou o mês grátis: some o selo, e o botão e a linha param de prometê-lo.
+  final bool mesGratis;
 
   @override
   Widget build(BuildContext context) {
@@ -280,18 +283,20 @@ class CardDoPro extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: Medidas.espaco8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: context.cores.acao,
-                  borderRadius: Medidas.raioPillBorda,
+              if (mesGratis) ...[
+                const SizedBox(width: Medidas.espaco8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: context.cores.acao,
+                    borderRadius: Medidas.raioPillBorda,
+                  ),
+                  child: Text(
+                    '1º MÊS GRÁTIS',
+                    style: Tipos.selo.copyWith(color: context.cores.sobreAcao),
+                  ),
                 ),
-                child: Text(
-                  '1º MÊS GRÁTIS',
-                  style: Tipos.selo.copyWith(color: context.cores.sobreAcao),
-                ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
@@ -303,13 +308,16 @@ class CardDoPro extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _BotaoDoPro(rotulo: 'Experimentar 1 mês grátis', aoTocar: aoAssinar),
+          _BotaoDoPro(
+            rotulo: mesGratis ? 'Experimentar 1 mês grátis' : 'Assinar o Pro',
+            aoTocar: aoAssinar,
+          ),
           const SizedBox(height: Medidas.espaco8),
           Center(
             child: Text(
               preco == null
                   ? 'cancele quando quiser pelo Google Play'
-                  : 'depois $preco/mês · cancele pelo Google Play',
+                  : '${mesGratis ? 'depois ' : ''}$preco/mês · cancele pelo Google Play',
               style: Tipos.minimo.copyWith(color: context.cores.acaoEscura),
               textAlign: TextAlign.center,
             ),

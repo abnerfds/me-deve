@@ -78,17 +78,17 @@ def test_email_invalido_tem_a_mensagem_de_11b(invalido: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("curta", ["", "12345", "abcde"])
+@pytest.mark.parametrize("curta", ["", "12345", "abcdefg"])
 def test_senha_curta_tem_a_mensagem_de_8b(curta: str) -> None:
     """RN-004."""
     with pytest.raises(ErroDeRegra) as erro:
         validacoes.exigir_senha(curta)
-    assert erro.value.mensagem == "A senha precisa ter pelo menos 6 caracteres"
+    assert erro.value.mensagem == "A senha precisa ter pelo menos 8 caracteres"
 
 
-def test_senha_de_seis_caracteres_e_aceita() -> None:
-    """RN-004 — "Pelo menos 6 caracteres" é inclusivo."""
-    assert validacoes.exigir_senha("123456") == "123456"
+def test_senha_de_oito_caracteres_e_aceita() -> None:
+    """RN-004 — "Pelo menos 8 caracteres" é inclusivo; sete, não (`abcdefg` acima)."""
+    assert validacoes.exigir_senha("12345678") == "12345678"
 
 
 def test_senha_longa_demais_e_recusada() -> None:

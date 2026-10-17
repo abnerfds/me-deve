@@ -25,6 +25,7 @@ void main() {
       VoidCallback? aoVoltar,
       String preco = r'R$ 7,99',
       bool comprando = false,
+      bool mesGratis = true,
       String? erro,
     }) {
       return MaterialApp(
@@ -34,6 +35,7 @@ void main() {
           aoVoltar: aoVoltar ?? () {},
           preco: preco,
           comprando: comprando,
+          mesGratis: mesGratis,
           erro: erro,
         ),
       );
@@ -48,6 +50,16 @@ void main() {
         find.text('Sem anúncios, sem limites e com um assistente que ouve você'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('sem o mês grátis, a faixa e o botão não o prometem', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(mesGratis: false));
+
+      expect(find.text('1º MÊS GRÁTIS'), findsNothing);
+      expect(find.text('Assinar o Pro'), findsOneWidget);
+      // E o leitor de tela também não: o rótulo da faixa nasce sem a oferta.
+      expect(find.bySemanticsLabel(r'cancele quando quiser, R$ 7,99/mês'), findsOneWidget);
     });
 
     testWidgets('os três benefícios, com o Téo em destaque', (tester) async {

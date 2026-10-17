@@ -267,7 +267,7 @@ void main() {
 
       expect(find.text('Alterar senha'), findsOneWidget);
       expect(find.text('Esqueci minha senha'), findsOneWidget);
-      expect(find.text('Pelo menos 6 caracteres.'), findsOneWidget);
+      expect(find.text('Pelo menos 8 caracteres.'), findsOneWidget);
       expect(find.text('Salvar nova senha'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(2));
     });
@@ -277,11 +277,25 @@ void main() {
       var salvou = false;
       await tester.pumpWidget(tela(aoSalvar: (_, __) => salvou = true));
 
-      await tester.enterText(find.byType(TextField).last, '12345');
+      await tester.enterText(find.byType(TextField).last, '1234567');
       await tester.tap(find.text('Salvar nova senha'));
       await tester.pump();
 
-      expect(find.text('A senha precisa ter pelo menos 6 caracteres'), findsOneWidget);
+      expect(find.text('A senha precisa ter pelo menos 8 caracteres'), findsOneWidget);
+      expect(salvou, isFalse);
+    });
+
+    testWidgets('a senha nova conta caracteres como o servidor', (tester) async {
+      // Sete emojis: catorze unidades UTF-16, sete caracteres — o servidor recusa (RN-004).
+      usarFrameDoDesign(tester);
+      var salvou = false;
+      await tester.pumpWidget(tela(aoSalvar: (_, __) => salvou = true));
+
+      await tester.enterText(find.byType(TextField).last, '😀😀😀😀😀😀😀');
+      await tester.tap(find.text('Salvar nova senha'));
+      await tester.pump();
+
+      expect(find.text('A senha precisa ter pelo menos 8 caracteres'), findsOneWidget);
       expect(salvou, isFalse);
     });
 

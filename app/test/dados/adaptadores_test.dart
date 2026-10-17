@@ -194,6 +194,7 @@ void main() {
         final oferta = await loja.oferta();
         expect(oferta?.id, 'pro_mensal');
         expect(oferta?.preco, r'R$ 7,99');
+        expect(oferta?.mesGratis, isTrue);
 
         await loja.abrirCompra(oferta!, conta: 'conta-da-marina');
         final item = plugin.comprado!.productDetails as GooglePlayProductDetails;
@@ -202,6 +203,18 @@ void main() {
         expect(plugin.comprado!.applicationUserName, 'conta-da-marina');
       },
     );
+
+    test('quem já usou o teste só recebe o plano-base: sem mês grátis', () async {
+      // O Google filtra a oferta grátis de quem já a usou; sobra o plano-base.
+      final soBase = assinatura()
+          .where((i) => (i as GooglePlayProductDetails).subscriptionIndex == 0)
+          .toList();
+
+      final oferta = await LojaDoPlay(PluginFalso(soBase)).oferta();
+
+      expect(oferta?.preco, r'R$ 7,99');
+      expect(oferta?.mesGratis, isFalse);
+    });
 
     test('compra avulsa (sem ofertas) usa o preço do próprio item', () async {
       final avulso = GooglePlayProductDetails.fromProductDetails(
@@ -220,7 +233,9 @@ void main() {
       );
       final plugin = PluginFalso(avulso);
 
-      expect((await LojaDoPlay(plugin).oferta())?.preco, r'R$ 9,99');
+      final oferta = await LojaDoPlay(plugin).oferta();
+      expect(oferta?.preco, r'R$ 9,99');
+      expect(oferta?.mesGratis, isFalse);
     });
 
     test('sem o produto no Play, não há oferta nem compra', () async {

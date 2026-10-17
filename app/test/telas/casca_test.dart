@@ -298,6 +298,16 @@ class LojaDeTeste implements Loja {
   }
 }
 
+/// A loja cuja oferta só chega quando o teste mandar — o Play que demora a responder.
+class LojaQueDemora extends LojaDeTeste {
+  LojaQueDemora(this._resposta);
+
+  final Future<OfertaDoPro?> _resposta;
+
+  @override
+  Future<OfertaDoPro?> oferta() => _resposta;
+}
+
 class EscutaDeTeste implements Escuta {
   EscutaDeTeste({this.tem = true, this.concede = true, this.texto = 'Carlos pagou cem'});
 
@@ -1807,6 +1817,33 @@ void main() {
       });
     });
 
+    testWidgets('1l e 2a — quem já usou o mês grátis não o vê prometido', (tester) async {
+      usarFrameDoDesign(tester);
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99', mesGratis: false),
+      );
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await rolarAteVer(tester, find.text('Assinar o Pro'));
+      await tester.pumpAndSettle();
+
+      // O card de `1l`: sem o selo, sem o "depois", sem a promessa no botão.
+      expect(find.text('1º MÊS GRÁTIS'), findsNothing);
+      expect(find.text(r'R$ 7,99/mês · cancele pelo Google Play'), findsOneWidget);
+
+      await tester.tap(find.text('Assinar o Pro'));
+      await tester.pumpAndSettle();
+
+      // E `2a` também: a faixa sem a oferta, o botão sem o mês grátis.
+      expect(find.text('1º MÊS GRÁTIS'), findsNothing);
+      expect(find.text('Assinar o Pro'), findsOneWidget);
+      expect(find.textContaining('mês grátis'), findsNothing);
+    });
+
     testWidgets('2a — a conta do Google que já assina restaura em vez de comprar', (tester) async {
       usarFrameDoDesign(tester);
       final loja = LojaDeTeste(
@@ -1904,9 +1941,10 @@ void main() {
       WidgetTester tester,
       ApiDeTeste api, {
       Escuta? escuta,
+      Loja? loja,
       bool comConvite = true,
     }) async {
-      await tester.pumpWidget(montar(api, escuta: escuta).arvore);
+      await tester.pumpWidget(montar(api, escuta: escuta, loja: loja).arvore);
       await tester.pumpAndSettle();
       // Toca na dica da barra, não no botão de microfone: sem permissão o botão dá lugar à
       // pílula de `12c`, e a barra inteira continua sendo o caminho para a conversa.
@@ -2204,6 +2242,54 @@ void main() {
 
       expect(find.text('Assinar Pro · 1 mês grátis'), findsOneWidget);
       expect(find.text('Seus comandos grátis de hoje acabaram'), findsOneWidget);
+    });
+
+    testWidgets('4f — a resposta do Play que chega com o convite aberto o corrige', (tester) async {
+      usarFrameDoDesign(tester);
+      // O convite de entrada abre assim que a conversa chega — antes, às vezes, do Play.
+      final resposta = Completer<OfertaDoPro?>();
+      final loja = LojaQueDemora(resposta.future);
+      final api = apiComInicio()..responder('GET /teo/mensagens', 200, conversaDoTeo());
+
+      await tester.pumpWidget(montar(api, loja: loja).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Falar com o Téo')));
+      await tester.pumpAndSettle();
+      expect(find.text('Assinar Pro · 1 mês grátis'), findsOneWidget);
+
+      resposta.complete(const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99', mesGratis: false));
+      await tester.pumpAndSettle();
+
+      // O sheet é outra rota: sem o notificador, a promessa ficava enquanto ele estivesse aberto.
+      expect(find.text('Usar comando grátis'), findsOneWidget);
+      expect(find.textContaining('mês grátis'), findsNothing);
+    });
+
+    testWidgets('4f — quem já usou o mês grátis não o vê prometido no convite', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: 1))
+        ..responder('POST /teo/mensagens', 402, {
+          'mensagem': 'Seus comandos grátis de hoje acabaram.',
+          'campo': null,
+          'regra': 'RN-144',
+        });
+      // O Google não oferece o teste a esta conta: a folha cobraria na hora.
+      final loja = LojaDeTeste(
+        oferecida: const OfertaDoPro(id: 'pro_mensal', preco: r'R$ 7,99', mesGratis: false),
+      );
+
+      await abrirTeo(tester, api, loja: loja);
+      await tester.enterText(find.byType(TextField), 'oi');
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Enviar'));
+      await tester.pumpAndSettle();
+
+      // O convite abriu, e nada promete o mês grátis: "Assinar Pro" é o botão dele e a pílula
+      // do cabeçalho do Téo (`12c`), que já dizia isso.
+      expect(find.text('Usar comando grátis'), findsOneWidget);
+      expect(find.text('Assinar Pro'), findsNWidgets(2));
+      expect(find.textContaining('mês grátis'), findsNothing);
     });
 
     testWidgets('RN-145 — o 402 do Pro não zera os comandos grátis', (tester) async {
