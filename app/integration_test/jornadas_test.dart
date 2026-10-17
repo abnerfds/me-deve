@@ -53,31 +53,51 @@ const senha = 'senha-da-jornada';
   );
 }
 
+/// Espera a tela chegar ao passo seguinte sem exigir que **toda** animação pare.
+///
+/// `pumpAndSettle` espera o último quadro animado — e o orbe do Téo, no Início, anima sem fim com
+/// o movimento ligado (nos testes de widget ele fica desligado, `flutter_test_config.dart`). Cada
+/// jornada esgotava os dez minutos ali. Aqui são quadros por um tempo fixo, que cobre a ida à API.
+Future<void> assentar(WidgetTester tester, [Duration por = const Duration(seconds: 1)]) async {
+  final fim = DateTime.now().add(por);
+  while (DateTime.now().isBefore(fim)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Depois de cada `enterText` vem um `pump`: o botão acende pelo conteúdo do campo (`12d`), e só
+/// no quadro seguinte ele aceita o toque — sem isso, cada "Continuar" ficava um passo atrasado.
 Future<void> criarConta(WidgetTester tester, String email) async {
   await tester.tap(find.text('Continuar'));
-  await tester.pumpAndSettle();
+  await assentar(tester);
 
   await tester.enterText(find.byType(TextField), 'Marina');
+
+  await tester.pump();
   await tester.tap(find.text('Continuar'));
-  await tester.pumpAndSettle();
+  await assentar(tester);
 
   await tester.enterText(find.byType(TextField), email);
+
+  await tester.pump();
   await tester.tap(find.text('Continuar'));
-  await tester.pumpAndSettle();
+  await assentar(tester);
 
   await tester.enterText(find.byType(TextField), senha);
+
+  await tester.pump();
   await tester.tap(find.text('Criar conta'));
-  await tester.pumpAndSettle(const Duration(seconds: 5));
+  await assentar(tester, const Duration(seconds: 3));
 }
 
 /// Sai da conta por `1l` — o sheet de `9b` confirma.
 Future<void> sair(WidgetTester tester) async {
   await tester.tap(find.text('Ajustes'));
-  await tester.pumpAndSettle();
+  await assentar(tester);
   await tester.tap(find.text('Sair da conta'));
-  await tester.pumpAndSettle();
+  await assentar(tester);
   await tester.tap(find.text('Sair'));
-  await tester.pumpAndSettle(const Duration(seconds: 5));
+  await assentar(tester, const Duration(seconds: 3));
 }
 
 /// Entra por `8c`. Sair leva direto para lá: quem já esteve dentro tem conta (RN-102).
@@ -85,9 +105,12 @@ Future<void> entrar(WidgetTester tester, String email) async {
   expect(find.text('Bom te ver de novo'), findsOneWidget);
 
   await tester.enterText(find.byType(TextField).first, email);
+
+  await tester.pump();
   await tester.enterText(find.byType(TextField).at(1), senha);
+  await tester.pump();
   await tester.tap(find.text('Entrar').last);
-  await tester.pumpAndSettle(const Duration(seconds: 5));
+  await assentar(tester, const Duration(seconds: 3));
 }
 
 Future<void> criarDivida(
@@ -96,12 +119,18 @@ Future<void> criarDivida(
   required String centavos,
 }) async {
   await tester.tap(find.bySemanticsLabel('Nova dívida'));
-  await tester.pumpAndSettle();
+  await assentar(tester);
 
   await tester.enterText(find.byType(TextField).first, nome);
-  await tester.enterText(find.byType(TextField).at(1), centavos);
-  await tester.tap(find.textContaining('Salvar'));
-  await tester.pumpAndSettle(const Duration(seconds: 5));
+  await assentar(tester);
+  // Reconhecido o nome (`7a`), o campo dá lugar ao cartão da pessoa e o valor passa a ser o
+  // primeiro campo — o mesmo que o teste de widget de `7a` faz.
+  final reconhecido = find.textContaining('Adicionar às dívidas').evaluate().isNotEmpty;
+  await tester.enterText(find.byType(TextField).at(reconhecido ? 0 : 1), centavos);
+  await tester.pump();
+  // "Salvar" na primeira; "Adicionar às dívidas de …" quando o nome já deve (`7a`, RN-011).
+  await tester.tap(find.textContaining(RegExp('^(Salvar|Adicionar às dívidas)')));
+  await assentar(tester, const Duration(seconds: 3));
 }
 
 void main() {
@@ -110,7 +139,7 @@ void main() {
   testWidgets('primeiro uso: conta, lista vazia, primeira dívida', (tester) async {
     final email = emailNovo();
     await tester.pumpWidget(montarApp().arvore);
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     await criarConta(tester, email);
     // `1f` — a lista vazia é o que se vê ao entrar pela primeira vez.
@@ -120,7 +149,7 @@ void main() {
 
     // Voltando do detalhe, a pessoa está na lista com o valor emprestado.
     await tester.tap(find.bySemanticsLabel('Voltar'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
     expect(find.text('Carlos Silva'), findsOneWidget);
     expect(find.textContaining('600,00'), findsWidgets);
   });
@@ -129,12 +158,12 @@ void main() {
     final email = emailNovo();
     final montado = montarApp();
     await tester.pumpWidget(montado.arvore);
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     await criarConta(tester, email);
     await criarDivida(tester, nome: 'Ana Beatriz', centavos: '40000');
     await tester.tap(find.bySemanticsLabel('Voltar'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     // Sair e voltar por `8c`: é o login de verdade, com a sessão nova vindo do servidor.
     await sair(tester);
@@ -142,50 +171,51 @@ void main() {
 
     expect(find.text('Ana Beatriz'), findsOneWidget);
     // O topo de `5a` mostra o que ainda falta receber, e nada foi pago ainda.
-    expect(find.text(r'R$ 400'), findsWidgets);
+    expect(find.text(r'R$ 400,00'), findsWidgets);
 
     await tester.tap(find.text('Ana Beatriz'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     // `1i` — registrar pagamento; o saldo cai na hora.
     await tester.tap(find.text('Registrar pagamento'));
-    await tester.pumpAndSettle();
+    await assentar(tester);
     await tester.enterText(find.byType(TextField).first, '10000');
     await tester.pump();
+    await tester.pump();
     await tester.tap(find.text('Confirmar pagamento'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     expect(find.text(r'R$ 300,00'), findsWidgets);
-    expect(find.textContaining('Pago: '), findsWidgets);
+    expect(find.textContaining('Já pagou'), findsWidgets);
 
     // A cobrança monta a URL do WhatsApp, sem sair do app.
     await tester.tap(find.text('Cobrar pelo WhatsApp'));
-    await tester.pumpAndSettle();
+    await assentar(tester);
     expect(montado.saidas.mensagens.single, contains('Ana'));
     expect(montado.saidas.mensagens.single, contains('300'));
 
     // Quitar encerra com o que já foi pago (RN-055): o saldo vai a zero e o botão de quitar
     // some, porque não há mais o que encerrar.
     await tester.tap(find.text('Marcar como quitado'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
     expect(find.text(r'R$ 0,00'), findsWidgets);
     expect(find.text('Marcar como quitado'), findsNothing);
 
     // E a pessoa sai da lista principal: quem acertou tudo vive em `11c`.
     await tester.tap(find.bySemanticsLabel('Voltar'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
     expect(find.text('Ninguém te deve por aqui'), findsOneWidget);
   });
 
   testWidgets('duas dívidas: conta agregada e pagamento na dívida escolhida', (tester) async {
     final email = emailNovo();
     await tester.pumpWidget(montarApp().arvore);
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     await criarConta(tester, email);
     await criarDivida(tester, nome: 'João Pedro', centavos: '50000');
     await tester.tap(find.bySemanticsLabel('Voltar'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     // `7a` — o mesmo nome anexa à conta de quem já deve (RN-011).
     await criarDivida(tester, nome: 'João Pedro', centavos: '30000');
@@ -197,15 +227,17 @@ void main() {
     // `7c` — pagar escolhendo de qual dívida abater. Sem escolher, o rateio começaria pela
     // mais antiga (a de R$ 500) e a jornada não provaria nada sobre a escolha.
     await tester.tap(find.text('Registrar pagamento'));
-    await tester.pumpAndSettle();
+    await assentar(tester);
     expect(find.text('Mais antiga primeiro'), findsOneWidget);
     await tester.tap(find.textContaining(r'Dívida · R$ 300'));
     await tester.pump();
 
     await tester.enterText(find.byType(TextField).first, '30000');
+
+    await tester.pump();
     await tester.pump();
     await tester.tap(find.text('Confirmar pagamento'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     // A dívida escolhida — a mais nova — é a que fechou; a mais antiga continua inteira.
     expect(find.text('quitada'), findsOneWidget);
@@ -216,12 +248,12 @@ void main() {
     final email = emailNovo();
     final montado = montarApp();
     await tester.pumpWidget(montado.arvore);
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     await criarConta(tester, email);
     await criarDivida(tester, nome: 'Bianca Ramos', centavos: '8000');
     await tester.tap(find.bySemanticsLabel('Voltar'));
-    await tester.pumpAndSettle(const Duration(seconds: 5));
+    await assentar(tester, const Duration(seconds: 3));
 
     final tokenInicial = await montado.cofre.ler('token_de_acesso');
     expect(tokenInicial, isNotEmpty);
@@ -232,11 +264,11 @@ void main() {
     // de que a variável chegou é a comparação do token no fim — sem ela, esperar não provaria
     // nada.
     await Future<void>.delayed(const Duration(seconds: 70));
-    await tester.pumpAndSettle();
+    await assentar(tester);
 
     // Uma ação qualquer depois do vencimento: renova por baixo e segue (RN-102).
     await tester.tap(find.text('Resumo'));
-    await tester.pumpAndSettle(const Duration(seconds: 10));
+    await assentar(tester, const Duration(seconds: 6));
 
     expect(find.text('Entrar'), findsNothing);
     expect(find.textContaining('Recebi em'), findsWidgets);

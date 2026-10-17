@@ -13,6 +13,7 @@ import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/tema.dart';
+import 'package:medeve/estado/avisos.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/estado/vigia_de_compras.dart';
 import 'package:medeve/estado/tema.dart';
@@ -636,6 +637,12 @@ void main() {
 
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(find.bySemanticsLabel('Nova dívida'), findsOneWidget);
+      // O arnês da casca registra o próprio observador: sem esta conferência, tirá-lo da raiz
+      // do app deixava a suíte verde e o aviso de volta sobre os botões do calendário.
+      expect(
+        tester.widget<MaterialApp>(find.byType(MaterialApp)).navigatorObservers,
+        contains(isA<EsconderAvisoAoAbrir>()),
+      );
       // `22a` — o Téo vive na barra de abas, e o disco aparece com ou sem microfone: a
       // permissão é assunto da conversa, não do Início.
       expect(find.bySemanticsLabel(RegExp('^Falar com o Téo')), findsOneWidget);

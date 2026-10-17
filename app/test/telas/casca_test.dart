@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,8 @@ import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
+import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
 import 'package:medeve/design/componentes/ajustes.dart';
@@ -25,6 +28,7 @@ import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/telas/pro/fluxo_pro.dart';
 import 'package:medeve/telas/teo/sheet_de_escuta.dart';
 import 'package:medeve/design/tema.dart';
+import 'package:medeve/estado/avisos.dart';
 import 'package:medeve/estado/provedores.dart';
 import 'package:medeve/estado/vigia_de_compras.dart';
 import 'package:medeve/estado/tema.dart';
@@ -405,6 +409,7 @@ Future<void> tocarNoTeo(WidgetTester tester) async {
             theme: construirTema(),
             darkTheme: construirTemaEscuro(),
             themeMode: ref.watch(temaEscolhidoProvider),
+            navigatorObservers: [EsconderAvisoAoAbrir()],
             // A mesma configuração de idioma da raiz do app: o calendário depende dela.
             locale: const Locale('pt', 'BR'),
             supportedLocales: const [Locale('pt', 'BR')],
@@ -456,6 +461,15 @@ Map<String, dynamic> comPagamentoNaDivida() => detalhe(
     ),
   ],
 );
+
+/// O aviso inteiro acima de [alvo]: tocar nele não acerta o aviso.
+void esperarAvisoAcimaDe(WidgetTester tester, Finder alvo) {
+  expect(
+    tester.getRect(find.byType(ToastDoTeo)).bottom,
+    lessThanOrEqualTo(tester.getRect(alvo).top),
+    reason: 'o aviso cobre $alvo',
+  );
+}
 
 void main() {
   group('navegação do Início', () {
@@ -597,13 +611,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Adicionar às dívidas do Carlos'), findsOneWidget);
+      expect(find.text('Adicionar às dívidas de Carlos'), findsOneWidget);
       expect(find.text('Salvar dívida'), findsNothing);
 
       // O campo de nome deu lugar ao cartão da pessoa (`7a`), então o valor é o primeiro campo.
       await tester.enterText(find.byType(TextField).first, '3000');
       await tester.pump();
-      await tester.tap(find.text('Adicionar às dívidas do Carlos'));
+      await tester.tap(find.text('Adicionar às dívidas de Carlos'));
       await tester.pumpAndSettle();
 
       // Vai o nome como está guardado, não como foi digitado: é a mesma pessoa (RN-011).
@@ -819,6 +833,71 @@ void main() {
       expect(api.corpos.last['valor_centavos'], 10000);
       expect(find.text(r'Pagamento de R$ 100,00 anotado'), findsOneWidget);
       expect(find.text('Desfazer'), findsOneWidget);
+    });
+
+    testWidgets('o aviso de "Desfazer" não cobre as ações do rodapé', (tester) async {
+      // A jornada em emulador achou: o aviso, fixo no fim da tela, cobria "Marcar como
+      // quitado" — quem pagava e quitava em seguida tocava no aviso, e nada acontecia.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await abrirDetalhe(tester, api);
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      final aviso = tester.getRect(find.byType(ToastDoTeo));
+      for (final acao in ['Registrar pagamento', 'Cobrar pelo WhatsApp', 'Marcar como quitado']) {
+        final botao = tester.getRect(find.text(acao));
+        expect(aviso.bottom, lessThanOrEqualTo(botao.top), reason: 'o aviso cobre "$acao"');
+      }
+      // E o toque no botão chega ao botão.
+      final alvo = tester.hitTestOnBinding(tester.getCenter(find.text('Marcar como quitado')));
+      expect(
+        alvo.path.any(
+          (e) =>
+              e.target is RenderParagraph &&
+              (e.target as RenderParagraph).text.toPlainText() == 'Marcar como quitado',
+        ),
+        isTrue,
+      );
+    });
+
+    testWidgets('de volta ao Início, o aviso que veio junto fica acima das abas', (tester) async {
+      // A reserva do detalhe ficava valendo depois de fechado, ou o Início não tinha a sua: o
+      // aviso caía em cima de "Resumo" e "Ajustes".
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await abrirDetalhe(tester, api);
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ToastDoTeo), findsOneWidget);
+      esperarAvisoAcimaDe(tester, find.byType(BarraDeAbas));
+      // E do FAB, que fica acima das abas.
+      esperarAvisoAcimaDe(tester, find.byType(BotaoNovaDivida));
     });
 
     testWidgets('RN-120 — "Desfazer" chama o journal e avisa', (tester) async {
@@ -4579,6 +4658,8 @@ void main() {
       // O recorte montado continua na tela: fechar a folha jogaria fora a escolha inteira.
       expect(find.text('Gerar planilha'), findsOneWidget);
       expect(find.textContaining('Não consegui'), findsWidgets);
+      // E quem quer tentar de novo toca no botão, não no aviso.
+      esperarAvisoAcimaDe(tester, find.text('Gerar planilha'));
     });
 
     testWidgets('`25b` — o PDF sai pelo mesmo caminho, com o outro título', (tester) async {
@@ -5501,6 +5582,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Editar dívida'), findsOneWidget);
+    });
+
+    testWidgets('o aviso do pagamento registrado na edição fica acima do rodapé dela', (
+      tester,
+    ) async {
+      // Valia a reserva do detalhe, que está atrás: o aviso caía em cima de "Apagar esta dívida".
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await abrirEdicao(tester, api);
+      await tester.tap(find.bySemanticsLabel('+ Registrar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar dívida'), findsOneWidget);
+      esperarAvisoAcimaDe(tester, find.text('Salvar alterações'));
+      esperarAvisoAcimaDe(tester, find.text('Apagar esta dívida'));
     });
   });
 

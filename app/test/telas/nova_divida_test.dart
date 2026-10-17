@@ -360,7 +360,7 @@ void main() {
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(find.text('C'), findsOneWidget);
       expect(find.textContaining('já te deve', findRichText: true), findsOneWidget);
-      expect(find.text('Adicionar às dívidas do Carlos'), findsOneWidget);
+      expect(find.text('Adicionar às dívidas de Carlos'), findsOneWidget);
       expect(find.text('Salvar dívida'), findsNothing);
     });
 
@@ -389,7 +389,7 @@ void main() {
       );
 
       await tester.enterText(find.byType(TextField).first, '3000');
-      await tester.tap(find.text('Adicionar às dívidas do Carlos'));
+      await tester.tap(find.text('Adicionar às dívidas de Carlos'));
       await tester.pump();
 
       expect(enviados?.nome, 'Carlos Silva');

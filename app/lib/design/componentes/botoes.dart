@@ -406,7 +406,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                     ),
                     const SizedBox(width: Medidas.espaco8),
                   ],
-                  // Rótulos longos — "Adicionar às dívidas do Carlos" — encolhem em vez de
+                  // Rótulos longos — "Adicionar às dívidas de Carlos" — encolhem em vez de
                   // estourar a linha numa tela estreita.
                   Flexible(
                     child: Text(

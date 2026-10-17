@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../estado/avisos.dart';
 import '../../estado/momento_do_teo.dart';
 import 'package:medeve_api/api.dart';
 import '../../dados/dinheiro.dart';
@@ -161,17 +162,25 @@ class _TelaInicioState extends State<TelaInicio> {
                   Expanded(child: _miolo(context)),
                   // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
                   // monetizar e o primeiro uso precisa ser limpo (RN-150).
-                  if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
-                  BarraDeAbas(
-                    ativa: Aba.inicio,
-                    aoTrocar: widget.aoTrocarAba,
-                    // `11a` não tem o Téo: sem lista não há nada sobre o que perguntar.
-                    aoAbrirTeo: widget.estado == EstadoDoInicio.carregando
-                        ? null
-                        : widget.aoAbrirTeo,
-                    estadoDoTeo: _momento.estado,
-                    teoApressado: _temAtrasado,
-                    aoTerminarAReacao: _momento.terminouAReacao,
+                  // O aviso de "Desfazer" fica acima do anúncio e das abas, nunca por cima deles.
+                  ReservaDoAviso(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
+                        BarraDeAbas(
+                          ativa: Aba.inicio,
+                          aoTrocar: widget.aoTrocarAba,
+                          // `11a` não tem o Téo: sem lista não há nada sobre o que perguntar.
+                          aoAbrirTeo: widget.estado == EstadoDoInicio.carregando
+                              ? null
+                              : widget.aoAbrirTeo,
+                          estadoDoTeo: _momento.estado,
+                          teoApressado: _temAtrasado,
+                          aoTerminarAReacao: _momento.terminouAReacao,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -183,7 +192,7 @@ class _TelaInicioState extends State<TelaInicio> {
                       _alturaDasBarras(comAnuncio) +
                       Medidas.folgaDoFab +
                       MediaQuery.viewPaddingOf(context).bottom,
-                  child: BotaoNovaDivida(aoTocar: widget.aoNovaDivida),
+                  child: ReservaDoAviso(child: BotaoNovaDivida(aoTocar: widget.aoNovaDivida)),
                 ),
             ],
           ),

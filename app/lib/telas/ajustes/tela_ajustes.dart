@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../estado/avisos.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/ajustes.dart';
 import '../../design/componentes/exportacao.dart';
@@ -125,7 +126,13 @@ class TelaAjustes extends StatelessWidget {
                 // vertical — e o teclado voltava a uma aba já visitada em vez de seguir para o
                 // link seguinte.
                 Expanded(child: FocusTraversalGroup(child: _miolo(context))),
-                BarraDeAbas(ativa: Aba.ajustes, aoTrocar: aoTrocarAba, aoAbrirTeo: aoAbrirTeo),
+                ReservaDoAviso(
+                  child: BarraDeAbas(
+                    ativa: Aba.ajustes,
+                    aoTrocar: aoTrocarAba,
+                    aoAbrirTeo: aoAbrirTeo,
+                  ),
+                ),
               ],
             ),
             if (aviso != null)

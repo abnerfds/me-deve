@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart' as api;
 
+import '../../estado/avisos.dart';
 import '../../dados/datas.dart';
 import '../../dados/dinheiro.dart';
 import '../../design/componentes/botoes.dart';
@@ -92,9 +93,16 @@ class TelaResumo extends StatelessWidget {
               child: Text('Resumo', style: Tipos.tituloTela),
             ),
             Expanded(child: _miolo(context)),
-            if (mostrarAnuncio && estado == EstadoDoInicio.comDados && !_semDados)
-              BannerDeAnuncio(criativo: anuncio),
-            BarraDeAbas(ativa: Aba.resumo, aoTrocar: aoTrocarAba, aoAbrirTeo: aoAbrirTeo),
+            ReservaDoAviso(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (mostrarAnuncio && estado == EstadoDoInicio.comDados && !_semDados)
+                    BannerDeAnuncio(criativo: anuncio),
+                  BarraDeAbas(ativa: Aba.resumo, aoTrocar: aoTrocarAba, aoAbrirTeo: aoAbrirTeo),
+                ],
+              ),
+            ),
           ],
         ),
       ),

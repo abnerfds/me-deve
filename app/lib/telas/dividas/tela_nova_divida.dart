@@ -55,7 +55,7 @@ class DadosDaNovaDivida {
 /// `27d` — Nova dívida, e `7a` quando o nome digitado já existe.
 ///
 /// São a mesma tela: ao reconhecer alguém que já deve, aparece o aviso âmbar, o campo de nome
-/// vira o cartão da pessoa e o botão troca de "Salvar" para "Adicionar às dívidas do Carlos".
+/// vira o cartão da pessoa e o botão troca de "Salvar" para "Adicionar às dívidas de Carlos".
 /// A observação é o 5º campo — colapsada num link quando vazia, aberta quando já tem conteúdo.
 class TelaNovaDivida extends StatefulWidget {
   const TelaNovaDivida({
@@ -327,7 +327,9 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                 rotuloForte: true,
                 rotulo: reconhecido == null
                     ? 'Salvar dívida'
-                    : 'Adicionar às dívidas do ${_primeiroNome(reconhecido.nome)}',
+                    // "de", e não "do": o app não sabe o gênero de quem deve — "do Ana" saía
+                    // para toda mulher (o mesmo cuidado do aviso de `7a`, RN-011).
+                    : 'Adicionar às dívidas de ${_primeiroNome(reconhecido.nome)}',
                 carregando: widget.enviando,
                 aoTocar: _enviar,
               ),

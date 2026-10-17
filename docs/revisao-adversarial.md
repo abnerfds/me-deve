@@ -1486,3 +1486,29 @@ As duas decisões do dono que fechavam o código do lançamento. Duas rodadas do
   uma com teste.
 - Aceito: antes de o Play responder, ou sem loja no aparelho, as telas mostram a promessa — não
   há compra possível nesses casos.
+
+## AI. Décima nona rodada — as jornadas em emulador e o aviso que cobria ações
+
+As quatro jornadas de `integration_test` voltaram a passar em emulador contra a API real, e
+acharam o aviso de "Desfazer" em cima de "Marcar como quitado". A correção virou
+`ReservaDoAviso`. Três rodadas do `caca-defeito`: 4, 5 e 2; todos corrigidos ou aceitos abaixo.
+
+- [x] AI01 **Jornadas em dia** — `assentar` no lugar de `pumpAndSettle` (o orbe anima sem
+  fim), pump depois de cada `enterText`, campo de valor que muda de lugar com o reconhecimento
+  `7a`, e os textos atuais. Botão de `7a` diz "Adicionar às dívidas de <primeiro nome>".
+- [x] AI02 [ALTA] O aviso, fixo no fim da tela, cobria as ações do rodapé de `1h`. Agora fica
+  acima de toda `ReservaDoAviso` da tela da frente: detalhe, Início (anúncio, abas e FAB), Resumo,
+  Ajustes, `11d` e o sheet de exportar.
+- [x] AI03 [MÉDIA] Medida só no build: com o teclado descendo, a reserva ficava alta (o
+  `Scaffold` tira o `viewInsets` do corpo). Mede depois de todo quadro.
+- [x] AI04 [MÉDIA] A reserva do detalhe valia em `11d`, por cima dele. Só a rota da frente vale.
+- [x] AI05 [ALTA] Valia a última medida: o aviso passava das abas para o FAB. Vale a maior.
+- [x] AI06 [MÉDIA] Com o teclado aberto, o aviso subia para o campo em foco. Fica atrás do
+  teclado e volta quando ele desce.
+- [x] AI07 [MÉDIA] Sobre o calendário, o aviso cobria "Cancelar" e "OK". `EsconderAvisoAoAbrir`
+  o tira a cada diálogo ou sheet.
+- [x] AI08 [BAIXA] O registro do observador na raiz e a regra do máximo não tinham teste que
+  os visse. Agora têm, com prova de vermelho.
+- Aceito: em tela pequena o aviso pode cobrir conteúdo que rola (cartão de saldo, "+ Registrar"
+  de `11d`, itens de Ajustes). Ele se fecha sozinho em 6s e tem "fechar"; a regra é nunca cobrir
+  ação fixa.

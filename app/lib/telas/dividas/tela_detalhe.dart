@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../estado/avisos.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/detalhe.dart';
@@ -93,7 +94,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                 ),
               ),
               const SizedBox(height: 14),
-              _acoes(),
+              // O aviso de "Desfazer" sobe acima destes botões, em vez de cobrir o de quitar.
+              ReservaDoAviso(child: _acoes()),
             ],
           ),
         ),

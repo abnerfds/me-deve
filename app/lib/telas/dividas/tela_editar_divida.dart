@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../estado/avisos.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/formulario.dart';
@@ -324,20 +325,27 @@ class _TelaEditarDividaState extends State<TelaEditarDivida> {
                 ErroDeCampo(_erroSemCampo!),
               ],
               const SizedBox(height: Medidas.espaco16),
-              BotaoMeDeve.primario(
-                rotuloForte: true,
-                rotulo: 'Salvar alterações',
-                carregando: widget.enviando,
-                aoTocar: _salvar,
-              ),
-              const SizedBox(height: Medidas.espaco8),
-              Center(
-                child: BotaoDeTexto(
-                  rotulo: 'Apagar esta dívida',
-                  cor: context.cores.erro,
-                  // Com o "Salvar" em voo, apagar corria contra ele: os dois mexem na mesma
-                  // dívida, e os dois fecham a tela.
-                  aoTocar: widget.enviando ? null : widget.aoApagar,
+              ReservaDoAviso(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BotaoMeDeve.primario(
+                      rotuloForte: true,
+                      rotulo: 'Salvar alterações',
+                      carregando: widget.enviando,
+                      aoTocar: _salvar,
+                    ),
+                    const SizedBox(height: Medidas.espaco8),
+                    Center(
+                      child: BotaoDeTexto(
+                        rotulo: 'Apagar esta dívida',
+                        cor: context.cores.erro,
+                        // Com o "Salvar" em voo, apagar corria contra ele: os dois mexem na
+                        // mesma dívida, e os dois fecham a tela.
+                        aoTocar: widget.enviando ? null : widget.aoApagar,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

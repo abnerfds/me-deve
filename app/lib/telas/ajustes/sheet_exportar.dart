@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../estado/avisos.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/exportacao.dart';
 import '../../design/componentes/sheet.dart';
@@ -156,12 +157,15 @@ class SheetDeExportar extends StatelessWidget {
         const SizedBox(height: 18),
         _frase(),
         const SizedBox(height: 18),
-        BotaoMeDeve.primario(
-          rotulo: _rotuloDoBotao,
-          carregando: gerando,
-          // "Escolher datas" sem as duas datas não gera nada: o servidor recusaria (RN-176), e
-          // um erro depois do toque seria pior do que o botão parado.
-          aoTocar: recorte.completo ? aoGerar : null,
+        // O aviso de falha fica acima do botão: quem quer tentar de novo toca nele, e não no aviso.
+        ReservaDoAviso(
+          child: BotaoMeDeve.primario(
+            rotulo: _rotuloDoBotao,
+            carregando: gerando,
+            // "Escolher datas" sem as duas datas não gera nada: o servidor recusaria (RN-176), e
+            // um erro depois do toque seria pior do que o botão parado.
+            aoTocar: recorte.completo ? aoGerar : null,
+          ),
         ),
       ],
     );

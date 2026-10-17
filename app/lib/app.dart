@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'design/tema.dart';
+import 'estado/avisos.dart';
 import 'estado/tema.dart';
 import 'estado/provedores.dart';
 import 'estado/vigia_de_compras.dart';
@@ -83,6 +84,7 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
       darkTheme: construirTemaEscuro(),
       // `16d` — segue o sistema por padrão. A escolha manual em Ajustes sobrescreve isto.
       themeMode: ref.watch(temaEscolhidoProvider),
+      navigatorObservers: [EsconderAvisoAoAbrir()],
       // O app é só em pt-BR: sem isto, o seletor de data sai em inglês — e com `locale`
       // pt_BR sem os delegates ele nem abre.
       // A escala de fonte do sistema vale até 1,3× — o maior passo que os ajustes do Android
