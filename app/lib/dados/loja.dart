@@ -66,9 +66,25 @@ LeituraDaCompra lerCompra(PurchaseDetails compra, String produto) {
   );
 }
 
-// Fora da cobertura: adaptador sobre o plugin de compras. Nada aqui é verificável sem o Play
-// Console e um build assinado — o que sobra é a decisão em `VigiaDeCompras`, essa sim coberta.
-// coverage:ignore-start
+/// Qual oferta da assinatura `2a` vende (RN-140).
+///
+/// O plugin devolve um item por oferta, na ordem do Console — e a primeira pode ser o plano-base,
+/// sem o mês grátis que o botão promete. Vende-se a oferta cuja primeira fase é grátis, quando o
+/// Google a oferece a esta conta; senão, o plano-base.
+int indiceDaOferta(List<SubscriptionOfferDetailsWrapper> ofertas) {
+  final gratis = ofertas.indexWhere((o) => o.pricingPhases.first.priceAmountMicros == 0);
+  if (gratis >= 0) return gratis;
+  final base = ofertas.indexWhere((o) => o.offerId == null);
+  return base >= 0 ? base : 0;
+}
+
+/// O preço que a tela mostra: o da **última** fase, a que se repete. O plugin usa a primeira — e
+/// na oferta do mês grátis ela é "Grátis", que viraria "depois Grátis/mês" na tela.
+String precoRecorrente(SubscriptionOfferDetailsWrapper oferta) =>
+    oferta.pricingPhases.last.formattedPrice;
+
+/// O adaptador sobre o plugin. Testado com um plugin falso: é aqui que se decide **qual item**
+/// vai para a compra, e trocar o item certo por `itens.first` voltaria a cobrar sem o mês grátis.
 class LojaDoPlay implements Loja {
   LojaDoPlay([InAppPurchase? plugin]) : _plugin = plugin ?? InAppPurchase.instance;
 
@@ -77,12 +93,25 @@ class LojaDoPlay implements Loja {
   @override
   Future<bool> disponivel() => _plugin.isAvailable();
 
+  /// O item da vitrine que corresponde à oferta escolhida por [indiceDaOferta].
+  Future<GooglePlayProductDetails?> _daVitrine(String id) async {
+    final resposta = await _plugin.queryProductDetails({id});
+    final itens = resposta.productDetails.whereType<GooglePlayProductDetails>().toList();
+    if (itens.isEmpty) return null;
+    final ofertas = itens.first.productDetails.subscriptionOfferDetails;
+    if (ofertas == null || ofertas.isEmpty) return itens.first;
+    final indice = indiceDaOferta(ofertas);
+    return itens.firstWhere((i) => i.subscriptionIndex == indice, orElse: () => itens.first);
+  }
+
   @override
   Future<OfertaDoPro?> oferta() async {
-    final resposta = await _plugin.queryProductDetails({produtoDoPro});
-    if (resposta.productDetails.isEmpty) return null;
-    final detalhe = resposta.productDetails.first;
-    return OfertaDoPro(id: detalhe.id, preco: detalhe.price);
+    final item = await _daVitrine(produtoDoPro);
+    if (item == null) return null;
+    final ofertas = item.productDetails.subscriptionOfferDetails;
+    final indice = item.subscriptionIndex;
+    final preco = ofertas != null && indice != null ? precoRecorrente(ofertas[indice]) : item.price;
+    return OfertaDoPro(id: item.id, preco: preco);
   }
 
   @override
@@ -102,15 +131,11 @@ class LojaDoPlay implements Loja {
 
   @override
   Future<void> abrirCompra(OfertaDoPro oferta, {required String conta}) async {
-    final resposta = await _plugin.queryProductDetails({oferta.id});
-    if (resposta.productDetails.isEmpty) {
-      throw StateError('o Google Play não devolveu o produto ${oferta.id}');
-    }
+    // A mesma oferta que a tela mostrou: o plugin compra a do item que recebe.
+    final item = await _daVitrine(oferta.id);
+    if (item == null) throw StateError('o Google Play não devolveu o produto ${oferta.id}');
     await _plugin.buyNonConsumable(
-      purchaseParam: PurchaseParam(
-        productDetails: resposta.productDetails.first,
-        applicationUserName: conta,
-      ),
+      purchaseParam: PurchaseParam(productDetails: item, applicationUserName: conta),
     );
   }
 
@@ -120,7 +145,6 @@ class LojaDoPlay implements Loja {
   @override
   Future<void> concluir(PurchaseDetails compra) => _plugin.completePurchase(compra);
 }
-// coverage:ignore-end
 
 /// Loja que não vende — o padrão dos testes e de aparelho sem Play.
 class LojaIndisponivel implements Loja {

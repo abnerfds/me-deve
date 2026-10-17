@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/agenda.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
@@ -6,6 +8,8 @@ import 'package:medeve/dados/escuta.dart';
 import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/estado/chamada.dart';
 import 'package:timezone/data/latest_all.dart' as fusos;
@@ -104,6 +108,193 @@ void main() {
       expect(leitura.minha, isFalse);
       expect(leitura.encerra, isFalse);
       expect(leitura.aprovada, isFalse);
+    });
+  });
+
+  group('RN-140 — a oferta que `2a` vende', () {
+    SubscriptionOfferDetailsWrapper oferta({String? id, required List<(int, String)> fases}) =>
+        SubscriptionOfferDetailsWrapper(
+          basePlanId: 'mensal',
+          offerId: id,
+          offerTags: const [],
+          offerIdToken: 'token-${id ?? 'base'}',
+          pricingPhases: [
+            for (final (micros, preco) in fases)
+              PricingPhaseWrapper(
+                billingCycleCount: 1,
+                billingPeriod: 'P1M',
+                formattedPrice: preco,
+                priceAmountMicros: micros,
+                priceCurrencyCode: 'BRL',
+                recurrenceMode: RecurrenceMode.infiniteRecurring,
+              ),
+          ],
+        );
+    final base = oferta(fases: [(7990000, r'R$ 7,99')]);
+    final gratis = oferta(id: 'mes-gratis', fases: [(0, 'Grátis'), (7990000, r'R$ 7,99')]);
+
+    test('vende o mês grátis mesmo quando o Console o lista depois do plano-base', () {
+      expect(indiceDaOferta([base, gratis]), 1);
+      expect(indiceDaOferta([gratis, base]), 0);
+    });
+
+    test('sem o mês grátis para esta conta, vende o plano-base', () {
+      final outra = oferta(id: 'promo', fases: [(4990000, r'R$ 4,99'), (7990000, r'R$ 7,99')]);
+      expect(indiceDaOferta([outra, base]), 1);
+      // Nem plano-base: a primeira que houver.
+      expect(indiceDaOferta([outra]), 0);
+    });
+
+    test('o preço mostrado é o que se repete, e não o "Grátis" da primeira fase', () {
+      expect(precoRecorrente(gratis), r'R$ 7,99');
+      expect(precoRecorrente(base), r'R$ 7,99');
+    });
+  });
+
+  group('LojaDoPlay — o que vai para o plugin', () {
+    PricingPhaseWrapper fase(int micros, String preco) => PricingPhaseWrapper(
+      billingCycleCount: 1,
+      billingPeriod: 'P1M',
+      formattedPrice: preco,
+      priceAmountMicros: micros,
+      priceCurrencyCode: 'BRL',
+      recurrenceMode: RecurrenceMode.infiniteRecurring,
+    );
+    List<ProductDetails> assinatura() => GooglePlayProductDetails.fromProductDetails(
+      ProductDetailsWrapper(
+        description: 'Pro',
+        name: 'Pro',
+        productId: 'pro_mensal',
+        productType: ProductType.subs,
+        title: 'Me Deve Pro',
+        subscriptionOfferDetails: [
+          SubscriptionOfferDetailsWrapper(
+            basePlanId: 'mensal',
+            offerTags: const [],
+            offerIdToken: 'token-base',
+            pricingPhases: [fase(7990000, r'R$ 7,99')],
+          ),
+          SubscriptionOfferDetailsWrapper(
+            basePlanId: 'mensal',
+            offerId: 'mes-gratis',
+            offerTags: const [],
+            offerIdToken: 'token-gratis',
+            pricingPhases: [fase(0, 'Grátis'), fase(7990000, r'R$ 7,99')],
+          ),
+        ],
+      ),
+    );
+
+    test(
+      'mostra o preço que se repete e compra a oferta do mês grátis, em nome da conta',
+      () async {
+        final plugin = PluginFalso(assinatura());
+        final loja = LojaDoPlay(plugin);
+
+        final oferta = await loja.oferta();
+        expect(oferta?.id, 'pro_mensal');
+        expect(oferta?.preco, r'R$ 7,99');
+
+        await loja.abrirCompra(oferta!, conta: 'conta-da-marina');
+        final item = plugin.comprado!.productDetails as GooglePlayProductDetails;
+        // O plano-base vem primeiro na lista: `.first` venderia sem o mês grátis.
+        expect(item.offerToken, 'token-gratis');
+        expect(plugin.comprado!.applicationUserName, 'conta-da-marina');
+      },
+    );
+
+    test('compra avulsa (sem ofertas) usa o preço do próprio item', () async {
+      final avulso = GooglePlayProductDetails.fromProductDetails(
+        const ProductDetailsWrapper(
+          description: 'x',
+          name: 'x',
+          productId: 'pro_mensal',
+          productType: ProductType.inapp,
+          title: 'x',
+          oneTimePurchaseOfferDetails: OneTimePurchaseOfferDetailsWrapper(
+            formattedPrice: r'R$ 9,99',
+            priceAmountMicros: 9990000,
+            priceCurrencyCode: 'BRL',
+          ),
+        ),
+      );
+      final plugin = PluginFalso(avulso);
+
+      expect((await LojaDoPlay(plugin).oferta())?.preco, r'R$ 9,99');
+    });
+
+    test('sem o produto no Play, não há oferta nem compra', () async {
+      final loja = LojaDoPlay(PluginFalso(const []));
+
+      expect(await loja.oferta(), isNull);
+      await expectLater(
+        loja.abrirCompra(
+          const OfertaDoPro(id: 'pro_mensal', preco: 'x'),
+          conta: 'c',
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('a restauração devolve a compra pendente como pendente', () async {
+      final plugin = PluginFalso(const []);
+      final loja = LojaDoPlay(plugin);
+      final recebidos = <PurchaseStatus>[];
+      final inscricao = loja.eventos.listen((lote) => recebidos.addAll(lote.map((c) => c.status)));
+
+      PurchaseDetails doBilling(PurchaseStateWrapper estado) => GooglePlayPurchaseDetails(
+        productID: 'pro_mensal',
+        verificationData: PurchaseVerificationData(
+          localVerificationData: '',
+          serverVerificationData: 't',
+          source: 'google_play',
+        ),
+        transactionDate: null,
+        status: PurchaseStatus.restored,
+        billingClientPurchase: PurchaseWrapper(
+          orderId: 'o',
+          packageName: 'br.com.medeve.app',
+          purchaseTime: 0,
+          purchaseToken: 't',
+          signature: 's',
+          products: const ['pro_mensal'],
+          isAutoRenewing: true,
+          originalJson: '{}',
+          isAcknowledged: false,
+          purchaseState: estado,
+        ),
+      );
+      plugin.fluxo.add([
+        doBilling(PurchaseStateWrapper.pending),
+        doBilling(PurchaseStateWrapper.purchased),
+      ]);
+      await pumpEventQueue();
+      await inscricao.cancel();
+
+      // O plugin reescreve tudo para `restored`; o adaptador devolve o estado real do Billing.
+      expect(recebidos, [PurchaseStatus.pending, PurchaseStatus.restored]);
+    });
+
+    test('disponível, restaurar e concluir vão direto ao plugin', () async {
+      final plugin = PluginFalso(const []);
+      final loja = LojaDoPlay(plugin);
+      final compra = PurchaseDetails(
+        productID: 'pro_mensal',
+        verificationData: PurchaseVerificationData(
+          localVerificationData: '',
+          serverVerificationData: 't',
+          source: 'google_play',
+        ),
+        transactionDate: null,
+        status: PurchaseStatus.purchased,
+      );
+
+      expect(await loja.disponivel(), isTrue);
+      await loja.restaurar();
+      await loja.concluir(compra);
+
+      expect(plugin.restauracoes, 1);
+      expect(plugin.concluidas, [compra]);
     });
   });
 
@@ -377,4 +568,37 @@ void _lembretes() {
       );
     });
   });
+}
+
+/// O plugin de compras sem a plataforma: só o que a `LojaDoPlay` chama.
+class PluginFalso extends Fake implements InAppPurchase {
+  PluginFalso(this.itens);
+
+  final List<ProductDetails> itens;
+  final fluxo = StreamController<List<PurchaseDetails>>.broadcast();
+  PurchaseParam? comprado;
+  int restauracoes = 0;
+  final List<PurchaseDetails> concluidas = [];
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream => fluxo.stream;
+
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers) async =>
+      ProductDetailsResponse(productDetails: itens, notFoundIDs: const []);
+
+  @override
+  Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
+    comprado = purchaseParam;
+    return true;
+  }
+
+  @override
+  Future<void> restorePurchases({String? applicationUserName}) async => restauracoes++;
+
+  @override
+  Future<void> completePurchase(PurchaseDetails purchase) async => concluidas.add(purchase);
 }

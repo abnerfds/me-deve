@@ -82,7 +82,11 @@ TETO_DE_DISPENSAS = 230
 #: engolia código não testado sem mexer em nenhum contador. A forma já exige um parágrafo
 #: `// Fora da cobertura:` acima (`api/tests/qualidade/test_exclusoes.py`); o tamanho é este teto,
 #: que se sobe no mesmo commit, sob revisão.
-TETO_DE_LINHAS_IGNORADAS = 245
+#:
+#: 245 → 205: a `LojaDoPlay` saiu do bloco. Ela é testada com um plugin falso, porque é nela
+#: que se decide qual item vai para a compra — e testar só a decisão, sem a ligação, deixava
+#: passar a volta de `itens.first`, que cobrava sem o mês grátis.
+TETO_DE_LINHAS_IGNORADAS = 205
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:
