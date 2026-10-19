@@ -21,7 +21,7 @@ import '../dados/sessao.dart';
 /// Endereço da API. Trocado no build com `--dart-define=MEDEVE_API=...`.
 const enderecoDaApi = String.fromEnvironment(
   'MEDEVE_API',
-  defaultValue: 'https://medeve.atoslogos.com',
+  defaultValue: 'https://api.medeve.atoslogos.com',
 );
 
 /// Cofre real do Android. Nos testes é sobrescrito por [CofreEmMemoria], que não depende de

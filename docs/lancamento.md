@@ -59,16 +59,23 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
 
 ## 2. Domínio — o subdomínio e o e-mail de envio
 
-O Me Deve não tem domínio próprio: mora em **`medeve.atoslogos.com`**, um subdomínio do domínio
-que já existe. Um nome só serve o app e as páginas da loja, porque a mesma API responde os dois.
-O endereço fica gravado no APK: se um dia houver domínio próprio, este continua de pé.
+O Me Deve não tem domínio próprio: mora em subdomínios do domínio que já existe.
+
+| Nome | Para quê |
+|---|---|
+| `api.medeve.atoslogos.com` | a API — é o que o app chama, e fica gravado no APK |
+| `medeve.atoslogos.com` | as páginas da loja (termos, privacidade, exclusão de conta) e, um dia, um site |
+
+Hoje os dois chegam à mesma API. Separados desde já, um site pode ocupar o segundo sem que o app
+instalado perceba.
 
 O DNS é a lista que traduz um nome para o endereço da máquina. No painel do domínio (Hostinger →
-DNS do `atoslogos.com`), crie **um registro A**: nome `medeve`, valor `136.248.109.119` (a VM
-`oci-apps-prod`). Nada do que já existe muda. A propagação leva de minutos a algumas horas:
+DNS do `atoslogos.com`), **dois registros A**, os dois com valor `136.248.109.119` (a VM
+`oci-apps-prod`): nomes `api.medeve` e `medeve`. Nada do que já existe muda. **Feito em
+2026-10-19.** Confira:
 
 ```
-getent hosts medeve.atoslogos.com      # deve mostrar 136.248.109.119
+getent hosts api.medeve.atoslogos.com medeve.atoslogos.com      # os dois em 136.248.109.119
 ```
 
 **Faça isto antes do certbot (passo 3.5).** Para emitir o certificado, o Let's Encrypt acessa o
@@ -174,7 +181,7 @@ está, e o Me Deve ganha o dele.
 sudo cp /opt/medeve/api/nginx/medeve.conf /etc/nginx/sites-available/medeve          # (ubuntu)
 sudo ln -s /etc/nginx/sites-available/medeve /etc/nginx/sites-enabled/medeve          # (ubuntu)
 sudo nginx -t && sudo systemctl reload nginx                                           # (ubuntu)
-sudo certbot --nginx -d medeve.atoslogos.com                                           # (ubuntu)
+sudo certbot --nginx -d api.medeve.atoslogos.com -d medeve.atoslogos.com            # (ubuntu)
 ```
 
 `nginx -t` confere a configuração **antes** de aplicar: com erro, ele recusa, e o `reload` não
@@ -185,7 +192,7 @@ acontece — o Atos segue no ar. O certbot emite o certificado e escreve no arqu
 Da sua máquina:
 
 ```
-./scripts/smoke.sh https://medeve.atoslogos.com      # {"status":"ok"} e o banco respondendo
+./scripts/smoke.sh https://api.medeve.atoslogos.com      # {"status":"ok"} e o banco respondendo
 ```
 
 Abra no navegador `https://medeve.atoslogos.com/privacidade` e `/excluir-conta`. A partir daqui,
@@ -256,15 +263,15 @@ No projeto do Google Cloud que você vinculou ao Play Console (passo 1.4):
    `google-play-developer-notifications@system.gserviceaccount.com`. É ela que o Play usa para
    publicar.
 3. **Assinaturas → Criar**, no tópico:
-   - tipo **Push**, endpoint `https://medeve.atoslogos.com/play/notificacoes`;
+   - tipo **Push**, endpoint `https://api.medeve.atoslogos.com/play/notificacoes`;
    - **Ativar autenticação**, com uma conta de serviço (pode ser a do passo 1.4), e audiência
-     `https://medeve.atoslogos.com/play/notificacoes`.
+     `https://api.medeve.atoslogos.com/play/notificacoes`.
 4. No **Play Console → Monetização → Configuração de monetização → Notificações em tempo
    real**, informe o tópico `projects/<id-do-projeto>/topics/play-medeve` e use **Enviar
    notificação de teste**.
 5. No `.env` da VM:
    ```
-   RTDN_AUDIENCIA=https://medeve.atoslogos.com/play/notificacoes
+   RTDN_AUDIENCIA=https://api.medeve.atoslogos.com/play/notificacoes
    RTDN_CONTA=<o e-mail da conta de serviço do passo 3>
    ```
    e suba de novo (`$C up -d api`).

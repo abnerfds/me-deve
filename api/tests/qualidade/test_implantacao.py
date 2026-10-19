@@ -113,7 +113,9 @@ def test_toda_configuracao_chega_ao_container() -> None:
 PRODUCAO = RAIZ / "api" / "docker-compose.producao.yml"
 NGINX = RAIZ / "api" / "nginx" / "medeve.conf"
 DEPLOY = RAIZ / ".github" / "workflows" / "deploy.yml"
-DOMINIO = "medeve.atoslogos.com"
+#: O que o app chama, e o das páginas da loja.
+DOMINIO_DA_API = "api.medeve.atoslogos.com"
+DOMINIO_DAS_PAGINAS = "medeve.atoslogos.com"
 
 
 #: O mínimo para o compose de produção renderizar: todas as obrigatórias, com valores falsos.
@@ -302,7 +304,9 @@ def test_o_nginx_manda_o_pedido_para_a_api() -> None:
     API e abrem em navegador de verdade — o Play exige que existam e sejam acessíveis.
     """
     nginx = NGINX.read_text()
-    assert re.search(rf"server_name\s+{re.escape(DOMINIO)};", nginx)
+    assert re.search(
+        rf"server_name\s+{re.escape(DOMINIO_DA_API)}\s+{re.escape(DOMINIO_DAS_PAGINAS)};", nginx
+    )
     assert "proxy_pass http://127.0.0.1:8000;" in nginx
     # O `X-Forwarded-For` **substituído**, e não acrescentado ao que o cliente mandou
     # (`$proxy_add_x_forwarded_for`): repassado, o valor inventado chegaria à API ao lado do
@@ -341,12 +345,13 @@ def test_o_endereco_do_app_e_o_do_nginx() -> None:
 
     O endereço fica gravado no APK: errado aqui, toda instalação fala com lugar nenhum.
     """
-    assert (
-        f'API="${{MEDEVE_API:-https://{DOMINIO}}}"'
-        in (RAIZ / "scripts" / "build_app.sh").read_text()
-    )
+    build = (RAIZ / "scripts" / "build_app.sh").read_text()
+    assert f'API="${{MEDEVE_API:-https://{DOMINIO_DA_API}}}"' in build
+    provedores = (RAIZ / "app" / "lib" / "estado" / "provedores.dart").read_text()
+    assert f"defaultValue: 'https://{DOMINIO_DA_API}'" in provedores
+    # As páginas abrem no navegador, pelo nome delas — que o mesmo nginx atende.
     links = (RAIZ / "app" / "lib" / "dados" / "links.dart").read_text()
-    assert links.count(f"https://{DOMINIO}/") == 4
+    assert links.count(f"https://{DOMINIO_DAS_PAGINAS}/") == 4
 
 
 def test_o_deploy_usa_o_compose_de_producao() -> None:

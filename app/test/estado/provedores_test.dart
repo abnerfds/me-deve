@@ -70,6 +70,6 @@ void main() {
     addTearDown(container.dispose);
     // O valor é o padrão do `String.fromEnvironment`: os testes rodam sem `--dart-define`, e
     // um endereço de desenvolvimento vazando para o build de release iria para a loja.
-    expect(container.read(enderecoProvider), 'https://medeve.atoslogos.com');
+    expect(container.read(enderecoProvider), 'https://api.medeve.atoslogos.com');
   });
 }

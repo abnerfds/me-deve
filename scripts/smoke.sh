@@ -3,7 +3,7 @@
 #
 # Não é a suíte — é a checagem de que o deploy subiu de pé. Falhou? O deploy volta atrás.
 #
-#   scripts/smoke.sh https://medeve.atoslogos.com
+#   scripts/smoke.sh https://api.medeve.atoslogos.com
 #
 # O passo de escrita cria uma conta descartável, anota uma dívida, registra um pagamento, lê o
 # resumo e apaga tudo no fim. Ler sem escrever deixava passar o pior caso: banco em somente

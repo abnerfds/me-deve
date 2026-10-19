@@ -21,7 +21,7 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FAIXA="${MEDEVE_ADMOB_FAIXA:-ca-app-pub-3678564207241079/3778808888}"
 INTERSTICIAL="${MEDEVE_ADMOB_INTERSTICIAL:-ca-app-pub-3678564207241079/9294754240}"
 PRODUTO="${MEDEVE_PRODUTO_PRO:-pro_mensal}"
-API="${MEDEVE_API:-https://medeve.atoslogos.com}"
+API="${MEDEVE_API:-https://api.medeve.atoslogos.com}"
 
 # Os dois caminhos que o **Gradle** procura, e só eles: uma variável apontando para outro lugar
 # passaria por esta guarda sem que o Gradle achasse nada, e o build sairia assinado com a chave de

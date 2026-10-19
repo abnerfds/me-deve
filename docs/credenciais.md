@@ -173,10 +173,10 @@ recuperação, nem pelo Google. Um pendrive ou um cofre de senhas resolve.
 
 ---
 
-## 7. Endereço `medeve.atoslogos.com` — o que já aponta para ele
+## 7. Endereços `api.medeve.atoslogos.com` e `medeve.atoslogos.com`
 
-O Me Deve não tem domínio próprio: é um subdomínio do domínio que já existe, e um nome só serve a
-API e as páginas.
+O Me Deve não tem domínio próprio: são subdomínios do domínio que já existe — `api.` para o app,
+o outro para as páginas —, e hoje os dois chegam à mesma API.
 
 O app e o e-mail já usam estes endereços; eles precisam existir quando o app for publicado, porque
 o Play exige política de privacidade acessível:
@@ -184,10 +184,10 @@ o Play exige política de privacidade acessível:
 - `https://medeve.atoslogos.com/termos` e `/privacidade` — exigência do Play
 - `https://medeve.atoslogos.com/suporte`
 - `https://medeve.atoslogos.com/excluir-conta` — exigência do Play (exclusão de conta pela web)
-- `https://medeve.atoslogos.com` — o app aponta para cá por padrão
+- `https://api.medeve.atoslogos.com` — o app aponta para cá por padrão
 
 **As quatro páginas já existem** e são servidas pela própria API (`app/rotas/paginas.py`) — basta
-o registro A apontar para a VM. O e-mail sai como `ola@medeve.atoslogos.com`, depois de o
+os dois registros A apontarem para a VM. O e-mail sai como `ola@medeve.atoslogos.com`, depois de o
 subdomínio ser verificado no Resend (`lancamento.md` §2).
 
 ---
