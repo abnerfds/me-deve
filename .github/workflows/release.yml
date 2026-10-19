@@ -73,14 +73,14 @@ jobs:
           fi
           # Fora do checkout: `key.properties` e `*.jks` estão no `.gitignore`, mas um arquivo
           # solto na árvore ainda entraria num `actions/upload-artifact` distraído.
-          mkdir -p "$HOME/.medeve"
-          echo "$KEYSTORE" | base64 -d > "$HOME/.medeve/medeve.jks"
+          mkdir -p "$HOME/.keystores/me-deve"
+          echo "$KEYSTORE" | base64 -d > "$HOME/.keystores/me-deve/medeve.jks"
           # `printf`, e não heredoc: `<<EOF` sem aspas expande `$` e crase, e uma senha com
           # `$` seria gravada truncada — o Gradle falharia com "wrong password" sem dizer por quê.
           umask 077
           printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=medeve\nstoreFile=%s\n' \
-            "$SENHA" "$SENHA" "$HOME/.medeve/medeve.jks" > "$HOME/.medeve/key.properties"
-          chmod 600 "$HOME/.medeve"/*
+            "$SENHA" "$SENHA" "$HOME/.keystores/me-deve/medeve.jks" > "$HOME/.keystores/me-deve/key.properties"
+          chmod 600 "$HOME/.keystores/me-deve"/*
 
       - run: flutter pub get
         working-directory: app

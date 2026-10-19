@@ -10,10 +10,10 @@ plugins {
 // A chave de publicação nunca entra no repositório: perder a keystore significa não conseguir
 // mais atualizar o app publicado, e uma que vaza permite assinar um APK em nome do produto.
 // O caminho é lido de `key.properties`, procurado primeiro em `android/` (onde a documentação
-// do Flutter o coloca) e depois em `~/.medeve/`, que é onde ele mora nesta máquina.
+// do Flutter o coloca) e depois em `~/.keystores/me-deve/`, que é onde ele mora nesta máquina.
 val arquivoDaChave = listOf(
     rootProject.file("key.properties"),
-    File(System.getProperty("user.home"), ".medeve/key.properties"),
+    File(System.getProperty("user.home"), ".keystores/me-deve/key.properties"),
 ).firstOrNull { it.exists() }
 
 val chave = Properties().apply { arquivoDaChave?.inputStream()?.use { load(it) } }

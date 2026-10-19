@@ -150,8 +150,8 @@ Isso é o único item da lista que ainda **pede código**: o envio pelo servidor
 ## 6. Assinatura do APK — feito, com uma coisa para você fazer
 
 A chave de publicação existe: `~/.keystores/me-deve/medeve.jks` (PKCS12, RSA 2048, válida por 10 000 dias,
-alias `medeve`), com a senha em `~/.medeve/key.properties`. O Gradle a procura primeiro em
-`app/android/key.properties` e depois em `~/.medeve/`; sem nenhum dos dois, o release volta a
+alias `medeve`), com a senha em `~/.keystores/me-deve/key.properties`. O Gradle a procura primeiro em
+`app/android/key.properties` e depois em `~/.keystores/me-deve/`; sem nenhum dos dois, o release volta a
 assinar com a de debug para `flutter run --release` continuar funcionando, e
 `scripts/build_app.sh appbundle` recusa antes de gastar o build. `.gitignore` recusa `*.jks` e
 `key.properties`.
@@ -168,7 +168,7 @@ recuperação, nem pelo Google. Um pendrive ou um cofre de senhas resolve.
 | Segredo | Como obter |
 |---|---|
 | `ANDROID_KEYSTORE` | `base64 -w0 ~/.keystores/me-deve/medeve.jks` |
-| `ANDROID_KEYSTORE_SENHA` | a linha `storePassword` de `~/.medeve/key.properties` |
+| `ANDROID_KEYSTORE_SENHA` | a linha `storePassword` de `~/.keystores/me-deve/key.properties` |
 
 ---
 

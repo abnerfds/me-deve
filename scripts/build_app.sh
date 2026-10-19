@@ -30,8 +30,8 @@ API="${MEDEVE_API:-https://api.medeve.app}"
 # Vale para os dois alvos, e não só para o `.aab`: este script embute os identificadores **reais**
 # do AdMob, e um APK de desenvolvimento com anúncio real gera impressão inválida — que é o que
 # derruba a conta do AdMob.
-if [ ! -f "$HOME/.medeve/key.properties" ] && [ ! -f "$RAIZ/app/android/key.properties" ]; then
-  echo "não achei key.properties em ~/.medeve/ nem em app/android/." >&2
+if [ ! -f "$HOME/.keystores/me-deve/key.properties" ] && [ ! -f "$RAIZ/app/android/key.properties" ]; then
+  echo "não achei key.properties em ~/.keystores/me-deve/ nem em app/android/." >&2
   echo "sem ela o build sai assinado com a chave de debug, e com os anúncios de verdade dentro." >&2
   echo "para desenvolver, use 'flutter run' — ele usa os identificadores de teste." >&2
   exit 1

@@ -144,10 +144,10 @@ python3 scripts/marca.py
 ```
 
 **A chave de publicação** mora em `~/.keystores/me-deve/medeve.jks`, com a senha em
-`~/.medeve/key.properties`. Nenhum dos dois entra no repositório, e o `.gitignore` recusa
+`~/.keystores/me-deve/key.properties`. Nenhum dos dois entra no repositório, e o `.gitignore` recusa
 `*.jks` e `key.properties` por engano. **Perder essa chave significa não conseguir mais
 atualizar o app publicado** — não há recuperação; guarde uma cópia fora desta máquina. O Gradle
-a procura em `app/android/key.properties` e depois em `~/.medeve/`; sem nenhum dos dois, o
+a procura em `app/android/key.properties` e depois em `~/.keystores/me-deve/`; sem nenhum dos dois, o
 release volta a assinar com a chave de debug, para `flutter run --release` continuar
 funcionando, e `build_app.sh appbundle` recusa antes de gastar o build.
 
