@@ -64,9 +64,10 @@ anúncio render é o app publicado.
 | **Nome do pacote** | `br.com.medeve.app` | já fixado em `app/android/app/build.gradle.kts` e em `PLAY_PACOTE` na API |
 | **Conta de serviço** (JSON) | vazio | `PLAY_CONTA_DE_SERVICO` no `.env` da API — o JSON inteiro, numa linha, entre aspas simples (`jq -c . chave.json`) |
 
-**Como obter a conta de serviço:** Play Console → Configurações → Acesso à API → vincular um
-projeto do Google Cloud → criar conta de serviço → conceder a permissão *Ver dados financeiros* e
-*Gerenciar pedidos e assinaturas* → baixar a chave JSON.
+**Como obter a conta de serviço:** no Google Cloud, ativar a *Google Play Android Developer API*
+e criar a conta de serviço com uma chave JSON; no Play Console, Users and permissions → convidar o
+e-mail dela com *View financial data…* e *Manage orders and subscriptions* no app. O passo a passo
+está em `lancamento.md` §1.4.
 
 **Sem isso:** a tela do plano abre e o botão leva ao Play, mas a validação da compra recusa — de
 propósito. O servidor **nunca** concede Pro por omissão (RN-140): sem credencial, ninguém vira

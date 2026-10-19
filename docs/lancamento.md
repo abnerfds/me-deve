@@ -33,10 +33,15 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
    elegibilidade "novos clientes". A escolha do app conta com isso. Uma segunda oferta grátis,
    um plano anual ou uma oferta "determinada pelo desenvolvedor" (que o Google devolve a todos,
    inclusive a quem já usou o teste) fariam o app vender a oferta errada.
-4. **Conta de serviço** (Configurações → Acesso à API): vincular um projeto do Google Cloud,
-   criar a conta de serviço, conceder *Ver dados financeiros* e *Gerenciar pedidos e
-   assinaturas*, baixar a chave JSON. Ela vai para o `.env` da VM (passo 3).
-5. **Testadores de licença** (Configurações → Teste de licença): o seu e-mail. Para eles a
+4. **Conta de serviço** — o Console não tem mais "Acesso à API"; são duas metades:
+   - **Google Cloud** (projeto `me-deve`, o mesmo do Pub/Sub do passo 6): ativar a *Google Play
+     Android Developer API*; IAM → Service Accounts → criar `medeve-api`, sem papéis; Keys → JSON.
+     Guardar em `~/.keystores/me-deve/play-conta-de-servico.json` (segredo; entra no backup).
+   - **Play Console** → Manage account → Users and permissions → Invite new users: o e-mail da
+     conta de serviço, com permissão no app Me Deve para *View financial data, orders, and
+     cancellation survey responses* e *Manage orders and subscriptions*. Pode levar até 24 h para
+     valer. O JSON vai para o `.env` da VM (passo 3).
+5. **Testadores de licença** (Manage account → Play apps settings → License testing): o seu e-mail. Para eles a
    assinatura de teste renova a cada 5 minutos, sem cobrança — é o que permite ver a renovação
    em meia hora (passo 7).
 6. **Faixa de teste interno** e o **primeiro `.aab` enviado à mão**. A API do Play recusa
