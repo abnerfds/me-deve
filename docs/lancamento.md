@@ -22,7 +22,10 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
    Espaço Econômico Europeu e no Reino Unido.
 3. **Produto `pro_mensal`** (Monetizar → Assinaturas):
    - plano-base mensal, R$ 7,99, renovação automática;
-   - uma oferta nesse plano com **fase grátis de 1 mês**, elegível para "novos clientes".
+   - uma oferta nesse plano com **fase grátis de 1 mês**, elegível para "novos clientes" →
+     "nunca teve nenhuma assinatura" (não só "esta": um produto novo não daria outro mês grátis).
+   - **Feito em 2026-10-19:** `pro_mensal` → plano `mensal` (R$ 7,99, só Brasil) → oferta
+     `mes-gratis`, os três ativos.
    O app vende a oferta grátis quando o Google a oferece àquela conta, e mostra o preço da fase
    que se repete (`indiceDaOferta` e `precoRecorrente` em `app/lib/dados/loja.dart`).
 
