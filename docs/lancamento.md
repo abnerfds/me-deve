@@ -64,6 +64,13 @@ getent hosts medeve.app api.medeve.app
 domínio e confere que ele chega à VM. Com o DNS errado, a emissão falha, e existe um limite de
 tentativas por semana.
 
+**O e-mail `suporte@medeve.app`.** As páginas de privacidade e de exclusão de conta mandam o
+usuário escrever para ele (`CONTATO` em `api/app/rotas/paginas.py`). Sem caixa nem
+encaminhamento, a mensagem some. Crie um encaminhamento para o seu Gmail: o painel do registrador
+costuma oferecer de graça, e o Cloudflare Email Routing também. Ele cria registros **MX** e
+**TXT**, que convivem com os **A** acima. Teste mandando um e-mail de outra conta. Depois, troque o
+e-mail de suporte no perfil de pagamentos do Google, onde ficou o Gmail provisoriamente.
+
 ---
 
 ## 3. A VM
