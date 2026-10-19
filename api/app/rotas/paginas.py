@@ -17,7 +17,8 @@ from fastapi.responses import HTMLResponse, Response
 rotas = APIRouter()
 
 #: O contato que aparece nas três páginas de texto — o mesmo que responde o suporte.
-CONTATO = "suporte@medeve.app"
+#: Provisório, decisão do dono: o Me Deve ainda não tem caixa de e-mail própria no domínio.
+CONTATO = "abnerferreira84@gmail.com"
 
 _ESTILO = """
   :root { color-scheme: light; }
@@ -59,7 +60,7 @@ _ESTILO = """
 def _pagina(titulo: str, corpo: str, *, script: str = "") -> str:
     """A moldura das quatro: mesmo tipo, mesmas cores e o mesmo cartão branco do app.
 
-    `script` é o **caminho** do arquivo, nunca o código: a CSP do Caddy recusa script inline.
+    `script` é o **caminho** do arquivo, nunca o código: a CSP da API recusa script inline.
     """
     carregar = f'<script src="{script}" defer></script>' if script else ""
     return f"""<!doctype html>
@@ -367,5 +368,5 @@ async def excluir_conta() -> HTMLResponse:
 
 @rotas.get("/excluir-conta.js", include_in_schema=False)
 async def script_de_excluir_conta() -> Response:
-    """O script de `/excluir-conta`. Com `text/javascript`: o Caddy manda `nosniff`."""
+    """O script de `/excluir-conta`. Com `text/javascript`: a API manda `nosniff`."""
     return Response(_SCRIPT_EXCLUIR, media_type="text/javascript")

@@ -98,7 +98,7 @@ async def clientes(
 
 async def _conta(cliente: AsyncClient) -> tuple[uuid.UUID, dict[str, str], str]:
     """Cria uma conta pela API e devolve id, cabeçalho e e-mail."""
-    email = f"corrida-{uuid.uuid4().hex}@medeve.app"
+    email = f"corrida-{uuid.uuid4().hex}@medeve.atoslogos.com"
     resposta = await cliente.post(
         "/auth/cadastro", json={"nome": "Marina", "email": email, "senha": _SENHA}
     )
@@ -313,7 +313,7 @@ async def test_o_mesmo_token_de_renovacao_nao_abre_duas_sessoes(
 ) -> None:
     """RN-102 — a renovação rotaciona: o token usado morre e o reuso não abre outra sessão."""
     um, outro = clientes
-    email = f"renovacao-{uuid.uuid4().hex}@medeve.app"
+    email = f"renovacao-{uuid.uuid4().hex}@medeve.atoslogos.com"
     entrada = await um.post(
         "/auth/cadastro", json={"nome": "Marina", "email": email, "senha": _SENHA}
     )

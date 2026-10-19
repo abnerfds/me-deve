@@ -26,7 +26,7 @@ async def test_cadastro_com_byte_nulo_e_recusado_como_entrada_invalida(
 ) -> None:
     resposta = await cliente.post(
         "/auth/cadastro",
-        json={"nome": NULO, "email": "nova@medeve.app", "senha": "senha-boa"},
+        json={"nome": NULO, "email": "nova@medeve.atoslogos.com", "senha": "senha-boa"},
     )
 
     assert resposta.status_code == 422
@@ -42,7 +42,7 @@ async def test_o_cadastro_recusado_nao_leva_o_hash_da_senha_para_o_log(
     with caplog.at_level("DEBUG"):
         await cliente.post(
             "/auth/cadastro",
-            json={"nome": NULO, "email": "outra@medeve.app", "senha": "senha-boa"},
+            json={"nome": NULO, "email": "outra@medeve.atoslogos.com", "senha": "senha-boa"},
         )
 
     tudo = json.dumps([registro.getMessage() for registro in caplog.records])
@@ -54,7 +54,7 @@ async def test_o_cadastro_recusado_nao_leva_o_hash_da_senha_para_o_log(
 async def test_login_com_byte_nulo_no_email_e_recusado(cliente: AsyncClient) -> None:
     """A outra porta pública. Recusa de entrada, e não 500 — que qualquer um poderia provocar."""
     resposta = await cliente.post(
-        "/auth/login", json={"email": "ma\x00@medeve.app", "senha": "seja-la-o-que-for"}
+        "/auth/login", json={"email": "ma\x00@medeve.atoslogos.com", "senha": "seja-la-o-que-for"}
     )
 
     assert resposta.status_code == 422
@@ -109,7 +109,7 @@ async def test_email_longo_demais_e_recusado_antes_do_banco(cliente: AsyncClient
     Um e-mail de 411 caracteres chegava ao `INSERT` e repetia o defeito do byte nulo inteiro:
     500 anônimo, fora do contrato, com o hash Argon2id da senha no log junto do SQL.
     """
-    longo = "a" * 400 + "@medeve.app"
+    longo = "a" * 400 + "@medeve.atoslogos.com"
     resposta = await cliente.post(
         "/auth/cadastro", json={"nome": "Marina", "email": longo, "senha": "senha-boa"}
     )
@@ -128,7 +128,9 @@ async def test_surrogate_solitario_e_recusado(cliente: AsyncClient) -> None:
     # aparelho qualquer com o escape `\uD800` dentro do JSON — que o parser do servidor aceita.
     resposta = await cliente.post(
         "/auth/cadastro",
-        content=(rb'{"nome": "Ma\ud800rina", "email": "sur@medeve.app", "senha": "senha-boa"}'),
+        content=(
+            rb'{"nome": "Ma\ud800rina", "email": "sur@medeve.atoslogos.com", "senha": "senha-boa"}'
+        ),
         headers={"content-type": "application/json"},
     )
 
@@ -140,7 +142,7 @@ async def test_caractere_fora_do_bmp_continua_valendo(cliente: AsyncClient) -> N
     """O corte é o surrogate solitário, não "fora do BMP": emoji entra sem problema."""
     resposta = await cliente.post(
         "/auth/cadastro",
-        json={"nome": "Marina 🙂", "email": "bmp@medeve.app", "senha": "senha-boa"},
+        json={"nome": "Marina 🙂", "email": "bmp@medeve.atoslogos.com", "senha": "senha-boa"},
     )
 
     assert resposta.status_code == 201

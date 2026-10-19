@@ -317,7 +317,7 @@ async def exportar_mes(
         tela.drawString(MARGEM + 430, y, dinheiro.formatar_reais(valor))
 
     tela.setFont("Helvetica-Oblique", 9)
-    tela.drawString(MARGEM, MARGEM, "Gerado pelo Me Deve · medeve.app")
+    tela.drawString(MARGEM, MARGEM, "Gerado pelo Me Deve · medeve.atoslogos.com")
     tela.showPage()
     tela.save()
 
@@ -385,7 +385,7 @@ async def historico_em_pdf(
         tela.drawString(MARGEM + 430, y, saldo)
 
     tela.setFont("Helvetica-Oblique", 9)
-    tela.drawString(MARGEM, MARGEM, "Gerado pelo Me Deve · medeve.app")
+    tela.drawString(MARGEM, MARGEM, "Gerado pelo Me Deve · medeve.atoslogos.com")
     tela.showPage()
     tela.save()
 
@@ -629,7 +629,7 @@ def _dados_em_pdf(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) ->
         y -= 12
 
     tela.setFont("Helvetica", 9)
-    tela.drawString(MARGEM, MARGEM - 20, "Gerado pelo Me Deve · medeve.app")
+    tela.drawString(MARGEM, MARGEM - 20, "Gerado pelo Me Deve · medeve.atoslogos.com")
     tela.showPage()
     tela.save()
     return buffer.getvalue()

@@ -57,12 +57,16 @@ jobs:
             # o `set -e` para aqui: o alembic roda numa transação, e a API velha segue no ar.
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
               build api
+            # O banco é do Me Deve e sobe antes, para a migration ter com quem falar. Já de
+            # pé, o `up` não mexe nele.
+            docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
+              up -d --wait banco
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
               run --rm --no-deps -T api alembic upgrade head
-            # Em produção sobe a API e o terminador TLS: o Postgres é o da VM,
-            # compartilhado com outra aplicação, e o schema `medeve` já existe.
+            # Só a API: quem atende a 443 é o nginx da VM, fora do Docker
+            # (`api/nginx/medeve.conf`).
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
-              up -d api caddy
+              up -d api
       - name: Smoke — o que subiu responde e fala com o banco
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
       - name: Voltar atrás quando o smoke falha
@@ -83,7 +87,7 @@ jobs:
             # escreveram nelas entre a subida e a volta.
             git reset --hard "$(cat .versao-anterior)"
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
-              up -d --build api caddy
+              up -d --build api
       - name: E o que voltou também precisa responder
         # Rollback sem verificação é fé: se a versão anterior não subir, ninguém fica sabendo.
         if: failure() && steps.rollback.outcome == 'success'

@@ -111,13 +111,14 @@ def test_toda_configuracao_chega_ao_container() -> None:
 
 
 PRODUCAO = RAIZ / "api" / "docker-compose.producao.yml"
-CADDYFILE = RAIZ / "api" / "Caddyfile"
+NGINX = RAIZ / "api" / "nginx" / "medeve.conf"
 DEPLOY = RAIZ / ".github" / "workflows" / "deploy.yml"
+DOMINIO = "medeve.atoslogos.com"
 
 
 #: O mínimo para o compose de produção renderizar: todas as obrigatórias, com valores falsos.
 _OBRIGATORIAS_DE_PRODUCAO = {
-    "BANCO_URL": "postgresql+asyncpg://x:x@banco-da-vm:5432/x",
+    "BANCO_SENHA": "senha0de0teste",
     "JWT_SEGREDO": "x" * 32,
     "RESEND_API_KEY": "re_teste",
     "GEMINI_API_KEY": "chave-de-teste",
@@ -126,12 +127,24 @@ _OBRIGATORIAS_DE_PRODUCAO = {
 _ENV_DE_PRODUCAO = "".join(f"{nome}={valor}\n" for nome, valor in _OBRIGATORIAS_DE_PRODUCAO.items())
 
 
+def _renderizar(env: Path, *arquivos: Path) -> subprocess.CompletedProcess[str]:
+    comando = ["docker", "compose", "--env-file", str(env)]
+    for arquivo in arquivos:
+        comando += ["-f", str(arquivo)]
+    return subprocess.run(
+        [*comando, "config", "--format", "json"],
+        cwd=COMPOSE.parent,
+        capture_output=True,
+        text=True,
+    )
+
+
 @pytest.mark.parametrize("faltando", sorted(_OBRIGATORIAS_DE_PRODUCAO))
 def test_sem_uma_chave_obrigatoria_a_producao_recusa_subir(tmp_path: Path, faltando: str) -> None:
     """Cada uma falta sozinha, e o erro diz qual: a produção não sobe calada sem ela.
 
-    Antes só a do banco barrava. Sem a do Resend o "esqueci minha senha" respondia 202 e o
-    e-mail não saía; sem a do Play ninguém virava Pro — tudo com a API de pé e o log avisando.
+    Sem a do Resend o "esqueci minha senha" respondia 202 e o e-mail não saía; sem a do Play
+    ninguém virava Pro; sem a do banco, ele subiria com a senha `medeve` do arquivo base.
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
@@ -139,30 +152,16 @@ def test_sem_uma_chave_obrigatoria_a_producao_recusa_subir(tmp_path: Path, falta
     env.write_text(
         "".join(f"{n}={v}\n" for n, v in _OBRIGATORIAS_DE_PRODUCAO.items() if n != faltando)
     )
-    saida = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            str(env),
-            "-f",
-            str(COMPOSE),
-            "-f",
-            str(PRODUCAO),
-            "config",
-        ],
-        cwd=COMPOSE.parent,
-        capture_output=True,
-        text=True,
-    )
+    saida = _renderizar(env, COMPOSE, PRODUCAO)
     assert saida.returncode != 0
     assert faltando in saida.stderr
 
 
-def test_a_conta_do_play_no_env_serve_ao_compose_e_ao_cron_do_backup(tmp_path: Path) -> None:
-    """O mesmo `.env` é lido de dois jeitos: o Compose interpola, e o cron do backup o carrega
-    com `. .env` no `sh`. Com o JSON sem aspas, o `sh` tentava executar o que vinha depois do
-    primeiro espaço e o backup nunca rodava. O formato documentado tem de servir aos dois.
+def test_a_conta_do_play_no_env_chega_inteira_ao_container(tmp_path: Path) -> None:
+    """O JSON da conta de serviço vai numa linha só, entre aspas simples, e chega intacto.
+
+    Com espaço, `/`, `+` e `\\n` dentro da chave privada, qualquer interpretação a mais do
+    arquivo — aspas tiradas, barra comida — vira "credencial inválida" só na hora da compra.
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
@@ -176,44 +175,10 @@ def test_a_conta_do_play_no_env_serve_ao_compose_e_ao_cron_do_backup(tmp_path: P
     env = tmp_path / ".env"
     env.write_text("".join(f"{n}={v}\n" for n, v in outras.items()) + linha + "\n")
 
-    pelo_sh = subprocess.run(
-        ["sh", "-c", '. "$1" && printf %s "$PLAY_CONTA_DE_SERVICO"', "sh", str(env)],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    assert json.loads(pelo_sh) == conta
-
-    renderizado = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            str(env),
-            "-f",
-            str(COMPOSE),
-            "-f",
-            str(PRODUCAO),
-            "config",
-            "--format",
-            "json",
-        ],
-        cwd=COMPOSE.parent,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    ambiente = json.loads(renderizado)["services"]["api"]["environment"]
+    saida = _renderizar(env, COMPOSE, PRODUCAO)
+    assert saida.returncode == 0, saida.stderr
+    ambiente = json.loads(saida.stdout)["services"]["api"]["environment"]
     assert json.loads(ambiente["PLAY_CONTA_DE_SERVICO"]) == conta
-
-
-def test_a_producao_confia_no_caddy_sem_ninguem_lembrar(
-    producao_renderizado: dict[str, Any],
-) -> None:
-    """RN-165 — o proxy confiável é o endereço fixo do Caddy, mesmo sem a variável no `.env`."""
-    caddy = producao_renderizado["services"]["caddy"]["networks"]["frente"]["ipv4_address"]
-    confiavel = producao_renderizado["services"]["api"]["environment"]["PROXIES_CONFIAVEIS"]
-    assert ipaddress.ip_address(caddy) in ipaddress.ip_network(confiavel)
 
 
 @pytest.fixture(scope="module")
@@ -227,146 +192,85 @@ def producao_renderizado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, 
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
-    # As obrigatórias do compose de produção — de propósito, para a VM não subir apontando para
-    # lugar nenhum nem calada. Aqui elas existem só para o arquivo renderizar.
     env = tmp_path_factory.mktemp("env") / ".env"
     env.write_text(_ENV_DE_PRODUCAO)
-    saida = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            str(env),
-            "-f",
-            str(COMPOSE),
-            "-f",
-            str(PRODUCAO),
-            "config",
-            "--format",
-            "json",
-        ],
-        cwd=COMPOSE.parent,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    return json.loads(saida)  # type: ignore[no-any-return]
+    saida = _renderizar(env, COMPOSE, PRODUCAO)
+    assert saida.returncode == 0, saida.stderr
+    return json.loads(saida.stdout)  # type: ignore[no-any-return]
+
+
+def test_a_producao_confia_no_nginx_sem_ninguem_lembrar(
+    producao_renderizado: dict[str, Any],
+) -> None:
+    """RN-165 — o proxy confiável é o gateway da rede fixa, mesmo sem a variável no `.env`.
+
+    O nginx da VM fala com `127.0.0.1:8000`, e a conexão chega à API vinda do gateway da rede
+    do compose. Com a faixa errada, a API não confiaria no `X-Forwarded-For` e o limite de
+    tentativas viraria um balde só para o mundo inteiro.
+    """
+    faixa = producao_renderizado["networks"]["frente"]["ipam"]["config"][0]["subnet"]
+    assert faixa == "10.77.0.0/24"
+    gateway = str(next(ipaddress.ip_network(faixa).hosts()))
+    confiavel = producao_renderizado["services"]["api"]["environment"]["PROXIES_CONFIAVEIS"]
+    assert confiavel == gateway
+
+    # E é o endereço que o operador lê. A faixa inteira não: ela inclui os containers.
+    for arquivo in (RAIZ / "docs" / "credenciais.md", RAIZ / "api" / ".env.exemplo"):
+        assert gateway in arquivo.read_text(), f"{arquivo.name} não diz o endereço"
 
 
 def test_em_producao_a_api_nao_escuta_na_rede(producao_renderizado: dict[str, Any]) -> None:
-    """A porta 8000 em texto puro fica presa a `127.0.0.1`; quem entra é o Caddy."""
+    """A porta 8000 em texto puro fica presa a `127.0.0.1`; quem entra é o nginx da VM."""
     portas = producao_renderizado["services"]["api"]["ports"]
     assert [p.get("host_ip") for p in portas] == ["127.0.0.1"], (
         f"a API de produção escuta em {portas}"
     )
 
 
-def test_o_banco_de_producao_vem_do_env_da_vm(tmp_path: Path) -> None:
-    """O compose de produção lê o `.env` da VM, e o de desenvolvimento não.
+def test_em_producao_o_banco_nao_escuta_em_porta_nenhuma(
+    producao_renderizado: dict[str, Any],
+) -> None:
+    """Numa VM com endereço público, um Postgres publicado é um banco aberto ao mundo.
+
+    A API fala com ele pela rede do compose, e o backup por `docker compose exec`: nenhum dos
+    dois precisa de porta. O `127.0.0.1:55432` do arquivo base é para desenvolver.
+    """
+    assert producao_renderizado["services"]["banco"].get("ports", []) == []
+
+
+def test_o_banco_de_producao_usa_a_senha_do_env_da_vm(tmp_path: Path) -> None:
+    """A senha do `.env` vai para o Postgres **e** para a URL da API — a mesma, nos dois.
 
     O Compose só usa o arquivo de ambiente para **interpolar**: um valor literal ganha dele,
-    sempre. Com o literal valendo também na VM, a API de produção falaria com o Postgres
-    descartável do container, os dados de verdade iriam para um volume efêmero, e o backup
-    tiraria dump do banco certo — vazio. Backup de um banco, dados em outro.
-
-    A separação entre os dois arquivos importa nos dois sentidos: o `.env` de quem desenvolve tem
-    o endereço da **máquina**, para rodar a API fora do container, e interpolar isso no arquivo
-    base fazia `docker compose up` subir uma API que não alcança banco nenhum.
+    sempre. Com o literal do arquivo base valendo também na VM, o banco de produção subiria com
+    a senha `medeve`, escrita no repositório.
     """
     if shutil.which("docker") is None:
         pytest.skip("sem docker nesta máquina")
     env = tmp_path / ".env"
-    env.write_text(
-        _ENV_DE_PRODUCAO.replace(
-            "postgresql+asyncpg://x:x@banco-da-vm:5432/x",
-            "postgresql+asyncpg://real:real@banco-da-vm:5432/producao",
-        )
+    env.write_text(_ENV_DE_PRODUCAO.replace("senha0de0teste", "a1b2c3"))
+    saida = _renderizar(env, COMPOSE, PRODUCAO)
+    assert saida.returncode == 0, saida.stderr
+    servicos = json.loads(saida.stdout)["services"]
+    assert servicos["banco"]["environment"]["POSTGRES_PASSWORD"] == "a1b2c3"
+    assert (
+        servicos["api"]["environment"]["BANCO_URL"]
+        == "postgresql+asyncpg://medeve:a1b2c3@banco:5432/medeve"
     )
-    saida = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            str(env),
-            "-f",
-            str(COMPOSE),
-            "-f",
-            str(PRODUCAO),
-            "config",
-            "--format",
-            "json",
-        ],
-        cwd=COMPOSE.parent,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    ambiente = json.loads(saida)["services"]["api"]["environment"]
-    assert ambiente["BANCO_URL"] == "postgresql+asyncpg://real:real@banco-da-vm:5432/producao"
 
     # E o arquivo base, sozinho, ignora o `.env` — é o que faz o `up` de desenvolvimento
-    # funcionar numa máquina que já tem Postgres em 5432 com outra coisa dentro.
-    so_base = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            str(env),
-            "-f",
-            str(COMPOSE),
-            "config",
-            "--format",
-            "json",
-        ],
-        cwd=COMPOSE.parent,
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    assert (
-        "@banco:5432/medeve" in json.loads(so_base)["services"]["api"]["environment"]["BANCO_URL"]
-    )
+    # funcionar com o banco descartável.
+    so_base = _renderizar(env, COMPOSE)
+    assert so_base.returncode == 0, so_base.stderr
+    ambiente = json.loads(so_base.stdout)["services"]["api"]["environment"]
+    assert ambiente["BANCO_URL"] == "postgresql+asyncpg://medeve:medeve@banco:5432/medeve"
 
 
-def test_sem_banco_url_a_producao_recusa_subir() -> None:
-    """Faltar não pode virar "sobe apontando para o container descartável"."""
-    if shutil.which("docker") is None:
-        pytest.skip("sem docker nesta máquina")
-    saida = subprocess.run(
-        [
-            "docker",
-            "compose",
-            "--env-file",
-            "/dev/null",
-            "-f",
-            str(COMPOSE),
-            "-f",
-            str(PRODUCAO),
-            "config",
-        ],
-        cwd=COMPOSE.parent,
-        capture_output=True,
-        text=True,
-    )
-    assert saida.returncode != 0
-    assert "BANCO_URL" in saida.stderr
-
-
-def test_em_producao_o_postgres_descartavel_nao_sobe(producao_renderizado: dict[str, Any]) -> None:
-    """Não basta não citá-lo no `up`: o `depends_on` do arquivo base o arrastava junto.
-
-    O que subia era um Postgres com usuário, senha e banco `medeve`, e a porta publicada. Numa
-    VM com endereço público, isso é um banco aberto ao mundo com a senha escrita no repositório.
-    """
-    assert producao_renderizado["services"]["api"].get("depends_on", {}) == {}
-
-
-def test_nem_em_desenvolvimento_o_banco_escuta_na_rede(
-    producao_renderizado: dict[str, Any],
-) -> None:
+def test_nem_em_desenvolvimento_o_banco_escuta_na_rede() -> None:
     """A senha do banco de desenvolver é `medeve`, e ele não precisa sair da máquina."""
-    for porta in producao_renderizado["services"]["banco"]["ports"]:
-        assert porta.get("host_ip") == "127.0.0.1", f"o banco escuta em {porta}"
+    banco = yaml.safe_load(COMPOSE.read_text())["services"]["banco"]
+    for porta in banco["ports"]:
+        assert porta.startswith("127.0.0.1:"), f"o banco escuta em {porta}"
 
 
 def test_producao_volta_sozinha_depois_de_um_reinicio(
@@ -375,66 +279,45 @@ def test_producao_volta_sozinha_depois_de_um_reinicio(
     """Uma VM que reinicia de madrugada não pode depender de alguém perceber."""
     servicos = producao_renderizado["services"]
     assert servicos["api"]["restart"] == "unless-stopped"
-    assert servicos["caddy"]["restart"] == "unless-stopped"
+    assert servicos["banco"]["restart"] == "unless-stopped"
 
 
 def test_o_log_tem_teto(producao_renderizado: dict[str, Any]) -> None:
     """Uma linha JSON por requisição enche disco; sem teto, o log derruba a VM."""
-    for nome in ("api", "caddy"):
+    for nome in ("api", "banco"):
         opcoes = producao_renderizado["services"][nome]["logging"]["options"]
         assert opcoes["max-size"], f"{nome} sem teto de log"
         assert opcoes["max-file"], f"{nome} sem rotação de log"
 
 
-def test_o_proxy_tem_endereco_fixo(producao_renderizado: dict[str, Any]) -> None:
-    """E o endereço que `PROXIES_CONFIAVEIS` nomeia é o que ele de fato terá.
-
-    O IP de um container é escolhido pelo Docker na subida. Com endereço sorteado, `down && up`
-    troca o número, a API deixa de confiar no proxy e passa a usar o IP **dele** como origem de
-    todo mundo — o balde único de RN-165 que a variável existe para impedir.
-    """
-    caddy = producao_renderizado["services"]["caddy"]["networks"]["frente"]
-    assert caddy["ipv4_address"] == "10.77.0.2"
-
-    faixa = producao_renderizado["networks"]["frente"]["ipam"]["config"][0]["subnet"]
-    assert faixa == "10.77.0.0/24"
-
-    # E o endereço documentado é o mesmo, nos dois lugares que o operador lê. O da faixa não: ela
-    # inclui o gateway, e confiar nele é aceitar `X-Forwarded-For` de qualquer processo da VM.
-    for arquivo in (RAIZ / "docs" / "credenciais.md", RAIZ / "api" / ".env.exemplo"):
-        assert caddy["ipv4_address"] in arquivo.read_text(), f"{arquivo.name} não diz o endereço"
+def test_a_producao_nao_anuncia_o_servidor(producao_renderizado: dict[str, Any]) -> None:
+    """Sem `--no-server-header`, toda resposta diz `server: uvicorn`."""
+    assert "--no-server-header" in producao_renderizado["services"]["api"]["command"]
 
 
-def test_o_terminador_tls_manda_o_pedido_para_a_api() -> None:
-    """E os dois domínios que `12f` publica passam por ele, com os mesmos cabeçalhos.
+def test_o_nginx_manda_o_pedido_para_a_api() -> None:
+    """O domínio do Me Deve chega à porta que a API publica, com o IP de quem chamou.
 
     As páginas de termos, privacidade, suporte e exclusão de conta são HTML servido pela própria
-    API e abrem em navegador de verdade — o Play exige que existam e sejam acessíveis. Um bloco
-    com os cabeçalhos e o outro sem seria uma diferença que ninguém percebe lendo o arquivo.
+    API e abrem em navegador de verdade — o Play exige que existam e sejam acessíveis.
     """
-    caddy = CADDYFILE.read_text()
-    assert "api.medeve.app" in caddy
-    assert "medeve.app, www.medeve.app" in caddy
-    assert caddy.count("reverse_proxy api:8000") == 2
-    for cabecalho in (
-        "Strict-Transport-Security",
-        "X-Content-Type-Options",
-        "X-Frame-Options",
-        "Content-Security-Policy",
-        "Permissions-Policy",
-    ):
-        assert caddy.count(cabecalho) == 2, f"{cabecalho} não está nos dois domínios"
-
-    # O `X-Forwarded-For` é lido separando por vírgula (RN-165): sem teto, um cabeçalho de 1 MB
-    # vira dezenas de milhares de pedaços por requisição, com o custo escolhido por quem chama.
-    assert caddy.count("max_size 256KB") == 2
+    nginx = NGINX.read_text()
+    assert re.search(rf"server_name\s+{re.escape(DOMINIO)};", nginx)
+    assert "proxy_pass http://127.0.0.1:8000;" in nginx
+    # O `X-Forwarded-For` **substituído**, e não acrescentado ao que o cliente mandou
+    # (`$proxy_add_x_forwarded_for`): repassado, o valor inventado chegaria à API ao lado do
+    # verdadeiro, e o limite de tentativas leria a lista inteira.
+    assert "proxy_set_header X-Forwarded-For $remote_addr;" in nginx
+    assert "proxy_add_x_forwarded_for" not in nginx
+    # O teto do corpo: sem ele, quem chama escolhe quanta memória a API gasta com um pedido.
+    assert "client_max_body_size 256k;" in nginx
 
 
 @pytest.mark.skipif(shutil.which("docker") is None, reason="sem docker nesta máquina")
-def test_o_caddy_aceita_a_propria_configuracao() -> None:
-    """Escrito à mão, e o erro só apareceria na VM — depois do deploy, com o site fora.
+def test_o_nginx_aceita_a_propria_configuracao() -> None:
+    """Escrito à mão, e o erro só apareceria na VM — com o `reload` recusado.
 
-    Quem valida é o próprio Caddy, na versão que o compose usa.
+    Quem valida é o próprio nginx, na versão da VM (o pacote do Ubuntu, 1.24).
     """
     saida = subprocess.run(
         [
@@ -442,17 +325,28 @@ def test_o_caddy_aceita_a_propria_configuracao() -> None:
             "run",
             "--rm",
             "-v",
-            f"{CADDYFILE}:/etc/caddy/Caddyfile:ro",
-            "caddy:2.10-alpine",
-            "caddy",
-            "validate",
-            "--config",
-            "/etc/caddy/Caddyfile",
+            f"{NGINX}:/etc/nginx/conf.d/medeve.conf:ro",
+            "nginx:1.24-alpine",
+            "nginx",
+            "-t",
         ],
         capture_output=True,
         text=True,
     )
     assert saida.returncode == 0, saida.stderr
+
+
+def test_o_endereco_do_app_e_o_do_nginx() -> None:
+    """O app de produção chama o domínio que o nginx atende — e nenhum outro.
+
+    O endereço fica gravado no APK: errado aqui, toda instalação fala com lugar nenhum.
+    """
+    assert (
+        f'API="${{MEDEVE_API:-https://{DOMINIO}}}"'
+        in (RAIZ / "scripts" / "build_app.sh").read_text()
+    )
+    links = (RAIZ / "app" / "lib" / "dados" / "links.dart").read_text()
+    assert links.count(f"https://{DOMINIO}/") == 4
 
 
 def test_o_deploy_usa_o_compose_de_producao() -> None:
@@ -506,31 +400,35 @@ def test_o_workflow_carrega_como_o_github_carrega(arquivo: Path) -> None:
 
 
 def _rodar_backup(
-    tmp_path: Path, banco_url: str, *, comando: str = "guardar"
+    tmp_path: Path, *, de_pe: bool = True, dump_falha: bool = False
 ) -> subprocess.CompletedProcess[str]:
-    """Roda o `backup.sh` com um `pg_dump` de mentira no `PATH`.
+    """Roda o `backup.sh` com um `docker` de mentira no `PATH`.
 
-    O que interessa aqui não é o Postgres — é o que o script faz **em volta** dele: com que
-    permissão o arquivo nasce, e o que ele passa na linha de comando. As duas coisas são
-    invisíveis num teste que precise de banco, e são as que expõem dado.
+    O que interessa aqui não é o Postgres — é o que o script faz **em volta** dele: de onde tira
+    o dump, com que permissão o arquivo nasce, e o que sobra quando algo falha. As três coisas são
+    invisíveis num teste que precise de banco, e são as que expõem dado ou dão confiança falsa.
     """
     falso = tmp_path / "bin"
     falso.mkdir()
-    (falso / "pg_dump").write_text(
-        '#!/bin/sh\nprintf "%s\\n" "$@" > "$TMP_ARGUMENTOS"\n'
-        'while [ "$1" != "-f" ]; do shift; done\necho dump > "$2"\n'
+    (falso / "docker").write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$TMP_ARGUMENTOS"\n'
+        'case "$*" in\n'
+        '  *pg_isready*) [ "$DE_PE" = "1" ] ;;\n'
+        '  *pg_dump*) printf "dump"; [ "$DUMP_FALHA" != "1" ] ;;\n'
+        "esac\n"
     )
-    (falso / "pg_dump").chmod(0o755)
+    (falso / "docker").chmod(0o755)
     return subprocess.run(
-        ["bash", str(BACKUP), comando],
+        ["bash", str(BACKUP), "guardar"],
         capture_output=True,
         text=True,
         env={
             "PATH": f"{falso}:{os.environ['PATH']}",
             "HOME": str(tmp_path),
-            "BANCO_URL": banco_url,
             "DESTINO": str(tmp_path / "backups"),
             "TMP_ARGUMENTOS": str(tmp_path / "argumentos.txt"),
+            "DE_PE": "1" if de_pe else "0",
+            "DUMP_FALHA": "1" if dump_falha else "0",
         },
     )
 
@@ -539,47 +437,60 @@ def test_o_dump_nasce_ilegivel_para_o_resto_da_maquina(tmp_path: Path) -> None:
     """Ele traz nome, e-mail, hash de senha e todas as dívidas de todo mundo.
 
     Com o umask do cron (0022) o arquivo saía 0644, legível por qualquer conta local da VM —
-    inclusive a da outra aplicação que divide a máquina.
+    inclusive as da outra aplicação que divide a máquina.
     """
-    saida = _rodar_backup(tmp_path, "postgresql+asyncpg://medeve:medeve@banco:5432/medeve")
+    saida = _rodar_backup(tmp_path)
     assert saida.returncode == 0, saida.stderr
 
     dumps = list((tmp_path / "backups").glob("medeve-*.dump"))
     assert len(dumps) == 1
+    assert dumps[0].read_text() == "dump"
     assert oct(dumps[0].stat().st_mode)[-3:] == "600"
     assert oct((tmp_path / "backups").stat().st_mode)[-3:] == "700"
 
 
-def test_a_senha_do_banco_nao_vai_na_linha_de_comando(tmp_path: Path) -> None:
-    """`ps aux` durante o dump mostraria a senha inteira, e a VM é compartilhada.
+def test_o_dump_sai_do_banco_de_producao_e_sem_senha(tmp_path: Path) -> None:
+    """De dentro do container do banco de produção, pelo socket: nenhuma senha em lugar nenhum.
 
-    A senha sai da URL e vai por `PGPASSWORD`, já decodificada: a URL a traz percent-encoded, e
-    o libpq quer o texto literal — mandar a forma codificada daria "autenticação falhou" com a
-    senha certa.
+    O `pg_dump` da VM é mais velho que o servidor e recusaria o dump. Sem o overlay de produção,
+    o `exec` acharia outro compose — ou nenhum.
     """
-    saida = _rodar_backup(tmp_path, "postgresql+asyncpg://medeve:seg%40redo@banco:5432/medeve")
+    saida = _rodar_backup(tmp_path)
     assert saida.returncode == 0, saida.stderr
 
-    argumentos = (tmp_path / "argumentos.txt").read_text()
-    assert "seg%40redo" not in argumentos
-    assert "seg@redo" not in argumentos
-    assert "postgresql://medeve@banco:5432/medeve" in argumentos
+    dump = next(
+        linha
+        for linha in (tmp_path / "argumentos.txt").read_text().splitlines()
+        if "pg_dump" in linha
+    )
+    assert "docker-compose.producao.yml" in dump
+    assert "exec -T banco pg_dump" in dump
+    assert "--schema=medeve" in dump
+    assert "postgresql://" not in dump
 
 
-def test_sem_banco_url_o_backup_nao_faz_nada(tmp_path: Path) -> None:
-    """Rodar sem configuração não pode criar um arquivo vazio que pareça um backup."""
-    saida = _rodar_backup(tmp_path, "")
+def test_sem_o_banco_de_pe_o_backup_nao_faz_nada(tmp_path: Path) -> None:
+    """Rodar sem banco não pode criar um arquivo vazio que pareça um backup."""
+    saida = _rodar_backup(tmp_path, de_pe=False)
     assert saida.returncode == 2
     assert not (tmp_path / "backups").exists()
+
+
+def test_o_dump_que_falha_no_meio_nao_fica_no_destino(tmp_path: Path) -> None:
+    """Pela metade, ele tem nome e tamanho de backup e não restaura — pior que nenhum."""
+    saida = _rodar_backup(tmp_path, dump_falha=True)
+    assert saida.returncode == 1
+    assert list((tmp_path / "backups").glob("medeve-*.dump")) == []
 
 
 def test_a_restauracao_de_conferencia_nao_sai_da_maquina() -> None:
     """Durante a conferência esse container tem **todos** os dados de produção dentro.
 
-    Com a senha `teste`, e o cabeçalho manda rodar isto na VM: sem o endereço no `-p`, ele fica
-    aberto na internet pelo tempo da restauração.
+    Com a senha `teste`, e o cabeçalho manda rodar isto na VM: com porta publicada, ele ficaria
+    alcançável pelo tempo da restauração. Tudo entra por `docker exec`.
     """
-    assert "-p 127.0.0.1:55434:5432" in BACKUP.read_text()
+    subida = next(linha for linha in BACKUP.read_text().splitlines() if "docker run -d" in linha)
+    assert " -p " not in subida
 
 
 RES = RAIZ / "app" / "android" / "app" / "src" / "main" / "res"
@@ -699,7 +610,10 @@ def test_a_migration_e_passo_do_deploy_e_nao_da_partida(
 
     texto = DEPLOY.read_text()
     subida, volta = texto.split("Voltar atrás quando o smoke falha", 1)
-    assert subida.index("alembic upgrade head") < subida.index("up -d api caddy")
+    assert subida.index("up -d --wait banco") < subida.index("alembic upgrade head")
+    subida_da_api = re.search(r"up -d api\b", subida)
+    assert subida_da_api is not None, "o deploy não sobe a API"
+    assert subida.index("alembic upgrade head") < subida_da_api.start()
     assert "alembic" not in volta
 
 

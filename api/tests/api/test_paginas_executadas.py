@@ -55,7 +55,7 @@ function elemento(id) {
   if (!IDS.includes(id)) return null;
   if (!elementos[id]) {
     elementos[id] = {
-      id, value: id === 'email' ? 'marina@medeve.app' : 'senha-boa',
+      id, value: id === 'email' ? 'marina@medeve.atoslogos.com' : 'senha-boa',
       className: '', textContent: id === 'aviso' ? 'texto do HTML' : '',
       disabled: id === 'botao', removido: false,
       remove() { this.removido = true; },

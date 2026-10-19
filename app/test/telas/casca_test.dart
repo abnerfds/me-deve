@@ -4160,7 +4160,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Excluir conta pelo site'));
       await tester.pumpAndSettle();
-      expect(montado.saidas.enderecos.single, 'https://medeve.app/excluir-conta');
+      expect(montado.saidas.enderecos.single, 'https://medeve.atoslogos.com/excluir-conta');
 
       await tester.tap(find.text('Excluir conta'));
       await tester.pumpAndSettle();

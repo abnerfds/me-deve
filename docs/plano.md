@@ -175,8 +175,9 @@ com o número de mutantes vivos versionado.
 - [x] Backup do sistema e transferência entre aparelhos fechados no manifesto (`allowBackup`,
       `dataExtractionRules`), com gate sobre o manifesto **mesclado** — o que vai no `.aab`,
       com as nove permissões que os plugins acrescentam congeladas
-- [x] `PROXIES_CONFIAVEIS` com valor estável: o Caddy tem endereço fixo numa sub-rede própria, e
-      a configuração aceita faixa além de endereço solto (RN-165)
+- [x] `PROXIES_CONFIAVEIS` com valor estável: o proxy chega por um endereço fixo numa sub-rede
+      própria (hoje o gateway, por onde entra o nginx da VM), e a configuração aceita faixa além
+      de endereço solto (RN-165)
 - [x] Rodada adversarial sobre tudo isto: 31 achados, 5 críticos, em `docs/revisao-adversarial.md`
 
 ## Fase 8 — `12b` refeita contra o desenho
@@ -194,9 +195,11 @@ com o número de mutantes vivos versionado.
 ## Pendências de infra (dependem do usuário)
 
 - [x] Versão do Postgres da VM confirmada: `18.3-alpine3.23`, já usada nos testes
-- [ ] DNS de `medeve.app` e `api.medeve.app` apontando para a VM
-- [ ] `.env` de produção na VM: `JWT_SEGREDO`, `BANCO_URL` e `PROXIES_CONFIAVEIS`
-- [ ] Usuário de banco restrito ao schema `medeve`; enquanto não existir, `--autogenerate` proibido
+- [ ] Registro A de `medeve.atoslogos.com` apontando para a VM (`docs/lancamento.md` §2)
+- [ ] `.env` de produção na VM: `BANCO_SENHA`, `JWT_SEGREDO`, `RESEND_API_KEY`, `GEMINI_API_KEY` e
+      `PLAY_CONTA_DE_SERVICO` (`docs/lancamento.md` §3.3)
+- [x] Banco isolado da outra aplicação: em vez de usuário restrito num Postgres compartilhado, o
+      Me Deve tem Postgres próprio na VM (2026-10-19)
 - [ ] Pôr `scripts/backup.sh guardar` no cron da VM, e rodar a restauração uma vez
 - [ ] Guardar cópia da keystore e da senha fora desta máquina — sem elas não há atualização do app
 - [ ] Conta de serviço do Play e o produto `pro_mensal` no Console

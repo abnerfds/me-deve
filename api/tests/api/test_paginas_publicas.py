@@ -44,7 +44,7 @@ async def test_as_quatro_paginas_respondem(cliente: AsyncClient, caminho: str, t
     assert resposta.headers["content-type"].startswith("text/html")
     assert titulo in resposta.text
     # O contato é o mesmo nas quatro: é para onde o suporte de RN-162 aponta.
-    assert "suporte@medeve.app" in resposta.text
+    assert "abnerferreira84@gmail.com" in resposta.text
 
 
 async def test_os_enderecos_sao_os_que_o_app_abre(cliente: AsyncClient) -> None:
@@ -55,7 +55,8 @@ async def test_os_enderecos_sao_os_que_o_app_abre(cliente: AsyncClient) -> None:
     """
     fonte = (RAIZ / "app" / "lib" / "dados" / "links.dart").read_text(encoding="utf-8")
     caminhos = {
-        urlparse(endereco).path for endereco in re.findall(r"'(https://medeve\.app[^']*)'", fonte)
+        urlparse(endereco).path
+        for endereco in re.findall(r"'(https://medeve\.atoslogos\.com[^']*)'", fonte)
     }
     # `/nova-senha` sai do e-mail, não do app, e tem teste próprio.
     assert caminhos == {"/termos", "/privacidade", "/suporte", "/excluir-conta"}, caminhos
@@ -146,15 +147,13 @@ async def test_o_javascript_da_exclusao_tem_sintaxe_valida(cliente: AsyncClient)
 
 
 # ---------------------------------------------------------------------------
-# As páginas sob a CSP de produção. Quem manda o cabeçalho é o Caddy, não a API: em teste ele
-# não existe, e por isso o gate antigo só conferia que a linha estava no `Caddyfile`. Estava — e
-# com `default-src 'self'` o navegador recusava todo `<script>` escrito dentro do HTML: a
+# As páginas sob a CSP de produção — a que a própria API manda, lida da resposta. Quando o
+# cabeçalho morava no proxy, o gate antigo só conferia que a linha estava no arquivo dele. Estava
+# — e com `default-src 'self'` o navegador recusava todo `<script>` escrito dentro do HTML: a
 # exclusão pela web e a troca de senha não faziam nada, e o formulário de nova senha, sem
-# `method`, caía num GET que punha a senha na URL e no log do Caddy. O que se mede aqui é o
+# `method`, caía num GET que punha a senha na URL e no log do proxy. O que se mede aqui é o
 # **efeito** da política sobre o HTML que a API serve.
 # ---------------------------------------------------------------------------
-
-CADDYFILE = RAIZ / "api" / "Caddyfile"
 
 #: As páginas HTML que a API serve. Fixa de propósito: quem a confere é a varredura de
 #: `test_o_gate_enxerga_todas_as_paginas`, que pergunta à **aplicação** o que responde HTML.
@@ -167,12 +166,9 @@ _ESTILO_EM_ATRIBUTO = ("style-src-attr", "style-src", "default-src")
 _REDE = ("connect-src", "default-src")
 
 
-def _diretivas_da_csp() -> dict[str, list[str]]:
-    politicas = set(re.findall(r'Content-Security-Policy "([^"]+)"', CADDYFILE.read_text()))
-    # Os dois domínios com a mesma política: senão a página passa num e quebra no outro.
-    assert len(politicas) == 1, politicas
+def _diretivas_da_csp(politica: str) -> dict[str, list[str]]:
     diretivas: dict[str, list[str]] = {}
-    for parte in politicas.pop().split(";"):
+    for parte in politica.split(";"):
         nome, *fontes = parte.split()
         # Repetida, o navegador fica com a primeira e ignora as outras.
         diretivas.setdefault(nome, fontes)
@@ -330,15 +326,16 @@ def test_html_so_nasce_nos_modulos_de_pagina() -> None:
 
 
 @pytest.mark.parametrize("caminho", PAGINAS)
-async def test_a_pagina_roda_sob_a_csp_do_caddy(cliente: AsyncClient, caminho: str) -> None:
+async def test_a_pagina_roda_sob_a_propria_csp(cliente: AsyncClient, caminho: str) -> None:
     """O que se mede é se a política **deixa** a página funcionar — nos dois sentidos.
 
     Só conferir que o HTML não tem script inline aprovava `default-src 'none'`, que recusa também
     o arquivo; e `connect-src 'none'`, que deixa o script rodar e derruba todo `fetch`.
     """
-    diretivas = _diretivas_da_csp()
+    pagina = await cliente.get(caminho)
+    diretivas = _diretivas_da_csp(pagina.headers["content-security-policy"])
     marcacao = _Marcacao()
-    marcacao.feed((await cliente.get(caminho)).text)
+    marcacao.feed(pagina.text)
 
     # Código dentro do HTML — `<script>`, `onclick=`, `href="javascript:"` — só roda com
     # `'unsafe-inline'`, que a política não dá e não deve dar.
@@ -366,7 +363,7 @@ async def test_a_pagina_roda_sob_a_csp_do_caddy(cliente: AsyncClient, caminho: s
 
         arquivo = await cliente.get(src)
         assert arquivo.status_code == 200, src
-        # O Caddy manda `nosniff`: servido com outro tipo, o navegador não executa.
+        # A API manda `nosniff`: servido com outro tipo, o navegador não executa.
         assert arquivo.headers["content-type"].startswith("text/javascript"), src
 
         # O script fala com a API por `fetch` — e só a mesma origem, liberada em `connect-src`.

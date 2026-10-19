@@ -50,6 +50,30 @@ _TETOS = {
     "/auth/cadastro": Teto(tentativas=10, janela_em_segundos=300),
 }
 
+#: Os cabeçalhos de segurança de toda resposta — a do JSON do app e a das páginas web (`12f`).
+#:
+#: Moram na API, e não no proxy da frente: assim valem atrás de qualquer um (na VM é o nginx que
+#: já serve outra aplicação), e o teste confere a resposta de verdade em vez de um arquivo de
+#: configuração. A CSP é a que as páginas aguentam: script só de arquivo da mesma origem, nenhum
+#: inline (`test_paginas_publicas.py` mede isso página a página).
+CABECALHOS_DE_SEGURANCA = {
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": (
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+        "form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+    ),
+    "Permissions-Policy": (
+        "geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()"
+    ),
+}
+
+#: A documentação interativa (só com `MEDEVE_DOCS=1`, nunca em produção) carrega o Swagger e o
+#: ReDoc de CDN, com script inline: sob a CSP acima, abria em branco.
+_DOCUMENTACAO = {"/docs", "/docs/oauth2-redirect", "/redoc"}
+
 #: Regras cuja violação é conflito de estado, não entrada inválida.
 _CONFLITOS = {"RN-001"}
 
@@ -276,6 +300,22 @@ def criar_app() -> FastAPI:
                 duracao_ms=round((time.monotonic() - comeco) * 1000, 1),
             )
 
+    @app.middleware("http")
+    async def _proteger(
+        pedido: Request, seguir: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """Os cabeçalhos de segurança, em toda resposta — inclusive o 429 do limite.
+
+        Declarado por último, roda por fora dos outros: o 429 de `_limitar` volta antes da rota
+        e passa por aqui do mesmo jeito. O 500 de `_imprevisto`, não — ele nasce por fora de todo
+        middleware, e por isso põe os cabeçalhos sozinho.
+        """
+        resposta = await seguir(pedido)
+        resposta.headers.update(CABECALHOS_DE_SEGURANCA)
+        if pedido.url.path in _DOCUMENTACAO:
+            del resposta.headers["Content-Security-Policy"]
+        return resposta
+
     @app.exception_handler(RequestValidationError)
     async def _payload(_: Request, erro: RequestValidationError) -> JSONResponse:
         """Erro de formato do corpo sai com a mesma forma de um erro de regra."""
@@ -360,6 +400,8 @@ def criar_app() -> FastAPI:
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content=_corpo("Algo deu errado do nosso lado. Tente de novo em instantes."),
+            # O handler de `Exception` roda no `ServerErrorMiddleware`, por fora de `_proteger`.
+            headers=CABECALHOS_DE_SEGURANCA,
         )
 
     @app.get("/saude", tags=["operação"])

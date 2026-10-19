@@ -52,8 +52,8 @@ class Configuracoes(BaseSettings):
     rtdn_conta: str = ""
 
     resend_api_key: str = ""
-    resend_remetente: str = "Me Deve <ola@medeve.app>"
-    url_do_app: str = "https://medeve.app"
+    resend_remetente: str = "Me Deve <ola@medeve.atoslogos.com>"
+    url_do_app: str = "https://medeve.atoslogos.com"
 
     #: Os IPs dos proxies que podem falar por outra origem (RN-165).
     #:

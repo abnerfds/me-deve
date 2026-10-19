@@ -1,32 +1,46 @@
 # O que muda na VM, em cima de `docker-compose.yml`.
 #
-#   docker compose -f docker-compose.yml -f docker-compose.producao.yml up -d --build api caddy
+#   docker compose -f docker-compose.yml -f docker-compose.producao.yml up -d banco api
 #
-# Três diferenças, e nenhuma delas é a aplicação:
+# Quatro diferenças, e nenhuma delas é a aplicação:
 #
 # 1. **A API deixa de escutar na rede.** Sem este arquivo ela publica `8000` em todas as
 #    interfaces da VM, em texto puro — qualquer pessoa que alcance a máquina fala com ela
 #    direto, por fora do TLS e por fora do limite de tentativas por IP. Aqui a porta fica
-#    presa a `127.0.0.1`, e quem entra é o Caddy, pela rede interna do compose.
-# 2. **Entra o terminador TLS.** O `Caddyfile` ao lado.
+#    presa a `127.0.0.1`, e quem entra é o nginx da VM (`nginx/medeve.conf`), que já atende a
+#    outra aplicação na 443 e faz o HTTPS dos domínios do Me Deve com o certbot.
+# 2. **O banco é do Me Deve, e é de verdade.** O mesmo Postgres do arquivo base, mas com a senha
+#    do `.env` da VM, sem porta nenhuma publicada e com o volume que guarda os dados. Ele não é
+#    o Postgres da outra aplicação: um não alcança o outro, e restaurar um não toca no outro.
 # 3. **Os dois voltam sozinhos.** `restart: unless-stopped` — uma VM que reinicia às 4h da
 #    manhã não pode depender de alguém perceber.
-#
-# O Postgres não sobe aqui: em produção ele é o da VM, compartilhado com outra aplicação. Não
-# basta não citá-lo no `up` — o `depends_on` do arquivo base o arrastava junto, e por isso ele é
-# zerado abaixo.
+# 4. **O log tem teto.** Uma linha JSON por requisição enche disco.
 services:
+  banco:
+    restart: unless-stopped
+    environment:
+      # `:?` e não `:-`: faltando, o Compose recusa o comando inteiro com a mensagem abaixo —
+      # em vez de subir o banco de produção com a senha `medeve` do arquivo base.
+      POSTGRES_PASSWORD: ${BANCO_SENHA:?defina BANCO_SENHA no .env da VM — a senha do banco}
+    # Nenhuma porta: a API fala com ele pela rede do compose, e o backup por `docker compose
+    # exec` (`scripts/backup.sh`). O `127.0.0.1:55432` do arquivo base é para desenvolver.
+    ports: !reset []
+    networks: [frente]
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
   api:
     restart: unless-stopped
     networks: [frente]
     environment:
-      # **O banco de verdade.** Sem esta linha, o valor literal do arquivo base valia também na
-      # VM: os dados de produção iriam para o container descartável, e o backup tiraria dump do
-      # banco certo — vazio. Backup de um banco, dados em outro.
-      #
-      # `:?` e não `:-`: aqui, faltar é erro. O Compose recusa o comando inteiro com a mensagem
-      # abaixo, em vez de subir a API apontando para lugar nenhum.
-      BANCO_URL: ${BANCO_URL:?defina BANCO_URL no .env da VM — o banco de produção}
+      # **O banco de verdade**, montado com a senha do `.env`. Sem esta linha, o valor literal do
+      # arquivo base valia também na VM, com a senha `medeve` — que o banco de produção recusa.
+      # A senha entra na URL como está: por isso ela é gerada só com letras e números
+      # (`openssl rand -hex 24`); um `@` ou `/` nela partiria a URL.
+      BANCO_URL: postgresql+asyncpg://medeve:${BANCO_SENHA:?defina BANCO_SENHA no .env da VM — a senha do banco}@banco:5432/medeve
       # As chaves sem as quais a produção sobe **calada**: sem a do Resend, "esqueci minha
       # senha" responde 202 e o e-mail não sai; sem a do Gemini, o Téo falha; sem a conta do
       # Play, ninguém vira Pro e a exclusão de quem assina fica em 503. No desenvolvimento,
@@ -37,61 +51,29 @@ services:
       # esta linha pela da `OPENAI_API_KEY` — e a política de privacidade, que nomeia o Google.
       GEMINI_API_KEY: ${GEMINI_API_KEY:?defina GEMINI_API_KEY no .env da VM — o Téo}
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:?defina PLAY_CONTA_DE_SERVICO no .env da VM — o Pro}
-      # O Caddy tem endereço fixo nesta rede (logo abaixo): é ele quem escreve o
-      # `X-Forwarded-For`. Vazio, o limite de tentativas virava um balde só para o mundo inteiro
-      # (RN-165); com o padrão aqui, esquecer a variável não tem mais esse efeito.
-      # O endereço, e não a faixa da rede: a faixa inclui o gateway (`10.77.0.1`), por onde
-      # chega quem fala com `127.0.0.1:8000` de dentro da VM — e quem confia no gateway aceita
-      # qualquer `X-Forwarded-For` de qualquer processo da máquina. O endereço do Caddy é fixo
-      # (`ipv4_address`) e sobrevive a `down && up`.
-      PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-10.77.0.2}
-    # O `depends_on` do arquivo base arrastava o Postgres descartável para a VM: `up -d api
-    # caddy` subia o `banco` junto, com senha `medeve` e a porta publicada. Em produção o banco
-    # é o da VM, e este serviço não pode nem existir.
-    depends_on: !reset []
+      # Quem escreve o `X-Forwarded-For` é o nginx da VM, e ele chega à API pelo gateway desta
+      # rede (`10.77.0.1`): o nginx fala com `127.0.0.1:8000`, e o Docker entrega a conexão com
+      # o endereço do gateway. Vazio, o limite de tentativas virava um balde só para o mundo
+      # inteiro (RN-165); com o padrão aqui, esquecer a variável não tem mais esse efeito.
+      # ponytail: confiar no gateway é confiar em qualquer processo da VM que fale com
+      # `127.0.0.1:8000` — os containers de outras redes não alcançam essa porta. Se a VM passar a
+      # rodar código de terceiros, pôr o proxy num container desta rede, com endereço fixo.
+      PROXIES_CONFIAVEIS: ${PROXIES_CONFIAVEIS:-10.77.0.1}
     # Só a API, sem `alembic upgrade head` na frente: em produção a migration é um passo do
     # deploy, antes do `up`. No arquivo base ela roda na partida, e isso derrubava o rollback —
     # o código anterior não conhece a revisão nova, o alembic dele para com "Can't locate
     # revision", e pelo `&&` a API nunca subia. Separadas, o código anterior sobe sobre o schema
     # novo, que é sempre aditivo (gate em `test_implantacao.py`).
-    command: ["uvicorn", "app.principal:app", "--host", "0.0.0.0", "--port", "8000"]
-    # Só o Caddy alcança. `expose` em vez de `ports` bastaria, mas manter o mapeamento em
-    # localhost deixa o `curl http://127.0.0.1:8000/saude` funcionando na VM, que é como se
-    # descobre se o problema é a API ou o proxy.
+    # `--no-server-header`: sem ele, toda resposta anuncia `server: uvicorn`, o que poupa a quem
+    # procura falha conhecida o trabalho de descobrir o que roda aqui.
+    command: ["uvicorn", "app.principal:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+    # Só o nginx da VM alcança. O mapeamento em localhost também deixa o
+    # `curl http://127.0.0.1:8000/saude` funcionando na VM, que é como se descobre se o problema
+    # é a API ou o proxy.
     # `!override` porque o compose **soma** listas ao mesclar arquivos: sem ele, a API ficaria
     # com os dois mapeamentos, e o `0.0.0.0:8000` do arquivo base continuaria aberto — a porta
     # fechada em cima da porta aberta não fecha nada.
     ports: !override ["127.0.0.1:8000:8000"]
-    logging:
-      driver: json-file
-      options:
-        # Uma linha JSON por requisição enche disco. Sem teto, o log derruba a VM antes de
-        # qualquer bug derrubar a API.
-        max-size: "20m"
-        max-file: "5"
-
-  caddy:
-    image: caddy:2.10-alpine
-    restart: unless-stopped
-    depends_on: [api]
-    networks:
-      # Endereço fixo, e não o que o Docker sortear na subida. `PROXIES_CONFIAVEIS` precisa
-      # nomear quem escreve o `X-Forwarded-For` (RN-165), e um IP que muda a cada `down && up`
-      # faria a API parar de confiar no proxy justamente depois de um reinício — passando a usar
-      # o IP dele como origem de todo mundo, um balde único para o mundo inteiro.
-      frente:
-        ipv4_address: 10.77.0.2
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      # O certificado e a chave privada. Perder este volume faz o Caddy pedir tudo de novo ao
-      # Let's Encrypt, e há limite semanal por domínio.
-      - caddy-dados:/data
-      - caddy-config:/config
-      - caddy-log:/var/log/caddy
     logging:
       driver: json-file
       options:
@@ -100,13 +82,9 @@ services:
 
 networks:
   # Sub-rede escolhida fora das faixas que o Docker sorteia por padrão (172.17–172.31): a VM roda
-  # outra aplicação, com redes próprias, e uma colisão derrubaria as duas.
+  # outra aplicação, com redes próprias, e uma colisão derrubaria as duas. Fixa também porque o
+  # gateway dela (`10.77.0.1`) é o proxy confiável acima.
   frente:
     ipam:
       config:
         - subnet: 10.77.0.0/24
-
-volumes:
-  caddy-dados:
-  caddy-config:
-  caddy-log:

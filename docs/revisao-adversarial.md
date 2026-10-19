@@ -1512,3 +1512,28 @@ acharam o aviso de "Desfazer" em cima de "Marcar como quitado". A correção vir
 - Aceito: em tela pequena o aviso pode cobrir conteúdo que rola (cartão de saldo, "+ Registrar"
   de `11d`, itens de Ajustes). Ele se fecha sozinho em 6s e tem "fechar"; a regra é nunca cobrir
   ação fixa.
+
+## AJ. Vigésima rodada — o Me Deve atrás do nginx da VM, com banco e endereço próprios
+
+A VM de produção já tem um nginx (fora do Docker) na 80/443, servindo outra aplicação que não
+pode ser tocada, e o Postgres "compartilhado" era o container dela. O dono também não tem o
+domínio `medeve.app`. Decisões dele: um proxy só (o nginx), banco próprio, e
+`medeve.atoslogos.com` para tudo. Duas rodadas do `caca-defeito`: 6 e 0.
+
+- [x] AJ01 **O Caddy saiu.** Os cabeçalhos de segurança (CSP, HSTS…) moram na API
+  (`CABECALHOS_DE_SEGURANCA`), testados pela resposta de verdade — inclusive o 429 e o 500. O
+  nginx do Me Deve é um arquivo próprio (`api/nginx/medeve.conf`), validado por `nginx -t`.
+- [x] AJ02 **A API confia no gateway `10.77.0.1`**, por onde o nginx chega. Ensaiado com nginx
+  1.24 real: `X-Forwarded-For` inventado pelo cliente leva 429 na 11ª tentativa.
+- [x] AJ03 **Postgres próprio** em produção, sem porta publicada, senha `BANCO_SENHA`.
+- [x] AJ04 **Backup dentro do container** — o `pg_dump` da VM é mais velho que o servidor 18 e
+  recusaria. Guardar e restaurar-e-conferir ensaiados de verdade.
+- [x] AJ05 **`medeve.atoslogos.com`** no app, na API, nos scripts e nas docs; suporte provisório
+  no Gmail do dono.
+- [x] AJ06 [ALTA] O `.aab` enviado ao teste interno aponta para `api.medeve.app`. O roteiro manda
+  gerar de novo, com `versionCode` maior.
+- [x] AJ07 [MÉDIA] VM clonada do bundle: o deploy automático falharia no `git fetch`. O roteiro
+  manda apontar o `origin` para o remoto.
+- [x] AJ08 [BAIXA] O 500 saía sem cabeçalhos; `/docs` de desenvolvimento abria em branco; dois
+  textos ainda descreviam o banco compartilhado.
+- Aceito: `/docs` em produção devolve 404 sem CSP — corpo JSON fixo, sem efeito.

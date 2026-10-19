@@ -84,12 +84,13 @@ O arquivo vive **só na VM** e nunca entra no repositório. `api/.env.exemplo` �
 
 | Variável | Hoje | O que destrava | Obrigatória? |
 |---|---|---|---|
-| `BANCO_URL` | exemplo local | o banco de verdade | **sim** — a API não sobe sem |
+| `BANCO_URL` | exemplo local | o banco, rodando fora do compose | só no desenvolvimento — na VM o compose a monta com `BANCO_SENHA` |
+| `BANCO_SENHA` | vazio | a senha do Postgres do Me Deve na VM | **sim em produção** — `openssl rand -hex 24`; o compose recusa subir sem |
 | `JWT_SEGREDO` | texto de exemplo | assinatura dos tokens | **sim** — mínimo de 32 caracteres, e a API recusa subir sem |
 | `RESEND_API_KEY` | vazio | o e-mail de "esqueci minha senha" | **sim em produção** — o compose da VM recusa subir sem |
 | `GEMINI_API_KEY` | vazio | as respostas do Téo | **sim em produção** — idem |
 | `PLAY_CONTA_DE_SERVICO` | vazio | validar o Pro e cancelar ao excluir a conta | **sim em produção** — idem |
-| `PROXIES_CONFIAVEIS` | vazio | o limite de tentativas atrás do proxy | não na VM: o compose de produção já usa o endereço fixo do Caddy (`10.77.0.2`) |
+| `PROXIES_CONFIAVEIS` | vazio | o limite de tentativas atrás do proxy | não na VM: o compose de produção já usa o gateway por onde o nginx chega (`10.77.0.1`) |
 | `COMANDOS_DO_TEO_PRO_POR_DIA` | `100` | o teto diário do Téo para quem assina (RN-153) | não |
 | `RTDN_AUDIENCIA` | vazio | os avisos do Play na hora — reembolso corta o Pro (RN-154) | não; vazio, a reconferência por vencimento segue valendo |
 | `RTDN_CONTA` | vazio | idem: a conta de serviço da assinatura do Pub/Sub | idem |
@@ -99,16 +100,15 @@ Sobre `JWT_SEGREDO` e `PROXIES_CONFIAVEIS`, que são as que mais dão problema s
 - **`JWT_SEGREDO`**: gere com `openssl rand -base64 48`. Um segredo versionado assina token que
   qualquer pessoa com acesso ao código forja. A API se recusa a subir com ele vazio ou curto — e
   isso é conferido no health check, não só na primeira requisição.
-- **`PROXIES_CONFIAVEIS`**: quem escreve o `X-Forwarded-For` — o terminador TLS na frente da
-  API. Na VM ele já vem certo (o Caddy tem endereço fixo na rede do compose); só defina se o
-  proxy mudar. **Com o valor errado, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165
+- **`PROXIES_CONFIAVEIS`**: quem escreve o `X-Forwarded-For` — o nginx da VM, na frente da
+  API. Na VM ele já vem certo; só defina se o proxy mudar. **Com o valor errado, o `X-Forwarded-For` é ignorado e o limite de força bruta de RN-165
   passa a valer para o mundo inteiro junto**: dez senhas erradas de qualquer pessoa trancam o
   login do app para todos.
 
-  Com o `docker-compose.producao.yml` deste repositório o valor já vem como **`10.77.0.2`** — o
-  endereço fixo do Caddy na rede `frente` —, sem nada no `.env`. A faixa da rede (`/24`) não:
-  ela inclui o gateway, por onde chega qualquer processo da VM. Atrás de Cloudflare ou de um
-  proxy fora do Docker, defina o IP (ou a faixa) dele, separando por vírgula.
+  Com o `docker-compose.producao.yml` deste repositório o valor já vem como **`10.77.0.1`** — o
+  gateway da rede `frente`, por onde chega o nginx, que fala com `127.0.0.1:8000` —, sem nada
+  no `.env`. A faixa da rede (`/24`) não: ela inclui os containers. Atrás de Cloudflare, defina o
+  IP (ou a faixa) dele também, separando por vírgula.
 
 Também no `.env`, opcionais com padrão sensato: `MEDEVE_DOCS` (deixe **fora** do arquivo em
 produção — a documentação aberta entrega o mapa da API), `RESEND_REMETENTE`, `URL_DO_APP`,
@@ -173,18 +173,22 @@ recuperação, nem pelo Google. Um pendrive ou um cofre de senhas resolve.
 
 ---
 
-## 7. Domínio `medeve.app` — o que já aponta para ele
+## 7. Endereço `medeve.atoslogos.com` — o que já aponta para ele
+
+O Me Deve não tem domínio próprio: é um subdomínio do domínio que já existe, e um nome só serve a
+API e as páginas.
 
 O app e o e-mail já usam estes endereços; eles precisam existir quando o app for publicado, porque
 o Play exige política de privacidade acessível:
 
-- `https://medeve.app/termos` e `/privacidade` — exigência do Play
-- `https://medeve.app/suporte`
-- `https://medeve.app/excluir-conta` — exigência do Play (exclusão de conta pela web)
-- `https://api.medeve.app` — o app aponta para cá por padrão
+- `https://medeve.atoslogos.com/termos` e `/privacidade` — exigência do Play
+- `https://medeve.atoslogos.com/suporte`
+- `https://medeve.atoslogos.com/excluir-conta` — exigência do Play (exclusão de conta pela web)
+- `https://medeve.atoslogos.com` — o app aponta para cá por padrão
 
-**As quatro primeiras páginas já existem** e são servidas pela própria API (`app/rotas/paginas.py`)
-— basta que o domínio aponte para a VM. A quinta é a própria API.
+**As quatro páginas já existem** e são servidas pela própria API (`app/rotas/paginas.py`) — basta
+o registro A apontar para a VM. O e-mail sai como `ola@medeve.atoslogos.com`, depois de o
+subdomínio ser verificado no Resend (`lancamento.md` §2).
 
 ---
 
@@ -195,8 +199,8 @@ O passo a passo, com os comandos, está em `lancamento.md`. Resumindo a ordem:
 1. **Cópia da keystore** fora desta máquina.
 2. **Play Console**: app, produto `pro_mensal` com a oferta do mês grátis, conta de serviço,
    testadores e a faixa interna com o primeiro `.aab` à mão.
-3. **Domínio** apontando para a VM, antes do Caddy subir.
-4. **VM**: usuário do banco restrito ao schema `medeve` e o `.env` com `BANCO_URL`,
+3. **Subdomínio** apontando para a VM, antes do certbot.
+4. **VM**: o Postgres próprio do Me Deve e o `.env` com `BANCO_SENHA`,
    `JWT_SEGREDO`, `RESEND_API_KEY`, `GEMINI_API_KEY` e `PLAY_CONTA_DE_SERVICO`. Desde a Fase 3,
    **a produção não sobe sem qualquer uma delas**.
 5. **Backup** no cron, e uma restauração de verdade.

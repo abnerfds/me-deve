@@ -27,13 +27,15 @@ async def test_envia_o_link_com_autenticacao_e_destinatario() -> None:
     rota = respx.post(email.URL_DO_RESEND).mock(return_value=httpx.Response(200, json={}))
     correio = email.CorreioDoResend(_cfg())
 
-    await correio.enviar_link_de_redefinicao("marina@gmail.com", "https://medeve.app/x?t=abc")
+    await correio.enviar_link_de_redefinicao(
+        "marina@gmail.com", "https://medeve.atoslogos.com/x?t=abc"
+    )
 
     pedido = rota.calls.last.request
     assert pedido.headers["authorization"] == "Bearer chave-de-teste"
     corpo = pedido.read().decode("utf-8")
     assert "marina@gmail.com" in corpo
-    assert "https://medeve.app/x?t=abc" in corpo
+    assert "https://medeve.atoslogos.com/x?t=abc" in corpo
     assert "Criar uma nova senha no Me Deve" in corpo
 
 
@@ -48,7 +50,9 @@ async def test_erro_do_resend_nao_passa_despercebido() -> None:
     correio = email.CorreioDoResend(_cfg())
 
     with pytest.raises(email.FalhaAoEnviar):
-        await correio.enviar_link_de_redefinicao("marina@gmail.com", "https://medeve.app/x?t=a")
+        await correio.enviar_link_de_redefinicao(
+            "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a"
+        )
 
 
 @respx.mock
@@ -58,7 +62,9 @@ async def test_rede_fora_tambem_vira_falha_de_envio() -> None:
     correio = email.CorreioDoResend(_cfg())
 
     with pytest.raises(email.FalhaAoEnviar):
-        await correio.enviar_link_de_redefinicao("marina@gmail.com", "https://medeve.app/x?t=a")
+        await correio.enviar_link_de_redefinicao(
+            "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a"
+        )
 
 
 async def test_sem_chave_configurada_o_correio_e_silencioso() -> None:
@@ -66,8 +72,10 @@ async def test_sem_chave_configurada_o_correio_e_silencioso() -> None:
     correio = email.obter_correio(_cfg(chave=""))
     assert isinstance(correio, email.CorreioSilencioso)
 
-    await correio.enviar_link_de_redefinicao("marina@gmail.com", "https://medeve.app/x?t=a")
-    assert correio.enviados == [("marina@gmail.com", "https://medeve.app/x?t=a")]
+    await correio.enviar_link_de_redefinicao(
+        "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a"
+    )
+    assert correio.enviados == [("marina@gmail.com", "https://medeve.atoslogos.com/x?t=a")]
 
 
 def test_com_chave_configurada_usa_o_resend() -> None:

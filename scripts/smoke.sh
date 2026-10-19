@@ -3,7 +3,7 @@
 #
 # Não é a suíte — é a checagem de que o deploy subiu de pé. Falhou? O deploy volta atrás.
 #
-#   scripts/smoke.sh https://api.medeve.app
+#   scripts/smoke.sh https://medeve.atoslogos.com
 #
 # O passo de escrita cria uma conta descartável, anota uma dívida, registra um pagamento, lê o
 # resumo e apaga tudo no fim. Ler sem escrever deixava passar o pior caso: banco em somente
@@ -42,11 +42,11 @@ fi
 codigo=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' \
   -X POST "$BASE/auth/login" \
   -H 'content-type: application/json' \
-  -d '{"email":"smoke@medeve.app","senha":"senha-que-nao-existe"}')
+  -d '{"email":"smoke@medeve.atoslogos.com","senha":"senha-que-nao-existe"}')
 [[ "$codigo" == "401" ]] || { echo "login de smoke respondeu $codigo" >&2; exit 1; }
 
 # 4. Escrita ponta a ponta, numa conta que só existe durante o smoke.
-EMAIL="smoke-$(date +%s)-$$@medeve.app"
+EMAIL="smoke-$(date +%s)-$$@medeve.atoslogos.com"
 SENHA="smoke-$(date +%s)-$$"
 
 conta=$(curl -sS --max-time 15 -X POST "$BASE/auth/cadastro" \

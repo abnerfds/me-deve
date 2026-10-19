@@ -45,128 +45,175 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
    assinatura de teste renova a cada 5 minutos, sem cobrança — é o que permite ver a renovação
    em meia hora (passo 7).
 6. **Faixa de teste interno** e o **primeiro `.aab` enviado à mão**. A API do Play recusa
-   publicar por automação um app que ainda é rascunho. O arquivo já está gerado em
-   `app/build/app/outputs/bundle/release/app-release.aab`; para gerar de novo,
-   `scripts/build_app.sh appbundle`.
-7. **Ficha da loja:** política de privacidade `https://medeve.app/privacidade` e exclusão de conta
-   `https://medeve.app/excluir-conta`. Elas só respondem depois dos passos 2 e 3. No formulário
+   publicar por automação um app que ainda é rascunho. O `.aab` leva gravado o endereço da API:
+   **gere de novo a cada mudança de endereço**, com um `versionCode` maior que o último enviado
+   (o Play não aceita repetir) — `MEDEVE_BUILD=2 scripts/build_app.sh appbundle`, e o arquivo sai
+   em `app/build/app/outputs/bundle/release/app-release.aab`. O enviado em 2026-10-19 (versão 1)
+   aponta para `api.medeve.app`, que não é seu: substitua-o pela versão 2 antes de instalar.
+7. **Ficha da loja:** política de privacidade `https://medeve.atoslogos.com/privacidade` e exclusão de conta
+   `https://medeve.atoslogos.com/excluir-conta`. Elas só respondem depois dos passos 2 e 3. No formulário
    de Segurança dos dados, declare o que a política diz: AdMob (identificador de publicidade,
    IP), voz pelo reconhecimento do Android, Gemini, e-mail pelo Resend.
 
 ---
 
-## 2. Domínio — os registros DNS
+## 2. Domínio — o subdomínio e o e-mail de envio
 
-O DNS é a lista que traduz um nome (`api.medeve.app`) para o endereço da máquina (o IP da VM).
-Hoje `medeve.app` aponta para outro servidor (`185.215.4.30`) e `api.medeve.app` não existe.
+O Me Deve não tem domínio próprio: mora em **`medeve.atoslogos.com`**, um subdomínio do domínio
+que já existe. Um nome só serve o app e as páginas da loja, porque a mesma API responde os dois.
+O endereço fica gravado no APK: se um dia houver domínio próprio, este continua de pé.
 
-No painel de onde o domínio foi registrado, crie três registros do tipo **A** com o IP público da
-VM: `medeve.app` (às vezes aparece como `@`), `www` e `api`. A propagação leva de minutos a
-algumas horas. Confira com:
+O DNS é a lista que traduz um nome para o endereço da máquina. No painel do domínio (Hostinger →
+DNS do `atoslogos.com`), crie **um registro A**: nome `medeve`, valor `136.248.109.119` (a VM
+`oci-apps-prod`). Nada do que já existe muda. A propagação leva de minutos a algumas horas:
 
 ```
-getent hosts medeve.app api.medeve.app
+getent hosts medeve.atoslogos.com      # deve mostrar 136.248.109.119
 ```
 
-**Faça isto antes de subir o Caddy.** Para emitir o certificado HTTPS, o Let's Encrypt acessa o
-domínio e confere que ele chega à VM. Com o DNS errado, a emissão falha, e existe um limite de
+**Faça isto antes do certbot (passo 3.5).** Para emitir o certificado, o Let's Encrypt acessa o
+domínio e confere que ele chega à VM. Com o DNS errado a emissão falha, e há limite de
 tentativas por semana.
 
-**O e-mail `suporte@medeve.app`.** As páginas de privacidade e de exclusão de conta mandam o
-usuário escrever para ele (`CONTATO` em `api/app/rotas/paginas.py`). Sem caixa nem
-encaminhamento, a mensagem some. Crie um encaminhamento para o seu Gmail: o painel do registrador
-costuma oferecer de graça, e o Cloudflare Email Routing também. Ele cria registros **MX** e
-**TXT**, que convivem com os **A** acima. Teste mandando um e-mail de outra conta. Depois, troque o
-e-mail de suporte no perfil de pagamentos do Google, onde ficou o Gmail provisoriamente.
+**O e-mail que sai.** O "esqueci minha senha" é enviado pelo Resend como
+`ola@medeve.atoslogos.com`, e o Resend só envia de domínio verificado. No painel do Resend →
+Domains → **Add domain** → `medeve.atoslogos.com`. Ele lista registros (TXT e MX, com nomes
+terminando em `.medeve`); crie cada um no DNS da Hostinger, exatamente como ele mostra, e clique
+em **Verify**. Os registros ficam todos dentro de `medeve.`: o e-mail do `atoslogos.com` não é
+tocado.
+
+**O e-mail de suporte** é, por ora, `abnerferreira84@gmail.com` (`CONTATO` em
+`api/app/rotas/paginas.py` e no perfil de pagamentos do Google). Provisório: trocar por um
+endereço do domínio quando houver encaminhamento.
 
 ---
 
-## 3. A VM
+## 3. A VM (`oci-apps-prod`)
+
+A VM é a mesma do Atos Logos, que **não é tocado**: o Me Deve tem banco próprio (container
+`banco`, sem porta publicada) e entra no nginx que já atende a 443 com um arquivo próprio.
+
+Dois usuários: os comandos marcados **(ubuntu)** precisam de `sudo` e rodam como `ubuntu`, o
+administrador; os outros rodam como `deploy`, que está no grupo `docker`.
 
 ### 3.1 As portas
 
-Abra no firewall da VM só a **80** e a **443** (TCP, e UDP na 443 para HTTP/3). A 8000 da API
-fica presa a `127.0.0.1` pelo compose de produção: quem fala com o mundo é o Caddy.
+Nada a abrir: a 80 e a 443 já estão abertas (são do nginx). A 8000 da API fica presa a
+`127.0.0.1` pelo compose de produção, e o banco não publica porta nenhuma.
 
-**O que o Caddy faz, em uma frase:** ele recebe o HTTPS na 443, emite e renova sozinho o
-certificado do Let's Encrypt, põe os cabeçalhos de segurança (`Caddyfile`) e repassa o pedido
-para a API na rede interna do Docker. A 80 serve para o Let's Encrypt conferir o domínio e para
-redirecionar `http://` para `https://`.
+### 3.2 O código
 
-### 3.2 O banco — usuário só do schema `medeve`
-
-O Postgres da VM já serve outra aplicação. O Me Deve ganha um usuário próprio, que só enxerga o
-próprio schema. Assim, um defeito no Me Deve não alcança as tabelas da outra aplicação. Como
-administrador do Postgres:
-
-```sql
-CREATE ROLE medeve LOGIN PASSWORD 'troque-por-uma-senha-forte';
-CREATE SCHEMA medeve AUTHORIZATION medeve;
-GRANT CONNECT ON DATABASE nome_do_banco TO medeve;
-```
-
-A `BANCO_URL` usa esse usuário:
-`postgresql+asyncpg://medeve:SENHA@HOST:5432/nome_do_banco`. O `HOST` é o Postgres **visto de
-dentro do container da API**: o nome do container na mesma rede Docker, ou o IP da VM na rede da
-bridge — `localhost` não serve, porque dentro do container ele é o próprio container.
-
-### 3.3 O código e o `.env`
+O repositório não tem remoto ainda. O código vai como um pacote git, que leva só o que está
+commitado — nunca o `api/.env` da sua máquina. Na sua máquina:
 
 ```
-sudo mkdir -p /opt/medeve && sudo chown "$USER" /opt/medeve
-git clone <url-do-repositório> /opt/medeve
+git -C ~/Desktop/projects/payme bundle create /tmp/medeve.bundle main
+scp /tmp/medeve.bundle oci-apps-prod:/tmp/
+```
+
+Na VM:
+
+```
+sudo mkdir -p /opt/medeve && sudo chown deploy:deploy /opt/medeve     # (ubuntu)
+git clone -b main /tmp/medeve.bundle /opt/medeve                        # (deploy)
+```
+
+Para atualizar depois: um bundle novo, e na VM `git -C /opt/medeve pull /tmp/medeve.bundle main`.
+
+### 3.3 O `.env`
+
+```
 cp /opt/medeve/api/.env.exemplo /opt/medeve/api/.env
 chmod 600 /opt/medeve/api/.env
 ```
 
-No `.env`, preencha:
-
 | Variável | Valor |
 |---|---|
-| `BANCO_URL` | a do passo 3.2 |
+| `BANCO_SENHA` | `openssl rand -hex 24` — só letras e números, porque entra na URL do banco |
 | `JWT_SEGREDO` | `openssl rand -base64 48` |
-| `RESEND_API_KEY` | a chave do Resend de produção |
-| `GEMINI_API_KEY` | a chave do Gemini de produção |
+| `RESEND_API_KEY` | a chave do Resend |
+| `GEMINI_API_KEY` | a chave do Gemini |
 | `PLAY_CONTA_DE_SERVICO` | `'` + a saída de `jq -c . chave.json` + `'` (aspas simples, uma linha) |
-| `ADMIN_EMAIL` | para onde o Let's Encrypt avisa se a renovação do certificado falhar |
-| `MEDEVE_DOCS` | **apague a linha** — documentação aberta entrega o mapa da API |
+| `MEDEVE_DOCS` e `BANCO_URL` | **apague as linhas** — a documentação aberta entrega o mapa da API, e a URL do banco é montada pelo compose |
 
-`PROXIES_CONFIAVEIS` não precisa: a produção já confia no endereço fixo do Caddy. Faltando
-qualquer uma das obrigatórias, o `docker compose` recusa subir e diz qual é.
+**Duas armadilhas.** O `JWT_SEGREDO` do exemplo tem tamanho suficiente para passar na
+validação, e é público: troque-o sempre. E a `BANCO_SENHA` só vale **quando o volume do banco
+nasce** — trocá-la depois faz o banco recusar a API. Para trocar a senha de um banco já criado,
+`ALTER USER medeve PASSWORD '...'` dentro dele, e só então o `.env`.
+
+`PROXIES_CONFIAVEIS` não precisa: a produção já confia no gateway por onde o nginx chega
+(`10.77.0.1`). Faltando qualquer obrigatória, o `docker compose` recusa subir e diz qual — e a
+conta de serviço do Play (passo 1.4) é uma delas: faça-a antes.
 
 ### 3.4 Primeira subida
 
-A mesma sequência que o deploy automático faz:
+A mesma sequência que o deploy automático faz, como `deploy`:
 
 ```
 cd /opt/medeve
 C="docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml"
 $C build api
+$C up -d --wait banco                               # o Postgres do Me Deve, vazio
 $C run --rm --no-deps -T api alembic upgrade head   # cria o schema e as tabelas
-$C up -d api caddy
-./scripts/smoke.sh https://api.medeve.app            # {"status":"ok"} e o banco respondendo
+$C up -d api
+curl -s http://127.0.0.1:8000/saude                 # {"status":"ok",...}, direto na API
 ```
 
 A migration vem **antes** de a API subir, num passo separado. É isso que deixa o rollback
 seguro (seção AF da revisão).
 
-Abra no navegador `https://medeve.app/privacidade` e `https://medeve.app/excluir-conta`. A partir
-daqui, a ficha da loja (passo 1.7) pode ser preenchida.
+**Cuidado com `down -v`:** o `-v` apaga os volumes — o do banco é onde moram os dados. Para
+parar, `$C stop`; para recriar sem perder nada, `$C up -d`.
+
+### 3.5 O nginx e o certificado
+
+O nginx escolhe o site pelo domínio pedido: o arquivo do Atos (`sites-available/api`) fica como
+está, e o Me Deve ganha o dele.
+
+```
+sudo cp /opt/medeve/api/nginx/medeve.conf /etc/nginx/sites-available/medeve          # (ubuntu)
+sudo ln -s /etc/nginx/sites-available/medeve /etc/nginx/sites-enabled/medeve          # (ubuntu)
+sudo nginx -t && sudo systemctl reload nginx                                           # (ubuntu)
+sudo certbot --nginx -d medeve.atoslogos.com                                           # (ubuntu)
+```
+
+`nginx -t` confere a configuração **antes** de aplicar: com erro, ele recusa, e o `reload` não
+acontece — o Atos segue no ar. O certbot emite o certificado e escreve no arquivo do Me Deve o
+`listen 443 ssl` e o redirecionamento de `http://` para `https://`; a renovação é a mesma
+`certbot.timer` que já renova o do Atos.
+
+Da sua máquina:
+
+```
+./scripts/smoke.sh https://medeve.atoslogos.com      # {"status":"ok"} e o banco respondendo
+```
+
+Abra no navegador `https://medeve.atoslogos.com/privacidade` e `/excluir-conta`. A partir daqui,
+a ficha da loja (passo 1.7) pode ser preenchida.
 
 ---
 
 ## 4. Backup
 
-No `crontab -e` da VM, uma linha:
+O dump roda dentro do container do banco — a versão do `pg_dump` é sempre a do servidor. Uma vez,
+como **(ubuntu)**, a pasta e o log, de dono `deploy`:
 
 ```
-0 3 * * * . /opt/medeve/api/.env && /opt/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
+sudo install -d -o deploy -g deploy -m 700 /var/backups/medeve
+sudo install -o deploy -g deploy -m 600 /dev/null /var/log/medeve-backup.log
 ```
 
-E **uma** restauração de verdade, para saber que o backup volta:
+No `crontab -e` do `deploy`, uma linha (sem senha nenhuma — o compose lê o `.env` sozinho):
 
 ```
-. /opt/medeve/api/.env && /opt/medeve/scripts/backup.sh restaurar-e-conferir <o-dump-mais-recente>
+0 3 * * * /opt/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
+```
+
+E **uma** restauração de verdade, depois que houver contas e dívidas de verdade — com o banco
+vazio ela reprova de propósito, porque não prova nada:
+
+```
+/opt/medeve/scripts/backup.sh restaurar-e-conferir /var/backups/medeve/<o-dump-mais-recente>
 ```
 
 O dump fica na própria VM, então perder a máquina é perder os dois. Levar os dumps para outro
@@ -177,8 +224,18 @@ lugar é o passo seguinte da infraestrutura.
 ## 5. GitHub (opcional — para o deploy e o release automáticos)
 
 Crie o repositório remoto, faça o `git push`, e cadastre os segredos listados em
-`credenciais.md` §4 e §6. Sem isso, o deploy é a sequência do passo 3.4 rodada à mão, e o `.aab`
+`credenciais.md` §4 e §6. Sem isso, o deploy é a sequência dos passos 3.2 a 3.4 rodada à mão, e o `.aab`
 sai do `scripts/build_app.sh`.
+
+**A VM precisa conhecer o remoto.** Clonada do bundle (§3.2), ela tem como `origin` o caminho do
+bundle — e o deploy automático (`git fetch --all && git reset --hard <commit>`) falha nele, sem
+nunca subir nada. Crie uma chave de leitura (*deploy key*) para o `deploy` da VM, cadastre-a no
+repositório, e aponte o `origin` para ele:
+
+```
+git -C /opt/medeve remote set-url origin git@github.com:<você>/<repositório>.git
+git -C /opt/medeve fetch --all          # tem de funcionar antes do primeiro push automático
+```
 
 ---
 
@@ -199,15 +256,15 @@ No projeto do Google Cloud que você vinculou ao Play Console (passo 1.4):
    `google-play-developer-notifications@system.gserviceaccount.com`. É ela que o Play usa para
    publicar.
 3. **Assinaturas → Criar**, no tópico:
-   - tipo **Push**, endpoint `https://api.medeve.app/play/notificacoes`;
+   - tipo **Push**, endpoint `https://medeve.atoslogos.com/play/notificacoes`;
    - **Ativar autenticação**, com uma conta de serviço (pode ser a do passo 1.4), e audiência
-     `https://api.medeve.app/play/notificacoes`.
+     `https://medeve.atoslogos.com/play/notificacoes`.
 4. No **Play Console → Monetização → Configuração de monetização → Notificações em tempo
    real**, informe o tópico `projects/<id-do-projeto>/topics/play-medeve` e use **Enviar
    notificação de teste**.
 5. No `.env` da VM:
    ```
-   RTDN_AUDIENCIA=https://api.medeve.app/play/notificacoes
+   RTDN_AUDIENCIA=https://medeve.atoslogos.com/play/notificacoes
    RTDN_CONTA=<o e-mail da conta de serviço do passo 3>
    ```
    e suba de novo (`$C up -d api`).

@@ -26,7 +26,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Um e-mail diferente por execução: a jornada roda contra um banco que pode já ter rodado
 /// antes, e cadastro repetido responde 409 (RN-001).
-String emailNovo() => 'jornada-${DateTime.now().microsecondsSinceEpoch}@medeve.app';
+String emailNovo() => 'jornada-${DateTime.now().microsecondsSinceEpoch}@medeve.atoslogos.com';
 
 const senha = 'senha-da-jornada';
 

@@ -35,14 +35,14 @@ Uri urlDoWhatsApp(String mensagem) =>
 
 /// Endereços que o app abre. Ficam juntos para não se perderem no meio das telas.
 abstract final class Enderecos {
-  static const termos = 'https://medeve.app/termos';
-  static const privacidade = 'https://medeve.app/privacidade';
+  static const termos = 'https://medeve.atoslogos.com/termos';
+  static const privacidade = 'https://medeve.atoslogos.com/privacidade';
   static const assinaturaNoPlay =
       'https://play.google.com/store/account/subscriptions?package=br.com.medeve.app';
-  static const suporte = 'https://medeve.app/suporte';
+  static const suporte = 'https://medeve.atoslogos.com/suporte';
 
   /// Exigência do Play: a exclusão de conta também tem de existir fora do app (`12f`).
-  static const exclusaoNaWeb = 'https://medeve.app/excluir-conta';
+  static const exclusaoNaWeb = 'https://medeve.atoslogos.com/excluir-conta';
 }
 
 // Fora da cobertura: adaptador sobre o plugin que abre apps de fora. Não há decisão para

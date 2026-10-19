@@ -19,7 +19,10 @@ import '../dados/links.dart';
 import '../dados/sessao.dart';
 
 /// Endereço da API. Trocado no build com `--dart-define=MEDEVE_API=...`.
-const enderecoDaApi = String.fromEnvironment('MEDEVE_API', defaultValue: 'https://api.medeve.app');
+const enderecoDaApi = String.fromEnvironment(
+  'MEDEVE_API',
+  defaultValue: 'https://medeve.atoslogos.com',
+);
 
 /// Cofre real do Android. Nos testes é sobrescrito por [CofreEmMemoria], que não depende de
 /// plugin de plataforma — teste de widget não sobe canal nativo.

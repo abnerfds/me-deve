@@ -1,7 +1,7 @@
 # Sobe a API e um Postgres descartável para desenvolver e para as jornadas em emulador.
 #
-# Em produção, o Postgres é o da VM — compartilhado com outra aplicação —, então lá só o
-# serviço `api` sobe, apontando `BANCO_URL` para o banco existente.
+# Em produção sobem os mesmos dois, com `docker-compose.producao.yml` por cima: o `banco` ganha a
+# senha do `.env` da VM e perde a porta, e o `BANCO_URL` da API é montado com essa senha.
 services:
   banco:
     # A mesma imagem do Postgres da VM e dos testes.

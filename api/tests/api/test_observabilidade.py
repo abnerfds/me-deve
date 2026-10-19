@@ -133,7 +133,7 @@ async def test_o_429_do_limite_sai_com_a_rota_que_foi_barrada(
     with caplog.at_level("INFO", logger="medeve"):
         for _ in range(12):
             resposta = await cliente.post(
-                "/auth/login", json={"email": "ninguem@medeve.app", "senha": "errada12"}
+                "/auth/login", json={"email": "ninguem@medeve.atoslogos.com", "senha": "errada12"}
             )
 
     assert resposta.status_code == 429

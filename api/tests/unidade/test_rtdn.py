@@ -28,7 +28,7 @@ from app.infra.rtdn import (
     ler_aviso,
 )
 
-AUDIENCIA = "https://api.medeve.app/play/notificacoes"
+AUDIENCIA = "https://medeve.atoslogos.com/play/notificacoes"
 CONTA = "pubsub@medeve.iam.gserviceaccount.com"
 PACOTE = "br.com.medeve.app"
 

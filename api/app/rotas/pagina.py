@@ -5,7 +5,7 @@ O e-mail de "esqueci minha senha" precisa levar a algum lugar. Sem esta página,
 e-mail apontava para um endereço que não respondia.
 
 É uma página só, servida pela própria API, sem framework de template: o formulário chama a rota
-que já existe. O script vem num arquivo à parte (`/nova-senha.js`), porque a CSP do Caddy recusa
+que já existe. O script vem num arquivo à parte (`/nova-senha.js`), porque a CSP da API recusa
 script inline. Sem JavaScript, o botão fica desligado e o `<noscript>` explica que dá para trocar
 a senha pelo app.
 """
@@ -88,7 +88,7 @@ _PAGINA = """<!doctype html>
 """
 
 
-#: O script da página, servido como arquivo próprio: a CSP do Caddy (`default-src 'self'`)
+#: O script da página, servido como arquivo próprio: a CSP da API (`default-src 'self'`)
 #: recusa todo `<script>` escrito dentro do HTML, e com ele inline o botão não fazia nada.
 _SCRIPT = """
   // O token vem no **fragmento** (`#t=…`), que o navegador não manda para o servidor: na query
@@ -158,5 +158,5 @@ async def nova_senha() -> HTMLResponse:
 
 @rotas.get("/nova-senha.js", include_in_schema=False)
 async def script_de_nova_senha() -> Response:
-    """O script de `/nova-senha`. Com `text/javascript`: o Caddy manda `nosniff`."""
+    """O script de `/nova-senha`. Com `text/javascript`: a API manda `nosniff`."""
     return Response(_SCRIPT, media_type="text/javascript")

@@ -243,7 +243,11 @@ async def test_o_cadastro_tambem_tem_teto(cliente: AsyncClient) -> None:
     for i in range(11):
         resposta = await cliente.post(
             "/auth/cadastro",
-            json={"nome": "Alguém", "email": f"conta-{i}@medeve.app", "senha": "senha-boa"},
+            json={
+                "nome": "Alguém",
+                "email": f"conta-{i}@medeve.atoslogos.com",
+                "senha": "senha-boa",
+            },
         )
         codigos.append(resposta.status_code)
 
@@ -456,7 +460,7 @@ async def test_fluxo_completo_de_redefinicao(
     ).status_code == 202
     destinatario, link = correio.enviados[-1]
     assert destinatario == marina.email
-    assert link.startswith("https://medeve.app/nova-senha#t=")
+    assert link.startswith("https://medeve.atoslogos.com/nova-senha#t=")
 
     resposta = await cliente.post(
         "/auth/redefinir",
@@ -555,7 +559,9 @@ async def test_esqueci_senha_responde_202_mesmo_com_o_correio_fora(
     aplicacao.dependency_overrides[obter_correio_configurado] = CorreioQuebrado
 
     existente = await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
-    inexistente = await cliente.post("/auth/esqueci-senha", json={"email": "ninguem@medeve.app"})
+    inexistente = await cliente.post(
+        "/auth/esqueci-senha", json={"email": "ninguem@medeve.atoslogos.com"}
+    )
 
     assert existente.status_code == 202
     assert inexistente.status_code == 202

@@ -6,7 +6,7 @@ mudança num tópico do Pub/Sub, e o Pub/Sub a entrega aqui por *push*.
 
 Quem chama a rota é o Google, e a prova disso é um token OIDC no `Authorization`, assinado com
 as chaves públicas do Google, para a audiência e a conta de serviço configuradas na assinatura
-do Pub/Sub. Não há segredo na URL: ela vai para o log do Caddy.
+do Pub/Sub. Não há segredo na URL: ela vai para o log do nginx.
 """
 
 from __future__ import annotations

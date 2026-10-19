@@ -21,7 +21,7 @@ async def test_o_link_do_email_leva_a_uma_pagina_que_responde(
     await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
     _, link = correio.enviados[-1]
 
-    caminho = link.removeprefix("https://medeve.app")
+    caminho = link.removeprefix("https://medeve.atoslogos.com")
     pagina = await cliente.get(caminho)
     assert pagina.status_code == 200
     assert pagina.headers["content-type"].startswith("text/html")
@@ -51,7 +51,7 @@ async def test_o_token_nao_passa_pelo_servidor(
     """
     await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
     _, link = correio.enviados[-1]
-    caminho, separador, fragmento = link.removeprefix("https://medeve.app").partition("#")
+    caminho, separador, fragmento = link.removeprefix("https://medeve.atoslogos.com").partition("#")
 
     assert separador == "#"
     assert caminho == "/nova-senha"
