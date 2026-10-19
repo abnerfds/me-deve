@@ -9,7 +9,7 @@ está o *como*, com os comandos.
 
 ## 0. Antes de tudo — a cópia da keystore
 
-Copie `~/.medeve/medeve.jks` e `~/.medeve/key.properties` para fora desta máquina (cofre de
+Copie `~/.keystores/me-deve/medeve.jks` e `~/.medeve/key.properties` para fora desta máquina (cofre de
 senhas, pendrive). **Sem eles não há atualização do app publicado, nunca mais** — nem o Google
 recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
 

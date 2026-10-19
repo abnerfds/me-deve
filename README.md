@@ -143,7 +143,7 @@ achado a achado.
 python3 scripts/marca.py
 ```
 
-**A chave de publicação** mora em `~/.medeve/medeve.jks`, com a senha em
+**A chave de publicação** mora em `~/.keystores/me-deve/medeve.jks`, com a senha em
 `~/.medeve/key.properties`. Nenhum dos dois entra no repositório, e o `.gitignore` recusa
 `*.jks` e `key.properties` por engano. **Perder essa chave significa não conseguir mais
 atualizar o app publicado** — não há recuperação; guarde uma cópia fora desta máquina. O Gradle
