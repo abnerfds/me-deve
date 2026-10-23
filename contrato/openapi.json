@@ -1824,7 +1824,7 @@
     },
     "/auth/conta/excluir": {
       "post": {
-        "description": "`9c` — RN-092. Exigência do Google Play.",
+        "description": "`9c` — RN-092. Exigência do Google Play; RN-093 cancela a renovação antes.",
         "operationId": "excluir_conta",
         "parameters": [
           {

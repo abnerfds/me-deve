@@ -246,7 +246,7 @@ class ContaApi {
 
   /// Excluir Conta
   ///
-  /// `9c` — RN-092. Exigência do Google Play.
+  /// `9c` — RN-092. Exigência do Google Play; RN-093 cancela a renovação antes.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -287,7 +287,7 @@ class ContaApi {
 
   /// Excluir Conta
   ///
-  /// `9c` — RN-092. Exigência do Google Play.
+  /// `9c` — RN-092. Exigência do Google Play; RN-093 cancela a renovação antes.
   ///
   /// Parameters:
   ///

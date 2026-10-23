@@ -50,6 +50,7 @@ jobs:
           uv run ruff check ../scripts
           uv run ruff format --check ../scripts
           uv run mypy ../scripts
+        working-directory: api
       - name: A marca continua saindo do gerador
         run: |
           uv run python ../scripts/marca.py > /dev/null
@@ -242,8 +243,12 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # A imagem ATD ("Automated Test Device"), sem os apps do sistema: a completa não terminava
+          # de ligar nos 10 minutos com os 2 núcleos que o GitHub dá a repositório privado.
+          target: google_atd
           arch: x86_64
+          cores: 2
+          emulator-boot-timeout: 900
           working-directory: app
           # `10.0.2.2` é como o emulador enxerga o host, onde a API está publicada.
           script: >
