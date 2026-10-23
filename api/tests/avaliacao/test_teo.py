@@ -9,7 +9,9 @@ Roda com `pytest tests/avaliacao` e `GEMINI_API_KEY` no ambiente.
 
 from __future__ import annotations
 
+import asyncio
 import os
+from collections.abc import AsyncIterator
 from datetime import date
 
 import pytest
@@ -41,6 +43,16 @@ CASOS = [
     ("Emprestei 200 pro Pedro semana passada", "criar_divida"),
     ("Apaga a dívida da Ana", "apagar_divida"),
 ]
+
+
+@pytest.fixture(autouse=True)
+async def _no_ritmo_da_cota() -> AsyncIterator[None]:
+    """Uma pergunta a cada 7 s: os 12 casos de uma vez estouravam a cota por minuto do Gemini
+    (429), e a noite registrava "o Téo errou" quando quem recusou foi o provedor.
+    """
+    # ponytail: pausa fixa sob a cota gratuita; com a chave paga, dá para tirar.
+    yield
+    await asyncio.sleep(7)
 
 
 @pytest.fixture(scope="module")

@@ -9,6 +9,12 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
 
+# Ler o código e abrir a issue do sinal. Sem `issues: write`, o aviso de que algo piorou não saía
+# ("Resource not accessible by integration") — e o sinal se perdia calado.
+permissions:
+  contents: read
+  issues: write
+
 jobs:
   mutacao:
     name: Mutantes no domínio
