@@ -234,6 +234,13 @@ jobs:
         run: ./scripts/smoke.sh http://localhost:8000
       - run: flutter pub get
         working-directory: app
+      # O emulador, o SDK, o Flutter e as imagens do Docker juntos não cabiam nos ~14 GB livres
+      # do runner ("No space left on device"). Sai o que vem instalado e o projeto não usa.
+      - name: Liberar espaço em disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
