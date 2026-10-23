@@ -43,6 +43,9 @@ concurrency:
 # pede, além disso, o token OIDC (`id-token: write`) — ver lá.
 permissions:
   contents: read
+  # O `esperar-o-ci` lê o resultado dos checks do commit: sem isto, 403 "Resource not accessible
+  # by integration", e o release parava antes de construir qualquer coisa.
+  checks: read
 
 jobs:
   esperar-o-ci:
