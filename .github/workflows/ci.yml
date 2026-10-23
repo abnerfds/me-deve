@@ -212,6 +212,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          # O Gradle do zero levava 20 minutos; com o cache, a próxima execução reaproveita.
+          cache: gradle
       - name: Subir a API com banco descartável
         run: docker compose up -d --build
         working-directory: api
@@ -236,6 +238,14 @@ jobs:
         working-directory: app
       # O emulador, o SDK, o Flutter e as imagens do Docker juntos não cabiam nos ~14 GB livres
       # do runner ("No space left on device"). Sai o que vem instalado e o projeto não usa.
+      # Compilar **antes** de ligar o emulador: os dois juntos disputavam os 2 núcleos do runner, a
+      # compilação levava 20 minutos, e o emulador travava ("hanging thread") e sumia antes de
+      # receber o app. Com o APK pronto, o `flutter test` abaixo só reaproveita o que já foi feito.
+      - name: Compilar o app da jornada antes do emulador
+        run: >
+          flutter build apk --debug --target=integration_test/jornadas_test.dart
+          --dart-define=MEDEVE_API=http://10.0.2.2:8000
+        working-directory: app
       - name: Liberar espaço em disco
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
