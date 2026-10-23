@@ -126,6 +126,11 @@ _OBRIGATORIAS_DE_PRODUCAO = {
     "GEMINI_API_KEY": "chave-de-teste",
     "PLAY_CONTA_DE_SERVICO": "{}",
 }
+#: Tudo o que os dois compose interpolam: nada disso pode vir do ambiente de quem roda o teste.
+_VARIAVEIS_DO_COMPOSE = {
+    *_OBRIGATORIAS_DE_PRODUCAO,
+    *re.findall(r"\$\{([A-Z_][A-Z0-9_]*)", COMPOSE.read_text() + PRODUCAO.read_text()),
+}
 _ENV_DE_PRODUCAO = "".join(f"{nome}={valor}\n" for nome, valor in _OBRIGATORIAS_DE_PRODUCAO.items())
 
 
@@ -133,11 +138,16 @@ def _renderizar(env: Path, *arquivos: Path) -> subprocess.CompletedProcess[str]:
     comando = ["docker", "compose", "--env-file", str(env)]
     for arquivo in arquivos:
         comando += ["-f", str(arquivo)]
+    # Só o `.env` do teste conta: o Compose interpola o ambiente do processo **antes** do
+    # arquivo, e o CI define `JWT_SEGREDO` no job — "falta no `.env`" virava "achei no ambiente",
+    # e a produção subia no teste que prova que ela não sobe.
+    ambiente = {k: v for k, v in os.environ.items() if k not in _VARIAVEIS_DO_COMPOSE}
     return subprocess.run(
         [*comando, "config", "--format", "json"],
         cwd=COMPOSE.parent,
         capture_output=True,
         text=True,
+        env=ambiente,
     )
 
 

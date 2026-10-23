@@ -12,9 +12,11 @@ name: Release do app
 #    o arquivo é renomeado, e um "re-run" reaproveita o mesmo número. O `versionName` continua
 #    vindo do pubspec, porque esse é para gente ler.
 #
-# Segredos: `ANDROID_KEYSTORE` (a `.jks` em base64), `ANDROID_KEYSTORE_SENHA` e
-# `PLAY_CONTA_DE_SERVICO`. Sem o último o `.aab` é construído e guardado como artefato, mas não
-# sobe — dá para baixar e enviar à mão enquanto a conta de serviço não existir.
+# Segredos do ambiente `producao`: `ANDROID_KEYSTORE` (a `.jks` em base64) e
+# `ANDROID_KEYSTORE_SENHA`. Variáveis do repositório (não são segredo): `GCP_WIF_PROVIDER` e
+# `GCP_CONTA_DE_RELEASE`, o provedor do Workload Identity Federation e a conta `medeve-release`
+# (`docs/lancamento.md` §5). Sem elas o `.aab` é construído e guardado como artefato, mas não
+# sobe — dá para baixar e enviar à mão.
 
 on:
   workflow_dispatch:
@@ -37,8 +39,8 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-# Este workflow entrega a chave SSH da VM e o JSON da conta de serviço do Play a actions de
-# terceiro. O `GITHUB_TOKEN` não tem o que fazer aqui além de ler o repositório.
+# O `GITHUB_TOKEN` não tem o que fazer aqui além de ler o repositório. O job que envia ao Play
+# pede, além disso, o token OIDC (`id-token: write`) — ver lá.
 permissions:
   contents: read
 
@@ -61,6 +63,12 @@ jobs:
     needs: esperar-o-ci
     runs-on: ubuntu-latest
     environment: producao
+    # O token OIDC é o que o Google troca por uma credencial de 1 hora da `medeve-release`
+    # (Workload Identity Federation). Não há chave JSON guardada em lugar nenhum: o pool só
+    # aceita o token deste repositório, num job do ambiente `producao`.
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -130,26 +138,34 @@ jobs:
             app/build/app/outputs/mapping/release/mapping.txt
           retention-days: 90
 
-      - name: Tem conta de serviço do Play?
+      - name: O Play está configurado?
         id: play
         # Por `env`, e não por `${{ }}` no corpo: a interpolação acontece **antes** do shell
-        # parsear, então o conteúdo do segredo vira código. Um JSON de conta de serviço tem
-        # espaços, aspas e chaves — no `[ -z ${{ ... }} ]` ele virava "too many arguments" e
-        # caía no ramo certo por acidente, deixando o erro no log.
+        # parsear, e o valor viraria código.
         env:
-          CONTA: ${{ secrets.PLAY_CONTA_DE_SERVICO }}
+          PROVEDOR: ${{ vars.GCP_WIF_PROVIDER }}
+          CONTA: ${{ vars.GCP_CONTA_DE_RELEASE }}
         run: |
-          if [ -z "$CONTA" ]; then
+          if [ -z "$PROVEDOR" ] || [ -z "$CONTA" ]; then
             echo "tem=nao" >> "$GITHUB_OUTPUT"
           else
             echo "tem=sim" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Credencial de 1 hora da medeve-release
+        id: google
+        if: steps.play.outputs.tem == 'sim'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_CONTA_DE_RELEASE }}
+          create_credentials_file: true
+
       - name: Subir para o Play
         if: steps.play.outputs.tem == 'sim'
         uses: r0adkll/upload-google-play@v1.1.3
         with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_CONTA_DE_SERVICO }}
+          serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
           packageName: br.com.medeve.app
           releaseFiles: app/build/app/outputs/bundle/release/app-release.aab
           track: ${{ inputs.faixa }}
@@ -158,7 +174,7 @@ jobs:
           # trocados e não aponta linha nenhuma.
           mappingFile: app/build/app/outputs/mapping/release/mapping.txt
 
-      - name: Sem conta de serviço, o .aab fica no artefato
+      - name: Sem o Play configurado, o .aab fica no artefato
         if: steps.play.outputs.tem == 'nao'
         run: |
-          echo "::notice::PLAY_CONTA_DE_SERVICO não existe. Baixe o artefato medeve-${{ github.run_number }} e envie à mão."
+          echo "::notice::GCP_WIF_PROVIDER ou GCP_CONTA_DE_RELEASE não existe. Baixe o artefato medeve-${{ github.run_number }} e envie à mão."

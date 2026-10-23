@@ -65,6 +65,31 @@ Future<void> assentar(WidgetTester tester, [Duration por = const Duration(second
   }
 }
 
+/// Espera [alvo] aparecer, quadro a quadro, até [limite] — e não um tempo fixo.
+///
+/// O emulador do CI (2 núcleos, sem GPU) é várias vezes mais lento que o de quem desenvolve: o
+/// sheet de `9b` ainda subia quando um `assentar` de 1 s acabava, e o "Sair" não existia.
+Future<void> esperarPor(
+  WidgetTester tester,
+  Finder alvo, [
+  Duration limite = const Duration(seconds: 20),
+]) async {
+  final fim = DateTime.now().add(limite);
+  while (alvo.evaluate().isEmpty) {
+    if (DateTime.now().isAfter(fim)) fail('não apareceu em ${limite.inSeconds} s: $alvo');
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Toca em [alvo] assim que ele aparecer.
+Future<void> tocar(WidgetTester tester, Finder alvo) async {
+  await esperarPor(tester, alvo);
+  // Mais um instante: o widget existe antes de a animação de entrada terminar, e o toque no
+  // meio dela pode cair fora do alvo.
+  await assentar(tester, const Duration(milliseconds: 500));
+  await tester.tap(alvo);
+}
+
 /// Depois de cada `enterText` vem um `pump`: o botão acende pelo conteúdo do campo (`12d`), e só
 /// no quadro seguinte ele aceita o toque — sem isso, cada "Continuar" ficava um passo atrasado.
 Future<void> criarConta(WidgetTester tester, String email) async {
@@ -92,12 +117,10 @@ Future<void> criarConta(WidgetTester tester, String email) async {
 
 /// Sai da conta por `1l` — o sheet de `9b` confirma.
 Future<void> sair(WidgetTester tester) async {
-  await tester.tap(find.text('Ajustes'));
-  await assentar(tester);
-  await tester.tap(find.text('Sair da conta'));
-  await assentar(tester);
-  await tester.tap(find.text('Sair'));
-  await assentar(tester, const Duration(seconds: 3));
+  await tocar(tester, find.text('Ajustes'));
+  await tocar(tester, find.text('Sair da conta'));
+  await tocar(tester, find.text('Sair'));
+  await esperarPor(tester, find.text('Bom te ver de novo'));
 }
 
 /// Entra por `8c`. Sair leva direto para lá: quem já esteve dentro tem conta (RN-102).
