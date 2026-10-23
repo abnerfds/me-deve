@@ -24,6 +24,14 @@ on:
         type: choice
         options: [internal, alpha, beta]
         default: internal
+      situacao:
+        # Enquanto o app é rascunho no Play (antes da primeira revisão), a API só aceita versão
+        # `draft`: com `completed`, o envio é recusado. Em rascunho, a versão chega ao Console e
+        # quem publica é o "Revisar e lançar" de lá.
+        description: Situação da versão no Play
+        type: choice
+        options: [draft, completed]
+        default: draft
 
 concurrency:
   group: release
@@ -145,7 +153,7 @@ jobs:
           packageName: br.com.medeve.app
           releaseFiles: app/build/app/outputs/bundle/release/app-release.aab
           track: ${{ inputs.faixa }}
-          status: completed
+          status: ${{ inputs.situacao }}
           # O mapa do R8 vai junto: sem ele, o relatório de erro do Play vem com os nomes
           # trocados e não aponta linha nenhuma.
           mappingFile: app/build/app/outputs/mapping/release/mapping.txt
