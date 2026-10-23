@@ -81,13 +81,17 @@ Future<void> esperarPor(
   }
 }
 
-/// Toca em [alvo] assim que ele aparecer.
+/// Toca em [alvo] assim que ele aparecer — rolando a tela até ele, se preciso.
+///
+/// A tela do emulador do CI é menor que a de quem desenvolve: em Ajustes, "Sair da conta" fica
+/// abaixo da dobra, e o toque fora da tela não acontece (o `tap` só avisa no log).
 Future<void> tocar(WidgetTester tester, Finder alvo) async {
   await esperarPor(tester, alvo);
+  await tester.ensureVisible(alvo.first);
   // Mais um instante: o widget existe antes de a animação de entrada terminar, e o toque no
   // meio dela pode cair fora do alvo.
   await assentar(tester, const Duration(milliseconds: 500));
-  await tester.tap(alvo);
+  await tester.tap(alvo.first);
 }
 
 /// Depois de cada `enterText` vem um `pump`: o botão acende pelo conteúdo do campo (`12d`), e só
