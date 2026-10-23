@@ -234,6 +234,14 @@ Crie o repositório remoto, faça o `git push`, e cadastre os segredos listados 
 `credenciais.md` §4 e §6. Sem isso, o deploy é a sequência dos passos 3.2 a 3.4 rodada à mão, e o `.aab`
 sai do `scripts/build_app.sh`.
 
+**O Release envia ao Play sem chave guardada** (Workload Identity Federation, 2026-10-23). A
+conta `medeve-release` (projeto `exalted-altar-512118-s7`) só tem, no Play Console, *Release apps
+to testing tracks*. No Google Cloud há um pool `github` com o provedor `github-actions`, que só
+aceita o token do repositório de id `1431459811` num job do ambiente `producao`, e esse
+repositório é o único com `roles/iam.workloadIdentityUser` na conta. No GitHub, as variáveis
+`GCP_WIF_PROVIDER` e `GCP_CONTA_DE_RELEASE`. Para revogar: apague o provedor no Cloud, ou tire a
+permissão da conta no Play — não há chave a trocar.
+
 **A VM precisa conhecer o remoto.** Clonada do bundle (§3.2), ela tem como `origin` o caminho do
 bundle — e o deploy automático (`git fetch --all && git reset --hard <commit>`) falha nele, sem
 nunca subir nada. Crie uma chave de leitura (*deploy key*) para o `deploy` da VM, cadastre-a no
