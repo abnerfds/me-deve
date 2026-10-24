@@ -67,6 +67,14 @@ android {
                 "proguard-rules.pro",
             )
 
+            // Os símbolos do código nativo (motor do Flutter e o Dart compilado) vão dentro do
+            // `.aab`: sem eles, o Play avisa no envio, e o relatório de travamento nativo no
+            // Console mostra endereços em vez de nomes de função. A tabela de símbolos basta para
+            // isso; `FULL` traria as informações de depuração inteiras, bem maiores.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
+
             // Sem `key.properties` — numa máquina que só roda o app, ou no CI que só constrói
             // debug — o release volta a assinar com a chave de debug, para `flutter run
             // --release` continuar funcionando. O que o Play recebe é sempre o outro caminho.
