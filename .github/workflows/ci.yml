@@ -23,35 +23,42 @@ env:
 
 jobs:
   api:
-    name: API — lint, tipos e testes
+    name: "API: estilo, tipos e testes"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
       # A página de exclusão de conta (`12f`) é JavaScript servido pela API, e o teste dela
       # **executa** o script — conferir por substring já deixou passar um `ReferenceError` que
       # tornava a correção inerte. Sem Node aqui, esse teste pularia no CI, que é onde ele
       # precisa rodar.
-      - uses: actions/setup-node@v4
+      - name: Instalar o Node
+        uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         working-directory: api
-      - run: uv run ruff check .
+      - name: "API: estilo (ruff)"
+        run: uv run ruff check .
         working-directory: api
-      - run: uv run ruff format --check .
+      - name: "API: formatação (ruff format)"
+        run: uv run ruff format --check .
         working-directory: api
-      - run: uv run mypy .
+      - name: "API: tipos (mypy)"
+        run: uv run mypy .
         working-directory: api
-      - name: Os gates da raiz também passam pelo lint e pelos tipos
+      - name: "Scripts do projeto: estilo e tipos"
         run: |
           uv run ruff check ../scripts
           uv run ruff format --check ../scripts
           uv run mypy ../scripts
         working-directory: api
-      - name: A marca continua saindo do gerador
+      - name: Ícones do app iguais aos gerados por scripts/marca.py
         run: |
           uv run python ../scripts/marca.py > /dev/null
           # `--intent-to-add` porque `git diff` sozinho não enxerga arquivo novo: uma densidade
@@ -60,10 +67,10 @@ jobs:
           git -C .. diff --exit-code -- app/android/app/src/main/res app/marca \
             || { echo "::error::o ícone versionado não é o que scripts/marca.py produz"; exit 1; }
         working-directory: api
-      - name: Testes com cobertura de 100%
+      - name: Testes da API (cobertura de 100%)
         run: uv run python -m pytest tests --cov --cov-branch
         working-directory: api
-      - name: Determinismo — a suíte passa em qualquer ordem
+      - name: Testes da API em ordem aleatória
         run: |
           uv run python -m pytest tests -p randomly --randomly-seed=1 -q
           uv run python -m pytest tests -p randomly --randomly-seed=2 -q
@@ -72,7 +79,7 @@ jobs:
       # arranjo uma inversão na condição da documentação passava por todos os gates: o que
       # segurava o PR era uma asserção de substring. São menos de dez segundos contra a API em
       # container, sem `MEDEVE_DOCS` — como a VM roda.
-      - name: Subir a API e rodar o smoke do deploy
+      - name: Subir a API em container e ver se responde (smoke)
         run: |
           docker compose up -d --build
           for _ in $(seq 1 60); do
@@ -81,11 +88,12 @@ jobs:
           done
           ../scripts/smoke.sh http://localhost:8000
         working-directory: api
-      - name: Derrubar a API
+      - name: Desligar a API do teste
         if: always()
         run: docker compose down
         working-directory: api
-      - uses: actions/upload-artifact@v4
+      - name: Guardar o relatório de cobertura da API
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cobertura-api
@@ -93,72 +101,86 @@ jobs:
           include-hidden-files: true
 
   app:
-    name: App — análise e testes
+    name: "App: análise, formatação e testes"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.41.7
           channel: stable
           cache: true
-      - run: flutter pub get
+      - name: Instalar as dependências do app
+        run: flutter pub get
         working-directory: app
-      - run: flutter analyze
+      - name: "App: análise (flutter analyze)"
+        run: flutter analyze
         working-directory: app
-      - run: dart format --output=none --set-exit-if-changed lib test integration_test
+      - name: "App: formatação (dart format)"
+        run: dart format --output=none --set-exit-if-changed lib test integration_test
         working-directory: app
-      - name: Testes com cobertura
+      - name: "App: testes com cobertura"
         run: flutter test --coverage --branch-coverage
         working-directory: app
-      - name: Cobertura de 100%
+      - name: "App: cobertura é 100%"
         run: python3 scripts/cobertura_app.py
-      - run: flutter build apk --debug
+      - name: "App: compila (APK de debug)"
+        run: flutter build apk --debug
         working-directory: app
 
   contrato:
-    name: Contrato app ↔ API
+    name: "Contrato: o pacote do app bate com a API"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - uses: actions/setup-node@v4
+      - name: Instalar o Node
+        uses: actions/setup-node@v4
         with:
           node-version: 24
-      - uses: actions/setup-java@v4
+      - name: Instalar o Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         working-directory: api
-      - name: O client versionado bate com o OpenAPI
+      - name: Gerar o contrato de novo e comparar com o versionado
         run: ./scripts/verificar_contrato.sh
 
   goldens:
-    name: Goldens — pixel no container fixado
+    name: Telas iguais às aprovadas (goldens)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Comparar com as imagens versionadas
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Fotografar as telas e comparar pixel a pixel
         run: ./scripts/goldens.sh
-      - uses: actions/upload-artifact@v4
+      - name: Guardar as telas que diferiram
+        uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: goldens-que-diferiram
           path: app/test/goldens/imagens/failures
 
   migrations-sobre-producao:
-    name: Migrations sobre um dump anonimizado
+    name: Migrations sobre uma cópia do banco de produção
     runs-on: ubuntu-latest
     # O que o CI não consegue provar com banco vazio: que a migration roda sobre dados reais,
     # com os volumes e as sujeiras que só produção tem. Roda no merge para a main, e só quando o
     # dump existe — hoje não existe, porque não há produção ainda (docs/plano.md, infra).
     if: github.event_name != 'pull_request'
     steps:
-      - uses: actions/checkout@v4
-      - name: Sem dump configurado, não há o que provar
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Existe cópia do banco? (sem ela, pula)
         id: dump
         run: |
           if [ -z "${{ secrets.DUMP_ANONIMIZADO_URL }}" ]; then
@@ -167,14 +189,16 @@ jobs:
           else
             echo "tem=sim" >> "$GITHUB_OUTPUT"
           fi
-      - uses: astral-sh/setup-uv@v5
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         if: steps.dump.outputs.tem == 'sim'
         with:
           enable-cache: true
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         if: steps.dump.outputs.tem == 'sim'
         working-directory: api
-      - name: Subir um Postgres e restaurar o dump
+      - name: Subir um Postgres com a cópia do banco
         if: steps.dump.outputs.tem == 'sim'
         run: |
           docker run -d --name dump -e POSTGRES_PASSWORD=medeve -p 55433:5432 \
@@ -185,7 +209,7 @@ jobs:
           done
           curl -sSfL "${{ secrets.DUMP_ANONIMIZADO_URL }}" -o dump.sql
           docker exec -i dump psql -U postgres < dump.sql
-      - name: Aplicar as migrations sobre os dados de verdade
+      - name: Aplicar as migrations sobre a cópia
         if: steps.dump.outputs.tem == 'sim'
         env:
           BANCO_URL: postgresql+asyncpg://postgres:medeve@localhost:55433/postgres
@@ -193,7 +217,7 @@ jobs:
         working-directory: api
 
   jornadas:
-    name: Jornadas em emulador
+    name: Jornadas completas no emulador Android
     runs-on: ubuntu-latest
     # As quatro jornadas de `docs/estrategia-de-testes.html`. São lentas: rodam contra uma API
     # de verdade, com banco descartável, num emulador com aceleração por hardware.
@@ -202,13 +226,16 @@ jobs:
     # cabe nisso — quem quiser rodar antes usa `workflow_dispatch`.
     if: github.event_name != 'pull_request'
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.41.7
           channel: stable
           cache: true
-      - uses: actions/setup-java@v4
+      - name: Instalar o Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
@@ -232,16 +259,17 @@ jobs:
       # O mesmo smoke do job `api`, agora contra a API que as jornadas vão usar: aqui ele também
       # prova que a instância com token curto (`MINUTOS_DO_TOKEN_DE_ACESSO: 1`) está de pé antes
       # de o emulador subir, que é caro.
-      - name: O smoke do deploy, contra a API que acabou de subir
+      - name: Ver se a API responde (smoke)
         run: ./scripts/smoke.sh http://localhost:8000
-      - run: flutter pub get
+      - name: Instalar as dependências do app
+        run: flutter pub get
         working-directory: app
       # O emulador, o SDK, o Flutter e as imagens do Docker juntos não cabiam nos ~14 GB livres
       # do runner ("No space left on device"). Sai o que vem instalado e o projeto não usa.
       # Compilar **antes** de ligar o emulador: os dois juntos disputavam os 2 núcleos do runner, a
       # compilação levava 20 minutos, e o emulador travava ("hanging thread") e sumia antes de
       # receber o app. Com o APK pronto, o `flutter test` abaixo só reaproveita o que já foi feito.
-      - name: Compilar o app da jornada antes do emulador
+      - name: Compilar o app antes de ligar o emulador
         run: >
           flutter build apk --debug --target=integration_test/jornadas_test.dart
           --dart-define=MEDEVE_API=http://10.0.2.2:8000
@@ -251,13 +279,14 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
             /usr/local/share/boost /opt/hostedtoolcache/CodeQL
           df -h /
-      - name: Habilitar KVM
+      - name: Ligar a aceleração de hardware do emulador (KVM)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - name: Ligar o emulador e rodar as jornadas
+        uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           # A imagem ATD ("Automated Test Device"), sem os apps do sistema: a completa não terminava
@@ -271,7 +300,7 @@ jobs:
           script: >
             flutter test integration_test
             --dart-define=MEDEVE_API=http://10.0.2.2:8000
-      - name: Logs da API quando a jornada falha
+      - name: "Se falhou: mostrar o log da API"
         if: failure()
         run: docker compose logs api
         working-directory: api

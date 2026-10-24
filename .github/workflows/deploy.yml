@@ -19,26 +19,29 @@ permissions:
 
 jobs:
   esperar-o-ci:
-    name: O CI precisa estar verde
+    name: Esperar o CI ficar verde
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: lewagon/wait-on-check-action@v1.3.4
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Esperar o resultado do CI deste commit
+        uses: lewagon/wait-on-check-action@v1.3.4
         with:
           ref: ${{ github.sha }}
-          running-workflow-name: O CI precisa estar verde
+          running-workflow-name: Esperar o CI ficar verde
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 20
           allowed-conclusions: success
 
   deploy:
-    name: Subir na VM
+    name: Atualizar a API na VM
     needs: esperar-o-ci
     runs-on: ubuntu-latest
     environment: producao
     steps:
-      - uses: actions/checkout@v4
-      - name: Enviar e subir
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Atualizar código, migrar o banco e subir a API
         uses: appleboy/ssh-action@v1.2.0
         with:
           host: ${{ secrets.VM_HOST }}
@@ -67,9 +70,9 @@ jobs:
             # (`api/nginx/medeve.conf`).
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
               up -d api
-      - name: Smoke — o que subiu responde e fala com o banco
+      - name: Ver se a versão nova responde (smoke)
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
-      - name: Voltar atrás quando o smoke falha
+      - name: "Se falhou: voltar à versão anterior"
         id: rollback
         if: failure()
         uses: appleboy/ssh-action@v1.2.0
@@ -88,7 +91,7 @@ jobs:
             git reset --hard "$(cat .versao-anterior)"
             docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml \
               up -d --build api
-      - name: E o que voltou também precisa responder
+      - name: Ver se a versão anterior responde (smoke)
         # Rollback sem verificação é fé: se a versão anterior não subir, ninguém fica sabendo.
         if: failure() && steps.rollback.outcome == 'success'
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"

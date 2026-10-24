@@ -624,7 +624,7 @@ def test_a_migration_e_passo_do_deploy_e_nao_da_partida(
     assert comando.startswith("uvicorn ")
 
     texto = DEPLOY.read_text()
-    subida, volta = texto.split("Voltar atrás quando o smoke falha", 1)
+    subida, volta = texto.split("Se falhou: voltar à versão anterior", 1)
     assert subida.index("up -d --wait banco") < subida.index("alembic upgrade head")
     subida_da_api = re.search(r"up -d api\b", subida)
     assert subida_da_api is not None, "o deploy não sobe a API"

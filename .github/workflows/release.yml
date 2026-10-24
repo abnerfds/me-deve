@@ -49,20 +49,22 @@ permissions:
 
 jobs:
   esperar-o-ci:
-    name: O CI precisa estar verde
+    name: Esperar o CI ficar verde
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: lewagon/wait-on-check-action@v1.3.4
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Esperar o resultado do CI deste commit
+        uses: lewagon/wait-on-check-action@v1.3.4
         with:
           ref: ${{ github.sha }}
-          running-workflow-name: O CI precisa estar verde
+          running-workflow-name: Esperar o CI ficar verde
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 20
           allowed-conclusions: success
 
   bundle:
-    name: Construir e assinar o .aab
+    name: Gerar o .aab assinado e enviar ao Play
     needs: esperar-o-ci
     runs-on: ubuntu-latest
     environment: producao
@@ -73,14 +75,16 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.41.7
           channel: stable
           cache: true
 
-      - name: A chave de publicação
+      - name: Montar a chave de assinatura
         env:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           SENHA: ${{ secrets.ANDROID_KEYSTORE_SENHA }}
@@ -101,17 +105,18 @@ jobs:
             "$SENHA" "$SENHA" "$HOME/.keystores/me-deve/medeve.jks" > "$HOME/.keystores/me-deve/key.properties"
           chmod 600 "$HOME/.keystores/me-deve"/*
 
-      - run: flutter pub get
+      - name: Instalar as dependências do app
+        run: flutter pub get
         working-directory: app
 
-      - name: O .aab de produção
+      - name: Gerar o .aab
         run: |
           set -euo pipefail
           # Minutos desde 1970: cresce sozinho, cabe folgado no teto do Play (2 100 000 000) e
           # não repete nem em "re-run".
           MEDEVE_BUILD="$(( $(date -u +%s) / 60 ))" ./scripts/build_app.sh appbundle
 
-      - name: A assinatura do .aab é a de publicação
+      - name: Conferir que o .aab saiu com a chave certa
         run: |
           set -euo pipefail
           AAB=app/build/app/outputs/bundle/release/app-release.aab
@@ -133,7 +138,8 @@ jobs:
               ;;
           esac
 
-      - uses: actions/upload-artifact@v4
+      - name: Guardar o .aab para baixar
+        uses: actions/upload-artifact@v4
         with:
           name: medeve-${{ github.run_number }}
           path: |
@@ -141,7 +147,7 @@ jobs:
             app/build/app/outputs/mapping/release/mapping.txt
           retention-days: 90
 
-      - name: O Play está configurado?
+      - name: "O Play está configurado?"
         id: play
         # Por `env`, e não por `${{ }}` no corpo: a interpolação acontece **antes** do shell
         # parsear, e o valor viraria código.
@@ -155,7 +161,7 @@ jobs:
             echo "tem=sim" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Credencial de 1 hora da medeve-release
+      - name: Pedir ao Google a credencial temporária (WIF)
         id: google
         if: steps.play.outputs.tem == 'sim'
         uses: google-github-actions/auth@v2
@@ -164,7 +170,7 @@ jobs:
           service_account: ${{ vars.GCP_CONTA_DE_RELEASE }}
           create_credentials_file: true
 
-      - name: Subir para o Play
+      - name: Enviar ao Play
         if: steps.play.outputs.tem == 'sim'
         uses: r0adkll/upload-google-play@v1.1.3
         with:
@@ -177,7 +183,7 @@ jobs:
           # trocados e não aponta linha nenhuma.
           mappingFile: app/build/app/outputs/mapping/release/mapping.txt
 
-      - name: Sem o Play configurado, o .aab fica no artefato
+      - name: "Sem Play configurado: guardar o .aab para baixar"
         if: steps.play.outputs.tem == 'nao'
         run: |
           echo "::notice::GCP_WIF_PROVIDER ou GCP_CONTA_DE_RELEASE não existe. Baixe o artefato medeve-${{ github.run_number }} e envie à mão."

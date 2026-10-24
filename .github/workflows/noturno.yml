@@ -17,48 +17,55 @@ permissions:
 
 jobs:
   mutacao:
-    name: Mutantes no domínio
+    name: "Mutação: os testes percebem mudanças nas regras?"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         working-directory: api
-      - name: mutmut sobre app/dominio
+      - name: Gerar e testar as mutações (mutmut)
         # O alcance está em `api/setup.cfg` (`only_mutate`): o domínio é onde mutante
         # sobrevivente significa alguma coisa — as regras de dinheiro, status e rateio.
         run: uv run mutmut run
         working-directory: api
-      - name: Relatório
+      - name: Gerar o relatório das mutações
         if: always()
         run: uv run mutmut results > mutantes.txt
         working-directory: api
-      - name: A conta não pode piorar
+      - name: Mutantes vivos dentro do limite
         # Sinal, não gate: este job não bloqueia merge nenhum. O que ele acusa é a **queda** —
         # o número de mutantes vivos subir quer dizer regra nova sem teste que a distinga.
         if: always()
         run: python3 scripts/taxa_de_mutantes.py
-      - uses: actions/upload-artifact@v4
+      - name: Guardar o relatório das mutações
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mutantes
           path: api/mutantes.txt
 
   teo:
-    name: Avaliação do Téo contra o modelo real
+    name: "Téo: escolhe a ação certa? (Gemini de verdade)"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         working-directory: api
-      - name: Casos de avaliação
+      - name: Fazer as perguntas ao Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -69,7 +76,7 @@ jobs:
           uv run python -m pytest tests/avaliacao -q --no-cov \
             --junitxml=avaliacao.xml | tee avaliacao.txt
         working-directory: api
-      - name: Taxa de acerto do Téo
+      - name: Calcular a taxa de acerto
         if: always()
         run: |
           test -f api/avaliacao.xml || { echo "avaliação não rodou"; exit 0; }
@@ -84,7 +91,7 @@ jobs:
           print(f"acerto do Téo contra o modelo real: {acerto:.1f}% ({total - falhas}/{total})")
           Path("api/acerto-do-teo.txt").write_text(f"{acerto:.1f}\n")
           PY
-      - name: A taxa não pode cair
+      - name: Taxa de acerto do Téo dentro do mínimo
         id: acerto
         # Sinal, como o resto do noturno. A linha de base fica versionada em
         # `api/acerto-do-teo-base.txt`, e sobe com `scripts/acerto_do_teo.py --gravar` quando a
@@ -93,7 +100,7 @@ jobs:
         run: |
           test -f api/acerto-do-teo.txt || { echo "avaliação não rodou"; exit 0; }
           python3 scripts/acerto_do_teo.py
-      - name: Abrir issue quando a taxa cai
+      - name: "Se caiu: abrir issue"
         # Job vermelho num workflow agendado não avisa ninguém que não esteja olhando a aba
         # Actions — que é exatamente como um sinal se perde. A issue é o aviso.
         if: failure() && steps.acerto.outcome == 'failure'
@@ -110,7 +117,8 @@ jobs:
           Isso não bloqueia merge nenhum. O que investigar, nesta ordem: mudança na instrução do loop (\`app/teo/loop.py\`), no catálogo de ferramentas (\`app/teo/ferramentas.py\`) ou no modelo do lado do Google.
 
           Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-      - uses: actions/upload-artifact@v4
+      - name: Guardar o resultado da avaliação do Téo
+        uses: actions/upload-artifact@v4
         if: always()
         with:
           name: avaliacao-do-teo
@@ -120,48 +128,56 @@ jobs:
             api/acerto-do-teo-base.txt
 
   dependencias:
-    name: Auditoria de dependências
+    name: "Dependências: falhas de segurança e versões velhas"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Sinal, como o resto do noturno: abre visibilidade sobre CVE nova, não bloqueia merge.
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         working-directory: api
-      - name: Vulnerabilidades conhecidas nas dependências da API
+      - name: "API: procurar falhas conhecidas (pip-audit)"
         # `--skip-editable` pula o próprio pacote, que não está no PyPI e não tem o que auditar.
         run: uv run --with pip-audit pip-audit --desc --skip-editable
         working-directory: api
-      - uses: subosito/flutter-action@v2
+      - name: Instalar o Flutter
+        uses: subosito/flutter-action@v2
         with:
           flutter-version: 3.41.7
           channel: stable
           cache: true
-      - run: flutter pub get
+      - name: Instalar as dependências do app
+        run: flutter pub get
         working-directory: app
-      - name: O que envelheceu no app
+      - name: "App: pacotes desatualizados"
         # `pub outdated` não conhece CVE; o que ele mostra é o atraso, que é o que faz uma
         # correção de segurança demorar a chegar.
         run: flutter pub outdated --show-all
         working-directory: app
 
   ordem-aleatoria:
-    name: A suíte numa ordem que ninguém escolheu
+    name: Testes da API em ordem sorteada
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # O CI fixa duas seeds, que provam que a suíte passa **naquelas** duas ordens. Independência
     # de ordem é outra coisa: aqui a seed é sorteada, e a que falhar fica no log para ser
     # reproduzida com `--randomly-seed=<n>`.
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - name: Baixar o código
+        uses: actions/checkout@v4
+      - name: Instalar o uv (Python)
+        uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv sync --all-groups
+      - name: Instalar as dependências da API
+        run: uv sync --all-groups
         working-directory: api
-      - name: pytest com seed sorteada
+      - name: Rodar os testes numa ordem sorteada
         run: uv run python -m pytest tests -p randomly --no-cov
         working-directory: api
