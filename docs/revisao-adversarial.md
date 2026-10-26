@@ -1537,3 +1537,36 @@ domínio `medeve.app`. Decisões dele: um proxy só (o nginx), banco próprio, e
 - [x] AJ08 [BAIXA] O 500 saía sem cabeçalhos; `/docs` de desenvolvimento abria em branco; dois
   textos ainda descreviam o banco compartilhado.
 - Aceito: `/docs` em produção devolve 404 sem CSP — corpo JSON fixo, sem efeito.
+
+## AK. Vigésima primeira rodada — o deploy por imagem pronta no registry da OCI
+
+O deploy construía a imagem na própria VM, a partir de um clone do código. Decisão do dono: a
+imagem é construída uma vez no GitHub (arm64, a VM é `aarch64`), publicada no OCIR
+(`sa-saopaulo-1.ocir.io/grz6egart44y/medeve-api:<commit>`), e a VM só a baixa. Quatro rodadas
+do `caca-defeito`: 10, 5, 9 e 5 — a última sem defeito de produção, só gates que não mordiam.
+
+- [x] AK01 **A lógica da VM saiu do YAML** para `scripts/implantar.sh` (`subir` | `voltar`),
+  copiado a cada deploy e testado com um `docker` de mentira que anota cada chamada, a etiqueta
+  e o compose com que ela rodou. Escrito dentro do YAML, só se testava a ordem do texto — 13 de
+  14 mutações passavam.
+- [x] AK02 [ALTA] **O rollback voltava duas versões** quando o SSH falhava antes de rodar e, num
+  re-run, derrubava a versão que tinha passado no smoke. A marca da cópia anterior é a execução
+  (`run_id-run_attempt`), gravada só depois do pull.
+- [x] AK03 [ALTA] **O token da OCI ia no `envs` do ssh-action**, que vira `export` no comando
+  do SSH — legível em `ps` por qualquer usuário da VM. Vai num arquivo, apagado após o login; o
+  login usa uma pasta de credenciais descartável, sem tocar no da outra aplicação.
+- [x] AK04 [ALTA] **O rollback não devolvia o banco**: um commit que trocasse a versão do
+  Postgres e falhasse deixava a API anterior sem banco. O `voltar` sobe o banco com o compose
+  anterior antes da API.
+- [x] AK05 [MÉDIA] **A versão no ar morava numa linha do `.env`**, que o dono sobrescreve ao
+  trocar uma chave — e aí o backup parava. É a etiqueta local `no-ar`, com o commit em
+  `.versao`; o `.env` não é tocado. A migration roda com `MEDEVE_TAG` da imagem nova (gate
+  renderizando o compose).
+- [x] AK06 [MÉDIA] Nome do projeto compose fixo (`medeve`): o da pasta, `api`, podia ser o de
+  outra aplicação na VM. `up --wait` na API, para o smoke não chegar antes do uvicorn. O
+  rollback devolve também o `backup.sh`. `mv` em vez de `cp` sobre o arquivo que o cron lê.
+- Aceitos: redeploy do mesmo commit com outro digest perde a anterior (base e lock fixados);
+  `no-ar` fica na versão reprovada quando o `voltar` não pode rodar; uma migration que falha
+  reinicia a API à toa no rollback.
+- Limpeza do registry: política global de retenção da OCI (não baixada há 14 dias, exceto
+  `latest`), configurada pelo dono no console.

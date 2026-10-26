@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# O deploy da API na VM, chamado por SSH pelo `.github/workflows/deploy.yml`:
+#
+#   implantar.sh subir    baixa $IMAGEM:$TAG, migra o banco e sobe a API
+#   implantar.sh voltar   põe no ar de novo a versão de antes deste deploy
+#
+# Roda de dentro da pasta que o deploy acabou de copiar (`/opt/medeve/.chegando`): os arquivos
+# novos vêm de lá, e o `voltar` usa a mesma cópia — as duas metades são sempre da mesma versão.
+#
+# A versão no ar é a imagem de etiqueta `no-ar`, que é a que o compose de produção sobe; o commit
+# dela fica em `.versao`. O `.env` não é tocado: ele é do dono, que o troca à mão (§3.3 do
+# `docs/lancamento.md`) — e um deploy que dependesse de uma linha escrita nele a perderia na troca.
+set -euo pipefail
+
+RAIZ="${MEDEVE_RAIZ:-/opt/medeve}"
+NOVOS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+C=(docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml)
+
+cd "$RAIZ"
+
+# Troca o arquivo de uma vez: quem o estiver lendo (o cron do backup) segue com o antigo inteiro.
+instalar() { cp "$1" "$2.novo" && mv -f "$2.novo" "$2"; }
+
+case "${1:-}" in
+  subir)
+    : "${TAG:?}" "${IMAGEM:?}" "${OCI_USUARIO:?}" "${MARCA:?}"
+    # O login vale só para este pull: numa pasta de credenciais descartável, que some junto com
+    # o token mesmo se algo falhar. O login que outra aplicação tenha no mesmo registry não é
+    # tocado.
+    CREDENCIAIS="$(mktemp -d)"
+    trap 'rm -rf "$CREDENCIAIS" "$NOVOS/oci-token"' EXIT
+
+    DOCKER_CONFIG="$CREDENCIAIS" docker login "${IMAGEM%%/*}" -u "$OCI_USUARIO" \
+      --password-stdin < "$NOVOS/oci-token"
+    rm -f "$NOVOS/oci-token"
+    DOCKER_CONFIG="$CREDENCIAIS" docker pull "$IMAGEM:$TAG"
+
+    # A versão no ar **agora**, antes da primeira coisa que muda na VM: é para ela que o
+    # `voltar` volta — a etiqueta, o compose que a sobe e o backup que conhece as tabelas dela.
+    # A marca é desta execução do workflow, e não do commit, que um re-run repete: é ela que diz
+    # ao `voltar` que a cópia é desta vez, e não a que sobrou de um deploy passado. Login e pull
+    # que falham não chegam aqui, e o `voltar` não tem o que fazer.
+    mkdir -p .anterior api scripts
+    cp .versao .anterior/tag 2>/dev/null || : > .anterior/tag
+    for arquivo in api/docker-compose.yml api/docker-compose.producao.yml scripts/backup.sh; do
+      if [ -f "$arquivo" ]; then cp "$arquivo" .anterior/; fi
+    done
+    echo "$MARCA" > .anterior/marca
+
+    instalar "$NOVOS/api/docker-compose.yml" api/docker-compose.yml
+    instalar "$NOVOS/api/docker-compose.producao.yml" api/docker-compose.producao.yml
+    instalar "$NOVOS/scripts/backup.sh" scripts/backup.sh
+
+    # O banco é do Me Deve e sobe antes, para a migration ter com quem falar. Já de pé e com a
+    # mesma configuração, o `up` não mexe nele; com a configuração mudada no commit, ele é
+    # recriado — e o `voltar` o recria com a anterior.
+    "${C[@]}" up -d --wait banco
+    # A migration é um passo próprio, com a imagem nova e antes de a API subir — e não na
+    # partida do container, onde travava a volta à versão anterior. Falhando, o `set -e` para
+    # aqui: o alembic roda numa transação, e a API velha segue no ar, com a `no-ar` intacta.
+    MEDEVE_TAG="$TAG" "${C[@]}" run --rm --no-deps -T api alembic upgrade head
+    # Só a API: quem atende a 443 é o nginx da VM, fora do Docker (`api/nginx/medeve.conf`). O
+    # nome da imagem não muda, só o que ele aponta — daí o `--force-recreate`. O `--wait` espera
+    # o health check da imagem: sem ele, o smoke podia chegar antes do uvicorn e reprovar uma
+    # versão boa.
+    docker tag "$IMAGEM:$TAG" "$IMAGEM:no-ar"
+    "${C[@]}" up -d --wait --no-deps --force-recreate api
+    echo "$TAG" > .versao
+
+    # Ficam a nova e a anterior, que é a do `voltar`; as outras só ocupam disco. Uma que não sai
+    # (presa a algum container parado) não é motivo para reprovar o deploy.
+    ANTERIOR="$(cat .anterior/tag)"
+    for velha in $(docker images "$IMAGEM" --format '{{.Tag}}'); do
+      case "$velha" in
+        "$TAG" | "$ANTERIOR" | no-ar) ;;
+        *) docker rmi "$IMAGEM:$velha" || true ;;
+      esac
+    done
+    ;;
+
+  voltar)
+    : "${IMAGEM:?}" "${MARCA:?}"
+    # Sem a marca desta execução, o `subir` não chegou a mexer na VM — e a `.anterior` que está
+    # lá é de um deploy passado, uma versão para trás demais.
+    if [ "$(cat .anterior/marca 2>/dev/null)" != "$MARCA" ]; then
+      echo "a VM não chegou a ser mexida neste deploy: nada a voltar"
+      exit 0
+    fi
+    ANTERIOR="$(cat .anterior/tag)"
+    if [ -z "$ANTERIOR" ]; then
+      echo "primeiro deploy: não há versão anterior para onde voltar" >&2
+      exit 1
+    fi
+    # Sem login no registry, a anterior tem de estar no disco. Sem ela, o erro seria um de
+    # autenticação que não diz isso.
+    docker image inspect "$IMAGEM:$ANTERIOR" > /dev/null || {
+      echo "a imagem $ANTERIOR não está mais na VM (alguém rodou prune?)" >&2
+      exit 1
+    }
+    # Só a imagem volta; o schema fica. Toda migration é aditiva (gate em
+    # `test_implantacao.py`), então a versão anterior roda sobre o schema novo. O `downgrade`
+    # automático fazia o contrário do que um rollback promete: um smoke que falhasse por um
+    # soluço de rede apagava colunas e tabelas com o que as pessoas escreveram nelas entre a
+    # subida e a volta.
+    instalar .anterior/docker-compose.yml api/docker-compose.yml
+    instalar .anterior/docker-compose.producao.yml api/docker-compose.producao.yml
+    instalar .anterior/backup.sh scripts/backup.sh
+    # O banco também: se o commit novo mudou a configuração dele (a versão do Postgres, por
+    # exemplo) e é isso que falhou, a API anterior subiria sem banco.
+    "${C[@]}" up -d --wait banco
+    docker tag "$IMAGEM:$ANTERIOR" "$IMAGEM:no-ar"
+    "${C[@]}" up -d --wait --no-deps --force-recreate api
+    echo "$ANTERIOR" > .versao
+    ;;
+
+  *)
+    echo "uso: $0 subir | voltar" >&2
+    exit 2
+    ;;
+esac

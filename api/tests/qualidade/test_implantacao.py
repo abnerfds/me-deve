@@ -113,6 +113,7 @@ def test_toda_configuracao_chega_ao_container() -> None:
 PRODUCAO = RAIZ / "api" / "docker-compose.producao.yml"
 NGINX = RAIZ / "api" / "nginx" / "medeve.conf"
 DEPLOY = RAIZ / ".github" / "workflows" / "deploy.yml"
+IMPLANTAR = RAIZ / "scripts" / "implantar.sh"
 #: O que o app chama, e o das páginas da loja.
 DOMINIO_DA_API = "api.medeve.atoslogos.com"
 DOMINIO_DAS_PAGINAS = "medeve.atoslogos.com"
@@ -370,11 +371,261 @@ def test_o_deploy_usa_o_compose_de_producao() -> None:
     Todo comando de `docker compose` do deploy — subir, rodar o alembic e voltar atrás — precisa
     trazer o overlay: um deles sem ele reabriria a porta no meio de um rollback.
     """
-    texto = DEPLOY.read_text()
+    texto = IMPLANTAR.read_text()
     comandos = re.findall(r"docker compose -f api/docker-compose\.yml(.*)", texto)
     assert comandos, "o deploy deixou de usar o compose"
     for resto in comandos:
         assert "docker-compose.producao.yml" in resto, f"comando sem o overlay: {resto!r}"
+
+
+def test_a_vm_sobe_a_imagem_que_o_deploy_publicou(
+    producao_renderizado: dict[str, Any], tmp_path: Path
+) -> None:
+    """O endereço mora em dois arquivos, e divergir é silencioso até o dia do deploy.
+
+    O workflow publica num endereço e o compose baixa de outro: o `pull` falha e nada sobe — ou,
+    pior, o compose acha uma imagem velha com o mesmo nome. E sem o `build` do arquivo base
+    zerado, uma imagem ausente faria a VM tentar construir sem ter o código.
+    """
+    deploy = yaml.safe_load(DEPLOY.read_text())
+    api = producao_renderizado["services"]["api"]
+    # Sem variável nenhuma — um comando à mão, o backup — é a que está no ar.
+    assert api["image"] == f"{deploy['env']['IMAGEM']}:no-ar"
+    assert "build" not in api
+    # E a migration do deploy, que passa a etiqueta nova, roda com a imagem nova — e não com a do
+    # ar, cujo head já está aplicado: o alembic não faria nada e a API nova subiria sem schema.
+    env = tmp_path / ".env"
+    env.write_text(_ENV_DE_PRODUCAO + "MEDEVE_TAG=abc123\n")
+    saida = _renderizar(env, COMPOSE, PRODUCAO)
+    assert saida.returncode == 0, saida.stderr
+    imagem = json.loads(saida.stdout)["services"]["api"]["image"]
+    assert imagem == f"{deploy['env']['IMAGEM']}:abc123"
+
+    # E o que o build publica é esse endereço, com a etiqueta do commit, para a máquina da VM.
+    publicar = next(
+        passo["with"]
+        for passo in deploy["jobs"]["imagem"]["steps"]
+        if passo.get("uses", "").startswith("docker/build-push-action")
+    )
+    assert publicar["tags"] == "${{ env.IMAGEM }}:${{ github.sha }}"
+    assert publicar["platforms"] == "linux/arm64"
+
+
+# ---------------------------------------------------------------------------
+# O `implantar.sh` rodado de verdade, com um `docker` de mentira que anota cada chamada e a
+# etiqueta com que o compose a recebeu. O que se confere é o efeito — que imagem subiu, o que
+# ficou em `.versao`, o que o rollback pôs de volta —, e não a ordem das linhas do script.
+# ---------------------------------------------------------------------------
+
+_IMAGEM = "registro.exemplo/ns/medeve-api"
+
+
+def _vm(tmp_path: Path, versao: str | None = None) -> Path:
+    """A `/opt/medeve` da VM, com o `.env` do dono e, se houver, uma versão no ar."""
+    vm = tmp_path / "vm"
+    (vm / "api").mkdir(parents=True)
+    (vm / "api" / ".env").write_text("BANCO_SENHA=x\n")
+    if versao:
+        (vm / ".versao").write_text(f"{versao}\n")
+        for nome in ("docker-compose.yml", "docker-compose.producao.yml"):
+            (vm / "api" / nome).write_text(f"compose de {versao}")
+        (vm / "scripts").mkdir()
+        (vm / "scripts" / "backup.sh").write_text(f"backup de {versao}")
+    return vm
+
+
+def _implantar(
+    tmp_path: Path, comando: str, *, marca: str = "7-1", tag: str = "nova", **falso: str
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    """Copia o que o deploy leva para `.chegando` e roda o script de lá, como na VM."""
+    chegando = tmp_path / "chegando"
+    if not chegando.exists():
+        for origem in (COMPOSE, PRODUCAO, BACKUP, IMPLANTAR):
+            destino = chegando / origem.relative_to(RAIZ)
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(origem, destino)
+        (chegando / "oci-token").write_text("token-secreto")
+    falsos = tmp_path / "bin"
+    falsos.mkdir(exist_ok=True)
+    (falsos / "docker").write_text(
+        '#!/bin/sh\nprintf "%s|%s|%s\\n" "${MEDEVE_TAG:-}" "${DOCKER_CONFIG:+temp}" "$*"'
+        ' >> "$REGISTRO"\n'
+        # Com que compose cada comando rodou: o rollback tem de subir o banco com o anterior.
+        'case "$*" in compose*) printf "%s|%s\\n" "$*"'
+        ' "$(head -n1 api/docker-compose.producao.yml)" >> "$REGISTRO.compose" ;; esac\n'
+        'case "$*" in\n'
+        '  login*) cat > /dev/null; [ "$FALHA" != "login" ] ;;\n'
+        '  pull*) [ "$FALHA" != "pull" ] ;;\n'
+        '  *alembic*) [ "$FALHA" != "migration" ] ;;\n'
+        '  "images "*) printf "%s\\n" $IMAGENS ;;\n'
+        '  "image inspect"*) [ "$FALHA" != "sem-anterior" ] ;;\n'
+        "esac\n"
+    )
+    (falsos / "docker").chmod(0o755)
+    registro = tmp_path / "registro.txt"
+    registro.write_text("")
+    saida = subprocess.run(
+        ["bash", str(chegando / "scripts" / "implantar.sh"), comando],
+        capture_output=True,
+        text=True,
+        env={
+            "PATH": f"{falsos}:{os.environ['PATH']}",
+            "HOME": str(tmp_path),
+            "MEDEVE_RAIZ": str(tmp_path / "vm"),
+            "REGISTRO": str(registro),
+            "TAG": tag,
+            "IMAGEM": _IMAGEM,
+            "OCI_USUARIO": "ns/alguem",
+            "MARCA": marca,
+            "FALHA": falso.get("falha", ""),
+            "IMAGENS": falso.get("imagens", ""),
+        },
+    )
+    return saida, registro.read_text().splitlines()
+
+
+def _chamadas(registro: list[str], trecho: str) -> list[str]:
+    return [linha for linha in registro if trecho in linha]
+
+
+def test_o_primeiro_deploy_sobe_a_imagem_nova(tmp_path: Path) -> None:
+    vm = _vm(tmp_path)
+    saida, registro = _implantar(tmp_path, "subir")
+    assert saida.returncode == 0, saida.stderr
+
+    # O pull com o login descartável, e o token apagado — nem na VM, nem em linha de comando.
+    assert _chamadas(registro, f"pull {_IMAGEM}:nova") == [f"|temp|pull {_IMAGEM}:nova"]
+    assert not (tmp_path / "chegando" / "oci-token").exists()
+    assert not _chamadas(registro, "token-secreto")
+    # A migration com a imagem nova, antes de a API subir; a API sobe pela etiqueta do ar.
+    migration = registro.index(_chamadas(registro, "alembic upgrade head")[0])
+    assert registro[migration].startswith("nova|")
+    troca = registro.index(f"||tag {_IMAGEM}:nova {_IMAGEM}:no-ar")
+    subida = registro.index(_chamadas(registro, "up -d --wait --no-deps --force-recreate api")[0])
+    assert registro.index(_chamadas(registro, "up -d --wait banco")[0]) < migration < troca
+    assert troca < subida and registro[subida].startswith("|")
+    assert (vm / ".versao").read_text().strip() == "nova"
+    # Os arquivos que a VM usa chegaram; o `.env` do dono, intocado.
+    assert (vm / "api" / "docker-compose.producao.yml").read_text() == PRODUCAO.read_text()
+    assert (vm / "scripts" / "backup.sh").read_text() == BACKUP.read_text()
+    assert (vm / "api" / ".env").read_text() == "BANCO_SENHA=x\n"
+
+
+@pytest.mark.parametrize("falha", ["login", "pull"])
+def test_login_ou_pull_que_falha_nao_mexe_em_nada(tmp_path: Path, falha: str) -> None:
+    """Nada no ar mudou — e a `.anterior` que está lá é do deploy passado, não deste."""
+    vm = _vm(tmp_path, versao="velha")
+    saida, registro = _implantar(tmp_path, "subir", falha=falha)
+    assert saida.returncode != 0
+    assert not (tmp_path / "chegando" / "oci-token").exists()
+    assert not _chamadas(registro, "compose")
+    assert (vm / ".versao").read_text().strip() == "velha"
+
+    # Nada mudou na VM: o rollback desta execução não reinicia a API à toa.
+    saida, registro = _implantar(tmp_path, "voltar")
+    assert saida.returncode == 0, saida.stderr
+    assert registro == []
+
+
+def test_a_limpeza_guarda_a_nova_e_a_anterior(tmp_path: Path) -> None:
+    _vm(tmp_path, versao="velha")
+    saida, registro = _implantar(tmp_path, "subir", imagens="antiga velha nova no-ar")
+    assert saida.returncode == 0, saida.stderr
+    assert _chamadas(registro, "rmi") == [f"||rmi {_IMAGEM}:antiga"]
+
+
+def test_a_migration_que_falha_deixa_no_ar_o_que_estava(tmp_path: Path) -> None:
+    vm = _vm(tmp_path, versao="velha")
+    saida, registro = _implantar(tmp_path, "subir", falha="migration")
+    assert saida.returncode != 0
+    assert not _chamadas(registro, "tag ") and not _chamadas(registro, "up -d --no-deps")
+    assert (vm / ".versao").read_text().strip() == "velha"
+
+
+def test_o_rollback_poe_de_volta_a_versao_o_compose_e_o_backup(tmp_path: Path) -> None:
+    vm = _vm(tmp_path, versao="velha")
+    assert _implantar(tmp_path, "subir")[0].returncode == 0
+
+    saida, registro = _implantar(tmp_path, "voltar")
+    assert saida.returncode == 0, saida.stderr
+    assert f"||tag {_IMAGEM}:velha {_IMAGEM}:no-ar" in registro
+    assert registro[-1].startswith(
+        "||compose -f api/docker-compose.yml -f api/docker-compose.producao"
+    )
+    assert registro[-1].endswith(" up -d --wait --no-deps --force-recreate api")
+    # O banco volta antes da API: a configuração dele pode ter sido o que falhou.
+    banco = registro.index(_chamadas(registro, "up -d --wait banco")[-1])
+    assert banco < registro.index(f"||tag {_IMAGEM}:velha {_IMAGEM}:no-ar")
+    # E com o compose anterior já de volta — com o novo, era só repetir o que falhou.
+    composes = (tmp_path / "registro.txt.compose").read_text().splitlines()
+    assert [c for c in composes if "up -d --wait banco" in c][-1].endswith("|compose de velha")
+    assert not _chamadas(registro, "alembic")
+    assert (vm / ".versao").read_text().strip() == "velha"
+    assert (vm / "api" / "docker-compose.producao.yml").read_text() == "compose de velha"
+    assert (vm / "scripts" / "backup.sh").read_text() == "backup de velha"
+
+
+@pytest.mark.parametrize("marca", ["7-2", "8-1"], ids=["re-run", "outra execução"])
+def test_o_rollback_de_outra_execucao_nao_mexe_em_nada(tmp_path: Path, marca: str) -> None:
+    """O `subir` desta execução falhou antes de rodar na VM: a `.anterior` é de outra vez.
+
+    Rodar o mesmo commit de novo (re-run, ou o *Run workflow* com a main parada) repete o
+    commit — por isso a marca é a execução. Com o commit, a volta derrubava uma versão que
+    tinha passado no smoke para a de antes dela.
+    """
+    vm = _vm(tmp_path, versao="velha")
+    assert _implantar(tmp_path, "subir", marca="7-1")[0].returncode == 0
+
+    saida, registro = _implantar(tmp_path, "voltar", marca=marca)
+    assert saida.returncode == 0, saida.stderr
+    assert registro == []
+    assert (vm / ".versao").read_text().strip() == "nova"
+
+
+def test_o_rollback_sem_a_imagem_anterior_diz_por_que(tmp_path: Path) -> None:
+    _vm(tmp_path, versao="velha")
+    assert _implantar(tmp_path, "subir")[0].returncode == 0
+    saida, registro = _implantar(tmp_path, "voltar", falha="sem-anterior")
+    assert saida.returncode == 1
+    assert "não está mais na VM" in saida.stderr
+    assert not _chamadas(registro, "up -d")
+
+
+def test_o_token_nao_passa_por_variavel_do_ssh() -> None:
+    """O `envs` do ssh-action vira `export` no comando do SSH, que qualquer usuário lê em `ps`."""
+    deploy = yaml.safe_load(DEPLOY.read_text())
+    for passo in deploy["jobs"]["deploy"]["steps"]:
+        if passo.get("uses", "").startswith("appleboy/ssh-action"):
+            assert "OCI_TOKEN" not in passo.get("env", {})
+            assert "TOKEN" not in passo["with"].get("envs", "")
+
+
+def test_o_deploy_so_sobe_com_a_imagem_publicada() -> None:
+    deploy = yaml.safe_load(DEPLOY.read_text())
+    assert set(deploy["jobs"]["deploy"]["needs"]) == {"esperar-o-ci", "imagem"}
+
+
+def test_o_rollback_do_workflow_e_desta_execucao_e_roda_na_falha() -> None:
+    """As duas metades do script só conversam se a marca for a mesma, e for da execução.
+
+    Com o commit, um re-run derrubava a versão que tinha passado no smoke; com marcas
+    diferentes, o `voltar` dizia "nada a voltar" e a versão reprovada ficava no ar. E sem
+    `failure()` no `if:`, o GitHub assume `success()`: o rollback nunca rodaria.
+    """
+    passos = {p.get("id"): p for p in yaml.safe_load(DEPLOY.read_text())["jobs"]["deploy"]["steps"]}
+    subir, voltar = passos["atualizar"], passos["rollback"]
+    assert subir["env"]["MARCA"] == voltar["env"]["MARCA"]
+    assert subir["env"]["MARCA"] == "${{ github.run_id }}-${{ github.run_attempt }}"
+    assert "MARCA" in subir["with"]["envs"] and "MARCA" in voltar["with"]["envs"]
+    assert subir["with"]["script"].endswith("implantar.sh subir")
+    assert voltar["with"]["script"].endswith("implantar.sh voltar")
+    # Os dois casos: o script falhou na VM, ou subiu e o smoke reprovou — o principal.
+    assert voltar["if"].startswith("failure() &&")
+    assert "steps.atualizar.outcome == 'failure'" in voltar["if"]
+    assert "steps.smoke.outcome == 'failure'" in voltar["if"]
+    # E a anterior é conferida: sem `failure()`, o `success()` implícito pularia o passo.
+    conferir = next(p for p in passos.values() if p["name"].startswith("Ver se a versão anterior"))
+    assert conferir["if"] == "failure() && steps.rollback.outcome == 'success'"
 
 
 BACKUP = RAIZ / "scripts" / "backup.sh"
@@ -608,7 +859,8 @@ _ADITIVAS = {"add_column", "create_table", "create_index"}
 
 def test_o_rollback_nunca_desfaz_o_schema() -> None:
     # O comando, e não a palavra: o comentário que explica por que ele saiu também a cita.
-    assert not re.search(r"alembic\s+downgrade", DEPLOY.read_text())
+    for arquivo in (DEPLOY, IMPLANTAR):
+        assert not re.search(r"alembic\s+downgrade", arquivo.read_text())
 
 
 def test_a_migration_e_passo_do_deploy_e_nao_da_partida(
@@ -622,14 +874,6 @@ def test_a_migration_e_passo_do_deploy_e_nao_da_partida(
     comando = " ".join(producao_renderizado["services"]["api"]["command"])
     assert "alembic" not in comando
     assert comando.startswith("uvicorn ")
-
-    texto = DEPLOY.read_text()
-    subida, volta = texto.split("Se falhou: voltar à versão anterior", 1)
-    assert subida.index("up -d --wait banco") < subida.index("alembic upgrade head")
-    subida_da_api = re.search(r"up -d api\b", subida)
-    assert subida_da_api is not None, "o deploy não sobe a API"
-    assert subida.index("alembic upgrade head") < subida_da_api.start()
-    assert "alembic" not in volta
 
 
 def _revisao(arquivo: Path) -> str:

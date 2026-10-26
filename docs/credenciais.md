@@ -116,16 +116,19 @@ produção — a documentação aberta entrega o mapa da API), `RESEND_REMETENTE
 
 ---
 
-## 4. GitHub — 4 segredos
+## 4. GitHub — 6 segredos do deploy
 
-Em Settings → Secrets and variables → Actions:
+Os do deploy no ambiente `producao` (Settings → Environments → `producao`); os dois de sinal, em
+Settings → Secrets and variables → Actions. Como criar a chave e o token: `lancamento.md` §5.
 
 | Segredo | Para quê | Sem ele |
 |---|---|---|
 | `VM_HOST` | endereço da VM | o job de deploy não roda |
-| `VM_USUARIO` | usuário SSH | idem |
-| `VM_CHAVE_SSH` | chave privada do deploy | idem |
-| `MEDEVE_API_URL` | URL pública, para o smoke pós-deploy | idem |
+| `VM_USUARIO` | usuário SSH — `deploy` | idem |
+| `VM_CHAVE_SSH` | chave privada só da pipeline (`deploy-vm`) | idem |
+| `MEDEVE_API_URL` | `https://api.medeve.atoslogos.com`, para o smoke pós-deploy | idem |
+| `OCI_USUARIO` | login do registry: `grz6egart44y/<usuário da OCI>` — o mesmo formato do Atos | a imagem não é publicada nem baixada |
+| `OCI_TOKEN` | *auth token* da OCI só do Me Deve | idem |
 | `GEMINI_API_KEY` | avaliação noturna do Téo contra o modelo real | o job noturno pula |
 | `DUMP_ANONIMIZADO_URL` | dump para testar migration sobre dados reais | o job pula, com aviso |
 

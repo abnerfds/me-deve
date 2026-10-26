@@ -2,7 +2,7 @@
 #
 #   docker compose -f docker-compose.yml -f docker-compose.producao.yml up -d banco api
 #
-# Quatro diferenças, e nenhuma delas é a aplicação:
+# Cinco diferenças, e nenhuma delas é a aplicação:
 #
 # 1. **A API deixa de escutar na rede.** Sem este arquivo ela publica `8000` em todas as
 #    interfaces da VM, em texto puro — qualquer pessoa que alcance a máquina fala com ela
@@ -15,6 +15,13 @@
 # 3. **Os dois voltam sozinhos.** `restart: unless-stopped` — uma VM que reinicia às 4h da
 #    manhã não pode depender de alguém perceber.
 # 4. **O log tem teto.** Uma linha JSON por requisição enche disco.
+# 5. **A API vem pronta.** A imagem que o deploy construiu, baixada do registry — na VM
+#    não há código nem build.
+#
+# O nome do projeto é fixo: sem ele, o Compose usa o da pasta (`api`), e a outra aplicação da VM
+# pode ter um projeto com esse mesmo nome — um `up -d api` daqui recriaria um container dela.
+name: medeve
+
 services:
   banco:
     restart: unless-stopped
@@ -33,6 +40,12 @@ services:
         max-file: "5"
 
   api:
+    # A imagem pronta, publicada pelo deploy no registry da OCI — a VM não constrói nada (o
+    # `build` do arquivo base sai). `no-ar` é uma etiqueta só da VM, que o deploy aponta para o
+    # commit que subiu (`scripts/implantar.sh`); a variável existe só para a migration rodar
+    # com a imagem nova antes da troca. Qualquer comando à mão sobe o que está no ar.
+    image: sa-saopaulo-1.ocir.io/grz6egart44y/medeve-api:${MEDEVE_TAG:-no-ar}
+    build: !reset null
     restart: unless-stopped
     networks: [frente]
     environment:

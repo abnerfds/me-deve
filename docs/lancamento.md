@@ -108,31 +108,28 @@ administrador; os outros rodam como `deploy`, que está no grupo `docker`.
 Nada a abrir: a 80 e a 443 já estão abertas (são do nginx). A 8000 da API fica presa a
 `127.0.0.1` pelo compose de produção, e o banco não publica porta nenhuma.
 
-### 3.2 O código
+### 3.2 A pasta
 
-O repositório não tem remoto ainda. O código vai como um pacote git, que leva só o que está
-commitado — nunca o `api/.env` da sua máquina. Na sua máquina:
-
-```
-git -C ~/Desktop/projects/payme bundle create /tmp/medeve.bundle main
-scp /tmp/medeve.bundle oci-apps-prod:/tmp/
-```
-
-Na VM:
+Na VM não há código nem build: o deploy (§5) constrói a imagem no GitHub, publica no registry
+da OCI, e a VM só a baixa — junto com os dois arquivos do compose, o `backup.sh` e o
+`implantar.sh`, que ele mesmo copia. O que você põe na VM é só a pasta e o `.env`.
 
 ```
-sudo mkdir -p /opt/medeve && sudo chown deploy:deploy /opt/medeve     # (ubuntu)
-git clone -b main /tmp/medeve.bundle /opt/medeve                        # (deploy)
+sudo install -d -o deploy -g deploy -m 750 /opt/medeve /opt/medeve/api                # (ubuntu)
 ```
-
-Para atualizar depois: um bundle novo, e na VM `git -C /opt/medeve pull /tmp/medeve.bundle main`.
 
 ### 3.3 O `.env`
 
+O `.env` de produção já está pronto na sua máquina, em `~/.keystores/me-deve/env-producao`. Ele
+vai direto para a VM, sem passar por repositório nem por chat:
+
 ```
-cp /opt/medeve/api/.env.exemplo /opt/medeve/api/.env
-chmod 600 /opt/medeve/api/.env
+scp ~/.keystores/me-deve/env-producao oci-apps-prod:/tmp/medeve.env                   # sua máquina
+sudo install -o deploy -g deploy -m 600 /tmp/medeve.env /opt/medeve/api/.env          # (ubuntu)
+sudo rm /tmp/medeve.env                                                                # (ubuntu)
 ```
+
+O que ele tem que ter:
 
 | Variável | Valor |
 |---|---|
@@ -152,22 +149,25 @@ nasce** — trocá-la depois faz o banco recusar a API. Para trocar a senha de u
 (`10.77.0.1`). Faltando qualquer obrigatória, o `docker compose` recusa subir e diz qual — e a
 conta de serviço do Play (passo 1.4) é uma delas: faça-a antes.
 
+O deploy não toca no `.env`: trocar uma chave é trocar o arquivo e rodar `$C up -d api` (§3.4).
+O commit que está no ar fica em `/opt/medeve/.versao`.
+
 ### 3.4 Primeira subida
 
-A mesma sequência que o deploy automático faz, como `deploy`:
+É o próprio deploy. Antes, o 3.5 (o smoke do deploy chama o endereço público) e os segredos do
+§5. Então, em Actions → **Deploy** → *Run workflow*: ele constrói a imagem, a VM baixa, o banco
+sobe vazio, a migration cria o schema e as tabelas, e a API sobe. A migration vem **antes** de a
+API subir, num passo separado — é isso que deixa o rollback seguro (seção AF da revisão).
+
+Para olhar à mão, como `deploy`:
 
 ```
 cd /opt/medeve
 C="docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml"
-$C build api
-$C up -d --wait banco                               # o Postgres do Me Deve, vazio
-$C run --rm --no-deps -T api alembic upgrade head   # cria o schema e as tabelas
-$C up -d api
+$C ps
+$C logs --tail 100 api
 curl -s http://127.0.0.1:8000/saude                 # {"status":"ok",...}, direto na API
 ```
-
-A migration vem **antes** de a API subir, num passo separado. É isso que deixa o rollback
-seguro (seção AF da revisão).
 
 **Cuidado com `down -v`:** o `-v` apaga os volumes — o do banco é onde moram os dados. Para
 parar, `$C stop`; para recriar sem perder nada, `$C up -d`.
@@ -178,7 +178,8 @@ O nginx escolhe o site pelo domínio pedido: o arquivo do Atos (`sites-available
 está, e o Me Deve ganha o dele.
 
 ```
-sudo cp /opt/medeve/api/nginx/medeve.conf /etc/nginx/sites-available/medeve          # (ubuntu)
+scp api/nginx/medeve.conf oci-apps-prod:/tmp/medeve.conf       # sua máquina, na raiz do repositório
+sudo install -m 644 /tmp/medeve.conf /etc/nginx/sites-available/medeve && sudo rm /tmp/medeve.conf   # (ubuntu)
 sudo ln -s /etc/nginx/sites-available/medeve /etc/nginx/sites-enabled/medeve          # (ubuntu)
 sudo nginx -t && sudo systemctl reload nginx                                           # (ubuntu)
 sudo certbot --nginx -d api.medeve.atoslogos.com -d medeve.atoslogos.com            # (ubuntu)
@@ -187,9 +188,10 @@ sudo certbot --nginx -d api.medeve.atoslogos.com -d medeve.atoslogos.com        
 `nginx -t` confere a configuração **antes** de aplicar: com erro, ele recusa, e o `reload` não
 acontece — o Atos segue no ar. O certbot emite o certificado e escreve no arquivo do Me Deve o
 `listen 443 ssl` e o redirecionamento de `http://` para `https://`; a renovação é a mesma
-`certbot.timer` que já renova o do Atos.
+`certbot.timer` que já renova o do Atos. Antes da primeira subida o domínio responde 502 — o
+nginx está de pé e a API ainda não —, e o certbot não depende dela.
 
-Da sua máquina:
+Depois da primeira subida (3.4), da sua máquina:
 
 ```
 ./scripts/smoke.sh https://api.medeve.atoslogos.com      # {"status":"ok"} e o banco respondendo
@@ -228,11 +230,30 @@ lugar é o passo seguinte da infraestrutura.
 
 ---
 
-## 5. GitHub (opcional — para o deploy e o release automáticos)
+## 5. GitHub — o deploy e o release automáticos
 
-Crie o repositório remoto, faça o `git push`, e cadastre os segredos listados em
-`credenciais.md` §4 e §6. Sem isso, o deploy é a sequência dos passos 3.2 a 3.4 rodada à mão, e o `.aab`
-sai do `scripts/build_app.sh`.
+O repositório é `abnerfds/me-deve`. O deploy precisa de três coisas fora dele.
+
+**Uma chave SSH só da pipeline**, separada da do Atos — revogar uma não derruba a outra. Na sua
+máquina, sem senha (quem a usa é o GitHub, sem ninguém para digitar):
+
+```
+ssh-keygen -t ed25519 -N '' -C github-medeve-deploy -f ~/.keystores/me-deve/deploy-vm
+```
+
+A pública (`deploy-vm.pub`) entra numa linha nova do `~deploy/.ssh/authorized_keys` da VM; a
+privada vai para o segredo `VM_CHAVE_SSH` e depois pode sair da sua máquina.
+
+**Um *auth token* da OCI só do Me Deve**, para publicar e baixar a imagem. No Console da OCI:
+perfil → *My profile* → *Auth tokens* → *Generate token*, descrição `medeve-deploy`. Ele aparece
+uma vez só: vai direto para o segredo `OCI_TOKEN`. Cada usuário tem no máximo dois — se o do
+Atos já ocupa um, sobra a vaga. Ele é do Me Deve para **revogar**, mas pode o que o seu usuário
+da OCI pode — inclusive apagar as imagens do Atos. Para fechar isso, um usuário da OCI só do Me
+Deve, num grupo com política apenas sobre o repositório `medeve-api`. E crie antes o repositório da imagem: *Developer Services* →
+*Container Registry* → *Create repository*, nome `medeve-api`, **privado**.
+
+**Os segredos**, no ambiente `producao` (Settings → Environments → `producao`), listados em
+`credenciais.md` §4. Por fim, religue o workflow: Actions → Deploy → *Enable workflow*.
 
 **O Release envia ao Play sem chave guardada** (Workload Identity Federation, 2026-10-23). A
 conta `medeve-release` (projeto `exalted-altar-512118-s7`) só tem, no Play Console, *Release apps
@@ -241,16 +262,6 @@ aceita o token do repositório de id `1431459811` num job do ambiente `producao`
 repositório é o único com `roles/iam.workloadIdentityUser` na conta. No GitHub, as variáveis
 `GCP_WIF_PROVIDER` e `GCP_CONTA_DE_RELEASE`. Para revogar: apague o provedor no Cloud, ou tire a
 permissão da conta no Play — não há chave a trocar.
-
-**A VM precisa conhecer o remoto.** Clonada do bundle (§3.2), ela tem como `origin` o caminho do
-bundle — e o deploy automático (`git fetch --all && git reset --hard <commit>`) falha nele, sem
-nunca subir nada. Crie uma chave de leitura (*deploy key*) para o `deploy` da VM, cadastre-a no
-repositório, e aponte o `origin` para ele:
-
-```
-git -C /opt/medeve remote set-url origin git@github.com:<você>/<repositório>.git
-git -C /opt/medeve fetch --all          # tem de funcionar antes do primeiro push automático
-```
 
 ---
 
