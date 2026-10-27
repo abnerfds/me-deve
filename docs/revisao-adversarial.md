@@ -1565,6 +1565,13 @@ do `caca-defeito`: 10, 5, 9 e 5 — a última sem defeito de produção, só gat
 - [x] AK06 [MÉDIA] Nome do projeto compose fixo (`medeve`): o da pasta, `api`, podia ser o de
   outra aplicação na VM. `up --wait` na API, para o smoke não chegar antes do uvicorn. O
   rollback devolve também o `backup.sh`. `mv` em vez de `cp` sobre o arquivo que o cron lê.
+- [x] AK07 **O `.env` vem do GitHub** (secret `ENV_PRODUCAO`), regravado a cada deploy com
+  `600`; nada na VM é posto à mão além da pasta `/opt/medeve`. Quinta rodada: 6 achados. O
+  rollback **não** devolve o `.env` (uma senha do banco já trocada ou uma chave revogada voltaria
+  com a imagem); o pacote do scp (644) fica em `/opt/medeve/`, e não na casa do `deploy`; secret
+  ausente para o job antes de tocar na VM; o passo que grava os arquivos é executado no teste,
+  byte a byte, com `\n` literal, `$` e `%`. Docs e mensagens do compose deixaram de mandar editar
+  o `.env` na VM.
 - Aceitos: redeploy do mesmo commit com outro digest perde a anterior (base e lock fixados);
   `no-ar` fica na versão reprovada quando o `voltar` não pode rodar; uma migration que falha
   reinicia a API à toa no rollback.

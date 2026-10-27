@@ -85,25 +85,36 @@ jobs:
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
-      # O token vai num arquivo, e não por variável de ambiente: o `envs` do ssh-action vira
-      # `export ...` dentro do comando do SSH, e o comando de um processo qualquer usuário da VM
-      # lê em `ps`. O arquivo chega em `/opt/medeve/.chegando` e é apagado logo depois do login.
-      - name: Separar o token do registry num arquivo
+      # O token e o `.env` vão em arquivo, e não por variável de ambiente: o `envs` do
+      # ssh-action vira `export ...` dentro do comando do SSH, e o comando de um processo
+      # qualquer usuário da VM lê em `ps`. Os dois chegam em `/opt/medeve/.chegando` e o
+      # script os apaga assim que os usa.
+      - name: Separar o token do registry e o .env em arquivos
         env:
           OCI_TOKEN: ${{ secrets.OCI_TOKEN }}
-        run: install -m 600 /dev/null oci-token && printf '%s' "$OCI_TOKEN" > oci-token
+          ENV_PRODUCAO: ${{ secrets.ENV_PRODUCAO }}
+        # Secret que não existe chega vazio — e um `.env` vazio só seria recusado lá na VM, no
+        # meio do deploy. Aqui para antes de tocar nela.
+        run: |
+          : "${OCI_TOKEN:?falta o secret OCI_TOKEN}" "${ENV_PRODUCAO:?falta o secret ENV_PRODUCAO}"
+          install -m 600 /dev/null oci-token && printf '%s' "$OCI_TOKEN" > oci-token
+          install -m 600 /dev/null env-producao && printf '%s\n' "$ENV_PRODUCAO" > env-producao
       # Os arquivos que a VM usa, e só eles: o compose, que diz como a imagem sobe, o backup do
       # cron e o script do deploy. Chegam numa pasta à parte; os do ar só são trocados pelo
       # script, depois de guardada a versão anterior.
-      - name: Levar o compose, os scripts e o token para a VM
+      - name: Levar o compose, os scripts, o token e o .env para a VM
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VM_HOST }}
           username: ${{ secrets.VM_USUARIO }}
           key: ${{ secrets.VM_CHAVE_SSH }}
-          source: api/docker-compose.yml,api/docker-compose.producao.yml,scripts/backup.sh,scripts/implantar.sh,oci-token
+          source: api/docker-compose.yml,api/docker-compose.producao.yml,scripts/backup.sh,scripts/implantar.sh,oci-token,env-producao
           target: /opt/medeve/.chegando
           rm: true
+          # O scp empacota tudo num `.tar.gz` com 644 e, sem isto, o deixa na casa do `deploy`
+          # até desempacotar — com o `.env` e o token dentro. Aqui ele fica na pasta `750`. A barra
+          # no fim faz falta: a action concatena o nome do arquivo sem separador.
+          tar_tmp_path: /opt/medeve/
       - name: Baixar a imagem, migrar o banco e subir a API
         id: atualizar
         uses: appleboy/ssh-action@v1.2.0

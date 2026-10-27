@@ -4,12 +4,13 @@
 #   implantar.sh subir    baixa $IMAGEM:$TAG, migra o banco e sobe a API
 #   implantar.sh voltar   põe no ar de novo a versão de antes deste deploy
 #
-# Roda de dentro da pasta que o deploy acabou de copiar (`/opt/medeve/.chegando`): os arquivos
-# novos vêm de lá, e o `voltar` usa a mesma cópia — as duas metades são sempre da mesma versão.
+# Roda de dentro da pasta que o deploy acabou de copiar (`/opt/medeve/.chegando`): os
+# arquivos novos vêm de lá, e o `voltar` usa a mesma cópia — as duas metades são sempre da mesma
+# versão.
 #
-# A versão no ar é a imagem de etiqueta `no-ar`, que é a que o compose de produção sobe; o commit
-# dela fica em `.versao`. O `.env` não é tocado: ele é do dono, que o troca à mão (§3.3 do
-# `docs/lancamento.md`) — e um deploy que dependesse de uma linha escrita nele a perderia na troca.
+# Nada na VM é posto à mão: o `.env` também chega a cada deploy, gerado do secret `ENV_PRODUCAO`
+# do GitHub. A versão no ar é a imagem de etiqueta `no-ar`, que é a que o compose de produção
+# sobe; o commit dela fica em `.versao`.
 set -euo pipefail
 
 RAIZ="${MEDEVE_RAIZ:-/opt/medeve}"
@@ -28,7 +29,7 @@ case "${1:-}" in
     # o token mesmo se algo falhar. O login que outra aplicação tenha no mesmo registry não é
     # tocado.
     CREDENCIAIS="$(mktemp -d)"
-    trap 'rm -rf "$CREDENCIAIS" "$NOVOS/oci-token"' EXIT
+    trap 'rm -rf "$CREDENCIAIS" "$NOVOS/oci-token" "$NOVOS/env-producao"' EXIT
 
     DOCKER_CONFIG="$CREDENCIAIS" docker login "${IMAGEM%%/*}" -u "$OCI_USUARIO" \
       --password-stdin < "$NOVOS/oci-token"
@@ -36,7 +37,9 @@ case "${1:-}" in
     DOCKER_CONFIG="$CREDENCIAIS" docker pull "$IMAGEM:$TAG"
 
     # A versão no ar **agora**, antes da primeira coisa que muda na VM: é para ela que o
-    # `voltar` volta — a etiqueta, o compose que a sobe e o backup que conhece as tabelas dela.
+    # `voltar` volta — a etiqueta, o compose que a sobe e o backup que conhece as tabelas dela. O
+    # `.env` não: segredo não anda com versão de código — uma senha do banco já trocada lá dentro,
+    # ou uma chave revogada, não pode voltar porque a imagem voltou.
     # A marca é desta execução do workflow, e não do commit, que um re-run repete: é ela que diz
     # ao `voltar` que a cópia é desta vez, e não a que sobrou de um deploy passado. Login e pull
     # que falham não chegam aqui, e o `voltar` não tem o que fazer.
@@ -50,6 +53,9 @@ case "${1:-}" in
     instalar "$NOVOS/api/docker-compose.yml" api/docker-compose.yml
     instalar "$NOVOS/api/docker-compose.producao.yml" api/docker-compose.producao.yml
     instalar "$NOVOS/scripts/backup.sh" scripts/backup.sh
+    # As senhas: só o `deploy` lê, e a cópia que chegou some logo.
+    install -m 600 "$NOVOS/env-producao" api/.env.novo && mv -f api/.env.novo api/.env
+    rm -f "$NOVOS/env-producao"
 
     # O banco é do Me Deve e sobe antes, para a migration ter com quem falar. Já de pé e com a
     # mesma configuração, o `up` não mexe nele; com a configuração mudada no commit, ele é

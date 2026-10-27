@@ -69,7 +69,7 @@ services:
       OPENAI_MODELO: ${OPENAI_MODELO:-gpt-5.6-luna}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      # RN-153 — ajustável na VM sem novo deploy de código, se o custo do modelo pedir.
+      # RN-153 — ajustável pelo `ENV_PRODUCAO` sem mudar código, se o custo do modelo pedir.
       COMANDOS_DO_TEO_PRO_POR_DIA: ${COMANDOS_DO_TEO_PRO_POR_DIA:-100}
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:-}
       # Os avisos do Play (RTDN). Vazios, a rota de avisos recusa tudo — e a reconferência

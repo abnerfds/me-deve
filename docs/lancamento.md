@@ -40,7 +40,7 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
    - **Play Console** → Manage account → Users and permissions → Invite new users: o e-mail da
      conta de serviço, com permissão no app Me Deve para *View financial data, orders, and
      cancellation survey responses* e *Manage orders and subscriptions*. Pode levar até 24 h para
-     valer. O JSON vai para o `.env` da VM (passo 3).
+     valer. O JSON vai para o `.env` de produção, o secret `ENV_PRODUCAO` (passo 3.3).
 5. **Testadores de licença** (Manage account → Play apps settings → License testing): o seu e-mail. Para eles a
    assinatura de teste renova a cada 5 minutos, sem cobrança — é o que permite ver a renovação
    em meia hora (passo 7).
@@ -100,8 +100,8 @@ endereço do domínio quando houver encaminhamento.
 A VM é a mesma do Atos Logos, que **não é tocado**: o Me Deve tem banco próprio (container
 `banco`, sem porta publicada) e entra no nginx que já atende a 443 com um arquivo próprio.
 
-Dois usuários: os comandos marcados **(ubuntu)** precisam de `sudo` e rodam como `ubuntu`, o
-administrador; os outros rodam como `deploy`, que está no grupo `docker`.
+Dois usuários: os comandos marcados **(admin)** precisam de `sudo` e rodam como o seu usuário
+administrador (`abner`); os outros rodam como `deploy`, que está no grupo `docker`.
 
 ### 3.1 As portas
 
@@ -111,23 +111,33 @@ Nada a abrir: a 80 e a 443 já estão abertas (são do nginx). A 8000 da API fic
 ### 3.2 A pasta
 
 Na VM não há código nem build: o deploy (§5) constrói a imagem no GitHub, publica no registry
-da OCI, e a VM só a baixa — junto com os dois arquivos do compose, o `backup.sh` e o
-`implantar.sh`, que ele mesmo copia. O que você põe na VM é só a pasta e o `.env`.
+da OCI, e a cada deploy copia para `/opt/medeve` os dois arquivos do compose, o `backup.sh`, o
+`implantar.sh` e o `.env`. `/opt` é a convenção do Linux para aplicação instalada fora do
+gerenciador de pacotes, uma pasta por aplicação.
+
+O único passo à mão, uma vez só — o `deploy` não cria pasta em `/opt`:
 
 ```
-sudo install -d -o deploy -g deploy -m 750 /opt/medeve /opt/medeve/api                # (ubuntu)
+sudo install -d -o deploy -g deploy -m 750 /opt/medeve                                # (admin)
 ```
+
+`750`: o `deploy` lê e escreve, o grupo dele lê, ninguém de fora entra.
 
 ### 3.3 O `.env`
 
-O `.env` de produção já está pronto na sua máquina, em `~/.keystores/me-deve/env-producao`. Ele
-vai direto para a VM, sem passar por repositório nem por chat:
+Ele mora no GitHub, no secret `ENV_PRODUCAO` do ambiente `producao`, e o deploy o grava na VM
+com `600` (só o `deploy` lê). O conteúdo é o `~/.keystores/me-deve/env-producao`, enviado da sua
+máquina sem passar pela tela nem pelo chat:
 
 ```
-scp ~/.keystores/me-deve/env-producao oci-apps-prod:/tmp/medeve.env                   # sua máquina
-sudo install -o deploy -g deploy -m 600 /tmp/medeve.env /opt/medeve/api/.env          # (ubuntu)
-sudo rm /tmp/medeve.env                                                                # (ubuntu)
+gh auth switch -u abnerfds        # a conta dona do repositório
+gh secret set ENV_PRODUCAO --env producao --repo abnerfds/me-deve < ~/.keystores/me-deve/env-producao
 ```
+
+Trocar uma chave é editar o arquivo local, repetir o `gh secret set` e rodar o Deploy de novo —
+nunca editar o `.env` na VM, que o deploy seguinte regrava. E o rollback **não** devolve o `.env`
+anterior: segredo não anda com versão de código, e uma chave revogada não pode voltar porque a
+imagem voltou.
 
 O que ele tem que ter:
 
@@ -142,14 +152,15 @@ O que ele tem que ter:
 
 **Duas armadilhas.** O `JWT_SEGREDO` do exemplo tem tamanho suficiente para passar na
 validação, e é público: troque-o sempre. E a `BANCO_SENHA` só vale **quando o volume do banco
-nasce** — trocá-la depois faz o banco recusar a API. Para trocar a senha de um banco já criado,
-`ALTER USER medeve PASSWORD '...'` dentro dele, e só então o `.env`.
+nasce**: o Postgres grava a senha dentro do banco na primeira subida e depois ignora a variável.
+Trocá-la só no secret faz a API chegar com a senha nova a um banco que só conhece a antiga — e
+ser recusada. Para trocar de verdade: `ALTER USER medeve PASSWORD '...'` dentro do banco, depois
+o secret, depois o Deploy.
 
 `PROXIES_CONFIAVEIS` não precisa: a produção já confia no gateway por onde o nginx chega
 (`10.77.0.1`). Faltando qualquer obrigatória, o `docker compose` recusa subir e diz qual — e a
 conta de serviço do Play (passo 1.4) é uma delas: faça-a antes.
 
-O deploy não toca no `.env`: trocar uma chave é trocar o arquivo e rodar `$C up -d api` (§3.4).
 O commit que está no ar fica em `/opt/medeve/.versao`.
 
 ### 3.4 Primeira subida
@@ -179,10 +190,10 @@ está, e o Me Deve ganha o dele.
 
 ```
 scp api/nginx/medeve.conf oci-apps-prod:/tmp/medeve.conf       # sua máquina, na raiz do repositório
-sudo install -m 644 /tmp/medeve.conf /etc/nginx/sites-available/medeve && sudo rm /tmp/medeve.conf   # (ubuntu)
-sudo ln -s /etc/nginx/sites-available/medeve /etc/nginx/sites-enabled/medeve          # (ubuntu)
-sudo nginx -t && sudo systemctl reload nginx                                           # (ubuntu)
-sudo certbot --nginx -d api.medeve.atoslogos.com -d medeve.atoslogos.com            # (ubuntu)
+sudo install -m 644 /tmp/medeve.conf /etc/nginx/sites-available/medeve && sudo rm /tmp/medeve.conf   # (admin)
+sudo ln -s /etc/nginx/sites-available/medeve /etc/nginx/sites-enabled/medeve          # (admin)
+sudo nginx -t && sudo systemctl reload nginx                                           # (admin)
+sudo certbot --nginx -d api.medeve.atoslogos.com -d medeve.atoslogos.com            # (admin)
 ```
 
 `nginx -t` confere a configuração **antes** de aplicar: com erro, ele recusa, e o `reload` não
@@ -205,7 +216,7 @@ a ficha da loja (passo 1.7) pode ser preenchida.
 ## 4. Backup
 
 O dump roda dentro do container do banco — a versão do `pg_dump` é sempre a do servidor. Uma vez,
-como **(ubuntu)**, a pasta e o log, de dono `deploy`:
+como **(admin)**, a pasta e o log, de dono `deploy`:
 
 ```
 sudo install -d -o deploy -g deploy -m 700 /var/backups/medeve
@@ -242,15 +253,21 @@ ssh-keygen -t ed25519 -N '' -C github-medeve-deploy -f ~/.keystores/me-deve/depl
 ```
 
 A pública (`deploy-vm.pub`) entra numa linha nova do `~deploy/.ssh/authorized_keys` da VM; a
-privada vai para o segredo `VM_CHAVE_SSH` e depois pode sair da sua máquina.
+privada vai para o segredo `VM_CHAVE_SSH` e depois pode sair da sua máquina. O `.env` também é
+um segredo deste ambiente (`ENV_PRODUCAO`, §3.3).
 
-**Um *auth token* da OCI só do Me Deve**, para publicar e baixar a imagem. No Console da OCI:
-perfil → *My profile* → *Auth tokens* → *Generate token*, descrição `medeve-deploy`. Ele aparece
-uma vez só: vai direto para o segredo `OCI_TOKEN`. Cada usuário tem no máximo dois — se o do
-Atos já ocupa um, sobra a vaga. Ele é do Me Deve para **revogar**, mas pode o que o seu usuário
-da OCI pode — inclusive apagar as imagens do Atos. Para fechar isso, um usuário da OCI só do Me
-Deve, num grupo com política apenas sobre o repositório `medeve-api`. E crie antes o repositório da imagem: *Developer Services* →
-*Container Registry* → *Create repository*, nome `medeve-api`, **privado**.
+**Um usuário da OCI só da pipeline, `medeve-ci`**, para publicar e baixar a imagem. Ele está no
+grupo `medeve-ci` (domínio `Default`), e a política `medeve-ci-registry`, na raiz, diz só isto:
+
+```
+Allow group 'Default'/'medeve-ci' to manage repos in compartment me-deve
+```
+
+O repositório `medeve-api` (privado) mora no compartimento `me-deve`; o do Atos, em outro — então
+um token vazado da pipeline não alcança o Atos. O *auth token* do `medeve-ci` (*Generate token*,
+descrição `github-deploy`) aparece uma vez só e vai direto para o segredo `OCI_TOKEN`; o
+`OCI_USUARIO` é `grz6egart44y/medeve-ci`. A limpeza do registry é a política global de retenção:
+imagem não baixada há 14 dias some, exceto as de etiqueta `latest`.
 
 **Os segredos**, no ambiente `producao` (Settings → Environments → `producao`), listados em
 `credenciais.md` §4. Por fim, religue o workflow: Actions → Deploy → *Enable workflow*.
@@ -288,12 +305,13 @@ No projeto do Google Cloud que você vinculou ao Play Console (passo 1.4):
 4. No **Play Console → Monetização → Configuração de monetização → Notificações em tempo
    real**, informe o tópico `projects/<id-do-projeto>/topics/play-medeve` e use **Enviar
    notificação de teste**.
-5. No `.env` da VM:
+5. No `~/.keystores/me-deve/env-producao`, acrescente:
    ```
    RTDN_AUDIENCIA=https://api.medeve.atoslogos.com/play/notificacoes
    RTDN_CONTA=<o e-mail da conta de serviço do passo 3>
    ```
-   e suba de novo (`$C up -d api`).
+   mande o arquivo de novo para o secret `ENV_PRODUCAO` (§3.3) e rode o Deploy. Editar o `.env`
+   direto na VM não serve: o próximo deploy o regrava a partir do secret.
 
 A notificação de teste chega e é ignorada (204). O teste de verdade é reembolsar uma compra de
 testador pelo Console, marcando "revogar acesso", e ver o Pro sumir do app.

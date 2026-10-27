@@ -421,12 +421,12 @@ _IMAGEM = "registro.exemplo/ns/medeve-api"
 
 
 def _vm(tmp_path: Path, versao: str | None = None) -> Path:
-    """A `/opt/medeve` da VM, com o `.env` do dono e, se houver, uma versão no ar."""
+    """A `/opt/medeve` da VM: vazia no primeiro deploy, ou com uma versão no ar."""
     vm = tmp_path / "vm"
     (vm / "api").mkdir(parents=True)
-    (vm / "api" / ".env").write_text("BANCO_SENHA=x\n")
     if versao:
         (vm / ".versao").write_text(f"{versao}\n")
+        (vm / "api" / ".env").write_text(f"env de {versao}\n")
         for nome in ("docker-compose.yml", "docker-compose.producao.yml"):
             (vm / "api" / nome).write_text(f"compose de {versao}")
         (vm / "scripts").mkdir()
@@ -445,14 +445,16 @@ def _implantar(
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(origem, destino)
         (chegando / "oci-token").write_text("token-secreto")
+        (chegando / "env-producao").write_text("env de nova\n")
     falsos = tmp_path / "bin"
     falsos.mkdir(exist_ok=True)
     (falsos / "docker").write_text(
         '#!/bin/sh\nprintf "%s|%s|%s\\n" "${MEDEVE_TAG:-}" "${DOCKER_CONFIG:+temp}" "$*"'
         ' >> "$REGISTRO"\n'
         # Com que compose cada comando rodou: o rollback tem de subir o banco com o anterior.
-        'case "$*" in compose*) printf "%s|%s\\n" "$*"'
-        ' "$(head -n1 api/docker-compose.producao.yml)" >> "$REGISTRO.compose" ;; esac\n'
+        'case "$*" in compose*) printf "%s|%s|%s\\n" "$*"'
+        ' "$(head -n1 api/docker-compose.producao.yml)" "$(cat api/.env)"'
+        ' >> "$REGISTRO.compose" ;; esac\n'
         'case "$*" in\n'
         '  login*) cat > /dev/null; [ "$FALHA" != "login" ] ;;\n'
         '  pull*) [ "$FALHA" != "pull" ] ;;\n'
@@ -505,10 +507,15 @@ def test_o_primeiro_deploy_sobe_a_imagem_nova(tmp_path: Path) -> None:
     assert registro.index(_chamadas(registro, "up -d --wait banco")[0]) < migration < troca
     assert troca < subida and registro[subida].startswith("|")
     assert (vm / ".versao").read_text().strip() == "nova"
-    # Os arquivos que a VM usa chegaram; o `.env` do dono, intocado.
+    # Os arquivos que a VM usa chegaram — inclusive o `.env`, que ninguém pôs lá à mão: só o
+    # `deploy` o lê, a cópia que chegou some, e ele já estava no lugar quando o banco subiu.
     assert (vm / "api" / "docker-compose.producao.yml").read_text() == PRODUCAO.read_text()
     assert (vm / "scripts" / "backup.sh").read_text() == BACKUP.read_text()
-    assert (vm / "api" / ".env").read_text() == "BANCO_SENHA=x\n"
+    assert (vm / "api" / ".env").read_text() == "env de nova\n"
+    assert oct((vm / "api" / ".env").stat().st_mode)[-3:] == "600"
+    assert not (tmp_path / "chegando" / "env-producao").exists()
+    composes = (tmp_path / "registro.txt.compose").read_text().splitlines()
+    assert next(c for c in composes if "up -d --wait banco" in c).endswith("|env de nova")
 
 
 @pytest.mark.parametrize("falha", ["login", "pull"])
@@ -518,8 +525,10 @@ def test_login_ou_pull_que_falha_nao_mexe_em_nada(tmp_path: Path, falha: str) ->
     saida, registro = _implantar(tmp_path, "subir", falha=falha)
     assert saida.returncode != 0
     assert not (tmp_path / "chegando" / "oci-token").exists()
+    assert not (tmp_path / "chegando" / "env-producao").exists()
     assert not _chamadas(registro, "compose")
     assert (vm / ".versao").read_text().strip() == "velha"
+    assert (vm / "api" / ".env").read_text() == "env de velha\n"
 
     # Nada mudou na VM: o rollback desta execução não reinicia a API à toa.
     saida, registro = _implantar(tmp_path, "voltar")
@@ -558,11 +567,15 @@ def test_o_rollback_poe_de_volta_a_versao_o_compose_e_o_backup(tmp_path: Path) -
     assert banco < registro.index(f"||tag {_IMAGEM}:velha {_IMAGEM}:no-ar")
     # E com o compose anterior já de volta — com o novo, era só repetir o que falhou.
     composes = (tmp_path / "registro.txt.compose").read_text().splitlines()
-    assert [c for c in composes if "up -d --wait banco" in c][-1].endswith("|compose de velha")
+    # O `.env` é o de agora: segredo não volta com a versão (uma chave revogada ficaria ativa).
+    assert [c for c in composes if "up -d --wait banco" in c][-1].endswith(
+        "|compose de velha|env de nova"
+    )
     assert not _chamadas(registro, "alembic")
     assert (vm / ".versao").read_text().strip() == "velha"
     assert (vm / "api" / "docker-compose.producao.yml").read_text() == "compose de velha"
     assert (vm / "scripts" / "backup.sh").read_text() == "backup de velha"
+    assert (vm / "api" / ".env").read_text() == "env de nova\n"
 
 
 @pytest.mark.parametrize("marca", ["7-2", "8-1"], ids=["re-run", "outra execução"])
@@ -591,13 +604,60 @@ def test_o_rollback_sem_a_imagem_anterior_diz_por_que(tmp_path: Path) -> None:
     assert not _chamadas(registro, "up -d")
 
 
-def test_o_token_nao_passa_por_variavel_do_ssh() -> None:
+def test_os_segredos_nao_passam_por_variavel_do_ssh() -> None:
     """O `envs` do ssh-action vira `export` no comando do SSH, que qualquer usuário lê em `ps`."""
     deploy = yaml.safe_load(DEPLOY.read_text())
-    for passo in deploy["jobs"]["deploy"]["steps"]:
+    passos = deploy["jobs"]["deploy"]["steps"]
+    for passo in passos:
         if passo.get("uses", "").startswith("appleboy/ssh-action"):
-            assert "OCI_TOKEN" not in passo.get("env", {})
-            assert "TOKEN" not in passo["with"].get("envs", "")
+            for segredo in ("OCI_TOKEN", "ENV_PRODUCAO"):
+                assert segredo not in passo.get("env", {})
+                assert segredo not in passo["with"].get("envs", "")
+    # Eles vão em arquivo, pelo scp — e com os nomes que o script lê. O pacote que o scp monta
+    # (644) fica na pasta fechada do Me Deve, e não na casa do `deploy`.
+    copia = next(p for p in passos if p.get("uses", "").startswith("appleboy/scp-action"))
+    assert {"oci-token", "env-producao"} <= set(copia["with"]["source"].split(","))
+    assert copia["with"]["tar_tmp_path"] == "/opt/medeve/"
+    assert copia["with"]["target"].startswith(copia["with"]["tar_tmp_path"])
+
+
+def _separar_segredos(tmp_path: Path, **segredos: str) -> subprocess.CompletedProcess[str]:
+    """Roda o passo do workflow que grava o token e o `.env` em arquivo, como o runner roda."""
+    passos = yaml.safe_load(DEPLOY.read_text())["jobs"]["deploy"]["steps"]
+    passo = next(p for p in passos if "oci-token" in p.get("run", ""))
+    return subprocess.run(
+        ["bash", "-e", "-c", passo["run"]],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        env={"PATH": os.environ["PATH"], **segredos},
+    )
+
+
+def test_o_env_chega_byte_a_byte_e_so_o_deploy_le(tmp_path: Path) -> None:
+    """A chave do Play tem `\\n` literal, e o resto pode ter `$`, `%`, aspas e `+/=`.
+
+    Com `printf "$ENV_PRODUCAO"` o `\\n` virava quebra de linha de verdade e um `%` virava
+    formato: a chave chegava corrompida, e só a compra descobria.
+    """
+    env = (
+        "JWT_SEGREDO=a+b/c=$HOME%s%%\n"
+        'PLAY_CONTA_DE_SERVICO=\'{"private_key": "-----BEGIN\\nMIIE\\n-----END\\n"}\''
+    )
+    saida = _separar_segredos(tmp_path, OCI_TOKEN="tok%en$", ENV_PRODUCAO=env)
+    assert saida.returncode == 0, saida.stderr
+    assert (tmp_path / "env-producao").read_text() == env + "\n"
+    assert (tmp_path / "oci-token").read_text() == "tok%en$"
+    for nome in ("env-producao", "oci-token"):
+        assert oct((tmp_path / nome).stat().st_mode)[-3:] == "600"
+
+
+@pytest.mark.parametrize("faltando", ["OCI_TOKEN", "ENV_PRODUCAO"])
+def test_secret_que_falta_para_antes_de_tocar_na_vm(tmp_path: Path, faltando: str) -> None:
+    segredos = {"OCI_TOKEN": "tok", "ENV_PRODUCAO": "A=1"} | {faltando: ""}
+    saida = _separar_segredos(tmp_path, **segredos)
+    assert saida.returncode != 0
+    assert faltando in saida.stderr
 
 
 def test_o_deploy_so_sobe_com_a_imagem_publicada() -> None:

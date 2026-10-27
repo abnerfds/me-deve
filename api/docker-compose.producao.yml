@@ -28,7 +28,7 @@ services:
     environment:
       # `:?` e não `:-`: faltando, o Compose recusa o comando inteiro com a mensagem abaixo —
       # em vez de subir o banco de produção com a senha `medeve` do arquivo base.
-      POSTGRES_PASSWORD: ${BANCO_SENHA:?defina BANCO_SENHA no .env da VM — a senha do banco}
+      POSTGRES_PASSWORD: ${BANCO_SENHA:?defina BANCO_SENHA no ENV_PRODUCAO (secret do GitHub) — a senha do banco}
     # Nenhuma porta: a API fala com ele pela rede do compose, e o backup por `docker compose
     # exec` (`scripts/backup.sh`). O `127.0.0.1:55432` do arquivo base é para desenvolver.
     ports: !reset []
@@ -53,17 +53,17 @@ services:
       # arquivo base valia também na VM, com a senha `medeve` — que o banco de produção recusa.
       # A senha entra na URL como está: por isso ela é gerada só com letras e números
       # (`openssl rand -hex 24`); um `@` ou `/` nela partiria a URL.
-      BANCO_URL: postgresql+asyncpg://medeve:${BANCO_SENHA:?defina BANCO_SENHA no .env da VM — a senha do banco}@banco:5432/medeve
+      BANCO_URL: postgresql+asyncpg://medeve:${BANCO_SENHA:?defina BANCO_SENHA no ENV_PRODUCAO (secret do GitHub) — a senha do banco}@banco:5432/medeve
       # As chaves sem as quais a produção sobe **calada**: sem a do Resend, "esqueci minha
       # senha" responde 202 e o e-mail não sai; sem a do Gemini, o Téo falha; sem a conta do
       # Play, ninguém vira Pro e a exclusão de quem assina fica em 503. No desenvolvimento,
       # faltar é normal e vira aviso no log; aqui é erro antes de subir.
-      JWT_SEGREDO: ${JWT_SEGREDO:?defina JWT_SEGREDO no .env da VM — 32 caracteres ou mais}
-      RESEND_API_KEY: ${RESEND_API_KEY:?defina RESEND_API_KEY no .env da VM — o e-mail de senha}
+      JWT_SEGREDO: ${JWT_SEGREDO:?defina JWT_SEGREDO no ENV_PRODUCAO (secret do GitHub) — 32 caracteres ou mais}
+      RESEND_API_KEY: ${RESEND_API_KEY:?defina RESEND_API_KEY no ENV_PRODUCAO (secret do GitHub) — o e-mail de senha}
       # O Téo de produção é o Gemini (`TEO_PROVEDOR` no padrão). Trocar para a OpenAI pede trocar
       # esta linha pela da `OPENAI_API_KEY` — e a política de privacidade, que nomeia o Google.
-      GEMINI_API_KEY: ${GEMINI_API_KEY:?defina GEMINI_API_KEY no .env da VM — o Téo}
-      PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:?defina PLAY_CONTA_DE_SERVICO no .env da VM — o Pro}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:?defina GEMINI_API_KEY no ENV_PRODUCAO (secret do GitHub) — o Téo}
+      PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:?defina PLAY_CONTA_DE_SERVICO no ENV_PRODUCAO (secret do GitHub) — o Pro}
       # Quem escreve o `X-Forwarded-For` é o nginx da VM, e ele chega à API pelo gateway desta
       # rede (`10.77.0.1`): o nginx fala com `127.0.0.1:8000`, e o Docker entrega a conexão com
       # o endereço do gateway. Vazio, o limite de tentativas virava um balde só para o mundo

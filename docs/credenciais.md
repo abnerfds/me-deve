@@ -80,7 +80,9 @@ app precisa estar publicado em ao menos uma faixa (interna serve) para o fluxo d
 
 ## 3. VM de produção — `.env` da API, 5 valores
 
-O arquivo vive **só na VM** e nunca entra no repositório. `api/.env.exemplo` é o modelo.
+O arquivo nunca entra no repositório. O de produção mora no secret `ENV_PRODUCAO` do GitHub
+(§4), e o deploy o grava na VM a cada subida; a cópia de trabalho fica em
+`~/.keystores/me-deve/env-producao`. `api/.env.exemplo` é o modelo.
 
 | Variável | Hoje | O que destrava | Obrigatória? |
 |---|---|---|---|
@@ -116,7 +118,7 @@ produção — a documentação aberta entrega o mapa da API), `RESEND_REMETENTE
 
 ---
 
-## 4. GitHub — 6 segredos do deploy
+## 4. GitHub — 7 segredos do deploy
 
 Os do deploy no ambiente `producao` (Settings → Environments → `producao`); os dois de sinal, em
 Settings → Secrets and variables → Actions. Como criar a chave e o token: `lancamento.md` §5.
@@ -127,8 +129,9 @@ Settings → Secrets and variables → Actions. Como criar a chave e o token: `l
 | `VM_USUARIO` | usuário SSH — `deploy` | idem |
 | `VM_CHAVE_SSH` | chave privada só da pipeline (`deploy-vm`) | idem |
 | `MEDEVE_API_URL` | `https://api.medeve.atoslogos.com`, para o smoke pós-deploy | idem |
-| `OCI_USUARIO` | login do registry: `grz6egart44y/<usuário da OCI>` — o mesmo formato do Atos | a imagem não é publicada nem baixada |
-| `OCI_TOKEN` | *auth token* da OCI só do Me Deve | idem |
+| `OCI_USUARIO` | login do registry: `grz6egart44y/medeve-ci` | a imagem não é publicada nem baixada |
+| `OCI_TOKEN` | *auth token* do usuário `medeve-ci` da OCI | idem |
+| `ENV_PRODUCAO` | o `.env` de produção inteiro (§3) — `gh secret set ... < env-producao` | o deploy não sobe: a API fica sem senhas |
 | `GEMINI_API_KEY` | avaliação noturna do Téo contra o modelo real | o job noturno pula |
 | `DUMP_ANONIMIZADO_URL` | dump para testar migration sobre dados reais | o job pula, com aviso |
 
