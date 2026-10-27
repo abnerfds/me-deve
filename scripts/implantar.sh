@@ -48,7 +48,8 @@ case "${1:-}" in
     # da leitura (permissão, disco) faria o crontab ser regravado só com a nossa linha.
     #
     # A linha diz o destino e o PATH ela mesma: um `backup.sh` antigo, devolvido por um rollback,
-    # grava no lugar certo, e um `PATH=` da outra aplicação no crontab não esconde o `docker`. A
+    # grava no lugar certo, e um `PATH=` da outra aplicação no crontab não esconde o `docker`. O
+    # `/snap/bin` é onde mora o `aws` da VM: sem ele, o dump saía e o envio ao bucket não. A
     # pasta já existe antes da primeira noite, porque o `>>` abre o log antes de o script rodar.
     mkdir -p -m 700 backups
     if ! ATUAL="$(crontab -l 2> "$CREDENCIAIS/crontab.erro")"; then
@@ -60,7 +61,7 @@ case "${1:-}" in
     fi
     {
       if [ -n "$ATUAL" ]; then printf '%s\n' "$ATUAL" | grep -v ' # medeve-backup$' || true; fi
-      echo "30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO=$RAIZ/backups $RAIZ/scripts/backup.sh guardar >> $RAIZ/backups/backup.log 2>&1 # medeve-backup"
+      echo "30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin DESTINO=$RAIZ/backups $RAIZ/scripts/backup.sh guardar >> $RAIZ/backups/backup.log 2>&1 # medeve-backup"
     } | crontab -
 
     # A versão no ar **agora**, antes da primeira coisa que muda na VM: é para ela que o

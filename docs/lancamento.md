@@ -223,7 +223,7 @@ Nada a fazer à mão: o deploy instala no cron do `deploy` uma linha que roda to
 (a do Atos é às 03:00):
 
 ```
-30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO=/home/deploy/medeve/backups /home/deploy/medeve/scripts/backup.sh guardar >> /home/deploy/medeve/backups/backup.log 2>&1 # medeve-backup
+30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin DESTINO=/home/deploy/medeve/backups /home/deploy/medeve/scripts/backup.sh guardar >> /home/deploy/medeve/backups/backup.log 2>&1 # medeve-backup
 ```
 
 O dump roda dentro do container do banco — a versão do `pg_dump` é sempre a do servidor — e vai

@@ -622,7 +622,7 @@ def test_o_backup_entra_no_cron_sem_tocar_no_da_outra_aplicacao(tmp_path: Path) 
     # Destino e PATH na própria linha: um `backup.sh` antigo (rollback) grava no lugar certo, e
     # um `PATH=` da outra aplicação no crontab não esconde o `docker`.
     assert nossas == [
-        f"30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO={vm}/backups"
+        f"30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin DESTINO={vm}/backups"
         f" {vm}/scripts/backup.sh guardar >> {vm}/backups/backup.log 2>&1 # medeve-backup"
     ]
     assert len(linhas) == len(_CRONTAB_DA_VM.splitlines()) + 1
