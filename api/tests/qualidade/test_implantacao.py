@@ -588,17 +588,36 @@ def test_login_ou_pull_que_falha_nao_mexe_em_nada(tmp_path: Path, falha: str) ->
     assert registro == []
 
 
+#: O crontab do `deploy` como está na VM (2026-10-27): comentários, linhas em branco e a linha do
+#: backup do Atos. É ele que o deploy do Me Deve reescreve.
+_CRONTAB_DA_VM = """\
+# Edit this file to introduce tasks to be run by cron.
+#\x20
+# m h  dom mon dow   command
+#
+# ──────────────────────────────────────────────────────────
+# CRON JOBS - ATOS LOGOS PROD
+# ──────────────────────────────────────────────────────────
+# Backup diário do Banco de Dados às 03:00
+0 3 * * * /home/deploy/backup_db.sh >> /home/deploy/backup_atos_logos.log 2>&1
+
+# (Exemplo) Próximo job aqui:
+# 0 4 * * * /home/deploy/outro_script.sh >> /home/deploy/outro_script.log 2>&1
+"""
+
+
 def test_o_backup_entra_no_cron_sem_tocar_no_da_outra_aplicacao(tmp_path: Path) -> None:
     """O crontab do `deploy` é dividido com o Atos: só a linha marcada do Me Deve é trocada."""
     vm = _vm(tmp_path, versao="velha")
-    do_atos = "0 3 * * * /home/deploy/backup_db.sh >> /home/deploy/backup_atos_logos.log 2>&1"
-    (tmp_path / "crontab.txt").write_text(f"{do_atos}\n")
+    (tmp_path / "crontab.txt").write_text(_CRONTAB_DA_VM)
 
     for _ in range(2):  # dois deploys, cada um com a sua cópia: a linha não se repete
         shutil.rmtree(tmp_path / "chegando", ignore_errors=True)
         assert _implantar(tmp_path, "subir")[0].returncode == 0
-    linhas = (tmp_path / "crontab.txt").read_text().splitlines()
-    assert linhas[0] == do_atos
+    crontab = (tmp_path / "crontab.txt").read_text()
+    # O do Atos, byte a byte — comentários e linhas em branco inclusive —, e a nossa no fim.
+    assert crontab.startswith(_CRONTAB_DA_VM)
+    linhas = crontab.splitlines()
     nossas = [linha for linha in linhas if linha.endswith(" # medeve-backup")]
     # Destino e PATH na própria linha: um `backup.sh` antigo (rollback) grava no lugar certo, e
     # um `PATH=` da outra aplicação no crontab não esconde o `docker`.
@@ -606,7 +625,7 @@ def test_o_backup_entra_no_cron_sem_tocar_no_da_outra_aplicacao(tmp_path: Path) 
         f"30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO={vm}/backups"
         f" {vm}/scripts/backup.sh guardar >> {vm}/backups/backup.log 2>&1 # medeve-backup"
     ]
-    assert len(linhas) == 2
+    assert len(linhas) == len(_CRONTAB_DA_VM.splitlines()) + 1
     # O `>>` do cron abre o log antes de o script rodar: a pasta tem de existir, e fechada.
     assert oct((vm / "backups").stat().st_mode)[-3:] == "700"
 
