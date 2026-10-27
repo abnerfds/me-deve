@@ -29,6 +29,9 @@
 set -euo pipefail
 
 RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# O compose lê a pasta de onde é chamado: rodado à mão com `sudo -u deploy` de dentro da casa de
+# outro usuário, ele parava em `stat .: permission denied`.
+cd "$RAIZ"
 # Dentro da pasta do Me Deve, na casa do `deploy` (750): sem `sudo` para criar, e fechada.
 DESTINO="${DESTINO:-$RAIZ/backups}"
 RETENCAO="${RETENCAO:-14}"
@@ -112,7 +115,7 @@ guardar() {
   # Sem o banco de pé, o `exec` falharia **depois** de o arquivo existir, e um dump vazio com
   # nome de dump parece backup. Conferir antes não deixa nada no destino.
   if ! _banco pg_isready -U medeve -q; then
-    echo "o banco não está de pé — nada foi guardado" >&2
+    echo "o banco não respondeu (ou o compose falhou — veja acima) — nada foi guardado" >&2
     exit 2
   fi
   # O dump traz nome, e-mail, hash de senha e todas as dívidas de todo mundo. Com o umask do
