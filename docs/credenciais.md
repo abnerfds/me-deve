@@ -96,6 +96,8 @@ O arquivo nunca entra no repositório. O de produção mora no secret `ENV_PRODU
 | `COMANDOS_DO_TEO_PRO_POR_DIA` | `100` | o teto diário do Téo para quem assina (RN-153) | não |
 | `RTDN_AUDIENCIA` | vazio | os avisos do Play na hora — reembolso corta o Pro (RN-154) | não; vazio, a reconferência por vencimento segue valendo |
 | `RTDN_CONTA` | vazio | idem: a conta de serviço da assinatura do Pub/Sub | idem |
+| `BACKUP_SENHA` | vazio | criptografa o backup que vai para fora da VM | sim, com o bucket — **e no cofre**: sem ela, nenhum backup abre |
+| `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_ENDPOINT`, `R2_BACKUP_BUCKET` | vazio | a cópia do backup no Cloudflare R2 (`lancamento.md` §4) | sem elas, só a cópia local; com parte delas, o backup da noite dá erro |
 
 Sobre `JWT_SEGREDO` e `PROXIES_CONFIAVEIS`, que são as que mais dão problema se passarem batido:
 

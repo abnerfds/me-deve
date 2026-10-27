@@ -17,9 +17,11 @@
 # podem estar vazias não estão. Rodar uma vez depois de configurar, e de novo sempre que a
 # estrutura mudar de forma.
 #
-# O que este script **não** faz: cópia fora da VM. `$DESTINO` mora no mesmo disco do banco, então
-# perder a máquina é perder os dois. Levar os dumps para outro lugar é decisão de infraestrutura,
-# e é o que falta para isto virar backup de verdade.
+# **Cópia fora da VM.** `$DESTINO` mora no mesmo disco do banco: perder a máquina seria perder os
+# dois. Por isso cada dump também vai, criptografado (GPG, AES-256), para um bucket no Cloudflare
+# R2 — outro provedor, que sobrevive até a um problema na conta da OCI. O bucket apaga sozinho o
+# que passou de 30 dias (regra de ciclo de vida no painel do R2). Sem a senha `BACKUP_SENHA`, o
+# que está lá não abre: ela mora no `.env` de produção **e** no cofre do dono.
 #
 # Na VM, o primeiro comando roda todo dia pelo cron do `deploy`, numa linha que o próprio deploy
 # instala (`scripts/implantar.sh`). Sem `. .env` e sem senha nenhuma nela: o `exec` entra no
@@ -31,6 +33,8 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DESTINO="${DESTINO:-$RAIZ/backups}"
 RETENCAO="${RETENCAO:-14}"
 ESQUEMA=medeve
+# O `.env` de produção, de onde saem a senha da criptografia e a chave do bucket.
+ARQUIVO_ENV="${ARQUIVO_ENV:-$RAIZ/api/.env}"
 
 #: As tabelas que precisam voltar. Se uma migration acrescentar tabela, a conferência abaixo
 #: reprova até esta lista ser atualizada — que é o ponto: um backup que perdeu uma tabela nova
@@ -42,6 +46,65 @@ TABELAS=(usuarios devedores dividas pagamentos assinaturas exportacoes sessoes
 _banco() {
   docker compose -f "$RAIZ/api/docker-compose.yml" -f "$RAIZ/api/docker-compose.producao.yml" \
     exec -T banco "$@"
+}
+
+# Uma variável do `.env`, lida como texto — e não com `source`, que executaria o arquivo inteiro
+# (a conta de serviço do Play, num JSON entre aspas, é uma das linhas). Lida como o compose a lê:
+# a última ocorrência vale, `export ` na frente é aceito, e o `\r` de um arquivo salvo no Windows,
+# os espaços do fim e as aspas em volta saem — senão a senha usada para cifrar seria outra que a
+# do cofre, e o backup não abriria no dia em que fizesse falta.
+_do_env() {
+  local valor
+  valor="$(sed -n "s/^\(export \)\?$1=//p" "$ARQUIVO_ENV" 2> /dev/null | tail -1)"
+  # Corta o espaço do fim — o `\r` do Windows inclusive, que também é espaço.
+  valor="${valor%"${valor##*[![:space:]]}"}"
+  case "$valor" in
+    \"*\") valor="${valor:1:${#valor}-2}" ;;
+    \'*\') valor="${valor:1:${#valor}-2}" ;;
+  esac
+  printf '%s' "$valor"
+}
+
+# Criptografa o dump e o manda ao R2. A senha entra pelo descritor 3, e as chaves do bucket pelo
+# ambiente do `aws`: nenhuma das duas aparece na linha de comando, que qualquer usuário da VM lê
+# em `ps`. E o `aws` não lê o `~/.aws` do `deploy`, que é da outra aplicação.
+_enviar_para_fora() {
+  local arquivo="$1" senha chave segredo endpoint bucket cifrado
+  senha="$(_do_env BACKUP_SENHA)"
+  chave="$(_do_env R2_BACKUP_ACCESS_KEY_ID)"
+  segredo="$(_do_env R2_BACKUP_SECRET_ACCESS_KEY)"
+  endpoint="$(_do_env R2_BACKUP_ENDPOINT)"
+  bucket="$(_do_env R2_BACKUP_BUCKET)"
+  if [ -z "$senha$chave$segredo$endpoint$bucket" ]; then
+    echo "sem bucket configurado no .env: só a cópia local foi guardada" >&2
+    return 0
+  fi
+  if [ -z "$senha" ] || [ -z "$chave" ] || [ -z "$segredo" ] || [ -z "$endpoint" ] \
+      || [ -z "$bucket" ]; then
+    echo "configuração do bucket incompleta no .env — a cópia de fora não foi feita" >&2
+    return 1
+  fi
+
+  cifrado="$arquivo.gpg"
+  # EXIT, e não RETURN: com o `set -e`, uma falha no meio sai do script sem passar pelo RETURN.
+  # shellcheck disable=SC2064  # o nome é resolvido agora, de propósito.
+  trap "rm -f '$cifrado'" EXIT
+  gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 3 \
+    --symmetric --cipher-algo AES256 -o "$cifrado" "$arquivo" 3<<< "$senha"
+  # Antes de mandar, a prova de que abre: um arquivo que a senha não abre não é backup.
+  gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 --decrypt "$cifrado" \
+    3<<< "$senha" | cmp -s - "$arquivo" || {
+    echo "o arquivo criptografado não volta igual ao dump — nada foi enviado" >&2
+    return 1
+  }
+
+  # Os checksums que o `aws` 2.23+ manda por padrão já foram recusados pelo R2; só quando exigidos.
+  AWS_ACCESS_KEY_ID="$chave" AWS_SECRET_ACCESS_KEY="$segredo" \
+    AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
+    AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required \
+    aws s3 cp --only-show-errors --endpoint-url "$endpoint" --region auto \
+    "$cifrado" "s3://$bucket/$(basename "$cifrado")"
+  echo "enviado ao bucket $bucket: $(basename "$cifrado")"
 }
 
 guardar() {
@@ -74,7 +137,11 @@ guardar() {
 
   # A retenção vem depois do dump que deu certo: apagar antes deixaria a janela sem nada
   # guardado se o dump falhasse.
-  find "$DESTINO" -name 'medeve-*.dump' -type f -mtime "+$RETENCAO" -print -delete
+  # `.dump*`: um cifrado órfão (o envio morto por um reboot no meio) também sai.
+  find "$DESTINO" -name 'medeve-*.dump*' -type f -mtime "+$RETENCAO" -print -delete
+
+  # Por último: um envio que falha não apaga a cópia local, e sai com erro no log.
+  _enviar_para_fora "$arquivo"
 }
 
 restaurar_e_conferir() {

@@ -863,7 +863,13 @@ def test_o_workflow_carrega_como_o_github_carrega(arquivo: Path) -> None:
 
 
 def _rodar_backup(
-    tmp_path: Path, *, de_pe: bool = True, dump_falha: bool = False
+    tmp_path: Path,
+    *,
+    de_pe: bool = True,
+    dump_falha: bool = False,
+    env: str = "",
+    aws_falha: bool = False,
+    gpg_corrompe: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     """Roda o `backup.sh` com um `docker` de mentira no `PATH`.
 
@@ -881,6 +887,28 @@ def _rodar_backup(
         "esac\n"
     )
     (falso / "docker").chmod(0o755)
+    # O `aws` anota a chave que recebeu pelo ambiente, o arquivo de configuração e os argumentos,
+    # e "envia" copiando para uma pasta que faz o papel do bucket.
+    (falso / "aws").write_text(
+        '#!/bin/sh\nprintf "%s|%s|%s|%s|%s|%s\\n" "$AWS_ACCESS_KEY_ID" "$AWS_CONFIG_FILE"'
+        ' "$AWS_SHARED_CREDENTIALS_FILE" "$AWS_REQUEST_CHECKSUM_CALCULATION"'
+        ' "$AWS_RESPONSE_CHECKSUM_VALIDATION" "$*" >> "$TMP_AWS"\n'
+        '[ "$AWS_FALHA" != "1" ] || exit 1\n'
+        'for a in "$@"; do case "$a" in s3://*) d="${a#s3://}" ;; *.gpg) o="$a" ;; esac; done\n'
+        'mkdir -p "$TMP_BUCKET/$(dirname "$d")" && cp "$o" "$TMP_BUCKET/$d"\n'
+    )
+    (falso / "aws").chmod(0o755)
+    # O `gpg` de verdade, por trás de um que anota a linha de comando — onde a senha não pode ir.
+    if gpg := shutil.which("gpg"):
+        # Com GPG_CORROMPE, o `--decrypt` devolve outra coisa: um cifrado que não abre direito.
+        (falso / "gpg").write_text(
+            f'#!/bin/sh\nprintf "%s\\n" "$*" >> "$TMP_GPG"\n'
+            'case "$*" in *--decrypt*)'
+            ' [ "$GPG_CORROMPE" != 1 ] || { printf lixo; exit 0; } ;; esac\n'
+            f'exec {gpg} "$@"\n'
+        )
+        (falso / "gpg").chmod(0o755)
+    (tmp_path / "env").write_text(env)
     return subprocess.run(
         ["bash", str(BACKUP), "guardar"],
         capture_output=True,
@@ -892,8 +920,130 @@ def _rodar_backup(
             "TMP_ARGUMENTOS": str(tmp_path / "argumentos.txt"),
             "DE_PE": "1" if de_pe else "0",
             "DUMP_FALHA": "1" if dump_falha else "0",
+            "ARQUIVO_ENV": str(tmp_path / "env"),
+            "TMP_AWS": str(tmp_path / "aws.txt"),
+            "TMP_BUCKET": str(tmp_path / "bucket"),
+            "TMP_GPG": str(tmp_path / "gpg.txt"),
+            "AWS_FALHA": "1" if aws_falha else "0",
+            "GPG_CORROMPE": "1" if gpg_corrompe else "0",
         },
     )
+
+
+#: O `.env` de produção com o bucket — e uma linha com JSON entre aspas, como a do Play.
+_ENV_COM_BUCKET = (
+    'PLAY_CONTA_DE_SERVICO=\'{"a": "b"}\'\n'
+    "BACKUP_SENHA=s3nh4+/=forte\n"
+    "R2_BACKUP_ACCESS_KEY_ID=chave-do-bucket\n"
+    "R2_BACKUP_SECRET_ACCESS_KEY=segredo-do-bucket\n"
+    "R2_BACKUP_ENDPOINT=https://conta.r2.cloudflarestorage.com\n"
+    "R2_BACKUP_BUCKET=medeve-backups\n"
+)
+
+
+@pytest.mark.skipif(shutil.which("gpg") is None, reason="sem gpg nesta máquina")
+def test_o_dump_vai_para_fora_da_vm_criptografado(tmp_path: Path) -> None:
+    """No bucket só chega o cifrado, que a senha abre; e nada secreto passa por linha de comando."""
+    saida = _rodar_backup(tmp_path, env=_ENV_COM_BUCKET)
+    assert saida.returncode == 0, saida.stderr
+
+    enviados = list((tmp_path / "bucket" / "medeve-backups").glob("medeve-*.dump.gpg"))
+    assert len(enviados) == 1
+    assert enviados[0].read_bytes() != b"dump"
+    aberto = subprocess.run(
+        ["gpg", "--batch", "--quiet", "--pinentry-mode", "loopback", "--passphrase",
+         "s3nh4+/=forte", "--decrypt", str(enviados[0])],
+        capture_output=True,
+        env={**os.environ, "GNUPGHOME": str(tmp_path / ".gnupg")},
+    )  # fmt: skip
+    assert aberto.stdout == b"dump"
+
+    chamada = (tmp_path / "aws.txt").read_text().strip()
+    chave, configuracao, credenciais, pedido, resposta, argumentos = chamada.split("|")
+    assert chave == "chave-do-bucket"
+    assert configuracao == credenciais == "/dev/null", "o aws leria o ~/.aws da outra aplicação"
+    # Os checksums do aws 2.23+ só quando exigidos: o R2 já recusou os que vêm por padrão.
+    assert pedido == resposta == "when_required"
+    assert "--region auto" in argumentos
+    for segredo in ("segredo-do-bucket", "s3nh4+/=forte", "chave-do-bucket"):
+        assert segredo not in argumentos
+    assert "s3nh4+/=forte" not in (tmp_path / "gpg.txt").read_text()
+    assert "--endpoint-url https://conta.r2.cloudflarestorage.com" in argumentos
+    # A cópia local fica; o cifrado temporário, não.
+    assert len(list((tmp_path / "backups").glob("medeve-*.dump"))) == 1
+    assert list((tmp_path / "backups").glob("*.gpg")) == []
+
+
+@pytest.mark.skipif(shutil.which("gpg") is None, reason="sem gpg nesta máquina")
+def test_cifrado_que_nao_abre_igual_nao_e_enviado(tmp_path: Path) -> None:
+    """A prova de que a senha abre o que vai para fora vem antes do envio — e barra o envio."""
+    saida = _rodar_backup(tmp_path, env=_ENV_COM_BUCKET, gpg_corrompe=True)
+    assert saida.returncode != 0
+    assert "não volta igual" in saida.stderr
+    assert not (tmp_path / "aws.txt").exists()
+
+
+@pytest.mark.skipif(shutil.which("gpg") is None, reason="sem gpg nesta máquina")
+def test_o_env_e_lido_como_o_compose_le(tmp_path: Path) -> None:
+    """Salvo no Windows, com `export`, aspas, espaço no fim e linha repetida — a última vale.
+
+    Uma senha lida com um `\\r` ou um espaço a mais cifraria com outra senha que a do cofre: o
+    backup sairia, e não abriria no dia em que fizesse falta.
+    """
+    env = (
+        "BACKUP_SENHA=antiga\r\n"
+        'export BACKUP_SENHA="s3nh4+/=forte"  \r\n'
+        "R2_BACKUP_ACCESS_KEY_ID='chave-do-bucket'\r\n"
+        "R2_BACKUP_SECRET_ACCESS_KEY=segredo-do-bucket \r\n"
+        "R2_BACKUP_ENDPOINT=https://conta.r2.cloudflarestorage.com\r\n"
+        "R2_BACKUP_BUCKET=medeve-backups\r\n"
+    )
+    saida = _rodar_backup(tmp_path, env=env)
+    assert saida.returncode == 0, saida.stderr
+    enviado = next((tmp_path / "bucket" / "medeve-backups").glob("medeve-*.dump.gpg"))
+    aberto = subprocess.run(
+        ["gpg", "--batch", "--quiet", "--pinentry-mode", "loopback", "--passphrase",
+         "s3nh4+/=forte", "--decrypt", str(enviado)],
+        capture_output=True,
+        env={**os.environ, "GNUPGHOME": str(tmp_path / ".gnupg")},
+    )  # fmt: skip
+    assert aberto.stdout == b"dump"
+    assert (tmp_path / "aws.txt").read_text().startswith("chave-do-bucket|")
+
+
+def test_o_cifrado_orfao_sai_com_a_retencao(tmp_path: Path) -> None:
+    """Um envio morto no meio (reboot) deixa um `.gpg` que o `trap` não apagou."""
+    (tmp_path / "backups").mkdir()
+    orfao = tmp_path / "backups" / "medeve-20200101T000000Z.dump.gpg"
+    orfao.write_text("velho")
+    os.utime(orfao, (0, 0))
+    assert _rodar_backup(tmp_path).returncode == 0
+    assert not orfao.exists()
+
+
+def test_sem_bucket_configurado_fica_so_a_copia_local(tmp_path: Path) -> None:
+    saida = _rodar_backup(tmp_path)
+    assert saida.returncode == 0, saida.stderr
+    assert "só a cópia local" in saida.stderr
+    assert not (tmp_path / "aws.txt").exists()
+    assert len(list((tmp_path / "backups").glob("medeve-*.dump"))) == 1
+
+
+def test_bucket_pela_metade_no_env_e_erro(tmp_path: Path) -> None:
+    """Esquecer uma linha não pode virar "só local" em silêncio: o log da noite mostra o erro."""
+    env = _ENV_COM_BUCKET.replace("R2_BACKUP_BUCKET=medeve-backups\n", "")
+    saida = _rodar_backup(tmp_path, env=env)
+    assert saida.returncode != 0
+    assert "incompleta" in saida.stderr
+    assert len(list((tmp_path / "backups").glob("medeve-*.dump"))) == 1
+
+
+@pytest.mark.skipif(shutil.which("gpg") is None, reason="sem gpg nesta máquina")
+def test_envio_que_falha_e_erro_e_guarda_a_copia_local(tmp_path: Path) -> None:
+    saida = _rodar_backup(tmp_path, env=_ENV_COM_BUCKET, aws_falha=True)
+    assert saida.returncode != 0
+    assert len(list((tmp_path / "backups").glob("medeve-*.dump"))) == 1
+    assert list((tmp_path / "backups").glob("*.gpg")) == []
 
 
 def test_o_dump_nasce_ilegivel_para_o_resto_da_maquina(tmp_path: Path) -> None:

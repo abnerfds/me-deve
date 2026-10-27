@@ -231,6 +231,24 @@ para `/home/deploy/medeve/backups/` (700), um arquivo por dia, apagado depois de
 `# medeve-backup` no fim é o que o deploy procura para trocar só a própria linha: as outras do
 crontab (o backup do Atos) não são tocadas. Para conferir, como `deploy`: `crontab -l`.
 
+**A cópia fora da VM.** Depois do dump, o mesmo script o criptografa (GPG, AES-256), confere que a
+senha o abre, e o manda ao bucket `medeve-backups` no Cloudflare R2 — a mesma conta do Atos, outro
+bucket e outra chave. O bucket apaga sozinho o que passou de 30 dias (regra *Delete After 30
+Days*, no painel do R2). Vem tudo do `.env` de produção (§3.3):
+
+```
+BACKUP_SENHA=<openssl rand -base64 32 — também no cofre: sem ela, nenhum backup abre>
+R2_BACKUP_ACCESS_KEY_ID=<do token "medeve-backup", só Object Read & Write no medeve-backups>
+R2_BACKUP_SECRET_ACCESS_KEY=<idem>
+R2_BACKUP_ENDPOINT=https://<id-da-conta>.r2.cloudflarestorage.com
+R2_BACKUP_BUCKET=medeve-backups
+```
+
+Sem nenhuma dessas linhas, fica só a cópia local (e o log diz isso); com parte delas, é erro.
+Se a VM se perder: baixe do bucket o `medeve-<data>.dump.gpg` mais recente e abra com
+`gpg --decrypt medeve-<data>.dump.gpg > medeve.dump` (a senha é a `BACKUP_SENHA`); o `.dump`
+é o que o `restaurar-e-conferir` e o `pg_restore` aceitam.
+
 E **uma** restauração de verdade, depois que houver contas e dívidas de verdade — com o banco
 vazio ela reprova de propósito, porque não prova nada:
 
@@ -238,8 +256,11 @@ vazio ela reprova de propósito, porque não prova nada:
 /home/deploy/medeve/scripts/backup.sh restaurar-e-conferir /home/deploy/medeve/backups/<o-dump-mais-recente>
 ```
 
-O dump fica na própria VM, então perder a máquina é perder os dois. Levar os dumps para outro
-lugar é o passo seguinte da infraestrutura.
+**Uma vez, depois de configurar:** rode `~/medeve/scripts/backup.sh guardar` na VM, como
+`deploy`, e confira o "enviado ao bucket" — a primeira prova real não pode ser o log da noite. E
+baixe o `.gpg` do painel do R2 e abra-o com a senha **do cofre** (`gpg --decrypt`): o script só
+prova que a senha do `.env` abre; a do cofre é uma cópia, e a divergência só apareceria no dia do
+desastre.
 
 ---
 
