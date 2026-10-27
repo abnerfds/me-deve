@@ -493,7 +493,9 @@ def _implantar(
         ' "$(head -n1 api/docker-compose.producao.yml)" "$(cat api/.env)"'
         ' >> "$REGISTRO.compose" ;; esac\n'
         'case "$*" in\n'
-        '  login*) cat > /dev/null; [ "$FALHA" != "login" ] ;;\n'
+        # O token chega aberto (644) e tem de estar fechado antes do login.
+        '  login*) cat > /dev/null; [ "$FALHA" != "login" ]'
+        ' && [ "$(stat -c %a "$CHEGANDO/oci-token")" = 600 ] ;;\n'
         '  pull*) [ "$FALHA" != "pull" ] ;;\n'
         '  *alembic*) [ "$FALHA" != "migration" ] ;;\n'
         '  "images "*) printf "%s\\n" $IMAGENS ;;\n'
@@ -512,6 +514,7 @@ def _implantar(
             "HOME": str(tmp_path),
             "MEDEVE_RAIZ": str(tmp_path / "vm"),
             "REGISTRO": str(registro),
+            "CHEGANDO": str(chegando),
             "TAG": tag,
             "IMAGEM": _IMAGEM,
             "OCI_USUARIO": "ns/alguem",
@@ -671,7 +674,7 @@ def _separar_segredos(tmp_path: Path, **segredos: str) -> subprocess.CompletedPr
     )
 
 
-def test_o_env_chega_byte_a_byte_e_so_o_deploy_le(tmp_path: Path) -> None:
+def test_o_env_chega_byte_a_byte(tmp_path: Path) -> None:
     """A chave do Play tem `\\n` literal, e o resto pode ter `$`, `%`, aspas e `+/=`.
 
     Com `printf "$ENV_PRODUCAO"` o `\\n` virava quebra de linha de verdade e um `%` virava
@@ -685,8 +688,9 @@ def test_o_env_chega_byte_a_byte_e_so_o_deploy_le(tmp_path: Path) -> None:
     assert saida.returncode == 0, saida.stderr
     assert (tmp_path / "env-producao").read_text() == env + "\n"
     assert (tmp_path / "oci-token").read_text() == "tok%en$"
+    # Legíveis por outro usuário: o scp-action os empacota de dentro de um container.
     for nome in ("env-producao", "oci-token"):
-        assert oct((tmp_path / nome).stat().st_mode)[-3:] == "600"
+        assert oct((tmp_path / nome).stat().st_mode)[-3:] == "644"
 
 
 @pytest.mark.parametrize("faltando", ["OCI_TOKEN", "ENV_PRODUCAO"])

@@ -95,10 +95,15 @@ jobs:
           ENV_PRODUCAO: ${{ secrets.ENV_PRODUCAO }}
         # Secret que não existe chega vazio — e um `.env` vazio só seria recusado lá na VM, no
         # meio do deploy. Aqui para antes de tocar nela.
+        #
+        # 644, e não 600: o scp-action roda num container com outro usuário, que precisa ler os
+        # arquivos para empacotá-los (com 600, `tar: can't open 'oci-token': Permission denied`).
+        # O runner é uma máquina descartável, só deste job. Na VM eles chegam dentro da casa do
+        # `deploy` (750), e o script os fecha em 600 antes de qualquer outra coisa.
         run: |
           : "${OCI_TOKEN:?falta o secret OCI_TOKEN}" "${ENV_PRODUCAO:?falta o secret ENV_PRODUCAO}"
-          install -m 600 /dev/null oci-token && printf '%s' "$OCI_TOKEN" > oci-token
-          install -m 600 /dev/null env-producao && printf '%s\n' "$ENV_PRODUCAO" > env-producao
+          install -m 644 /dev/null oci-token && printf '%s' "$OCI_TOKEN" > oci-token
+          install -m 644 /dev/null env-producao && printf '%s\n' "$ENV_PRODUCAO" > env-producao
       # Os arquivos que a VM usa, e só eles: o compose, que diz como a imagem sobe, o backup do
       # cron e o script do deploy. Chegam numa pasta à parte; os do ar só são trocados pelo
       # script, depois de guardada a versão anterior.

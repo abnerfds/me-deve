@@ -30,6 +30,8 @@ case "${1:-}" in
     # tocado.
     CREDENCIAIS="$(mktemp -d)"
     trap 'rm -rf "$CREDENCIAIS" "$NOVOS/oci-token" "$NOVOS/env-producao"' EXIT
+    # Chegam com 644 (o scp precisa lê-los no runner); daqui em diante, só o `deploy` lê.
+    chmod 600 "$NOVOS/oci-token" "$NOVOS/env-producao"
 
     DOCKER_CONFIG="$CREDENCIAIS" docker login "${IMAGEM%%/*}" -u "$OCI_USUARIO" \
       --password-stdin < "$NOVOS/oci-token"
