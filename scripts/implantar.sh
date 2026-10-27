@@ -4,7 +4,7 @@
 #   implantar.sh subir    baixa $IMAGEM:$TAG, migra o banco e sobe a API
 #   implantar.sh voltar   põe no ar de novo a versão de antes deste deploy
 #
-# Roda de dentro da pasta que o deploy acabou de copiar (`/opt/medeve/.chegando`): os
+# Roda de dentro da pasta que o deploy acabou de copiar (`/home/deploy/medeve/.chegando`): os
 # arquivos novos vêm de lá, e o `voltar` usa a mesma cópia — as duas metades são sempre da mesma
 # versão.
 #
@@ -13,7 +13,7 @@
 # sobe; o commit dela fica em `.versao`.
 set -euo pipefail
 
-RAIZ="${MEDEVE_RAIZ:-/opt/medeve}"
+RAIZ="${MEDEVE_RAIZ:-/home/deploy/medeve}"
 NOVOS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 C=(docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml)
 

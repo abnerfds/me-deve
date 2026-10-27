@@ -421,7 +421,7 @@ _IMAGEM = "registro.exemplo/ns/medeve-api"
 
 
 def _vm(tmp_path: Path, versao: str | None = None) -> Path:
-    """A `/opt/medeve` da VM: vazia no primeiro deploy, ou com uma versão no ar."""
+    """A `/home/deploy/medeve` da VM: vazia no primeiro deploy, ou com uma versão no ar."""
     vm = tmp_path / "vm"
     (vm / "api").mkdir(parents=True)
     if versao:
@@ -614,10 +614,10 @@ def test_os_segredos_nao_passam_por_variavel_do_ssh() -> None:
                 assert segredo not in passo.get("env", {})
                 assert segredo not in passo["with"].get("envs", "")
     # Eles vão em arquivo, pelo scp — e com os nomes que o script lê. O pacote que o scp monta
-    # (644) fica na pasta fechada do Me Deve, e não na casa do `deploy`.
+    # (644) fica numa pasta que já existe e é fechada: a casa do `deploy`.
     copia = next(p for p in passos if p.get("uses", "").startswith("appleboy/scp-action"))
     assert {"oci-token", "env-producao"} <= set(copia["with"]["source"].split(","))
-    assert copia["with"]["tar_tmp_path"] == "/opt/medeve/"
+    assert copia["with"]["tar_tmp_path"] == "/home/deploy/"
     assert copia["with"]["target"].startswith(copia["with"]["tar_tmp_path"])
 
 

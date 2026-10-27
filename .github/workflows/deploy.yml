@@ -87,7 +87,7 @@ jobs:
         uses: actions/checkout@v4
       # O token e o `.env` vão em arquivo, e não por variável de ambiente: o `envs` do
       # ssh-action vira `export ...` dentro do comando do SSH, e o comando de um processo
-      # qualquer usuário da VM lê em `ps`. Os dois chegam em `/opt/medeve/.chegando` e o
+      # qualquer usuário da VM lê em `ps`. Os dois chegam em `/home/deploy/medeve/.chegando` e o
       # script os apaga assim que os usa.
       - name: Separar o token do registry e o .env em arquivos
         env:
@@ -109,12 +109,12 @@ jobs:
           username: ${{ secrets.VM_USUARIO }}
           key: ${{ secrets.VM_CHAVE_SSH }}
           source: api/docker-compose.yml,api/docker-compose.producao.yml,scripts/backup.sh,scripts/implantar.sh,oci-token,env-producao
-          target: /opt/medeve/.chegando
+          target: /home/deploy/medeve/.chegando
           rm: true
-          # O scp empacota tudo num `.tar.gz` com 644 e, sem isto, o deixa na casa do `deploy`
-          # até desempacotar — com o `.env` e o token dentro. Aqui ele fica na pasta `750`. A barra
-          # no fim faz falta: a action concatena o nome do arquivo sem separador.
-          tar_tmp_path: /opt/medeve/
+          # O scp empacota tudo num `.tar.gz` com 644 — com o `.env` e o token dentro — e o envia
+          # para cá **antes** de criar o destino: tem de ser uma pasta que já existe, e fechada. A
+          # casa do `deploy` é `750`. A barra no fim faz falta: a action concatena sem separador.
+          tar_tmp_path: /home/deploy/
       - name: Baixar a imagem, migrar o banco e subir a API
         id: atualizar
         uses: appleboy/ssh-action@v1.2.0
@@ -129,7 +129,7 @@ jobs:
           username: ${{ secrets.VM_USUARIO }}
           key: ${{ secrets.VM_CHAVE_SSH }}
           envs: TAG,IMAGEM,OCI_USUARIO,MARCA
-          script: bash /opt/medeve/.chegando/scripts/implantar.sh subir
+          script: bash /home/deploy/medeve/.chegando/scripts/implantar.sh subir
       - name: Ver se a versão nova responde (smoke)
         id: smoke
         run: ./scripts/smoke.sh "${{ secrets.MEDEVE_API_URL }}"
@@ -147,7 +147,7 @@ jobs:
           username: ${{ secrets.VM_USUARIO }}
           key: ${{ secrets.VM_CHAVE_SSH }}
           envs: IMAGEM,MARCA
-          script: bash /opt/medeve/.chegando/scripts/implantar.sh voltar
+          script: bash /home/deploy/medeve/.chegando/scripts/implantar.sh voltar
       - name: Ver se a versão anterior responde (smoke)
         # Rollback sem verificação é fé: se a versão anterior não subir, ninguém fica sabendo.
         if: failure() && steps.rollback.outcome == 'success'

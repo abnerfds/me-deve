@@ -23,7 +23,7 @@
 #
 # Na VM, o primeiro comando entra no cron de quem roda o Docker:
 #
-#   0 3 * * * /opt/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
+#   0 3 * * * /home/deploy/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
 #
 # Sem `. .env` e sem senha nenhuma na linha do crontab: o `exec` entra no container, e o compose
 # lê o `.env` sozinho para montar o comando.

@@ -110,18 +110,10 @@ Nada a abrir: a 80 e a 443 já estão abertas (são do nginx). A 8000 da API fic
 
 ### 3.2 A pasta
 
-Na VM não há código nem build: o deploy (§5) constrói a imagem no GitHub, publica no registry
-da OCI, e a cada deploy copia para `/opt/medeve` os dois arquivos do compose, o `backup.sh`, o
-`implantar.sh` e o `.env`. `/opt` é a convenção do Linux para aplicação instalada fora do
-gerenciador de pacotes, uma pasta por aplicação.
-
-O único passo à mão, uma vez só — o `deploy` não cria pasta em `/opt`:
-
-```
-sudo install -d -o deploy -g deploy -m 750 /opt/medeve                                # (admin)
-```
-
-`750`: o `deploy` lê e escreve, o grupo dele lê, ninguém de fora entra.
+Na VM não há código, nem build, nem passo à mão: o deploy (§5) constrói a imagem no GitHub,
+publica no registry da OCI, e a cada deploy copia para `/home/deploy/medeve` — que ele mesmo cria
+no primeiro — os dois arquivos do compose, o `backup.sh`, o `implantar.sh` e o `.env`. A casa do
+`deploy` já é `750`: ninguém de fora entra.
 
 ### 3.3 O `.env`
 
@@ -161,7 +153,7 @@ o secret, depois o Deploy.
 (`10.77.0.1`). Faltando qualquer obrigatória, o `docker compose` recusa subir e diz qual — e a
 conta de serviço do Play (passo 1.4) é uma delas: faça-a antes.
 
-O commit que está no ar fica em `/opt/medeve/.versao`.
+O commit que está no ar fica em `/home/deploy/medeve/.versao`.
 
 ### 3.4 Primeira subida
 
@@ -173,7 +165,7 @@ API subir, num passo separado — é isso que deixa o rollback seguro (seção A
 Para olhar à mão, como `deploy`:
 
 ```
-cd /opt/medeve
+cd /home/deploy/medeve
 C="docker compose -f api/docker-compose.yml -f api/docker-compose.producao.yml"
 $C ps
 $C logs --tail 100 api
@@ -226,14 +218,14 @@ sudo install -o deploy -g deploy -m 600 /dev/null /var/log/medeve-backup.log
 No `crontab -e` do `deploy`, uma linha (sem senha nenhuma — o compose lê o `.env` sozinho):
 
 ```
-0 3 * * * /opt/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
+0 3 * * * /home/deploy/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
 ```
 
 E **uma** restauração de verdade, depois que houver contas e dívidas de verdade — com o banco
 vazio ela reprova de propósito, porque não prova nada:
 
 ```
-/opt/medeve/scripts/backup.sh restaurar-e-conferir /var/backups/medeve/<o-dump-mais-recente>
+/home/deploy/medeve/scripts/backup.sh restaurar-e-conferir /var/backups/medeve/<o-dump-mais-recente>
 ```
 
 O dump fica na própria VM, então perder a máquina é perder os dois. Levar os dumps para outro
