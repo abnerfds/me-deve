@@ -31,13 +31,13 @@ jobs:
     # plano com 2.000 por mês. Roda só pelo botão, marcando "mutacao". No agendamento o input
     # não existe, e o job pula.
     if: inputs.mutacao == true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Instalar o uv (Python)
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: true
       - name: Instalar as dependências da API
@@ -58,7 +58,7 @@ jobs:
         if: always()
         run: python3 scripts/taxa_de_mutantes.py
       - name: Guardar o relatório das mutações
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: mutantes
@@ -66,13 +66,13 @@ jobs:
 
   teo:
     name: "Téo: escolhe a ação certa? (Gemini de verdade)"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Instalar o uv (Python)
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: true
       - name: Instalar as dependências da API
@@ -131,7 +131,7 @@ jobs:
 
           Execução: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Guardar o resultado da avaliação do Téo
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: avaliacao-do-teo
@@ -142,14 +142,14 @@ jobs:
 
   dependencias:
     name: "Dependências: falhas de segurança e versões velhas"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Sinal, como o resto do noturno: abre visibilidade sobre CVE nova, não bloqueia merge.
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Instalar o uv (Python)
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: true
       - name: Instalar as dependências da API
@@ -176,16 +176,16 @@ jobs:
 
   ordem-aleatoria:
     name: Testes da API em ordem sorteada
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     # O CI fixa duas seeds, que provam que a suíte passa **naquelas** duas ordens. Independência
     # de ordem é outra coisa: aqui a seed é sorteada, e a que falhar fica no log para ser
     # reproduzida com `--randomly-seed=<n>`.
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Instalar o uv (Python)
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.3.2
         with:
           enable-cache: true
       - name: Instalar as dependências da API
@@ -206,10 +206,10 @@ jobs:
     # sinal: roda pelo botão, marcando "jornadas" (~40 min). Com plano pago, ligar no agendamento.
     # Antes de algo importante, rodar também no emulador local (`flutter test integration_test`).
     if: inputs.jornadas == true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # O emulador, o SDK, o Flutter e as imagens do Docker juntos não cabiam nos ~14 GB livres
       # do runner ("No space left on device"). Sai o que vem instalado e o projeto não usa.
       - name: Liberar espaço em disco
@@ -224,7 +224,7 @@ jobs:
           channel: stable
           cache: true
       - name: Instalar o Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
@@ -268,7 +268,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Ligar o emulador e rodar as jornadas
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           api-level: 34
           # A imagem ATD ("Automated Test Device"), sem os apps do sistema: a completa não terminava

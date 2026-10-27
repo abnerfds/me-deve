@@ -31,12 +31,12 @@ jobs:
   # job de baixo.
   esperar-o-ci:
     name: Esperar o CI ficar verde
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Esperar o resultado do CI deste commit
-        uses: lewagon/wait-on-check-action@v1.3.4
+        uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
           running-workflow-name: Esperar o CI ficar verde
@@ -48,11 +48,11 @@ jobs:
   # no ar — só o job da VM sobe, e ele espera os dois.
   imagem:
     name: Construir a imagem e publicar no registry
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: producao
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # A VM é ARM (`aarch64`) e o runner é x86: o QEMU emula o ARM durante o build. Quase tudo
       # chega em wheel pronta, então o que se emula é pouco; o cache leva o resto.
       - name: Preparar o build para ARM
@@ -80,11 +80,11 @@ jobs:
   deploy:
     name: Atualizar a API na VM
     needs: [esperar-o-ci, imagem]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: producao
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       # O token e o `.env` vão em arquivo, e não por variável de ambiente: o `envs` do
       # ssh-action vira `export ...` dentro do comando do SSH, e o comando de um processo
       # qualquer usuário da VM lê em `ps`. Os dois chegam em `/home/deploy/medeve/.chegando` e o

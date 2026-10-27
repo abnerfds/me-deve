@@ -50,12 +50,12 @@ permissions:
 jobs:
   esperar-o-ci:
     name: Esperar o CI ficar verde
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Esperar o resultado do CI deste commit
-        uses: lewagon/wait-on-check-action@v1.3.4
+        uses: lewagon/wait-on-check-action@v1.9.1
         with:
           ref: ${{ github.sha }}
           running-workflow-name: Esperar o CI ficar verde
@@ -66,7 +66,7 @@ jobs:
   bundle:
     name: Gerar o .aab assinado e enviar ao Play
     needs: esperar-o-ci
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: producao
     # O token OIDC é o que o Google troca por uma credencial de 1 hora da `medeve-release`
     # (Workload Identity Federation). Não há chave JSON guardada em lugar nenhum: o pool só
@@ -76,7 +76,7 @@ jobs:
       id-token: write
     steps:
       - name: Baixar o código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Instalar o Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -139,7 +139,7 @@ jobs:
           esac
 
       - name: Guardar o .aab para baixar
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: medeve-${{ github.run_number }}
           path: |
@@ -164,7 +164,7 @@ jobs:
       - name: Pedir ao Google a credencial temporária (WIF)
         id: google
         if: steps.play.outputs.tem == 'sim'
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_CONTA_DE_RELEASE }}
@@ -172,7 +172,7 @@ jobs:
 
       - name: Enviar ao Play
         if: steps.play.outputs.tem == 'sim'
-        uses: r0adkll/upload-google-play@v1.1.3
+        uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
           packageName: br.com.medeve.app
