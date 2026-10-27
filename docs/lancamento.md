@@ -178,21 +178,33 @@ parar, `$C stop`; para recriar sem perder nada, `$C up -d`.
 ### 3.5 O nginx e o certificado
 
 O nginx escolhe o site pelo domínio pedido: o arquivo do Atos (`sites-available/api`) fica como
-está, e o Me Deve ganha o dele.
+está, e o Me Deve ganha o dele. O `api/nginx/medeve.conf` do repositório é a cópia que vale,
+inteira, com o HTTPS: na VM ele é copiado como está, e **nunca editado lá**.
+
+Uma vez, nesta ordem — o certificado primeiro, porque o arquivo aponta para ele:
 
 ```
-scp api/nginx/medeve.conf oci-apps-prod:/tmp/medeve.conf       # sua máquina, na raiz do repositório
-sudo install -m 644 /tmp/medeve.conf /etc/nginx/sites-available/medeve && sudo rm /tmp/medeve.conf   # (admin)
+sudo certbot certonly --nginx --cert-name medeve -d api.medeve.atoslogos.com -d medeve.atoslogos.com --deploy-hook "systemctl reload nginx"   # (admin)
+scp api/nginx/medeve.conf oci-apps-prod-abner:/tmp/medeve.conf   # sua máquina, na raiz do repositório
+sudo install -m 644 /tmp/medeve.conf /etc/nginx/sites-available/medeve && rm /tmp/medeve.conf   # (admin)
 sudo ln -s /etc/nginx/sites-available/medeve /etc/nginx/sites-enabled/medeve          # (admin)
 sudo nginx -t && sudo systemctl reload nginx                                           # (admin)
-sudo certbot --nginx -d api.medeve.atoslogos.com -d medeve.atoslogos.com            # (admin)
 ```
 
-`nginx -t` confere a configuração **antes** de aplicar: com erro, ele recusa, e o `reload` não
-acontece — o Atos segue no ar. O certbot emite o certificado e escreve no arquivo do Me Deve o
-`listen 443 ssl` e o redirecionamento de `http://` para `https://`; a renovação é a mesma
-`certbot.timer` que já renova o do Atos. Antes da primeira subida o domínio responde 502 — o
-nginx está de pé e a API ainda não —, e o certbot não depende dela.
+- `certonly` só **emite** o certificado e não abre arquivo de configuração nenhum. O `--nginx`
+  é o jeito de provar ao Let's Encrypt que o domínio é seu: o certbot põe uma resposta
+  temporária no nginx que já está de pé e a tira depois.
+- `--cert-name medeve`: o certificado mora em `/etc/letsencrypt/live/medeve/`, o caminho que o
+  arquivo usa — e não muda se o domínio mudar.
+- `--deploy-hook`: a renovação (o `certbot.timer`, o mesmo que já renova o do Atos) troca os
+  arquivos do certificado; o `reload` faz o nginx carregá-los. Fica gravado na configuração do
+  certbot, não precisa repetir.
+- `nginx -t` confere a configuração **antes** de aplicar: com erro, ele recusa, o `reload` não
+  acontece, e o Atos segue no ar.
+
+Mudou algo no `medeve.conf` (um limite, um domínio)? Os três últimos comandos de novo — o
+certbot só volta se mudar **domínio**, com o `-d` novo. Antes da primeira subida o domínio
+responde 502: o nginx está de pé e a API ainda não.
 
 Depois da primeira subida (3.4), da sua máquina:
 

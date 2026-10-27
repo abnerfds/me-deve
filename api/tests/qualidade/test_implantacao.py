@@ -328,12 +328,25 @@ def test_o_nginx_manda_o_pedido_para_a_api() -> None:
     assert "client_max_body_size 256k;" in nginx
 
 
-@pytest.mark.skipif(shutil.which("docker") is None, reason="sem docker nesta máquina")
-def test_o_nginx_aceita_a_propria_configuracao() -> None:
+@pytest.mark.skipif(
+    shutil.which("docker") is None or shutil.which("openssl") is None,
+    reason="sem docker ou openssl nesta máquina",
+)
+def test_o_nginx_aceita_a_propria_configuracao(tmp_path: Path) -> None:
     """Escrito à mão, e o erro só apareceria na VM — com o `reload` recusado.
 
-    Quem valida é o próprio nginx, na versão da VM (o pacote do Ubuntu, 1.24).
+    Quem valida é o próprio nginx, na versão da VM (o pacote do Ubuntu, 1.24), com um certificado
+    de mentira no caminho que o certbot usa: o `nginx -t` abre os arquivos do certificado.
     """
+    subprocess.run(
+        [
+            "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
+            "-subj", f"/CN={DOMINIO_DA_API}",
+            "-keyout", str(tmp_path / "privkey.pem"), "-out", str(tmp_path / "fullchain.pem"),
+        ],
+        check=True,
+        capture_output=True,
+    )  # fmt: skip
     saida = subprocess.run(
         [
             "docker",
@@ -341,6 +354,8 @@ def test_o_nginx_aceita_a_propria_configuracao() -> None:
             "--rm",
             "-v",
             f"{NGINX}:/etc/nginx/conf.d/medeve.conf:ro",
+            "-v",
+            f"{tmp_path}:/etc/letsencrypt/live/medeve:ro",
             "nginx:1.24-alpine",
             "nginx",
             "-t",
@@ -349,6 +364,28 @@ def test_o_nginx_aceita_a_propria_configuracao() -> None:
         text=True,
     )
     assert saida.returncode == 0, saida.stderr
+
+
+def test_o_arquivo_do_nginx_e_o_que_vale_na_vm() -> None:
+    """O repositório tem o arquivo inteiro, e o certbot só emite — nunca o reescreve.
+
+    Com `certbot --nginx`, o HTTPS era escrito no arquivo da VM: a cópia de lá deixava de bater
+    com esta, e copiar esta de novo (para mudar um limite, um domínio) apagava o HTTPS.
+    """
+    nginx = NGINX.read_text()
+    assert "managed by Certbot" not in nginx
+    assert "ssl_certificate /etc/letsencrypt/live/medeve/fullchain.pem;" in nginx
+    assert "ssl_certificate_key /etc/letsencrypt/live/medeve/privkey.pem;" in nginx
+    # O redirecionamento mora numa `location`: um `return` solto no bloco da porta 80 rodaria
+    # antes da `location` do desafio que o certbot põe na renovação, e a renovação falharia.
+    porta_80 = nginx.split("listen 443", 1)[0]
+    assert re.search(r"location / \{\s*return 301 https://\$host\$request_uri;\s*\}", porta_80)
+    assert not re.search(r"^    return ", porta_80, re.MULTILINE)
+    # O roteiro: emitir sem tocar no arquivo, com o nome fixo, e recarregar a cada renovação.
+    roteiro = (RAIZ / "docs" / "lancamento.md").read_text()
+    assert "certbot certonly --nginx --cert-name medeve" in roteiro
+    assert '--deploy-hook "systemctl reload nginx"' in roteiro
+    assert "certbot --nginx -d" not in roteiro
 
 
 def test_o_endereco_do_app_e_o_do_nginx() -> None:
