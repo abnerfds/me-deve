@@ -219,25 +219,23 @@ a ficha da loja (passo 1.7) pode ser preenchida.
 
 ## 4. Backup
 
-O dump roda dentro do container do banco — a versão do `pg_dump` é sempre a do servidor. Uma vez,
-como **(admin)**, a pasta e o log, de dono `deploy`:
+Nada a fazer à mão: o deploy instala no cron do `deploy` uma linha que roda todo dia às 03:30
+(a do Atos é às 03:00):
 
 ```
-sudo install -d -o deploy -g deploy -m 700 /var/backups/medeve
-sudo install -o deploy -g deploy -m 600 /dev/null /var/log/medeve-backup.log
+30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO=/home/deploy/medeve/backups /home/deploy/medeve/scripts/backup.sh guardar >> /home/deploy/medeve/backups/backup.log 2>&1 # medeve-backup
 ```
 
-No `crontab -e` do `deploy`, uma linha (sem senha nenhuma — o compose lê o `.env` sozinho):
-
-```
-0 3 * * * /home/deploy/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
-```
+O dump roda dentro do container do banco — a versão do `pg_dump` é sempre a do servidor — e vai
+para `/home/deploy/medeve/backups/` (700), um arquivo por dia, apagado depois de 14 dias. A marca
+`# medeve-backup` no fim é o que o deploy procura para trocar só a própria linha: as outras do
+crontab (o backup do Atos) não são tocadas. Para conferir, como `deploy`: `crontab -l`.
 
 E **uma** restauração de verdade, depois que houver contas e dívidas de verdade — com o banco
 vazio ela reprova de propósito, porque não prova nada:
 
 ```
-/home/deploy/medeve/scripts/backup.sh restaurar-e-conferir /var/backups/medeve/<o-dump-mais-recente>
+/home/deploy/medeve/scripts/backup.sh restaurar-e-conferir /home/deploy/medeve/backups/<o-dump-mais-recente>
 ```
 
 O dump fica na própria VM, então perder a máquina é perder os dois. Levar os dumps para outro

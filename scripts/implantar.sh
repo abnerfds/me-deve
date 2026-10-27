@@ -38,6 +38,31 @@ case "${1:-}" in
     rm -f "$NOVOS/oci-token"
     DOCKER_CONFIG="$CREDENCIAIS" docker pull "$IMAGEM:$TAG"
 
+    # O backup diário entra no cron do `deploy`, sem passo à mão — aqui, antes de qualquer coisa
+    # no ar mudar: um problema de cron para o deploy sem desfazer uma API saudável. A linha leva
+    # uma marca no fim, e só a linha marcada é trocada: as outras — as da outra aplicação que
+    # divide a VM — ficam como estão. 03:30 e não 03:00, que é a hora do backup dela.
+    #
+    # Lido **antes** e gravado depois: no mesmo pipe, quem grava pode zerar o crontab enquanto
+    # quem lê ainda não terminou. E só "não há crontab" conta como vazio — qualquer outra falha
+    # da leitura (permissão, disco) faria o crontab ser regravado só com a nossa linha.
+    #
+    # A linha diz o destino e o PATH ela mesma: um `backup.sh` antigo, devolvido por um rollback,
+    # grava no lugar certo, e um `PATH=` da outra aplicação no crontab não esconde o `docker`. A
+    # pasta já existe antes da primeira noite, porque o `>>` abre o log antes de o script rodar.
+    mkdir -p -m 700 backups
+    if ! ATUAL="$(crontab -l 2> "$CREDENCIAIS/crontab.erro")"; then
+      if ! grep -q '^no crontab for' "$CREDENCIAIS/crontab.erro"; then
+        echo "crontab -l falhou, nada foi mudado: $(cat "$CREDENCIAIS/crontab.erro")" >&2
+        exit 1
+      fi
+      ATUAL=""
+    fi
+    {
+      if [ -n "$ATUAL" ]; then printf '%s\n' "$ATUAL" | grep -v ' # medeve-backup$' || true; fi
+      echo "30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO=$RAIZ/backups $RAIZ/scripts/backup.sh guardar >> $RAIZ/backups/backup.log 2>&1 # medeve-backup"
+    } | crontab -
+
     # A versão no ar **agora**, antes da primeira coisa que muda na VM: é para ela que o
     # `voltar` volta — a etiqueta, o compose que a sobe e o backup que conhece as tabelas dela. O
     # `.env` não: segredo não anda com versão de código — uma senha do banco já trocada lá dentro,

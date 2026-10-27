@@ -21,18 +21,16 @@
 # perder a máquina é perder os dois. Levar os dumps para outro lugar é decisão de infraestrutura,
 # e é o que falta para isto virar backup de verdade.
 #
-# Na VM, o primeiro comando entra no cron de quem roda o Docker:
-#
-#   0 3 * * * /home/deploy/medeve/scripts/backup.sh guardar >> /var/log/medeve-backup.log 2>&1
-#
-# Sem `. .env` e sem senha nenhuma na linha do crontab: o `exec` entra no container, e o compose
-# lê o `.env` sozinho para montar o comando.
+# Na VM, o primeiro comando roda todo dia pelo cron do `deploy`, numa linha que o próprio deploy
+# instala (`scripts/implantar.sh`). Sem `. .env` e sem senha nenhuma nela: o `exec` entra no
+# container, e o compose lê o `.env` sozinho para montar o comando.
 set -euo pipefail
 
-DESTINO="${DESTINO:-/var/backups/medeve}"
+RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Dentro da pasta do Me Deve, na casa do `deploy` (750): sem `sudo` para criar, e fechada.
+DESTINO="${DESTINO:-$RAIZ/backups}"
 RETENCAO="${RETENCAO:-14}"
 ESQUEMA=medeve
-RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 #: As tabelas que precisam voltar. Se uma migration acrescentar tabela, a conferência abaixo
 #: reprova até esta lista ser atualizada — que é o ponto: um backup que perdeu uma tabela nova

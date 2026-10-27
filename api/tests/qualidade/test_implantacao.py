@@ -503,6 +503,16 @@ def _implantar(
         "esac\n"
     )
     (falsos / "docker").chmod(0o755)
+    # O crontab do `deploy`, num arquivo: `-l` lista (sem arquivo, falha como o de verdade), `-`
+    # grava o que chega.
+    (falsos / "crontab").write_text(
+        '#!/bin/sh\ncase "$1" in\n'
+        '  -l) [ -z "$CRONTAB_QUEBRADO" ] || { echo "fopen: Permission denied" >&2; exit 1; }\n'
+        '      cat "$CRONTAB" 2>/dev/null || { echo "no crontab for deploy" >&2; exit 1; } ;;\n'
+        '  -) cat > "$CRONTAB" ;;\n'
+        "esac\n"
+    )
+    (falsos / "crontab").chmod(0o755)
     registro = tmp_path / "registro.txt"
     registro.write_text("")
     saida = subprocess.run(
@@ -515,6 +525,8 @@ def _implantar(
             "MEDEVE_RAIZ": str(tmp_path / "vm"),
             "REGISTRO": str(registro),
             "CHEGANDO": str(chegando),
+            "CRONTAB": str(tmp_path / "crontab.txt"),
+            "CRONTAB_QUEBRADO": falso.get("crontab_quebrado", ""),
             "TAG": tag,
             "IMAGEM": _IMAGEM,
             "OCI_USUARIO": "ns/alguem",
@@ -574,6 +586,71 @@ def test_login_ou_pull_que_falha_nao_mexe_em_nada(tmp_path: Path, falha: str) ->
     saida, registro = _implantar(tmp_path, "voltar")
     assert saida.returncode == 0, saida.stderr
     assert registro == []
+
+
+def test_o_backup_entra_no_cron_sem_tocar_no_da_outra_aplicacao(tmp_path: Path) -> None:
+    """O crontab do `deploy` é dividido com o Atos: só a linha marcada do Me Deve é trocada."""
+    vm = _vm(tmp_path, versao="velha")
+    do_atos = "0 3 * * * /home/deploy/backup_db.sh >> /home/deploy/backup_atos_logos.log 2>&1"
+    (tmp_path / "crontab.txt").write_text(f"{do_atos}\n")
+
+    for _ in range(2):  # dois deploys, cada um com a sua cópia: a linha não se repete
+        shutil.rmtree(tmp_path / "chegando", ignore_errors=True)
+        assert _implantar(tmp_path, "subir")[0].returncode == 0
+    linhas = (tmp_path / "crontab.txt").read_text().splitlines()
+    assert linhas[0] == do_atos
+    nossas = [linha for linha in linhas if linha.endswith(" # medeve-backup")]
+    # Destino e PATH na própria linha: um `backup.sh` antigo (rollback) grava no lugar certo, e
+    # um `PATH=` da outra aplicação no crontab não esconde o `docker`.
+    assert nossas == [
+        f"30 3 * * * PATH=/usr/local/bin:/usr/bin:/bin DESTINO={vm}/backups"
+        f" {vm}/scripts/backup.sh guardar >> {vm}/backups/backup.log 2>&1 # medeve-backup"
+    ]
+    assert len(linhas) == 2
+    # O `>>` do cron abre o log antes de o script rodar: a pasta tem de existir, e fechada.
+    assert oct((vm / "backups").stat().st_mode)[-3:] == "700"
+
+
+def test_crontab_ilegivel_para_o_deploy_sem_apagar_o_da_outra_aplicacao(tmp_path: Path) -> None:
+    """Uma leitura que falha não é crontab vazio: regravar apagaria a linha do Atos em silêncio.
+
+    E falha antes de qualquer coisa no ar mudar: nem compose, nem marca para o rollback.
+    """
+    vm = _vm(tmp_path, versao="velha")
+    do_atos = "0 3 * * * /home/deploy/backup_db.sh"
+    (tmp_path / "crontab.txt").write_text(f"{do_atos}\n")
+    saida, registro = _implantar(tmp_path, "subir", crontab_quebrado="1")
+    assert saida.returncode != 0
+    assert "Permission denied" in saida.stderr
+    assert (tmp_path / "crontab.txt").read_text() == f"{do_atos}\n"
+    assert not _chamadas(registro, "compose")
+    assert not (vm / ".anterior" / "marca").exists()
+
+
+def test_o_backup_sem_destino_grava_na_pasta_do_me_deve(tmp_path: Path) -> None:
+    """O padrão é a pasta ao lado do script, que o deploy cria — e não `/var/backups` (sudo)."""
+    raiz = tmp_path / "medeve"
+    (raiz / "scripts").mkdir(parents=True)
+    shutil.copy2(BACKUP, raiz / "scripts" / "backup.sh")
+    falsos = tmp_path / "bin"
+    falsos.mkdir()
+    (falsos / "docker").write_text('#!/bin/sh\ncase "$*" in *pg_dump*) printf dump ;; esac\n')
+    (falsos / "docker").chmod(0o755)
+    saida = subprocess.run(
+        ["bash", str(raiz / "scripts" / "backup.sh"), "guardar"],
+        capture_output=True,
+        text=True,
+        env={"PATH": f"{falsos}:{os.environ['PATH']}", "HOME": str(tmp_path)},
+    )
+    assert saida.returncode == 0, saida.stderr
+    assert len(list((raiz / "backups").glob("medeve-*.dump"))) == 1
+
+
+def test_o_primeiro_cron_do_deploy_tambem_entra(tmp_path: Path) -> None:
+    """Sem crontab nenhum, o `crontab -l` falha — e isso não pode derrubar o deploy."""
+    _vm(tmp_path)
+    assert _implantar(tmp_path, "subir")[0].returncode == 0
+    assert (tmp_path / "crontab.txt").read_text().endswith(" # medeve-backup\n")
 
 
 def test_a_limpeza_guarda_a_nova_e_a_anterior(tmp_path: Path) -> None:
