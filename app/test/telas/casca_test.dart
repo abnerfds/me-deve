@@ -143,7 +143,7 @@ class AnunciosDeTeste extends Anuncios {
   }
 
   @override
-  Widget? faixa() => const SizedBox(key: Key('faixa-de-anuncio'), height: 50);
+  Widget? faixa(LugarDaFaixa lugar) => SizedBox(key: Key('faixa-${lugar.name}'), height: 50);
 
   @override
   Future<void> prepararIntersticial() async {}
@@ -3266,7 +3266,7 @@ void main() {
       await tester.pumpWidget(montar(api, anuncios: anuncios).arvore);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('faixa-de-anuncio')), findsNothing);
+      expect(find.byKey(const Key('faixa-inicio')), findsNothing);
       expect(anuncios.preparos, 0);
       expect(anuncios.descartes, 1);
 
@@ -3291,7 +3291,24 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(anuncios.preparos, 1);
-      expect(find.byKey(const Key('faixa-de-anuncio')), findsOneWidget);
+      expect(find.byKey(const Key('faixa-inicio')), findsOneWidget);
+    });
+
+    testWidgets('`12f` — o Início e o Resumo têm cada um a sua faixa', (tester) async {
+      // Na troca de aba as duas telas ficam montadas juntas durante o fade. Com um anúncio só
+      // para as duas, o plugin recusava o segundo `AdWidget` ("already in the Widget tree") e
+      // a faixa do Resumo ficava cinza.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /resumo', 200, resumo);
+
+      await tester.pumpWidget(montar(api, anuncios: AnunciosDeTeste()).arvore);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('faixa-inicio')), findsOneWidget);
+
+      await tester.tap(find.text('Resumo'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('faixa-resumo')), findsOneWidget);
+      expect(find.byKey(const Key('faixa-inicio')), findsNothing);
     });
   });
 

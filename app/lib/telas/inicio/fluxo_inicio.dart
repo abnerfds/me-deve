@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/anuncios_do_dispositivo.dart';
 import '../../dados/erros.dart';
 import '../../dados/lembretes.dart';
 import '../../design/componentes/inicio.dart';
@@ -221,7 +222,9 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
       pagina: _pagina,
       // RN-152 — assinante Pro não vê nenhum anúncio; é o delta de `12a` para `5a`.
       mostrarAnuncio: !(perfil?.pro ?? false),
-      anuncio: (perfil?.pro ?? false) ? null : ref.watch(anunciosProvider).faixa(),
+      anuncio: (perfil?.pro ?? false)
+          ? null
+          : ref.watch(anunciosProvider).faixa(LugarDaFaixa.inicio),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoAbrirDevedor: widget.aoAbrirDevedor,

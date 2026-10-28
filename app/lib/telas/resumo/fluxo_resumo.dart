@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/anuncios_do_dispositivo.dart';
 import '../../design/componentes/inicio.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
@@ -71,7 +72,9 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
       resumo: _resumo,
       // RN-152 — assinante não vê anúncio nenhum.
       mostrarAnuncio: !(perfil?.pro ?? false),
-      anuncio: (perfil?.pro ?? false) ? null : ref.watch(anunciosProvider).faixa(),
+      anuncio: (perfil?.pro ?? false)
+          ? null
+          : ref.watch(anunciosProvider).faixa(LugarDaFaixa.resumo),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoCobrar: widget.aoCobrar,

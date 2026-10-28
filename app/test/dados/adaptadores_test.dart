@@ -44,7 +44,7 @@ void main() {
     await anuncios.prepararIntersticial();
     await anuncios.descartar();
 
-    expect(anuncios.faixa(), isNull);
+    expect(anuncios.faixa(LugarDaFaixa.inicio), isNull);
     expect(await anuncios.mostrarIntersticial(), isFalse);
   });
 
