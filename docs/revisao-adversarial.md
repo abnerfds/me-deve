@@ -1577,3 +1577,36 @@ do `caca-defeito`: 10, 5, 9 e 5 — a última sem defeito de produção, só gat
   reinicia a API à toa no rollback.
 - Limpeza do registry: política global de retenção da OCI (não baixada há 14 dias, exceto
   `latest`), configurada pelo dono no console.
+
+## AL. Vigésima segunda rodada — o ponta a ponta no A25 achou a saída que não saía
+
+O §8 do `docs/lancamento.md` no A25, contra a produção, com a versão do Play. O servidor excluiu
+a conta e cancelou o Pro no Play (RN-093 provado), mas o app ficou parado em `9c`; um segundo
+toque mostrou o 401 cru na tela.
+
+- [x] AL01 [ALTA] **Sair da conta não fechava as telas empilhadas.** `_sair` em `app.dart` troca
+  o `home` do `MaterialApp`, que é só a rota do fundo: `9c`, ou o detalhe de um devedor quando a
+  sessão cai (RN-102), continuavam por cima da tela de entrar. Agora sair troca a chave do
+  `MaterialApp` e o navegador nasce de novo, num lugar só para sair, excluir e perder a sessão.
+- [x] AL02 [MÉDIA] **O 401 aparecia como JSON cru.** É o único `HTTPException` da API, e o FastAPI
+  o embrulha em `detail`; `traduzirFalha` só lia o primeiro nível. Os testes roteirizavam o 401 na
+  forma plana, que a API nunca manda — por isso a suíte não via.
+- [x] AL03 [MÉDIA] (rodadas 1 e 2, contra a primeira versão de AL01, um `popUntil`) As rotas
+  fechadas seguem montadas enquanto animam a saída: o código depois de um `await` nelas dava
+  `pop` na raiz (tela preta, ao salvar a edição, apagar ou trocar a pessoa em `11d`) ou abria a
+  sheet "Dívida quitada!" por cima de "Entrar". Com o navegador recriado, elas desmontam na hora
+  e os `mounted` que já existiam seguram tudo.
+- [x] AL04 [MÉDIA] **Voltar de `9c` com a exclusão no ar** deixava a conta excluída dentro do app,
+  com o token morto no cofre: `ref` depois do `dispose` lançava, e o `mounted` engolia a saída. O
+  mesmo no "sair" (`9b`) ao trocar de aba — e a repetição do `sair` depois da renovação lia `ref`
+  e não chegava ao servidor. Sessão, API e `aoSairDaConta` são lidos antes da espera.
+- [x] AL05 [MÉDIA] (rodada 3, contra o navegador recriado) Um 401 atrasado da sessão antiga,
+  chegando com a pessoa já fora, recriava o onboarding: o que ela digitava em "Entrar" sumia, e um
+  login no ar se perdia. `_sair` não faz nada quando ela já está fora. E um "sair"/"excluir"
+  antigo terminando depois de ela ter entrado de novo apagava a sessão nova: a sessão conta as
+  limpezas, e quem esperava para limpar confere que ninguém limpou antes.
+- Aceito: um 401 atrasado que chega **depois** de um login novo ainda limpa os tokens dele — a
+  renovação não sabe de que sessão era o pedido. Já existia; a janela é a de uma resposta de uma
+  sessão encerrada chegar depois de um login inteiro.
+- Recusado: um handler de `HTTPException` plano no servidor, para versões antigas do app. As
+  únicas no campo são builds do teste interno, substituídas por esta.

@@ -27,6 +27,13 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
   bool _carregandoSessao = true;
   bool _dentro = false;
 
+  /// Trocar o `home` troca só a rota do fundo: o que estava empilhado por cima (`9c`, o detalhe
+  /// de um devedor) continuaria na frente da tela de entrar. Sair troca esta chave, e o
+  /// navegador nasce de novo. Fechar as rotas com `popUntil` não bastava: elas seguem montadas
+  /// enquanto animam a saída, e o código depois de um `await` nelas dava `pop` na raiz (tela
+  /// preta) ou abria uma sheet por cima de "Entrar". Desmontadas, os `mounted` as seguram.
+  int _geracao = 0;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +58,9 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
   PassoDaConta? _voltarPara;
 
   void _sair() {
+    // Um 401 atrasado de um pedido da sessão antiga chega com a pessoa já fora: recriar o
+    // navegador aí apagava o que ela digitava em "Entrar" — e o login no ar com ela.
+    if (!_dentro) return;
     ref.read(perfilProvider.notifier).state = null;
     // A compra em análise, o erro da última validação: são da conta que saiu.
     ref.invalidate(vigiaDeComprasProvider);
@@ -58,6 +68,7 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
     // primeiros quadros de quem entrasse depois.
     unawaited(ref.read(temaEscolhidoProvider.notifier).esquecer());
     setState(() {
+      _geracao++;
       _dentro = false;
       _voltarPara = PassoDaConta.entrar;
     });
@@ -78,6 +89,7 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
     });
 
     return MaterialApp(
+      key: ValueKey(_geracao),
       title: 'Me Deve',
       debugShowCheckedModeBanner: false,
       theme: construirTema(),

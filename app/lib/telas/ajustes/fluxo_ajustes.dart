@@ -201,14 +201,22 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     );
     if (confirmou != true) return;
 
+    // Lidos antes da espera: se a pessoa trocar de aba com o pedido no ar, esta tela some, e
+    // sair é do app, não dela — com `ref` depois do `dispose`, o token ficava no cofre.
+    final sessao = ref.read(sessaoProvider);
+    final conta = ref.read(contaApiProvider);
+    final aoSair = widget.aoSairDaConta;
+    final limpezas = sessao.limpezas;
     try {
-      await chamarApi(ref, () => ref.read(contaApiProvider).sair());
+      await chamarApi(ref, conta.sair);
     } catch (_) {
       // Mesmo se o servidor não responder, a sessão local vai embora: quem pediu para sair, sai.
     }
-    await ref.read(sessaoProvider).limpar();
-    if (!mounted) return;
-    widget.aoSairDaConta();
+    // A sessão já caiu no meio, e talvez a pessoa tenha entrado de novo: essa não é a que ela
+    // pediu para encerrar.
+    if (sessao.limpezas != limpezas) return;
+    await sessao.limpar();
+    aoSair();
   }
 
   /// `25a` — a folha de exportação. Ela abre para quem não é Pro também: o que a assinatura
@@ -410,14 +418,19 @@ class _FluxoDeExclusaoState extends ConsumerState<_FluxoDeExclusao> {
       _enviando = true;
       _falha = null;
     });
+    // Lidos antes da espera: quem volta de `9c` com o pedido no ar desmonta esta tela, e a
+    // conta excluída no servidor não pode deixar o app dentro com o token morto no cofre.
+    final sessao = ref.read(sessaoProvider);
+    final conta = ref.read(contaApiProvider);
+    final aoSair = widget.aoSairDaConta;
+    final limpezas = sessao.limpezas;
     try {
-      await chamarApi(
-        ref,
-        () => ref.read(contaApiProvider).excluirConta(PedidoDeExclusaoDeConta(senha: senha)),
-      );
-      await ref.read(sessaoProvider).limpar();
-      if (!mounted) return;
-      widget.aoSairDaConta();
+      await chamarApi(ref, () => conta.excluirConta(PedidoDeExclusaoDeConta(senha: senha)));
+      // Como no `_sair` de Ajustes: a sessão nova de quem entrou no meio não é a excluída.
+      if (sessao.limpezas == limpezas) {
+        await sessao.limpar();
+        aoSair();
+      }
       // Quem chamou troca a árvore inteira; enquanto isso não acontece, o botão para de girar.
       if (mounted) setState(() => _enviando = false);
     } catch (bruto) {

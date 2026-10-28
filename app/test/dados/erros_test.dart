@@ -43,6 +43,23 @@ void main() {
       expect(comStatus(422).foraDoPrazo, isFalse);
     });
 
+    test('RN-102 — o 401 da API vem embrulhado em `detail` e ainda vira frase', () {
+      // É o único `HTTPException` da API (`dependencias.py`); o FastAPI põe o corpo em `detail`.
+      // Lido só no primeiro nível, o JSON cru aparecia na tela de `9c`.
+      final erro =
+          traduzirFalha(
+                ApiException(
+                  401,
+                  jsonEncode({
+                    'detail': {'mensagem': 'Sessão expirada. Entre de novo.'},
+                  }),
+                ),
+              )
+              as ErroDaApiLocal;
+      expect(erro.mensagem, 'Sessão expirada. Entre de novo.');
+      expect(erro.sessaoExpirada, isTrue);
+    });
+
     test('corpo que não é JSON não quebra a tradução', () {
       final erro = traduzirFalha(ApiException(404, '<html>erro</html>')) as ErroDaApiLocal;
       expect(erro.status, 404);

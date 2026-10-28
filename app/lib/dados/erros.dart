@@ -54,7 +54,11 @@ Object traduzirFalha(Object erro) {
     final corpo = erro.message;
     if (corpo != null && corpo.trimLeft().startsWith('{')) {
       try {
-        final mapa = jsonDecode(corpo) as Map<String, dynamic>;
+        final lido = jsonDecode(corpo) as Map<String, dynamic>;
+        // O 401 de `dependencias.py` é um `HTTPException`, que o FastAPI embrulha em `detail`.
+        final mapa = lido['detail'] is Map<String, dynamic>
+            ? lido['detail'] as Map<String, dynamic>
+            : lido;
         final mensagem = mapa['mensagem'] as String?;
         if (mensagem != null) {
           return ErroDaApiLocal(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -32,11 +33,33 @@ class ApiRoteirizada {
   /// duas para a mesma chave esconderia a paginação de RN-072 do roteiro.
   static String alvo(Uri url) => url.query.isEmpty ? url.path : '${url.path}?${url.query}';
 
+  /// Respostas em ordem para o mesmo caminho, antes de cair em `respostas`: um detalhe que
+  /// carrega e, na recarga seguinte, toma 401.
+  final Map<String, List<http.Response>> filas = {};
+
+  /// Segura a resposta até o teste soltar — para agir na tela **durante** a chamada.
+  final Map<String, Completer<void>> segurados = {};
+
   http.Client get cliente => MockClient((pedido) async {
     final chave = '${pedido.method} ${alvo(pedido.url)}';
     chamadas.add(chave);
+    await segurados[chave]?.future;
+    final fila = filas[chave];
+    if (fila != null && fila.isNotEmpty) return fila.removeAt(0);
     return respostas[chave] ?? http.Response('{"mensagem":"rota não roteirizada"}', 500);
   });
+
+  void enfileirar(String chave, int status, Map<String, dynamic> corpo) {
+    filas
+        .putIfAbsent(chave, () => [])
+        .add(
+          http.Response(
+            jsonEncode(corpo),
+            status,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          ),
+        );
+  }
 
   void responder(String chave, int status, Map<String, dynamic> corpo) {
     respostas[chave] = http.Response(
@@ -55,7 +78,11 @@ class ApiRoteirizada {
   /// Uma resposta roteirizada e nunca pedida quer dizer que a tela não faz a chamada que o
   /// teste supunha — e o teste passaria assim mesmo.
   void semRoteiroSobrando() {
-    final sobrando = respostas.keys.where((chave) => !chamadas.contains(chave)).toList()..sort();
+    final sobrando = [
+      ...respostas.keys.where((chave) => !chamadas.contains(chave)),
+      for (final MapEntry(:key, :value) in filas.entries)
+        if (value.isNotEmpty) '$key (${value.length} na fila)',
+    ]..sort();
     expect(sobrando, isEmpty, reason: 'respostas roteirizadas e nunca pedidas');
   }
 }
@@ -702,6 +729,305 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(BannerDeAnuncio), findsNothing);
+    });
+
+    /// O app inteiro, já dentro da conta, com as fronteiras de plataforma de fora.
+    Future<CofreEmMemoria> entrarNoApp(WidgetTester tester, ApiRoteirizada api) async {
+      tester.view.physicalSize = const Size(412, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      final cofre = CofreEmMemoria();
+      await cofre.gravar('token_de_acesso', 'a');
+      await cofre.gravar('token_de_renovacao', 'r');
+      addTearDown(api.semRoteiroSobrando);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            cofreProvider.overrideWithValue(cofre),
+            clienteHttpProvider.overrideWithValue(api.cliente),
+            enderecoProvider.overrideWithValue('http://teste'),
+            lojaProvider.overrideWithValue(const LojaIndisponivel()),
+            anunciosProvider.overrideWith((ref) => SemAnuncios()),
+            lembretesProvider.overrideWithValue(const SemLembretes()),
+            versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+          ],
+          child: AppMeDeve(key: UniqueKey()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return cofre;
+    }
+
+    /// Em `9c`, com a senha digitada, toca a confirmação de `4c`. Quem chama decide o que
+    /// esperar: com a resposta segurada, o botão gira e `pumpAndSettle` não terminaria.
+    Future<void> confirmarExclusao(WidgetTester tester) async {
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Excluir conta'));
+      await tester.tap(find.text('Excluir conta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'senha-certa');
+      await tester.tap(find.text('Excluir minha conta'));
+      await tester.pumpAndSettle();
+      // A sheet de `4c` repete o rótulo; o da sheet é o último na árvore.
+      await tester.tap(find.text('Excluir minha conta').last);
+    }
+
+    // O corpo que a API manda de verdade no 401: o FastAPI embrulha em `detail`.
+    const expirada = {
+      'detail': {'mensagem': 'Sessão expirada. Entre de novo.'},
+    };
+
+    testWidgets('RN-092 — a conta excluída sai da tela empilhada e vai para "Entrar"', (
+      tester,
+    ) async {
+      // No A25, em produção: o servidor excluiu a conta e cancelou o Pro, e o app ficou parado
+      // em `9c` — trocar o `home` do `MaterialApp` não fecha a rota empilhada por cima dele.
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..responderVazio('POST /auth/conta/excluir', 204);
+
+      await entrarNoApp(tester, api);
+      await confirmarExclusao(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(find.text('Isso apaga tudo, pra sempre'), findsNothing);
+    });
+
+    testWidgets('RN-092 — voltar de 9c com o pedido no ar não deixa a conta excluída dentro', (
+      tester,
+    ) async {
+      // A exclusão cancela no Play antes de apagar: leva segundos, e o "voltar" do Android
+      // desmonta a tela no meio. A conta some no servidor do mesmo jeito.
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..responderVazio('POST /auth/conta/excluir', 204);
+      final pedido = api.segurados['POST /auth/conta/excluir'] = Completer<void>();
+
+      final cofre = await entrarNoApp(tester, api);
+      await confirmarExclusao(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.binding.handlePopRoute();
+      // O botão gira com a resposta segurada: `pumpAndSettle` não terminaria. Quadros soltos
+      // deixam a rota de `9c` terminar de sair.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('Isso apaga tudo, pra sempre'), findsNothing);
+
+      pedido.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(await cofre.ler('token_de_acesso'), isNull);
+    });
+
+    testWidgets('9b — trocar de aba com o "sair" no ar ainda tira a pessoa da conta', (
+      tester,
+    ) async {
+      // Ajustes some ao trocar de aba; sair é do app, não da tela que pediu.
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..responderVazio('POST /auth/sair', 204);
+      final pedido = api.segurados['POST /auth/sair'] = Completer<void>();
+
+      final cofre = await entrarNoApp(tester, api);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sair da conta'));
+      await tester.tap(find.text('Sair da conta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Início'));
+      await tester.pumpAndSettle();
+
+      pedido.complete();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(await cofre.ler('token_de_acesso'), isNull);
+    });
+
+    testWidgets('9b — o "sair" repetido depois da renovação chega ao servidor', (tester) async {
+      // O token de acesso venceu com a pessoa em Ajustes: o primeiro `sair` toma 401, a
+      // renovação passa, e a repetição tem de sair — senão a sessão segue viva no servidor.
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..enfileirar('POST /auth/sair', 401, expirada)
+        ..responder('POST /auth/renovar', 200, sessaoAberta);
+      api.respostas['POST /auth/sair'] = http.Response('', 204);
+      final pedido = api.segurados['POST /auth/sair'] = Completer<void>();
+
+      await entrarNoApp(tester, api);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sair da conta'));
+      await tester.tap(find.text('Sair da conta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Início'));
+      await tester.pumpAndSettle();
+
+      pedido.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c == 'POST /auth/sair'), hasLength(2));
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+    });
+
+    testWidgets('RN-102 — a comemoração de quem quitou não abre por cima de "Entrar"', (
+      tester,
+    ) async {
+      // O pagamento quitou, e a recarga do detalhe derrubou a sessão: a sheet de `1t`, com o
+      // nome e os valores da conta que caiu, abria por cima da tela de entrar.
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..enfileirar('GET /devedores/dev-1', 200, detalhe())
+        ..enfileirar('GET /devedores/dev-1', 401, expirada)
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado(quitou: true))
+        ..responder('POST /auth/renovar', 401, expirada);
+
+      await entrarNoApp(tester, api);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, '45000');
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(find.text('Dívida quitada!'), findsNothing);
+    });
+
+    testWidgets('RN-102 — um 401 atrasado com a pessoa já fora não reinicia o onboarding', (
+      tester,
+    ) async {
+      // Um pedido da sessão antiga que ainda estava no ar: a renovação não salva, e o aviso de
+      // sessão perdida chega quando ela já está digitando no onboarding.
+      await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lembre quem te deve, sem constrangimento'), findsNothing);
+
+      final container = ProviderScope.containerOf(tester.element(find.byType(AppMeDeve)));
+      container.read(sessaoPerdidaProvider.notifier).state++;
+      await tester.pumpAndSettle();
+
+      // Sem a guarda, o onboarding nascia de novo — em "Entrar", o passo de quem perde a sessão.
+      expect(find.text('Bom te ver de novo'), findsNothing);
+      expect(find.text('Lembre quem te deve, sem constrangimento'), findsNothing);
+    });
+
+    testWidgets('9b — um "sair" antigo não apaga a sessão de quem entrou de novo', (tester) async {
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..responderVazio('POST /auth/sair', 204);
+      final pedido = api.segurados['POST /auth/sair'] = Completer<void>();
+
+      final cofre = await entrarNoApp(tester, api);
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sair da conta'));
+      await tester.tap(find.text('Sair da conta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sair'));
+      await tester.pumpAndSettle();
+
+      // Com o "sair" no ar, a sessão cai por outro pedido (RN-102) e a pessoa entra de novo.
+      final container = ProviderScope.containerOf(tester.element(find.byType(AppMeDeve)));
+      final sessao = container.read(sessaoProvider);
+      await sessao.limpar();
+      container.read(sessaoPerdidaProvider.notifier).state++;
+      await tester.pumpAndSettle();
+      await sessao.guardar(acesso: 'nova', renovacao: 'nova-r');
+
+      pedido.complete();
+      await tester.pumpAndSettle();
+
+      expect(await cofre.ler('token_de_acesso'), 'nova');
+    });
+
+    testWidgets('RN-092 — uma exclusão antiga não apaga a sessão de quem entrou de novo', (
+      tester,
+    ) async {
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..responderVazio('POST /auth/conta/excluir', 204);
+      final pedido = api.segurados['POST /auth/conta/excluir'] = Completer<void>();
+
+      final cofre = await entrarNoApp(tester, api);
+      await confirmarExclusao(tester);
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Com a exclusão no ar, a sessão cai por outro pedido (RN-102) e a pessoa entra de novo.
+      final container = ProviderScope.containerOf(tester.element(find.byType(AppMeDeve)));
+      final sessao = container.read(sessaoProvider);
+      await sessao.limpar();
+      container.read(sessaoPerdidaProvider.notifier).state++;
+      await tester.pumpAndSettle();
+      await sessao.guardar(acesso: 'nova', renovacao: 'nova-r');
+
+      pedido.complete();
+      await tester.pumpAndSettle();
+
+      expect(await cofre.ler('token_de_acesso'), 'nova');
+    });
+
+    testWidgets('RN-102 — a sessão que cai numa tela empilhada leva para "Entrar"', (tester) async {
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..responder('POST /auth/conta/excluir', 401, expirada)
+        ..responder('POST /auth/renovar', 401, expirada);
+
+      await entrarNoApp(tester, api);
+      await confirmarExclusao(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(find.text('Isso apaga tudo, pra sempre'), findsNothing);
+    });
+
+    testWidgets('RN-102 — a sessão que cai ao recarregar depois de editar não deixa tela preta', (
+      tester,
+    ) async {
+      // A edição salva, a recarga do detalhe toma 401 e a renovação também. O app fecha as
+      // rotas empilhadas; o `pop` da edição, que ainda está saindo, tirava a raiz.
+      final api = ApiRoteirizada()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, lista)
+        ..enfileirar('GET /devedores/dev-1', 200, detalhe())
+        ..enfileirar('GET /devedores/dev-1', 401, expirada)
+        ..responder('PATCH /dividas/div-1', 200, {'devedor': detalhe(), 'desfazer': null})
+        ..responder('POST /auth/renovar', 401, expirada);
+
+      await entrarNoApp(tester, api);
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar dívida'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salvar alterações'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
     });
   });
 }

@@ -66,7 +66,14 @@ class GerenciadorDeSessao {
     await _cofre.gravar(_chaveRenovacao, renovacao);
   }
 
+  /// Quantas vezes a sessão foi limpa. Quem espera uma resposta para então limpar ("sair",
+  /// "excluir") confere que ela não mudou: senão um pedido antigo, terminando depois de a
+  /// pessoa ter entrado de novo, apagava a sessão nova.
+  int get limpezas => _limpezas;
+  int _limpezas = 0;
+
   Future<void> limpar() async {
+    _limpezas++;
     _acesso = null;
     _renovacao = null;
     await _cofre.apagar(_chaveAcesso);
