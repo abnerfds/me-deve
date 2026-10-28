@@ -77,6 +77,14 @@ jobs:
     steps:
       - name: Baixar o código
         uses: actions/checkout@v7
+      # Em 2026-10-28 a máquina foi desligada duas vezes no fim do `bundleRelease` ("runner has
+      # received a shutdown signal"), com o NDK e o CMake no disco. Como no Noturno: sai o que
+      # vem instalado e o projeto não usa.
+      - name: Liberar espaço em disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift \
+            /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          df -h /
       - name: Instalar o Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -112,6 +120,9 @@ jobs:
       - name: Gerar o .aab
         run: |
           set -euo pipefail
+          # Memória e disco no log a cada minuto: se a máquina morrer calada de novo, a última
+          # linha diz qual dos dois acabou.
+          (while sleep 60; do echo "recursos: $(free -m | awk '/Mem:/ {print $7 " MB livres"}'), disco $(df -h / | awk 'NR==2 {print $4}') livre"; done) &
           # Minutos desde 1970: cresce sozinho, cabe folgado no teto do Play (2 100 000 000) e
           # não repete nem em "re-run".
           MEDEVE_BUILD="$(( $(date -u +%s) / 60 ))" ./scripts/build_app.sh appbundle
