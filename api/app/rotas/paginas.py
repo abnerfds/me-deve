@@ -175,8 +175,8 @@ valores e conversas nunca vão para o AdMob.</p>
 <h2>Por quanto tempo</h2>
 <p>Enquanto a sua conta existir. Ao excluir a conta, tudo é apagado do banco na hora — dívidas,
 pagamentos, conversas com o Téo e o registro da assinatura. As cópias de segurança diárias do
-banco guardam esses dados por mais 14 dias, e depois são apagadas; nenhuma é usada para outra
-coisa além de recuperar o serviço.</p>
+banco, cifradas, guardam esses dados por até 30 dias, e depois são apagadas; nenhuma é usada
+para outra coisa além de recuperar o serviço.</p>
 
 <h2>Seus direitos</h2>
 <p>Você pode ver tudo o que anotou dentro do app, exportar o histórico em PDF ou CSV (Pro), e
@@ -228,6 +228,8 @@ _EXCLUIR = _pagina(
   <li>Seu histórico com o Téo</li>
   <li>A assinatura Pro é cancelada no Google Play</li>
 </ul>
+<p>Nada fica guardado na conta. As cópias de segurança diárias do banco, cifradas, ainda guardam
+esses dados por até 30 dias, só para recuperar o serviço, e depois são apagadas.</p>
 <p>Entre com o e-mail e a senha da conta para confirmar. Não há como desfazer.</p>
 
 <form id="formulario" method="post">

@@ -410,3 +410,18 @@ async def test_a_politica_nomeia_quem_de_fato_recebe_o_texto_do_teo(
     outros = {"Google (Gemini)", "OpenAI", "Anthropic (Claude)"} - {nome}
     assert not any(f"<b>{o}</b>" in pagina for o in outros)
     assert "<!--modelo-do-teo-->" not in pagina
+
+
+async def test_a_exclusao_diz_o_que_some_e_por_quanto_tempo_o_backup_guarda(
+    cliente: AsyncClient,
+) -> None:
+    """O Play exige que a página de exclusão diga o que é apagado e o prazo de retenção extra.
+
+    As cópias cifradas no R2 vivem 30 dias (`scripts/backup.sh`); a política diz o mesmo.
+    """
+    exclusao = (await cliente.get("/excluir-conta")).text
+    privacidade = (await cliente.get("/privacidade")).text
+
+    for pagina in (exclusao, privacidade):
+        assert "por até 30 dias" in pagina
+    assert "dívidas e pagamentos" in exclusao
