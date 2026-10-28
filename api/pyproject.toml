@@ -14,8 +14,6 @@ dependencies = [
     "argon2-cffi>=23.1",
     "pyjwt[crypto]>=2.10",  # RS256 na asserção OAuth do Play exige o extra `crypto`
     "httpx>=0.28",
-    "google-genai>=0.8",
-    "resend>=2.5",
     "python-multipart>=0.0.20",
     "reportlab>=4.2",
     "anthropic>=2.3.0",
@@ -99,7 +97,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["app/migrations/versions/"]
 
 [[tool.mypy.overrides]]
-module = ["testcontainers.*", "resend.*", "google.genai.*", "mutmut.*"]
+module = ["testcontainers.*", "mutmut.*"]
 ignore_missing_imports = true
 
 # ----------------------------------------------------------------------------
