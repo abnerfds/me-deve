@@ -67,6 +67,8 @@ services:
       TEO_PROVEDOR: ${TEO_PROVEDOR:-gemini}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODELO: ${OPENAI_MODELO:-gpt-5.6-luna}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODELO: ${ANTHROPIC_MODELO:-claude-haiku-5-5}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # RN-153 — ajustável pelo `ENV_PRODUCAO` sem mudar código, se o custo do modelo pedir.

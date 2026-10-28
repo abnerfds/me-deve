@@ -1610,3 +1610,22 @@ toque mostrou o 401 cru na tela.
   sessão encerrada chegar depois de um login inteiro.
 - Recusado: um handler de `HTTPException` plano no servidor, para versões antigas do app. As
   únicas no campo são builds do teste interno, substituídas por esta.
+
+## AM. Vigésima terceira rodada — o Claude como terceiro provedor do Téo
+
+`TEO_PROVEDOR=claude`, pelo SDK `anthropic` (2.3). O raciocínio assinado do Claude tem de voltar
+intacto junto da chamada de ferramenta: `Turno` e `RespostaDoModelo` ganharam `bruto`, que o loop
+repassa sem abrir. Fumaça com a chave de verdade: Opus 5.5 e Haiku 5.5 pedem a ferramenta certa,
+duas chamadas paralelas casam pelo id, a volta toda em ~3s. O padrão é o Haiku 5.5 (~US$ 0,0005
+por mensagem, contra ~US$ 0,019 do Opus, medindo 1.962 tokens de entrada por chamada).
+
+- [x] AM01 [MÉDIA] Um 200 fora do formato (HTML de proxy, `{}`, `input` que não é objeto)
+  escapava como exceção e virava 500; os outros provedores já tratavam. Vira `ErroDoProvedor`.
+- [x] AM02 [BAIXA] `.env.exemplo` com `ANTHROPIC_MODELO=` (e `OPENAI_MODELO=`, que já existia)
+  vazio: o settings lê `""` e todo pedido ia com `"model": ""`. Preenchidos.
+- [x] AM03 [BAIXA] Texto só de espaços no histórico, que a API recusa e voltaria em cada pedido
+  da janela: pulado.
+- [x] AM04 [BAIXA] `stop_reason: max_tokens` com `tool_use` cortado era executado — e há
+  ferramenta que age sem confirmação. Vira falha.
+- Não provado ao vivo: com esforço `low`, nenhuma resposta trouxe bloco de raciocínio; a volta
+  dele está provada na forma da API, pelos testes.

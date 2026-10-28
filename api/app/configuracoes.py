@@ -29,7 +29,7 @@ class Configuracoes(BaseSettings):
     minutos_do_token_de_redefinicao: int = 60
     minutos_para_desfazer: int = 5
 
-    #: Qual provedor atende o Téo: `gemini` ou `openai`.
+    #: Qual provedor atende o Téo: `gemini`, `openai` ou `claude`.
     #:
     #: A fronteira é a mesma para os dois (RN-170) — o loop e as ferramentas não sabem quem
     #: está atendendo. Trocar é esta linha no `.env`, sem tocar em código.
@@ -45,6 +45,11 @@ class Configuracoes(BaseSettings):
     openai_api_key: str = ""
     #: O modelo barato da casa, para conversa curta com ferramenta.
     openai_modelo: str = "gpt-5.6-luna"
+    anthropic_api_key: str = ""
+    #: O Haiku: medido com a chave de verdade, responde a volta com ferramenta em ~1,5s e custa
+    #: ~40x menos que o Opus por mensagem (~US$ 0,0005 contra ~US$ 0,019). Trocar por
+    #: `claude-sonnet-5-5` ou `claude-opus-5-5` é esta variável, sem tocar em código.
+    anthropic_modelo: str = "claude-haiku-5-5"
 
     #: RTDN — o push do Pub/Sub chega com um token OIDC desta audiência (a URL configurada na
     #: assinatura do Pub/Sub) e desta conta de serviço. Vazios, a rota recusa todo aviso.

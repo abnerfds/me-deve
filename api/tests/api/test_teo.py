@@ -21,6 +21,7 @@ from app.dependencias import obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
 from app.teo.loop import TEXTO_DE_FALHA
+from app.teo.provedor import RespostaDoModelo
 from tests.api.conftest import Conta
 from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar, falhar
 
@@ -144,6 +145,22 @@ async def test_listar_devedores_vira_dado_para_o_modelo_sem_card(
     assert _tipos(corpo) == ["texto"]
     _, turnos, _ = provedor.chamadas[-1]
     assert turnos[-1].resultado["devedores"][0]["nome"] == "Carlos Silva"
+
+
+async def test_a_resposta_bruta_do_provedor_volta_na_rodada_seguinte(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-170 — o Claude exige o raciocínio de volta junto da chamada; o loop o carrega."""
+    pediu = chamar("listar_devedores")
+    provedor.responder_com(
+        RespostaDoModelo(chamadas=pediu.chamadas, bruto=("raciocinio-assinado",)),
+        falar("Ninguém."),
+    )
+    await _falar(cliente, marina, "Quem me deve?")
+
+    _, turnos, _ = provedor.chamadas[-1]
+    assert turnos[-2].papel == "modelo"
+    assert turnos[-2].bruto == ("raciocinio-assinado",)
 
 
 # ---------------------------------------------------------------------------------------------

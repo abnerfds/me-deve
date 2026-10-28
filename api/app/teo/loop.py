@@ -134,7 +134,14 @@ async def conversar(
                 Saida(texto=resposta.texto or TEXTO_DE_FALHA, blocos=blocos), desfecho="respondeu"
             )
 
-        turnos.append(Turno(papel="modelo", texto=resposta.texto, chamadas=resposta.chamadas))
+        turnos.append(
+            Turno(
+                papel="modelo",
+                texto=resposta.texto,
+                chamadas=resposta.chamadas,
+                bruto=resposta.bruto,
+            )
+        )
         for chamada in resposta.chamadas:
             try:
                 dados, novos = await _executar(contexto, chamada)

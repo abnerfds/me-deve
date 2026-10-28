@@ -30,6 +30,10 @@ class ChamadaDeFerramenta:
 class RespostaDoModelo:
     texto: str | None = None
     chamadas: tuple[ChamadaDeFerramenta, ...] = ()
+    #: A resposta como o provedor a devolveu, para ele mesmo reenviar na volta seguinte. Só o
+    #: Claude precisa: o raciocínio dele tem de voltar intacto junto da chamada de ferramenta.
+    #: O loop carrega sem olhar dentro.
+    bruto: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,6 +49,7 @@ class Turno:
     chamadas: tuple[ChamadaDeFerramenta, ...] = ()
     ferramenta: str | None = None
     resultado: dict[str, Any] = field(default_factory=dict)
+    bruto: tuple[Any, ...] = ()
 
 
 class ProvedorDeModelo(Protocol):

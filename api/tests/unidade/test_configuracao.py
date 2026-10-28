@@ -18,6 +18,7 @@ from app.infra.email import CorreioDoResend, CorreioSilencioso
 from app.infra.play import VerificadorIndisponivel
 from app.principal import criar_app
 from app.teo.provedor import ProvedorGemini
+from app.teo.provedor_claude import ProvedorClaude
 from app.teo.provedor_openai import ProvedorOpenAI
 
 
@@ -65,7 +66,12 @@ def test_correio_padrao_segue_a_configuracao() -> None:
 
 @pytest.mark.parametrize(
     ("escolhido", "esperado"),
-    [("gemini", ProvedorGemini), ("openai", ProvedorOpenAI), ("qualquer-outro", ProvedorGemini)],
+    [
+        ("gemini", ProvedorGemini),
+        ("openai", ProvedorOpenAI),
+        ("claude", ProvedorClaude),
+        ("qualquer-outro", ProvedorGemini),
+    ],
 )
 def test_o_provedor_do_teo_e_escolhido_por_configuracao(escolhido: str, esperado: type) -> None:
     """RN-170 — o provedor real só é montado aqui, no servidor; o teste usa o roteirizado.

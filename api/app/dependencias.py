@@ -19,6 +19,7 @@ from app.infra.play import VerificadorDePlay, obter_verificador
 from app.infra.rtdn import ConferenteDeEmpurrao, ConferenteDoGoogle
 from app.servicos import assinatura
 from app.teo.provedor import ProvedorDeModelo, ProvedorGemini
+from app.teo.provedor_claude import ProvedorClaude
 from app.teo.provedor_openai import ProvedorOpenAI
 
 _NAO_AUTENTICADO = HTTPException(
@@ -66,6 +67,8 @@ def obter_provedor(configuracoes: Config) -> ProvedorDeModelo:
     """
     if configuracoes.teo_provedor == "openai":
         return ProvedorOpenAI(configuracoes)
+    if configuracoes.teo_provedor == "claude":
+        return ProvedorClaude(configuracoes)
     return ProvedorGemini(configuracoes)
 
 
