@@ -86,7 +86,11 @@ TETO_DE_DISPENSAS = 230
 #: 245 → 205: a `LojaDoPlay` saiu do bloco. Ela é testada com um plugin falso, porque é nela
 #: que se decide qual item vai para a compra — e testar só a decisão, sem a ligação, deixava
 #: passar a volta de `itens.first`, que cobrava sem o mês grátis.
-TETO_DE_LINHAS_IGNORADAS = 205
+#:
+#: 205 → 222: o `AnunciosDoAdMob` passou a ter uma faixa por tela e a tentar de novo a que não
+#: veio. As linhas a mais só falam com o `BannerAd`, que não existe fora do aparelho; a decisão
+#: que é do app — qual tela pede qual faixa — tem teste em `casca_test.dart`.
+TETO_DE_LINHAS_IGNORADAS = 222
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:
