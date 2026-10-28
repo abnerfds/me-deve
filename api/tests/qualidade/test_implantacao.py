@@ -124,7 +124,6 @@ _OBRIGATORIAS_DE_PRODUCAO = {
     "BANCO_SENHA": "senha0de0teste",
     "JWT_SEGREDO": "x" * 32,
     "RESEND_API_KEY": "re_teste",
-    "GEMINI_API_KEY": "chave-de-teste",
     "PLAY_CONTA_DE_SERVICO": "{}",
 }
 #: Tudo o que os dois compose interpolam: nada disso pode vir do ambiente de quem roda o teste.
@@ -210,6 +209,17 @@ def producao_renderizado(tmp_path_factory: pytest.TempPathFactory) -> dict[str, 
     saida = _renderizar(env, COMPOSE, PRODUCAO)
     assert saida.returncode == 0, saida.stderr
     return json.loads(saida.stdout)  # type: ignore[no-any-return]
+
+
+def test_a_producao_exige_a_chave_do_teo_sem_fixar_o_provedor(
+    producao_renderizado: dict[str, Any],
+) -> None:
+    """Quem exige a chave é a API (`teo_exigir_chave`), pela escolha de `TEO_PROVEDOR`.
+
+    O compose exigia a do Gemini fixa: quem usa o Claude tinha de manter uma chave inútil.
+    """
+    ambiente = producao_renderizado["services"]["api"]["environment"]
+    assert ambiente["TEO_EXIGIR_CHAVE"] == "1"
 
 
 def test_a_producao_confia_no_nginx_sem_ninguem_lembrar(

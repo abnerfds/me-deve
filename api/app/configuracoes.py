@@ -10,7 +10,7 @@ import json
 from functools import lru_cache
 from ipaddress import IPv4Network, IPv6Network, ip_address, ip_network
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 #: Schema exclusivo do Me Deve. O Postgres é compartilhado com outra aplicação do usuário —
@@ -88,6 +88,30 @@ class Configuracoes(BaseSettings):
     #: a validação recusa — nunca concede Pro por omissão.
     play_pacote: str = "br.com.medeve.app"
     play_conta_de_servico: str = ""
+
+    #: Ligado no compose de produção. A chave obrigatória é a do provedor escolhido, e o compose
+    #: não sabe dizer "a chave de quem `TEO_PROVEDOR` escolheu" — exigir a do Gemini fixa obrigava
+    #: quem usa o Claude a manter uma chave que não serve para nada.
+    teo_exigir_chave: bool = False
+
+    @model_validator(mode="after")
+    def _chave_do_teo_presente(self) -> Configuracoes:
+        if self.teo_exigir_chave and not self.chave_do_teo:
+            variavel = {"openai": "OPENAI_API_KEY", "claude": "ANTHROPIC_API_KEY"}.get(
+                self.teo_provedor, "GEMINI_API_KEY"
+            )
+            raise ValueError(
+                f"defina {variavel} no ENV_PRODUCAO (secret do GitHub) — "
+                f"o Téo de produção é o {self.teo_provedor}"
+            )
+        return self
+
+    @property
+    def chave_do_teo(self) -> str:
+        """A chave do provedor que `teo_provedor` escolhe — o Gemini quando o nome é outro."""
+        return {"openai": self.openai_api_key, "claude": self.anthropic_api_key}.get(
+            self.teo_provedor, self.gemini_api_key
+        )
 
     @property
     def proxies(self) -> ProxiesConfiaveis:

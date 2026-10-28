@@ -22,6 +22,7 @@ from fastapi.routing import APIRoute
 from httpx import AsyncClient
 from starlette.routing import BaseRoute, Mount
 
+from app.configuracoes import Configuracoes, obter_configuracoes
 from tests.api.conftest import Conta
 from tests.api.test_paginas_executadas import script_da_pagina
 
@@ -386,3 +387,26 @@ async def test_a_pagina_roda_sob_a_propria_csp(cliente: AsyncClient, caminho: st
         # E o aviso já nasce dizendo o que fazer: com o arquivo do script perdido no caminho, o
         # `<noscript>` não aparece, e sem isto a pessoa via só um botão cinza, sem motivo.
         assert marcacao.aviso_inicial, "o botão nasce desligado sem dizer por quê"
+
+
+@pytest.mark.parametrize(
+    ("provedor", "nome"),
+    [("gemini", "Google (Gemini)"), ("openai", "OpenAI"), ("claude", "Anthropic (Claude)")],
+)
+async def test_a_politica_nomeia_quem_de_fato_recebe_o_texto_do_teo(
+    aplicacao: FastAPI,
+    cliente: AsyncClient,
+    configuracoes: Configuracoes,
+    provedor: str,
+    nome: str,
+) -> None:
+    """Trocar `TEO_PROVEDOR` troca quem recebe a conversa — e a política acompanha sozinha."""
+    escolhido = configuracoes.model_copy(update={"teo_provedor": provedor})
+    aplicacao.dependency_overrides[obter_configuracoes] = lambda: escolhido
+
+    pagina = (await cliente.get("/privacidade")).text
+
+    assert f"<b>{nome}</b>" in pagina
+    outros = {"Google (Gemini)", "OpenAI", "Anthropic (Claude)"} - {nome}
+    assert not any(f"<b>{o}</b>" in pagina for o in outros)
+    assert "<!--modelo-do-teo-->" not in pagina

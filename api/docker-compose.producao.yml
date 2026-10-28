@@ -60,9 +60,11 @@ services:
       # faltar é normal e vira aviso no log; aqui é erro antes de subir.
       JWT_SEGREDO: ${JWT_SEGREDO:?defina JWT_SEGREDO no ENV_PRODUCAO (secret do GitHub) — 32 caracteres ou mais}
       RESEND_API_KEY: ${RESEND_API_KEY:?defina RESEND_API_KEY no ENV_PRODUCAO (secret do GitHub) — o e-mail de senha}
-      # O Téo de produção é o Gemini (`TEO_PROVEDOR` no padrão). Trocar para a OpenAI pede trocar
-      # esta linha pela da `OPENAI_API_KEY` — e a política de privacidade, que nomeia o Google.
-      GEMINI_API_KEY: ${GEMINI_API_KEY:?defina GEMINI_API_KEY no ENV_PRODUCAO (secret do GitHub) — o Téo}
+      # A chave do Téo é a do provedor que `TEO_PROVEDOR` escolhe (Gemini, OpenAI ou Claude), e o
+      # compose não sabe exigir "a de quem foi escolhido": quem recusa subir sem ela é a própria
+      # API (`teo_exigir_chave` em `configuracoes.py`). Trocar de provedor pede também a política
+      # de privacidade nomeando quem recebe o texto do Téo.
+      TEO_EXIGIR_CHAVE: "1"
       PLAY_CONTA_DE_SERVICO: ${PLAY_CONTA_DE_SERVICO:?defina PLAY_CONTA_DE_SERVICO no ENV_PRODUCAO (secret do GitHub) — o Pro}
       # Quem escreve o `X-Forwarded-For` é o nginx da VM, e ele chega à API pelo gateway desta
       # rede (`10.77.0.1`): o nginx fala com `127.0.0.1:8000`, e o Docker entrega a conexão com

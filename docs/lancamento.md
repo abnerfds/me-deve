@@ -138,8 +138,8 @@ O que ele tem que ter:
 | `BANCO_SENHA` | `openssl rand -hex 24` — só letras e números, porque entra na URL do banco |
 | `JWT_SEGREDO` | `openssl rand -base64 48` |
 | `RESEND_API_KEY` | a chave do Resend |
-| `GEMINI_API_KEY` | a chave do Gemini |
-| `TEO_PROVEDOR`, `ANTHROPIC_API_KEY` | só para o Téo usar o Claude: `claude` e a chave da Anthropic (de uma organização da empresa). O modelo padrão é o Haiku 5.5 (`ANTHROPIC_MODELO`). Antes, a política de privacidade e a Segurança dos dados do Play passam a nomear a Anthropic |
+| `TEO_PROVEDOR` | quem atende o Téo: `gemini` (padrão), `openai` ou `claude` |
+| a chave desse provedor | `GEMINI_API_KEY`, `OPENAI_API_KEY` ou `ANTHROPIC_API_KEY` — só a dele é obrigatória: sem ela a API recusa subir. A do Claude vem de uma organização da empresa; o modelo padrão é o Haiku 5.5 (`ANTHROPIC_MODELO`). A política de privacidade nomeia o provedor sozinha; a Segurança dos dados do Play, não — atualize no Console |
 | `PLAY_CONTA_DE_SERVICO` | `'` + a saída de `jq -c . chave.json` + `'` (aspas simples, uma linha) |
 | `MEDEVE_DOCS` e `BANCO_URL` | **apague as linhas** — a documentação aberta entrega o mapa da API, e a URL do banco é montada pelo compose |
 

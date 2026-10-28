@@ -14,6 +14,8 @@ from __future__ import annotations
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
 
+from app.dependencias import Config
+
 rotas = APIRouter()
 
 #: O contato que aparece nas três páginas de texto — o mesmo que responde o suporte.
@@ -124,7 +126,7 @@ _PRIVACIDADE = _pagina(
     "Política de Privacidade",
     f"""
 <h1>Política de Privacidade</h1>
-<p class="sub">Última atualização: 16 de outubro de 2026.</p>
+<p class="sub">Última atualização: 28 de outubro de 2026.</p>
 
 <h2>O que guardamos</h2>
 <ul>
@@ -158,10 +160,7 @@ escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra
       tela, o áudio do que você fala vai para o serviço de voz do Android, que devolve o texto.
       O Me Deve recebe só o texto: o áudio não passa pelos nossos servidores e não é guardado
       por nós.</li>
-  <li><b>Google (Gemini)</b> — recebe o texto do que você diz ao Téo, as últimas mensagens da
-      conversa e os dados das suas anotações que ele precisa para responder (nomes, valores,
-      datas, atrasos). O Google pode guardar esse conteúdo por um período limitado, conforme os
-      termos da API do Gemini. Quem não usa o Téo não envia nada.</li>
+  <!--modelo-do-teo-->
   <li><b>Google (AdMob)</b> — mostra os anúncios para quem não assina o Pro. Recebe o
       identificador de publicidade do aparelho, o endereço IP (e a região aproximada que ele
       indica) e dados técnicos (modelo, idioma, versão do Android), usados para escolher e medir
@@ -344,10 +343,29 @@ async def termos() -> HTMLResponse:
     return HTMLResponse(_TERMOS)
 
 
+#: Quem recebe o texto do Téo é quem `TEO_PROVEDOR` escolhe — e a política nomeia esse, e só
+#: esse. Fixa, ela continuaria dizendo "Google" depois de o Téo passar a falar com outro.
+_MODELO_DO_TEO = {
+    "gemini": ("Google (Gemini)", "O Google", "da API do Gemini"),
+    "openai": ("OpenAI", "A OpenAI", "da API da OpenAI"),
+    "claude": ("Anthropic (Claude)", "A Anthropic", "comerciais da API da Anthropic"),
+}
+
+
+def _modelo_do_teo(provedor: str) -> str:
+    nome, quem, termos = _MODELO_DO_TEO.get(provedor, _MODELO_DO_TEO["gemini"])
+    return f"""<li><b>{nome}</b> — recebe o texto do que você diz ao Téo, as últimas mensagens da
+      conversa e os dados das suas anotações que ele precisa para responder (nomes, valores,
+      datas, atrasos). {quem} pode guardar esse conteúdo por um período limitado, conforme os
+      termos {termos}. Quem não usa o Téo não envia nada.</li>"""
+
+
 @rotas.get("/privacidade", response_class=HTMLResponse, include_in_schema=False)
-async def privacidade() -> HTMLResponse:
+async def privacidade(cfg: Config) -> HTMLResponse:
     """Idem. O Play recusa a publicação sem uma política acessível fora do app."""
-    return HTMLResponse(_PRIVACIDADE)
+    return HTMLResponse(
+        _PRIVACIDADE.replace("<!--modelo-do-teo-->", _modelo_do_teo(cfg.teo_provedor))
+    )
 
 
 @rotas.get("/suporte", response_class=HTMLResponse, include_in_schema=False)

@@ -156,3 +156,32 @@ def test_sem_proxies_nada_e_confiavel() -> None:
     """Vazio é o padrão, e vazio quer dizer "não confie em cabeçalho nenhum"."""
     proxies = Configuracoes(banco_url="postgresql+asyncpg://x/y", jwt_segredo="x" * 40).proxies
     assert "127.0.0.1" not in proxies
+
+
+@pytest.mark.parametrize(
+    ("provedor", "campo", "variavel"),
+    [
+        ("gemini", "gemini_api_key", "GEMINI_API_KEY"),
+        ("openai", "openai_api_key", "OPENAI_API_KEY"),
+        ("claude", "anthropic_api_key", "ANTHROPIC_API_KEY"),
+    ],
+)
+def test_em_producao_so_a_chave_do_provedor_escolhido_e_obrigatoria(
+    provedor: str, campo: str, variavel: str
+) -> None:
+    """A produção não sobe sem a chave de quem atende o Téo — e não pede a dos outros."""
+    base = {
+        "banco_url": "postgresql+asyncpg://x/y",
+        "jwt_segredo": "um-segredo-com-pelo-menos-32-caracteres",
+        "teo_provedor": provedor,
+        "gemini_api_key": "",
+        "openai_api_key": "",
+        "anthropic_api_key": "",
+    }
+    with pytest.raises(ValueError, match=variavel):
+        Configuracoes(**base, teo_exigir_chave=True)  # type: ignore[arg-type]
+
+    com_a_chave = Configuracoes(**{**base, campo: "chave"}, teo_exigir_chave=True)  # type: ignore[arg-type]
+    assert com_a_chave.chave_do_teo == "chave"
+    # Fora da produção, faltar a chave é normal: o Téo responde o texto de falha.
+    assert Configuracoes(**base).chave_do_teo == ""  # type: ignore[arg-type]

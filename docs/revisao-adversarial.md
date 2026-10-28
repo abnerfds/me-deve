@@ -1629,3 +1629,7 @@ por mensagem, contra ~US$ 0,019 do Opus, medindo 1.962 tokens de entrada por cha
   ferramenta que age sem confirmação. Vira falha.
 - Não provado ao vivo: com esforço `low`, nenhuma resposta trouxe bloco de raciocínio; a volta
   dele está provada na forma da API, pelos testes.
+- [x] AM05 A chave do Téo obrigatória na produção era a do Gemini, fixa no compose: quem usa o
+  Claude tinha de manter uma chave inútil. O compose liga `TEO_EXIGIR_CHAVE`, e a API recusa subir
+  sem a chave **do provedor escolhido**. E a política de privacidade, que dizia "Google (Gemini)"
+  fixo, passa a nomear quem `TEO_PROVEDOR` escolhe.
