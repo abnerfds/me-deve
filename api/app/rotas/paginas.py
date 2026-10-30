@@ -190,6 +190,38 @@ próprios dados.</p>
 )
 
 
+#: A página da Play Store. É também o site que a ficha da loja declara, e por isso a raiz precisa
+#: existir: é nela que o AdMob e os anunciantes vão procurar o `app-ads.txt`.
+LOJA = "https://play.google.com/store/apps/details?id=br.com.medeve.app"
+
+_INICIO = _pagina(
+    "Anote quem te deve",
+    f"""
+<h1>Me Deve</h1>
+<p class="sub">Lembre quem te deve, sem constrangimento.</p>
+
+<p>Anote empréstimos para amigos e família, acompanhe os pagamentos e cobre pelo WhatsApp com
+uma mensagem pronta. E, se preferir, é só falar: o Téo anota para você.</p>
+
+<p><a href="{LOJA}">Baixar no Google Play</a></p>
+
+<h2>Mais</h2>
+<ul>
+  <li><a href="/suporte">Suporte</a></li>
+  <li><a href="/termos">Termos de Uso</a></li>
+  <li><a href="/privacidade">Política de Privacidade</a></li>
+  <li><a href="/excluir-conta">Excluir a sua conta</a></li>
+</ul>
+""",
+)
+
+#: Quem pode vender os anúncios do app: só a conta do AdMob do dono, direto (IAB app-ads.txt).
+#: O AdMob lê este arquivo na raiz do site que a ficha da Play Store declara; sem ele a entrega
+#: continua, mas parte dos anunciantes não compra. `f08c47fec0942fa0` é o identificador fixo do
+#: Google; o `pub-` é o mesmo do `APPLICATION_ID` do `AndroidManifest.xml`.
+APP_ADS = "google.com, pub-3678564207241079, DIRECT, f08c47fec0942fa0\n"
+
+
 _SUPORTE = _pagina(
     "Suporte",
     f"""
@@ -337,6 +369,18 @@ _SCRIPT_EXCLUIR = """
     }
   });
 """
+
+
+@rotas.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def inicio() -> HTMLResponse:
+    """A raiz do site: o que é o app, onde baixar e as outras páginas."""
+    return HTMLResponse(_INICIO)
+
+
+@rotas.get("/app-ads.txt", include_in_schema=False)
+async def app_ads() -> Response:
+    """O `app-ads.txt` do AdMob. Texto puro: o robô recusa HTML."""
+    return Response(APP_ADS, media_type="text/plain")
 
 
 @rotas.get("/termos", response_class=HTMLResponse, include_in_schema=False)

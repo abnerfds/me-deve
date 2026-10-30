@@ -48,6 +48,33 @@ async def test_as_quatro_paginas_respondem(cliente: AsyncClient, caminho: str, t
     assert "abnerferreira84@gmail.com" in resposta.text
 
 
+async def test_a_raiz_e_o_site_que_a_ficha_da_loja_declara(cliente: AsyncClient) -> None:
+    """A raiz dava 404, e o campo Website da ficha ficava vazio — sem ele não há `app-ads.txt`."""
+    resposta = await cliente.get("/")
+
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"].startswith("text/html")
+    assert "https://play.google.com/store/apps/details?id=br.com.medeve.app" in resposta.text
+    for caminho in ("/suporte", "/termos", "/privacidade", "/excluir-conta"):
+        assert f'href="{caminho}"' in resposta.text
+
+
+async def test_o_app_ads_txt_autoriza_so_a_conta_do_admob(cliente: AsyncClient) -> None:
+    """O robô do AdMob lê texto puro, uma linha por vendedor autorizado.
+
+    O `pub-` tem de ser o da conta que serve os anúncios do app — o mesmo do `APPLICATION_ID`
+    no manifesto. Outro número ali autoriza quem não vende, e o próprio dono fica de fora.
+    """
+    resposta = await cliente.get("/app-ads.txt")
+
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"].startswith("text/plain")
+    linhas = resposta.text.strip().splitlines()
+    assert linhas == ["google.com, pub-3678564207241079, DIRECT, f08c47fec0942fa0"]
+    manifesto = (RAIZ / "app/android/app/src/main/AndroidManifest.xml").read_text()
+    assert "ca-app-pub-3678564207241079~" in manifesto
+
+
 async def test_os_enderecos_sao_os_que_o_app_abre(cliente: AsyncClient) -> None:
     """O app é quem diz quais endereços existem — este teste **lê** `links.dart`.
 
@@ -119,11 +146,11 @@ async def test_as_paginas_ficam_fora_do_contrato(cliente: AsyncClient) -> None:
     """São telas, não API: no OpenAPI virariam métodos que o app nunca chamaria."""
     caminhos = (await cliente.get("/openapi.json")).json()["paths"]
 
-    for caminho in ("/termos", "/privacidade", "/suporte", "/excluir-conta"):
+    for caminho in ("/", "/app-ads.txt", "/termos", "/privacidade", "/suporte", "/excluir-conta"):
         assert caminho not in caminhos
 
 
-@pytest.mark.parametrize("caminho", ["/termos", "/privacidade", "/suporte", "/excluir-conta"])
+@pytest.mark.parametrize("caminho", ["/", "/termos", "/privacidade", "/suporte", "/excluir-conta"])
 async def test_as_paginas_publicas_tambem_saem_sem_chave_escapada(
     cliente: AsyncClient, caminho: str
 ) -> None:
@@ -158,7 +185,10 @@ async def test_o_javascript_da_exclusao_tem_sintaxe_valida(cliente: AsyncClient)
 
 #: As páginas HTML que a API serve. Fixa de propósito: quem a confere é a varredura de
 #: `test_o_gate_enxerga_todas_as_paginas`, que pergunta à **aplicação** o que responde HTML.
-PAGINAS = ["/excluir-conta", "/nova-senha", "/privacidade", "/suporte", "/termos"]
+#: Arquivos de texto que o site serve ao lado das páginas — nunca HTML (`test_o_gate_...` confere).
+ARQUIVOS_DE_TEXTO = ["/app-ads.txt"]
+
+PAGINAS = ["/", "/excluir-conta", "/nova-senha", "/privacidade", "/suporte", "/termos"]
 
 #: A cadeia de recuo de cada tipo de recurso: sem a diretiva específica, vale a seguinte.
 _SCRIPT = ("script-src-elem", "script-src", "default-src")
@@ -214,15 +244,20 @@ class _Marcacao(HTMLParser):
         self.botoes_de_envio: list[dict[str, str | None]] = []
         self.campos_com_nome: list[str | None] = []
         self.enderecos: list[str] = []
+        self.links: list[str] = []
         self._dentro_do_script = False
         self._dentro_do_aviso = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         atributos = dict(attrs)
         self.eventos += [nome for nome in atributos if nome.startswith("on")]
-        self.enderecos += [
-            valor for nome, valor in attrs if nome in ("src", "href") and valor is not None
-        ]
+        # O `href` de um `<a>` é para onde a pessoa vai ao tocar, e não algo que a página
+        # carrega: a CSP não o restringe, e o link da Play Store na raiz é de outra origem.
+        alvos = [valor for nome, valor in attrs if nome in ("src", "href") and valor is not None]
+        if tag == "a":
+            self.links += alvos
+        else:
+            self.enderecos += alvos
         if tag == "script":
             self.scripts.append(atributos)
             self._dentro_do_script = True
@@ -295,6 +330,8 @@ async def test_o_gate_enxerga_todas_as_paginas(aplicacao: FastAPI, cliente: Asyn
             html.append(rota.path)
 
     assert sorted(html) == PAGINAS
+    for caminho in ARQUIVOS_DE_TEXTO:
+        assert (await cliente.get(caminho)).headers["content-type"].startswith("text/plain")
 
 
 def test_html_so_nasce_nos_modulos_de_pagina() -> None:
@@ -303,7 +340,8 @@ def test_html_so_nasce_nos_modulos_de_pagina() -> None:
     A varredura por rota não alcança a página que devolve `Response(..., media_type="text/html")`
     com parâmetro no caminho, ou atrás de login: a declaração não diz HTML e o GET anônimo recebe
     JSON. Aqui vale o contrário — HTML só nasce em `pagina.py` e `paginas.py`, e toda rota desses
-    dois arquivos é uma das páginas de `PAGINAS` ou o script de uma delas.
+    dois arquivos é uma das páginas de `PAGINAS`, o script de uma delas ou um dos
+    `ARQUIVOS_DE_TEXTO`.
     """
     app = RAIZ / "api" / "app"
     # Todo jeito de servir HTML que não escreve `text/html`: o tipo vem da extensão do arquivo
@@ -323,7 +361,7 @@ def test_html_so_nasce_nos_modulos_de_pagina() -> None:
         # Só o decorador com o caminho como primeiro argumento — a forma que a regex abaixo lê.
         assert "add_api_route" not in fonte and "path=" not in fonte, arquivo
         for caminho in re.findall(r'@rotas\.\w+\(\s*"([^"]+)"', fonte):
-            assert caminho.removesuffix(".js") in PAGINAS, caminho
+            assert caminho.removesuffix(".js") in PAGINAS or caminho in ARQUIVOS_DE_TEXTO, caminho
 
 
 @pytest.mark.parametrize("caminho", PAGINAS)
@@ -342,7 +380,10 @@ async def test_a_pagina_roda_sob_a_propria_csp(cliente: AsyncClient, caminho: st
     # `'unsafe-inline'`, que a política não dá e não deve dar.
     assert marcacao.inline == [], marcacao.inline
     assert marcacao.eventos == [], marcacao.eventos
-    assert not any(e.lower().startswith("javascript:") for e in marcacao.enderecos)
+    assert not any(e.lower().startswith("javascript:") for e in marcacao.enderecos + marcacao.links)
+    # Link para fora só para a loja, e só por HTTPS.
+    for link in marcacao.links:
+        assert link.startswith(("/", "mailto:", "https://play.google.com/")), link
 
     # Todo endereço que a página carrega é da própria API: nada de outra origem.
     for endereco in marcacao.enderecos:
