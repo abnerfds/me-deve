@@ -24,9 +24,9 @@ class PaginaDeDevedores {
     required this.totalAbertoCentavos,
     required this.totalAbertoFormatado,
     this.totalAtrasadoCentavos = 0,
-    this.totalAtrasadoFormatado = 'R$ 0,00',
+    this.totalAtrasadoFormatado = '',
     this.totalEmDiaCentavos = 0,
-    this.totalEmDiaFormatado = 'R$ 0,00',
+    this.totalEmDiaFormatado = '',
     required this.totalRecebidoCentavos,
     required this.totalRecebidoFormatado,
   });
@@ -179,9 +179,9 @@ class PaginaDeDevedores {
         totalAbertoCentavos: mapValueOfType<int>(json, r'total_aberto_centavos')!,
         totalAbertoFormatado: mapValueOfType<String>(json, r'total_aberto_formatado')!,
         totalAtrasadoCentavos: mapValueOfType<int>(json, r'total_atrasado_centavos') ?? 0,
-        totalAtrasadoFormatado: mapValueOfType<String>(json, r'total_atrasado_formatado') ?? 'R$ 0,00',
+        totalAtrasadoFormatado: mapValueOfType<String>(json, r'total_atrasado_formatado') ?? '',
         totalEmDiaCentavos: mapValueOfType<int>(json, r'total_em_dia_centavos') ?? 0,
-        totalEmDiaFormatado: mapValueOfType<String>(json, r'total_em_dia_formatado') ?? 'R$ 0,00',
+        totalEmDiaFormatado: mapValueOfType<String>(json, r'total_em_dia_formatado') ?? '',
         totalRecebidoCentavos: mapValueOfType<int>(json, r'total_recebido_centavos')!,
         totalRecebidoFormatado: mapValueOfType<String>(json, r'total_recebido_formatado')!,
       );

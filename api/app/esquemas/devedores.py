@@ -113,10 +113,13 @@ class PaginaDeDevedores(BaseModel):
 
     #: `36b` — "Atrasado · 3 pessoas" com o valor embaixo, e a linha de soma do filtro (`39c`).
     #: O em dia é o resto do aberto. Como as contagens, saem da lista **inteira**.
+    #: Os padrões são de compatibilidade (o portão de `test_compatibilidade.py`), e nunca "R$ 0,00":
+    #: o gerador do client Dart escreve o padrão numa string sem escapar o `$`, e o app inteiro
+    #: deixa de compilar.
     total_atrasado_centavos: int = 0
-    total_atrasado_formatado: str = "R$ 0,00"
+    total_atrasado_formatado: str = ""
     total_em_dia_centavos: int = 0
-    total_em_dia_formatado: str = "R$ 0,00"
+    total_em_dia_formatado: str = ""
 
     #: `38c` — "Vence primeiro · sexta" quando ninguém atrasou: em quantos dias vence a próxima
     #: parcela em aberto, e quanto vence nesse dia (somando quem vence junto). Nulo quando

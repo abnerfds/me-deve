@@ -988,7 +988,7 @@
             "type": "integer"
           },
           "total_atrasado_formatado": {
-            "default": "R$ 0,00",
+            "default": "",
             "title": "Total Atrasado Formatado",
             "type": "string"
           },
@@ -998,7 +998,7 @@
             "type": "integer"
           },
           "total_em_dia_formatado": {
-            "default": "R$ 0,00",
+            "default": "",
             "title": "Total Em Dia Formatado",
             "type": "string"
           },
