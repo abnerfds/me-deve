@@ -11,6 +11,7 @@ import respx
 
 from app.configuracoes import Configuracoes
 from app.infra import email
+from app.infra.tabelas import Empresa
 
 
 def _cfg(chave: str = "chave-de-teste") -> Configuracoes:
@@ -28,7 +29,7 @@ async def test_envia_o_link_com_autenticacao_e_destinatario() -> None:
     correio = email.CorreioDoResend(_cfg())
 
     await correio.enviar_link_de_redefinicao(
-        "marina@gmail.com", "https://medeve.atoslogos.com/x?t=abc"
+        "marina@gmail.com", "https://medeve.atoslogos.com/x?t=abc", nome="Marina", empresa=None
     )
 
     pedido = rota.calls.last.request
@@ -37,6 +38,34 @@ async def test_envia_o_link_com_autenticacao_e_destinatario() -> None:
     assert "marina@gmail.com" in corpo
     assert "https://medeve.atoslogos.com/x?t=abc" in corpo
     assert "Criar uma nova senha no Me Deve" in corpo
+    assert "Olá, Marina." in corpo
+
+
+def test_o_rodape_traz_a_empresa_e_o_endereco_quando_houver() -> None:
+    empresa = Empresa(razao_social="Sousa Apps", cnpj="62.385.918/0001-53", endereco=None)
+    sem_endereco = email.montar_redefinicao("Marina", "marina@gmail.com", "https://x/#t=a", empresa)
+    assert "Sousa Apps · CNPJ 62.385.918/0001-53\n" in sem_endereco
+
+    empresa.endereco = "Rua A, 1, Fortaleza, CE"
+    com_endereco = email.montar_redefinicao("Marina", "marina@gmail.com", "https://x/#t=a", empresa)
+    assert "CNPJ 62.385.918/0001-53<br>Rua A, 1, Fortaleza, CE" in com_endereco
+
+
+def test_sem_empresa_cadastrada_o_rodape_fica_so_com_o_contato() -> None:
+    corpo = email.montar_redefinicao("Marina", "marina@gmail.com", "https://x/#t=a", None)
+    assert "CNPJ" not in corpo
+    assert "[[" not in corpo
+    assert "mensagem.\n" in corpo
+
+
+def test_nome_vindo_do_cadastro_nao_vira_html_nem_campo() -> None:
+    """O nome é de quem se cadastrou: um `<a>` nele seria link num e-mail assinado pelo Me Deve."""
+    corpo = email.montar_redefinicao(
+        '<a href="https://golpe">Marina</a> [[link]]', "marina@gmail.com", "https://x/#t=a", None
+    )
+    assert '<a href="https://golpe"' not in corpo
+    assert "&lt;a href=&quot;https://golpe&quot;&gt;Marina&lt;/a&gt; [[link]]" in corpo
+    assert corpo.count("https://x/#t=a") == 3
 
 
 @respx.mock
@@ -51,7 +80,7 @@ async def test_erro_do_resend_nao_passa_despercebido() -> None:
 
     with pytest.raises(email.FalhaAoEnviar):
         await correio.enviar_link_de_redefinicao(
-            "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a"
+            "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a", nome="Marina", empresa=None
         )
 
 
@@ -63,7 +92,7 @@ async def test_rede_fora_tambem_vira_falha_de_envio() -> None:
 
     with pytest.raises(email.FalhaAoEnviar):
         await correio.enviar_link_de_redefinicao(
-            "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a"
+            "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a", nome="Marina", empresa=None
         )
 
 
@@ -73,7 +102,7 @@ async def test_sem_chave_configurada_o_correio_e_silencioso() -> None:
     assert isinstance(correio, email.CorreioSilencioso)
 
     await correio.enviar_link_de_redefinicao(
-        "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a"
+        "marina@gmail.com", "https://medeve.atoslogos.com/x?t=a", nome="Marina", empresa=None
     )
     assert correio.enviados == [("marina@gmail.com", "https://medeve.atoslogos.com/x?t=a")]
 

@@ -8,12 +8,16 @@ Rede nunca é tocada em teste; a verificação com credencial real acontece no s
 
 from __future__ import annotations
 
+import html
 import logging
+import re
 from typing import Protocol
 
 import httpx
 
-from app.configuracoes import Configuracoes
+from app.configuracoes import CONTATO, Configuracoes
+from app.infra.modelo_de_redefinicao import MODELO
+from app.infra.tabelas import Empresa
 
 URL_DO_RESEND = "https://api.resend.com/emails"
 
@@ -29,10 +33,34 @@ class FalhaAoEnviar(Exception):
     """
 
 
+def montar_redefinicao(nome: str, email: str, link: str, empresa: Empresa | None) -> str:
+    """O HTML do e-mail de `11e`.
+
+    Nome e e-mail vêm de quem se cadastrou: escapados, ou um nome com `<a href>` virava link
+    dentro de um e-mail que sai assinado pelo Me Deve. A troca é numa passada só — um nome
+    com `[[link]]` dentro não é preenchido de novo.
+    """
+    rodape = ""
+    if empresa is not None:
+        rodape = f"<br><br>{html.escape(empresa.razao_social)} · CNPJ {html.escape(empresa.cnpj)}"
+        if empresa.endereco:
+            rodape += f"<br>{html.escape(empresa.endereco)}"
+    campos = {
+        "nome": html.escape(nome),
+        "email": html.escape(email),
+        "link": html.escape(link),
+        "contato": html.escape(CONTATO),
+        "empresa": rodape,
+    }
+    return re.sub(r"\[\[(\w+)\]\]", lambda achado: campos[achado[1]], MODELO)
+
+
 class Correio(Protocol):
     """Fronteira de envio. O serviço depende disto, não do Resend."""
 
-    async def enviar_link_de_redefinicao(self, email: str, link: str) -> None:
+    async def enviar_link_de_redefinicao(
+        self, email: str, link: str, *, nome: str, empresa: Empresa | None
+    ) -> None:
         """Manda o e-mail de "esqueci minha senha" (`11e`)."""
 
 
@@ -40,17 +68,14 @@ class CorreioDoResend:
     def __init__(self, configuracoes: Configuracoes) -> None:
         self._configuracoes = configuracoes
 
-    async def enviar_link_de_redefinicao(self, email: str, link: str) -> None:
+    async def enviar_link_de_redefinicao(
+        self, email: str, link: str, *, nome: str, empresa: Empresa | None
+    ) -> None:
         corpo = {
             "from": self._configuracoes.resend_remetente,
             "to": [email],
             "subject": "Criar uma nova senha no Me Deve",
-            "html": (
-                "<p>Oi! Recebemos um pedido para criar uma nova senha no Me Deve.</p>"
-                f'<p><a href="{link}">Criar nova senha</a></p>'
-                "<p>O link vale por 1 hora. Se não foi você, é só ignorar — "
-                "sua senha atual continua valendo.</p>"
-            ),
+            "html": montar_redefinicao(nome, email, link, empresa),
         }
         cabecalhos = {"Authorization": f"Bearer {self._configuracoes.resend_api_key}"}
         try:
@@ -67,7 +92,9 @@ class CorreioSilencioso:
     def __init__(self) -> None:
         self.enviados: list[tuple[str, str]] = []
 
-    async def enviar_link_de_redefinicao(self, email: str, link: str) -> None:
+    async def enviar_link_de_redefinicao(
+        self, email: str, link: str, *, nome: str, empresa: Empresa | None
+    ) -> None:
         self.enviados.append((email, link))
 
 

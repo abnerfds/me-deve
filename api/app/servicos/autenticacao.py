@@ -233,7 +233,12 @@ async def esquecer_senha(
         # O token vai no **fragmento**: o navegador não o envia ao servidor, então ele não entra
         # no log de acesso nem em referer nenhum. Na query, cada clique no link escrevia o token
         # em texto puro no log da API — e quem lesse o log trocaria a senha da conta.
-        await correio.enviar_link_de_redefinicao(email, f"{cfg.url_do_app}/nova-senha#t={token}")
+        await correio.enviar_link_de_redefinicao(
+            email,
+            f"{cfg.url_do_app}/nova-senha#t={token}",
+            nome=usuario.nome,
+            empresa=await sessao.get(tabelas.Empresa, 1),
+        )
     except FalhaAoEnviar:
         # RN-103 — a resposta é 202 exista ou não a conta. Se a falha do fornecedor virasse 500,
         # o endpoint diria quem tem conta: 202 para quem não tem, 500 para quem tem. O log fica

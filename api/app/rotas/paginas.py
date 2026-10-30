@@ -14,13 +14,10 @@ from __future__ import annotations
 from fastapi import APIRouter
 from fastapi.responses import HTMLResponse, Response
 
+from app.configuracoes import CONTATO
 from app.dependencias import Config
 
 rotas = APIRouter()
-
-#: O contato que aparece nas três páginas de texto — o mesmo que responde o suporte.
-#: Provisório, decisão do dono: o Me Deve ainda não tem caixa de e-mail própria no domínio.
-CONTATO = "abnerferreira84@gmail.com"
 
 _ESTILO = """
   :root { color-scheme: light; }

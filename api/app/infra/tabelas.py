@@ -19,6 +19,7 @@ from sqlalchemy import (
     Identity,
     Index,
     MetaData,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -206,6 +207,23 @@ class TokenDeRedefinicao(Base):
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = _criado_em()
+
+
+class Empresa(Base):
+    """Quem assina os e-mails — razão social, CNPJ e endereço do rodapé.
+
+    Mora no banco para mudar sem deploy: é um `UPDATE`. Uma linha só, e a trava é do banco.
+    """
+
+    __tablename__ = "empresa"
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
+    razao_social: Mapped[str] = mapped_column(String(120), nullable=False)
+    cnpj: Mapped[str] = mapped_column(String(18), nullable=False)
+    #: Opcional: sem endereço, o rodapé fica só com a razão social e o CNPJ.
+    endereco: Mapped[str | None] = mapped_column(String(200))
+
+    __table_args__ = (CheckConstraint("id = 1", name="ck_empresa_linha_unica"),)
 
 
 class MensagemDoTeo(Base):

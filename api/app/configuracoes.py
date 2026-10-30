@@ -17,6 +17,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 #: nada aqui pode tocar fora deste schema.
 SCHEMA = "medeve"
 
+#: O contato que aparece nas páginas de texto e no rodapé dos e-mails — o mesmo que responde o
+#: suporte. Provisório, decisão do dono: o Me Deve ainda não tem caixa de e-mail própria no domínio.
+CONTATO = "abnerferreira84@gmail.com"
+
 
 class Configuracoes(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")

@@ -1211,7 +1211,8 @@ _HISTORICAS = {"0001", "0002", "0003", "0004", "0005", "0006"}
 
 #: O que uma migration pode fazer sem que o código anterior quebre ou perca dado. Índice único e
 #: `CHECK` ficam de fora: o código anterior grava o que eles recusariam, e cada gravação vira 500.
-_ADITIVAS = {"add_column", "create_table", "create_index"}
+#: `bulk_insert` só acrescenta linha — a da `empresa`, que o código anterior nem lê.
+_ADITIVAS = {"add_column", "create_table", "create_index", "bulk_insert"}
 
 
 def test_o_rollback_nunca_desfaz_o_schema() -> None:

@@ -19,6 +19,7 @@ from app.dependencias import obter_correio_configurado, obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
 from app.infra.email import CorreioSilencioso, FalhaAoEnviar
+from app.infra.tabelas import Empresa
 from tests.api.conftest import Conta, criar_conta, token_do_link
 from tests.dominio import cenario
 
@@ -553,7 +554,9 @@ async def test_esqueci_senha_responde_202_mesmo_com_o_correio_fora(
     """
 
     class CorreioQuebrado:
-        async def enviar_link_de_redefinicao(self, email: str, link: str) -> None:
+        async def enviar_link_de_redefinicao(
+            self, email: str, link: str, *, nome: str, empresa: object
+        ) -> None:
             raise FalhaAoEnviar("o fornecedor recusou")
 
     aplicacao.dependency_overrides[obter_correio_configurado] = CorreioQuebrado
@@ -567,6 +570,28 @@ async def test_esqueci_senha_responde_202_mesmo_com_o_correio_fora(
     assert inexistente.status_code == 202
     # Mesmo corpo, byte a byte: qualquer diferença já seria um sinal de que a conta existe.
     assert existente.content == inexistente.content
+
+
+async def test_o_email_leva_o_nome_e_a_empresa_que_a_migration_cadastrou(
+    cliente: AsyncClient, aplicacao: FastAPI, marina: Conta
+) -> None:
+    """O rodapé vem da tabela `empresa`: mudar razão social ou endereço é um `UPDATE`."""
+    recebidos: list[tuple[str, Empresa | None]] = []
+
+    class CorreioQueGuarda:
+        async def enviar_link_de_redefinicao(
+            self, email: str, link: str, *, nome: str, empresa: Empresa | None
+        ) -> None:
+            recebidos.append((nome, empresa))
+
+    aplicacao.dependency_overrides[obter_correio_configurado] = CorreioQueGuarda
+
+    await cliente.post("/auth/esqueci-senha", json={"email": marina.email})
+
+    [(nome, empresa)] = recebidos
+    assert nome == "Marina"
+    assert empresa is not None
+    assert (empresa.razao_social, empresa.cnpj) == ("ABNER FERREIRA DE SOUSA", "62.385.918/0001-53")
 
 
 async def test_token_de_redefinicao_desconhecido_responde_401(cliente: AsyncClient) -> None:
