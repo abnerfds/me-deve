@@ -4617,6 +4617,52 @@ void main() {
       expect(enviado.texto, isNull);
     });
 
+    testWidgets('gerar de novo depois de entregar abre o arquivo novo pronto para entregar', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /exportacoes/previa?periodo=tudo', 200, previa())
+        ..responder(
+          'GET /exportacoes/dados.csv?periodo=tudo',
+          200,
+          arquivoExportado(nome: 'me-deve-tudo.csv', resumo: '38 dívidas'),
+        )
+        ..responder(
+          'GET /exportacoes/dados.pdf?periodo=tudo',
+          200,
+          arquivoExportado(nome: 'me-deve-tudo.pdf', resumo: '38 dívidas'),
+        );
+      final montado = montar(api);
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Exportar dados'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar planilha'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Compartilhar'));
+      await tester.pumpAndSettle();
+
+      // A folha de `25b` continua aberta: o segundo arquivo sai dela. A marca de "entregando"
+      // do primeiro ficava ligada, e `25c` nascia girando, com o toque ignorado.
+      await tester.tap(find.text('PDF'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gerar relatório'));
+      await tester.pumpAndSettle();
+      expect(find.text('Relatório pronto'), findsOneWidget);
+      await tester.tap(find.text('Compartilhar'));
+      await tester.pumpAndSettle();
+
+      expect(montado.saidas.arquivos.map((a) => a.nome), [
+        'me-deve-tudo.csv',
+        'me-deve-tudo.pdf',
+      ]);
+    });
+
     testWidgets('RN-145 — sem Pro o botão vira "Assinar pra exportar" e abre o plano', (
       tester,
     ) async {

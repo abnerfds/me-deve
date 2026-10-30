@@ -228,6 +228,27 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
   /// tinha sido ouvido.
   Future<void> _mostrarArquivo(ArquivoExportado arquivo) async {
     final planilha = _recorte.formato == 'csv';
+
+    // Uma entrega por vez. Escrever o arquivo e abrir a folha do sistema leva o tempo de um
+    // segundo toque, e dois `pop` seguidos fechariam `25c` **e** `25b` — a pessoa voltaria para
+    // Ajustes sem entender por quê.
+    //
+    // A marca é **desta** folha, e não do fluxo: guardada no fluxo, ela ficava ligada depois da
+    // primeira entrega, e o segundo arquivo gerado na mesma `25b` abria girando para sempre.
+    var entregando = false;
+    Future<void> entregar(StateSetter refazer) async {
+      if (entregando) return;
+      refazer(() => entregando = true);
+      await ref
+          .read(saidasProvider)
+          .compartilharArquivo(
+            nome: arquivo.nome,
+            conteudo: base64Decode(arquivo.conteudoBase64),
+            tipo: arquivo.tipo,
+          );
+      if (mounted) Navigator.of(context).pop();
+    }
+
     await abrirSheet<void>(
       context,
       (_) => StatefulBuilder(
@@ -236,9 +257,9 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
           nomeDoArquivo: arquivo.nome,
           resumo: '${arquivo.resumo} · ${_tamanho(arquivo.conteudoBase64)}',
           formato: planilha ? 'CSV' : 'PDF',
-          gerando: _entregando,
-          aoCompartilhar: () => unawaited(_entregar(arquivo, refazer)),
-          aoSalvarNoCelular: () => unawaited(_entregar(arquivo, refazer)),
+          gerando: entregando,
+          aoCompartilhar: () => unawaited(entregar(refazer)),
+          aoSalvarNoCelular: () => unawaited(entregar(refazer)),
         ),
       ),
     );
@@ -253,24 +274,6 @@ class _FluxoDeExportarState extends ConsumerState<FluxoDeExportar> {
     // do que o arquivo tem. E acima de mil KB o número volta a ser legível em MB.
     if (bytes < 1024 * 1024) return '${bytes ~/ 1024} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
-  /// Uma entrega por vez. Escrever o arquivo e abrir a folha do sistema leva o tempo de um
-  /// segundo toque, e dois `pop` seguidos fechariam `25c` **e** `25b` — a pessoa voltaria para
-  /// Ajustes sem entender por quê.
-  bool _entregando = false;
-
-  Future<void> _entregar(ArquivoExportado arquivo, StateSetter refazer) async {
-    if (_entregando) return;
-    refazer(() => _entregando = true);
-    await ref
-        .read(saidasProvider)
-        .compartilharArquivo(
-          nome: arquivo.nome,
-          conteudo: base64Decode(arquivo.conteudoBase64),
-          tipo: arquivo.tipo,
-        );
-    if (mounted) Navigator.of(context).pop();
   }
 
   @override
