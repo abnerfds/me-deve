@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A tela de abertura: o fundo do tema e o Téo no meio. O Flutter a remove no primeiro quadro
-     que desenha, então ela existe para que a espera não seja um retângulo branco sem nome. -->
+<!-- `29c` — a abertura é o verde da marca, sem ícone: o Téo e o nome entram no Flutter, que
+     continua deste verde sem salto de cor. No Android 12+ quem desenha é `values-v31`. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/fundo_da_abertura" />
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@drawable/marca" />
-    </item>
 </layer-list>

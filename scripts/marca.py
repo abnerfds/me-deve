@@ -1,12 +1,8 @@
-"""Gera a marca do app — ícone, splash e os assets da ficha do Play.
+"""Gera a marca do app — o ícone e os assets da ficha do Play.
 
 O ícone é o monograma de `30e`: "md" em Figtree 800 bem apertado, branco sobre grafite, com o
 ponto verde encostado no "d" — o ponto final da dívida. Ele é desenhado com as medidas do
 desenho (um quadro de 148) e a mesma fonte que o app carrega.
-
-O splash continua sendo o Téo: `t30` diz que o ícone do splash é sempre ele. O script desenha o
-**repouso** do orbe — dois anéis concêntricos, núcleo e os olhos de barra — com a mesma
-geometria que `orbe_do_teo.dart` pinta na tela, num quadro de 100.
 
 Rodar depois de mexer na paleta ou na geometria:
 
@@ -26,16 +22,8 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 ANDROID = RAIZ / "app/android/app/src/main/res"
 LOJA = RAIZ / "app/marca"
 
-#: Os tokens de `1b`. O verde de ação é a cor da marca; o container é o fundo do ícone.
-ACAO = (25, 122, 52)
-CONTAINER = (230, 244, 234)
 BRANCO = (255, 255, 255)
-#: O fundo claro do app (`1b`), que é o do splash de dia.
-FUNDO_CLARO = (248, 249, 250)
-#: O escuro de `16e`, para o fundo do splash noturno.
-FUNDO_ESCURO = (18, 20, 23)
 VERDE_NOITE = (111, 203, 128)
-OLHO_NOITE = (11, 38, 18)
 
 #: `30e`: o grafite do fundo, o verde do ponto e o fundo escuro da assinatura.
 GRAFITE = (32, 33, 36)
@@ -72,84 +60,6 @@ DENSIDADES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192
 #: importa tem de caber nos 66 do meio. O orbe de 88 de diâmetro entra a 0,52 do lado.
 OCUPACAO_ADAPTATIVO = 0.52
 OCUPACAO_LEGADO = 0.78
-
-
-def _mistura(
-    frente: tuple[int, int, int], fundo: tuple[int, int, int], alfa: float
-) -> tuple[int, int, int]:
-    """Opacidade resolvida na hora de desenhar.
-
-    Os anéis são o mesmo verde a 30% e 55%. Desenhar com canal alfa exigiria compor camadas;
-    como o fundo de cada peça é chapado e conhecido, a mistura sai daqui e o PNG fica sem
-    translucidez nenhuma — que é o que o ícone adaptativo pede da camada de trás.
-    """
-    return tuple(round(f * alfa + b * (1 - alfa)) for f, b in zip(frente, fundo, strict=True))  # type: ignore[return-value]
-
-
-def _orbe(
-    desenho: ImageDraw.ImageDraw,
-    centro: float,
-    escala: float,
-    *,
-    tinta: tuple[int, int, int],
-    fundo: tuple[int, int, int],
-    olho: tuple[int, int, int],
-) -> None:
-    """O Téo em repouso, do jeito que `15a` o desenha."""
-
-    def circulo(raio: float, largura: float | None, cor: tuple[int, int, int]) -> None:
-        r = raio * escala
-        caixa = (centro - r, centro - r, centro + r, centro + r)
-        if largura is None:
-            desenho.ellipse(caixa, fill=cor)
-        else:
-            desenho.ellipse(caixa, outline=cor, width=max(1, round(largura * escala)))
-
-    for raio, traco, opacidade in (ANEL_EXTERNO, ANEL_INTERNO):
-        circulo(raio, traco, _mistura(tinta, fundo, opacidade))
-    circulo(NUCLEO, None, tinta)
-
-    # Os olhos de barra, com a mesma medida de `_olhosDeBarra`: 5 de largura por 14 de altura,
-    # raio 2,5, a 6,5 do centro.
-    for lado in (-1, 1):
-        x = centro + lado * 6.5 * escala
-        meia_largura = 2.5 * escala
-        meia_altura = 7.0 * escala
-        desenho.rounded_rectangle(
-            (x - meia_largura, centro - meia_altura, x + meia_largura, centro + meia_altura),
-            radius=2.5 * escala,
-            fill=olho,
-        )
-
-
-def _peca(
-    lado: int,
-    ocupacao: float,
-    *,
-    fundo: tuple[int, int, int] | None,
-    tinta: tuple[int, int, int],
-    olho: tuple[int, int, int],
-    atras: tuple[int, int, int] | None = None,
-) -> Image.Image:
-    """Uma peça quadrada com o orbe no meio.
-
-    `fundo` é o que a peça **pinta**; `atras` é o que vai ficar atrás dela quando o PNG é
-    transparente — o fundo do tema, no splash, e a cor chapada do ícone adaptativo. Os dois
-    precisam ser dizíveis separadamente: os anéis são o mesmo verde a 30% e 55%, e a mistura
-    tem de ser contra a cor que estará mesmo ali. Misturando sempre contra o container claro, o
-    splash noturno saía com dois anéis verde-menta berrantes sobre um fundo quase preto.
-    """
-    imagem = Image.new("RGBA", (lado, lado), (*fundo, 255) if fundo else (0, 0, 0, 0))
-    # O orbe mede 88 de diâmetro no quadro de 100; a escala parte disso para a ocupação pedida.
-    _orbe(
-        ImageDraw.Draw(imagem),
-        lado / 2,
-        lado * ocupacao / 88,
-        tinta=tinta,
-        fundo=atras or fundo or CONTAINER,
-        olho=olho,
-    )
-    return imagem
 
 
 def _monocromatico(lado: int, ocupacao: float) -> Image.Image:
@@ -329,18 +239,6 @@ def main() -> None:
             ANDROID / f"mipmap-{densidade}/ic_launcher_monochrome.png",
         )
 
-    print("splash — o Téo, cada peça misturada contra o fundo que vai estar mesmo atrás dela")
-    for densidade, lado in DENSIDADES.items():
-        tamanho = round(lado * 2)
-        _gravar(
-            _peca(tamanho, 0.7, fundo=None, atras=FUNDO_CLARO, tinta=ACAO, olho=BRANCO),
-            ANDROID / f"drawable-{densidade}/marca.png",
-        )
-        _gravar(
-            _peca(tamanho, 0.7, fundo=None, atras=FUNDO_ESCURO, tinta=VERDE_NOITE, olho=OLHO_NOITE),
-            ANDROID / f"drawable-night-{densidade}/marca.png",
-        )
-
     print("ficha do Play")
     # Sem canto: o Play aplica a própria máscara, e um canto desenhado viraria borda dupla.
     _gravar(
@@ -348,12 +246,6 @@ def main() -> None:
         LOJA / "icone-512.png",
     )
     _gravar(_destaque().convert("RGB"), LOJA / "destaque-1024x500.png")
-
-    print("fundo escuro do splash, para conferência")
-    _gravar(
-        _peca(512, 0.7, fundo=FUNDO_ESCURO, tinta=VERDE_NOITE, olho=OLHO_NOITE),
-        LOJA / "splash-escuro.png",
-    )
 
 
 if __name__ == "__main__":

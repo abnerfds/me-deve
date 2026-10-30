@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Os tokens de `1b` que o Android precisa fora do Flutter: o fundo do ícone adaptativo e o
-     fundo da tela de abertura. O `values-night` traz os mesmos papéis no "Verde Noite" (`16e`). -->
+<!-- As cores que o Android precisa fora do Flutter: o fundo do ícone adaptativo e o da tela de
+     abertura (`29c`), que é o verde da marca nos dois temas. -->
 <resources>
     <color name="fundo_do_icone">#202124</color>
-    <color name="fundo_da_abertura">#F8F9FA</color>
+    <color name="fundo_da_abertura">#197A34</color>
 </resources>

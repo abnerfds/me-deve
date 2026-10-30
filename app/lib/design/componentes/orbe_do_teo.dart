@@ -79,10 +79,15 @@ class OrbeDoTeo extends StatefulWidget {
     this.lado = 40,
     this.apressado = false,
     this.aoTerminar,
+    this.sobreVerde = false,
     super.key,
   });
 
   final EstadoDoTeo estado;
+
+  /// `29c` — sobre o verde da marca o Téo fica branco, com olhos #197A34. É o único lugar do
+  /// app onde isso acontece.
+  final bool sobreVerde;
 
   /// `22b` — respira a 1,4s em vez de 3,4s, porque há alguém atrasado esperando conversa.
   /// Volta ao normal depois. Para quem desliga animação os dois são o mesmo desenho parado, e
@@ -227,8 +232,8 @@ class _OrbeDoTeoState extends State<OrbeDoTeo>
                 estado: widget.estado,
                 avanco: _controle.value,
                 avancoDaPiscada: _piscar.value,
-                nucleo: cores.acao,
-                sobreNucleo: cores.sobreAcao,
+                nucleo: widget.sobreVerde ? CoresDaMarca.sobreVerde : cores.acao,
+                sobreNucleo: widget.sobreVerde ? CoresDaMarca.verde : cores.sobreAcao,
                 container: cores.containerVerde,
               ),
             ),

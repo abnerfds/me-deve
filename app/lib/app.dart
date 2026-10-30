@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'design/componentes/abertura.dart';
 import 'design/tema.dart';
 import 'estado/avisos.dart';
 import 'estado/tema.dart';
@@ -25,6 +26,9 @@ class AppMeDeve extends ConsumerStatefulWidget {
 
 class _AppMeDeveState extends ConsumerState<AppMeDeve> {
   bool _carregandoSessao = true;
+
+  /// `29c` — a abertura fica até a entrada do Téo pousar, mesmo com a sessão já pronta.
+  bool _entradaPousou = false;
   bool _dentro = false;
 
   /// Trocar o `home` troca só a rota do fundo: o que estava empilhado por cima (`9c`, o detalhe
@@ -114,8 +118,8 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: _carregandoSessao
-          ? const _Abertura()
+      home: _carregandoSessao || !_entradaPousou
+          ? Abertura(aoTerminarAEntrada: () => setState(() => _entradaPousou = true))
           : _dentro
           ? CascaDoApp(aoSairDaConta: _sair)
           : FluxoDaConta(
@@ -123,14 +127,5 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
               aoEntrarNoApp: () => setState(() => _dentro = true),
             ),
     );
-  }
-}
-
-class _Abertura extends StatelessWidget {
-  const _Abertura();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: SizedBox.shrink());
   }
 }

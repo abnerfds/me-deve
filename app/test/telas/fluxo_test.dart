@@ -12,6 +12,7 @@ import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/dados/sessao.dart';
 import 'package:medeve/dados/versao.dart';
+import 'package:medeve/design/componentes/abertura.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/tema.dart';
 import 'package:medeve/estado/avisos.dart';
@@ -23,6 +24,7 @@ import 'package:medeve/telas/onboarding/fluxo.dart';
 import 'package:medeve_api/api.dart';
 
 import '../apoio/fixtures.dart';
+import '../flutter_test_config.dart';
 
 /// Respostas roteirizadas da API. Nenhum teste toca a rede.
 class ApiRoteirizada {
@@ -472,6 +474,23 @@ void main() {
         child: AppMeDeve(key: UniqueKey()),
       );
     }
+
+    testWidgets('`29c` — a abertura fica até a entrada do Téo terminar', (tester) async {
+      comMovimento(tester);
+      await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria()));
+
+      // A sessão vazia carrega na hora, e mesmo assim a abertura segura os 0,9s do `teoAppear`.
+      await tester.pump();
+      await tester.pump(Abertura.duracao - const Duration(milliseconds: 100));
+      expect(find.byType(Abertura), findsOneWidget);
+      expect(find.bySemanticsLabel('Me Deve'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      semMovimento(tester);
+      await tester.pumpAndSettle();
+      expect(find.byType(Abertura), findsNothing);
+      expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
+    });
 
     testWidgets('sem sessão guardada abre o onboarding', (tester) async {
       await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria()));

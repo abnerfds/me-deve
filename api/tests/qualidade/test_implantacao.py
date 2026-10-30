@@ -1119,33 +1119,30 @@ def test_a_restauracao_de_conferencia_nao_sai_da_maquina() -> None:
 RES = RAIZ / "app" / "android" / "app" / "src" / "main" / "res"
 
 
-def _primeiro_opaco(caminho: Path) -> tuple[int, int, int]:
-    """A cor do anel externo: o primeiro pixel opaco varrendo do lado, na altura do centro."""
-    from PIL import Image
+@pytest.mark.parametrize("pasta", ["values-v31", "values-night-v31"])
+def test_a_abertura_do_sistema_e_so_o_verde(pasta: str) -> None:
+    """`29c` — no Android 12+ o sistema desenha a abertura antes do Flutter: só o verde, sem ícone.
 
-    imagem = Image.open(caminho).convert("RGBA")
-    meio = imagem.height // 2
-    for x in range(imagem.width):
-        pixel = imagem.getpixel((x, meio))
-        assert isinstance(pixel, tuple)
-        if pixel[3] > 200:
-            return (pixel[0], pixel[1], pixel[2])
-    raise AssertionError(f"{caminho} não tem pixel opaco no meio")
-
-
-def test_a_marca_do_escuro_foi_misturada_contra_o_escuro() -> None:
-    """Os anéis são o mesmo verde a 30% e 55%, e translucidez tem de virar cor de algum fundo.
-
-    Misturados contra o container claro, saíam dois anéis verde-menta berrantes sobre um fundo
-    quase preto — e o arquivo "para conferência" era o único gerado certo, então olhar para ele
-    não mostrava o defeito. A conferência agora é sobre o que vai no APK.
+    O `night` vence o `v31` na escolha de recurso. Sem a pasta noturna, o escuro caía em
+    `values-night`, sem nada disso: abertura preta com o ícone do app, e depois o salto para o
+    verde do Flutter.
     """
-    escuro = _primeiro_opaco(RES / "drawable-night-xxhdpi" / "marca.png")
-    # Perto do fundo `#121417`, e longe do container claro `#E6F4EA`.
-    assert sum(escuro) < sum((0x60, 0x60, 0x60)), f"o anel do escuro saiu claro demais: {escuro}"
+    estilos = (RES / pasta / "styles.xml").read_text()
+    assert 'windowSplashScreenBackground">@color/fundo_da_abertura<' in estilos
+    assert 'windowSplashScreenAnimatedIcon">@android:color/transparent<' in estilos
 
-    claro = _primeiro_opaco(RES / "drawable-xxhdpi" / "marca.png")
-    assert sum(claro) > sum((0x90, 0x90, 0x90)), f"o anel do claro saiu escuro demais: {claro}"
+
+def test_o_fundo_da_abertura_e_o_verde_do_flutter() -> None:
+    """A abertura nativa emenda na `29c`: as duas cores têm de ser a mesma, ou o salto volta."""
+    nativo = re.search(
+        r'name="fundo_da_abertura">#([0-9A-Fa-f]{6})<', (RES / "values" / "cores.xml").read_text()
+    )
+    flutter = re.search(
+        r"static const verde = Color\(0xFF([0-9A-Fa-f]{6})\)",
+        (RAIZ / "app" / "lib" / "design" / "cores.dart").read_text(),
+    )
+    assert nativo and flutter
+    assert nativo[1].upper() == flutter[1].upper()
 
 
 def test_o_icone_monocromatico_tem_a_forma_no_alfa() -> None:

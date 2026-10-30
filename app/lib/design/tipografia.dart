@@ -662,6 +662,14 @@ abstract final class Tipos {
     height: 1,
   );
 
+  /// 44/800 — "Me Deve" na abertura (`29c`), ao lado do Téo.
+  static final nomeDaAbertura = _base.copyWith(
+    fontSize: 44,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1,
+    height: 1,
+  );
+
   /// 19/800 — "Me Deve" ao lado do selo.
   static final nomeDaMarca = _base.copyWith(
     fontSize: 19,

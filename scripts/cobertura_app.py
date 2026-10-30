@@ -76,7 +76,9 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 230 → 232: o Início verde (`36b` a `39f`) trocou o topo, os chips e o cartão antigos por
 #: componentes novos; são construtores `const` a mais, e nenhum ramo.
-TETO_DE_DISPENSAS = 232
+#:
+#: 232 → 233: a abertura `29c`, um construtor `const`.
+TETO_DE_DISPENSAS = 233
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
