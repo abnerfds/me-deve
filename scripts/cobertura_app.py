@@ -73,7 +73,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: O teste que congela a **forma** de cada dispensa mora em `api/tests/qualidade/test_exclusoes.py`
 #: e roda sempre; este teto é a metade que precisa do lcov, e por isso vive aqui, onde o CI o
 #: executa.
-TETO_DE_DISPENSAS = 230
+#:
+#: 230 → 232: o Início verde (`36b` a `39f`) trocou o topo, os chips e o cartão antigos por
+#: componentes novos; são construtores `const` a mais, e nenhum ramo.
+TETO_DE_DISPENSAS = 232
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

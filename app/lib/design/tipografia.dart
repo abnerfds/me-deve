@@ -651,4 +651,72 @@ abstract final class Tipos {
 
   /// 14/400 — a explicação do convite (`4f`).
   static final corpoDoConvite = _base.copyWith(fontSize: 14, height: 1.5);
+
+  // `36b` a `39f` — o Início verde.
+
+  /// 17/800 — o "md" do selo do topo.
+  static final seloDaMarca = _base.copyWith(
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1,
+    height: 1,
+  );
+
+  /// 19/800 — "Me Deve" ao lado do selo.
+  static final nomeDaMarca = _base.copyWith(
+    fontSize: 19,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+    height: 1,
+  );
+
+  /// 13/600 — "Ainda tenho a receber" no topo aberto.
+  static final rotuloSobreVerde = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+
+  /// 12/600 — os rótulos do par e o do topo encolhido.
+  static final rotuloMiudoSobreVerde = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 15/700 — os valores do par Recebido / Atrasado.
+  static final valorSobreVerde = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  /// 14/500 — a frase do topo da conta nova (`38a`).
+  static final fraseSobreVerde = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+  );
+
+  /// 14/700 — "Quem me deve" no alto da folha.
+  static final tituloDaFolha = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 13/600 — "Quitados · 12 →".
+  static final linkDaFolha = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
+
+  /// 13/700 — os chips da folha (`39a`).
+  static final chipDaFolha = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
+
+  /// 14/700 — a inicial no círculo de 36.
+  static final inicialDaLinha = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 16/600 — o nome na linha.
+  static final nomeDaLinha = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w600);
+
+  /// 12/600 — o prazo no canto da linha, e a linha de soma do filtro (`39c`).
+  static final prazoDaLinha = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 14/600 — "3 de 8 pessoas · Ver todas" (`39c`).
+  static final rodapeDoFiltro = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
+
+  /// 22/800 — "Ninguém te deve nada — ainda." (`38a`).
+  static final tituloDaFolhaVazia = _base.copyWith(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    height: 1.25,
+  );
+
+  /// 15/400 — a explicação da conta nova.
+  static final corpoDaFolhaVazia = _base.copyWith(fontSize: 15, height: 1.5);
+
+  /// 15/700 — "ou conte pro Téo, por voz".
+  static final linkDaFolhaVazia = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 }

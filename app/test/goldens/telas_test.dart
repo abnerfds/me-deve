@@ -81,25 +81,8 @@ Future<void> retratar(
 void main() {
   setUpAll(carregarFontes);
 
-  testWidgets('5a — Início com o retrato canônico', (tester) async {
-    await retratar(
-      tester,
-      TelaInicio(
-        hoje: DateTime(2026, 8, 27),
-        estado: EstadoDoInicio.comDados,
-        nome: 'Marina',
-        pagina: inicio.retrato,
-        aoAbrirDevedor: (_) {},
-        aoNovaDivida: () {},
-        aoAbrirQuitados: () {},
-        aoTrocarAba: (_) {},
-        aoAbrirTeo: () {},
-        aoTentarDeNovo: () {},
-      ),
-      '5a-inicio',
-    );
-  });
-
+  // `36b` a `39f` — o Início verde mora em `inicio_verde_test.dart`; aqui ficam a busca e o
+  // carregando, que o desenho novo não redesenhou.
   testWidgets('27a — Início com uma busca ativa', (tester) async {
     // O estado com a linha "Mostrando …/Limpar", que ganhou alvo de toque de verdade e nunca
     // tinha sido retratado: a lista só aparecia sem busca.
@@ -121,24 +104,6 @@ void main() {
         aoTentarDeNovo: () {},
       ),
       '27a-inicio-buscando',
-    );
-  });
-
-  testWidgets('1f — Início vazio', (tester) async {
-    await retratar(
-      tester,
-      TelaInicio(
-        hoje: DateTime(2026, 8, 27),
-        estado: EstadoDoInicio.vazio,
-        nome: 'Marina',
-        aoAbrirDevedor: (_) {},
-        aoNovaDivida: () {},
-        aoAbrirQuitados: () {},
-        aoTrocarAba: (_) {},
-        aoAbrirTeo: () {},
-        aoTentarDeNovo: () {},
-      ),
-      '1f-vazio',
     );
   });
 
@@ -810,26 +775,6 @@ void main() {
   // `t16` — "Verde Noite". As mesmas telas do claro, na outra pele: layout, medidas e raios são
   // idênticos, e é justamente por isso que o retrato vale — o que muda tem que ser só a cor.
   // ---------------------------------------------------------------------------
-
-  testWidgets('16a — Início no escuro', (tester) async {
-    await retratar(
-      tester,
-      TelaInicio(
-        hoje: DateTime(2026, 8, 27),
-        estado: EstadoDoInicio.comDados,
-        nome: 'Marina',
-        pagina: inicio.retrato,
-        aoAbrirDevedor: (_) {},
-        aoNovaDivida: () {},
-        aoAbrirQuitados: () {},
-        aoTrocarAba: (_) {},
-        aoAbrirTeo: () {},
-        aoTentarDeNovo: () {},
-      ),
-      '16a-inicio-escuro',
-      paleta: paletaEscura,
-    );
-  });
 
   testWidgets('16b — detalhe no escuro', (tester) async {
     await retratar(

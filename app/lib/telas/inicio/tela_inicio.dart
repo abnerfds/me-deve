@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import '../../estado/avisos.dart';
 import '../../estado/momento_do_teo.dart';
 import 'package:medeve_api/api.dart';
-import '../../dados/dinheiro.dart';
 
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/inicio.dart';
+import '../../design/componentes/inicio_verde.dart';
+import '../../dados/prazos.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
-import '../../design/icones.dart';
 import '../../design/tipografia.dart';
 
 /// O que o Início está mostrando neste instante.
@@ -143,162 +143,253 @@ class _TelaInicioState extends State<TelaInicio> {
       );
     }
 
+    // `38a` — a conta nova não tem lista, nem FAB, nem anúncio: o botão grande já anota.
+    final contaNova = widget.estado == EstadoDoInicio.vazio && widget.busca.isEmpty;
     final comAnuncio = widget.mostrarAnuncio && widget.estado == EstadoDoInicio.comDados;
+    final comFab = widget.estado != EstadoDoInicio.carregando && !contaNova;
 
     return Scaffold(
-      backgroundColor: context.cores.fundo,
+      // `36b` — o verde é da marca, igual nos dois temas, e chega até a borda de cima.
+      backgroundColor: CoresDaMarca.verde,
       // O FAB entra na pilha, não em `floatingActionButton`: o `endFloat` padrão o encosta no
       // fim do corpo, ou seja, **em cima** da barra de abas. O desenho o põe acima das barras.
-      body: SafeArea(
-        bottom: false,
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _aoRolar,
-          child: Stack(
+      body: Stack(
+        children: [
+          Column(
             children: [
-              Column(
-                children: [
-                  // Com dados, o topo é o primeiro item da lista e rola junto com ela.
-                  if (widget.estado != EstadoDoInicio.comDados) _topo(),
-                  Expanded(child: _miolo(context)),
-                  // Anúncios só em Início e Resumo — e nunca no estado vazio, onde não há o que
-                  // monetizar e o primeiro uso precisa ser limpo (RN-150).
-                  // O aviso de "Desfazer" fica acima do anúncio e das abas, nunca por cima deles.
-                  ReservaDoAviso(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
-                        BarraDeAbas(
-                          ativa: Aba.inicio,
-                          aoTrocar: widget.aoTrocarAba,
-                          // `11a` não tem o Téo: sem lista não há nada sobre o que perguntar.
-                          aoAbrirTeo: widget.estado == EstadoDoInicio.carregando
-                              ? null
-                              : widget.aoAbrirTeo,
-                          estadoDoTeo: _momento.estado,
-                          teoApressado: _temAtrasado,
-                          aoTerminarAReacao: _momento.terminouAReacao,
-                        ),
-                      ],
-                    ),
+              Expanded(
+                child: SafeArea(
+                  bottom: false,
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: _aoRolar,
+                    child: _miolo(context, contaNova: contaNova),
                   ),
-                ],
-              ),
-              // `11a` não tem FAB: não há o que anotar enquanto a lista não chegou.
-              if (widget.estado != EstadoDoInicio.carregando)
-                Positioned(
-                  right: 20,
-                  bottom:
-                      _alturaDasBarras(comAnuncio) +
-                      Medidas.folgaDoFab +
-                      MediaQuery.viewPaddingOf(context).bottom,
-                  child: ReservaDoAviso(child: BotaoNovaDivida(aoTocar: widget.aoNovaDivida)),
                 ),
+              ),
+              // O aviso de "Desfazer" fica acima das abas e do anúncio, nunca por cima deles.
+              ReservaDoAviso(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    BarraDeAbas(
+                      ativa: Aba.inicio,
+                      aoTrocar: widget.aoTrocarAba,
+                      // `11a` não tem o Téo: sem lista não há nada sobre o que perguntar.
+                      aoAbrirTeo: widget.estado == EstadoDoInicio.carregando
+                          ? null
+                          : widget.aoAbrirTeo,
+                      estadoDoTeo: _momento.estado,
+                      teoApressado: _temAtrasado,
+                      aoTerminarAReacao: _momento.terminouAReacao,
+                      cobreOSistema: !comAnuncio,
+                    ),
+                    // `38e` — o anúncio vem **abaixo** da barra (t24): a barra, o Téo e o FAB
+                    // não mudam de lugar entre quem é Pro e quem não é. Nunca na conta nova
+                    // nem no primeiro uso (RN-150).
+                    if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio, cobreOSistema: true),
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
+          if (comFab)
+            Positioned(
+              right: 20,
+              bottom:
+                  _alturaDasBarras(comAnuncio) +
+                  Medidas.folgaDoFab +
+                  MediaQuery.viewPaddingOf(context).bottom,
+              child: ReservaDoAviso(child: BotaoNovaDivida(aoTocar: widget.aoNovaDivida)),
+            ),
+        ],
       ),
     );
   }
 
-  /// O que fica embaixo do FAB: a faixa de anúncio quando há, e as abas.
+  /// O que fica embaixo do FAB: as abas e a faixa de anúncio quando há.
   ///
   /// A área da navegação do sistema entra por fora, em quem chama: ela é do aparelho, não do
   /// desenho.
   double _alturaDasBarras(bool comAnuncio) =>
       (comAnuncio ? Medidas.alturaBanner : 0) + Medidas.alturaBarraDeAbas;
 
-  /// `22b` — alguém atrasado faz o Téo respirar mais rápido. O aviso continua no card; isto é
-  /// só o que chama a atenção para a barra, e some assim que ninguém mais estiver atrasado.
-  bool get _temAtrasado =>
-      widget.pagina?.devedores.any((devedor) => devedor.diasDeAtraso > 0) ?? false;
+  /// `22b` — alguém atrasado faz o Téo respirar mais rápido; sem atraso ele volta ao repouso
+  /// (`38c`). Conta a lista inteira, e não a página: o atrasado pode estar na segunda levada.
+  bool get _temAtrasado => (widget.pagina?.quantidadeAtrasados ?? 0) > 0;
 
-  Widget _topo() {
-    if (widget.estado == EstadoDoInicio.carregando) return const TopoDoInicioCarregando();
-    final dados = widget.pagina;
-    if (widget.estado != EstadoDoInicio.comDados || dados == null) {
-      return TopoDoInicio(totalFormatado: 'R\$ 0,00', aoBuscar: widget.aoBuscar);
+  Widget _miolo(BuildContext context, {required bool contaNova}) {
+    if (widget.estado == EstadoDoInicio.carregando) {
+      return const Column(
+        children: [
+          TopoVerdeParado(totalFormatado: '', carregando: true),
+          Expanded(child: _Carregando()),
+        ],
+      );
     }
-    return TopoDoInicio(
-      totalFormatado: dados.totalAbertoFormatado,
-      recebidoFormatado: dados.totalRecebidoFormatado,
-      // O percentual vem calculado da API: o arredondamento é RN-042, e uma segunda conta aqui
-      // seria uma segunda versão da regra.
-      percentualRecebido: dados.percentualRecebido,
-      // `27a` — os três chips: dois filtram a lista, o terceiro leva a `11c`.
-      atrasados: dados.quantidadeAtrasados,
-      emDia: dados.quantidadeEmDia,
-      quitados: dados.quantidadeQuitados,
-      filtro: widget.filtro,
-      aoFiltrar: widget.aoFiltrar,
-      aoVerQuitados: widget.aoAbrirQuitados,
-      aoBuscar: widget.aoBuscar,
-    );
-  }
-
-  Widget _vazio(BuildContext context) {
-    return EstadoIlustrado(
-      titulo: 'Ninguém te deve por aqui',
-      descricao:
-          'Quando você emprestar dinheiro, toque no botão verde para anotar. '
-          'A gente lembra por você.',
-      icone: Icones.novaDivida.desenho,
-      corDoCirculo: context.cores.containerVerde,
-      corDaForma: context.cores.acao,
-    );
-  }
-
-  Widget _lista() {
-    final dados = widget.pagina!;
-    final proximo = dados.proximoCursor;
-
-    // O topo rola junto com a lista: é o primeiro item dela, e o único sem margem lateral —
-    // o bloco do saldo vai de borda a borda.
-    const nasMargens = EdgeInsets.symmetric(horizontal: 20);
-
-    return ListView.separated(
-      // `20a` — a folga embaixo é do FAB: sem ela o último card termina debaixo do "+".
-      padding: const EdgeInsets.only(bottom: Medidas.folgaDoFabNaLista),
-      itemCount: dados.devedores.length + 2 + (proximo == null ? 0 : 1),
-      separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
-      itemBuilder: (context, indice) {
-        if (proximo != null && indice == dados.devedores.length + 2) {
-          return Padding(padding: nasMargens, child: _rodapeDaPaginacao(context, dados, proximo));
-        }
-        if (indice == 0) return _topo();
-        if (indice == 1 && widget.busca.isNotEmpty) {
-          return Padding(
-            padding: nasMargens.add(const EdgeInsets.only(top: Medidas.espaco12)),
-            child: _LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
-          );
-        }
-        if (indice == 1) {
-          // `27a` — o cabeçalho da lista saiu: o título vive no topo e "Quitados (N) →" virou o
-          // terceiro chip. Sobra o respiro que a lista tinha antes dele.
-          return const SizedBox(height: Medidas.espaco4);
-        }
-        final devedor = dados.devedores[indice - 2];
-        return Padding(
-          padding: nasMargens,
-          child: CardDeDevedor(
-            nome: devedor.nome,
-            inicial: devedor.inicial,
-            linhaDeContexto: _contexto(devedor),
-            valorFormatado: devedor.saldoFormatado,
-            textoDeStatus: _status(devedor),
-            pagoFormatado: devedor.totalPagoFormatado,
-            percentual: devedor.percentualPago,
-            status: statusDoTexto(devedor.status),
-            // `27a` — quarto estado: já pagou parte e não está atrasada.
-            pagando:
-                devedor.totalPagoCentavos > 0 &&
-                statusDoTexto(devedor.status) == StatusVisual.emDia,
-            aoTocar: () => widget.aoAbrirDevedor(devedor),
+    if (contaNova) {
+      return Column(
+        children: [
+          const TopoVerdeParado(
+            totalFormatado: 'R\$ 0,00',
+            frase: 'Quando alguém te dever, o total aparece aqui.',
           ),
-        );
-      },
+          Expanded(
+            child: FolhaVazia(aoAnotar: widget.aoNovaDivida, aoContarProTeo: widget.aoAbrirTeo),
+          ),
+        ],
+      );
+    }
+    return _lista(context);
+  }
+
+  /// `36b`, `38c`, `39a` a `39f` — o topo que encolhe, a folha que sobe e a lista dentro dela.
+  Widget _lista(BuildContext context) {
+    final dados = widget.pagina;
+    final escala = MediaQuery.textScalerOf(context);
+    final par = dados == null ? const <CelulaDoTopo>[] : _par(dados);
+    final atrasados = dados?.quantidadeAtrasados ?? 0;
+    final emDia = dados?.quantidadeEmDia ?? 0;
+    final devedores = dados?.devedores ?? const <DevedorNaLista>[];
+    final proximo = dados?.proximoCursor;
+
+    return CustomScrollView(
+      slivers: [
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: TopoVerdeDoInicio(
+            medidas: MedidasDoTopoVerde(escala, comPar: par.isNotEmpty),
+            totalFormatado: dados?.totalAbertoFormatado ?? 'R\$ 0,00',
+            par: par,
+            aoBuscar: widget.aoBuscar,
+          ),
+        ),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: CabecalhoDaFolha(
+            escala: escala,
+            quitados: dados?.quantidadeQuitados ?? 0,
+            aoVerQuitados: widget.aoAbrirQuitados,
+            chips: _chips(context, atrasados: atrasados, emDia: emDia),
+          ),
+        ),
+        if (widget.busca.isNotEmpty)
+          SliverToBoxAdapter(
+            child: _NaFolha(
+              child: _LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
+            ),
+          ),
+        if (dados != null && widget.filtro.isNotEmpty)
+          SliverToBoxAdapter(child: _somaDoFiltro(context, dados)),
+        if (devedores.isEmpty && widget.busca.isNotEmpty)
+          SliverToBoxAdapter(child: _semResultado(context)),
+        SliverList.builder(
+          itemCount: devedores.length,
+          itemBuilder: (context, indice) {
+            final devedor = devedores[indice];
+            return LinhaDeDevedor(
+              nome: devedor.nome,
+              inicial: devedor.inicial,
+              valorFormatado: devedor.saldoFormatado,
+              prazo: prazoDaLinha(
+                diasDeAtraso: devedor.diasDeAtraso,
+                diasParaVencer: devedor.diasParaVencer,
+                pagouAlgo: devedor.totalPagoCentavos > 0,
+                percentualPago: devedor.percentualPago,
+                hoje: widget.hoje,
+              ),
+              aoTocar: () => widget.aoAbrirDevedor(devedor),
+            );
+          },
+        ),
+        if (dados != null && proximo != null)
+          SliverToBoxAdapter(child: _NaFolha(child: _rodapeDaPaginacao(context, dados, proximo)))
+        else if (widget.filtro.isNotEmpty && widget.aoFiltrar != null)
+          SliverToBoxAdapter(
+            child: RodapeDoFiltro(
+              texto: '${devedores.length} de ${_pessoas(atrasados + emDia)}',
+              aoVerTodas: () => widget.aoFiltrar!(''),
+            ),
+          ),
+        // A folha vai até o fim da tela, e a última pessoa não fica debaixo do "+".
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: ColoredBox(
+            color: context.cores.folha,
+            child: const SizedBox(height: Medidas.ladoFab + Medidas.folgaDoFab),
+          ),
+        ),
+      ],
     );
   }
+
+  /// `36b` — "Recebido" e, ao lado, o que pede atenção: o atraso, ou o que vence primeiro
+  /// quando ninguém atrasou (`38c`), ou quem está sem prazo quando nada tem data.
+  List<CelulaDoTopo> _par(PaginaDeDevedores dados) {
+    final recebido = CelulaDoTopo('Recebido', dados.totalRecebidoFormatado);
+    final dias = dados.proximoVencimentoDias;
+    final CelulaDoTopo outra;
+    if (dados.quantidadeAtrasados > 0) {
+      outra = CelulaDoTopo(
+        'Atrasado · ${_pessoas(dados.quantidadeAtrasados)}',
+        dados.totalAtrasadoFormatado,
+      );
+    } else if (dias != null) {
+      outra = CelulaDoTopo(
+        'Vence primeiro · ${quandoVence(dias, widget.hoje)}',
+        dados.proximoVencimentoFormatado ?? '',
+      );
+    } else {
+      outra = CelulaDoTopo(
+        'Sem prazo · ${_pessoas(dados.quantidadeEmDia)}',
+        dados.totalEmDiaFormatado,
+      );
+    }
+    return [recebido, outra];
+  }
+
+  /// `39a` — os chips só aparecem quando há o que separar: com todo mundo atrasado, ou todo
+  /// mundo em dia, os três diriam a mesma coisa. Com um filtro ligado eles ficam, porque são o
+  /// caminho de volta.
+  List<ChipDaFolha> _chips(BuildContext context, {required int atrasados, required int emDia}) {
+    final filtrar = widget.aoFiltrar;
+    final filtro = widget.filtro;
+    if (filtrar == null || ((atrasados == 0 || emDia == 0) && filtro.isEmpty)) return const [];
+    return [
+      ChipDaFolha(
+        rotulo: 'Todos · ${atrasados + emDia}',
+        escolhido: filtro.isEmpty,
+        aoTocar: () => filtrar(''),
+      ),
+      ChipDaFolha(
+        rotulo: 'Atrasados · $atrasados',
+        ponto: context.cores.erro,
+        escolhido: filtro == 'atrasados',
+        // Tocar no chip ligado desliga o filtro: é o caminho de volta sem procurar o "Todos".
+        aoTocar: () => filtrar(filtro == 'atrasados' ? '' : 'atrasados'),
+      ),
+      ChipDaFolha(
+        rotulo: 'Em dia · $emDia',
+        ponto: context.cores.textoSecundario,
+        escolhido: filtro == 'em_dia',
+        aoTocar: () => filtrar(filtro == 'em_dia' ? '' : 'em_dia'),
+      ),
+    ];
+  }
+
+  /// `39c` — o que o filtro está mostrando, somado. O total do topo não muda: ele é sempre o
+  /// total geral, e quem resume o recorte é esta linha.
+  Widget _somaDoFiltro(BuildContext context, PaginaDeDevedores dados) {
+    final atrasados = widget.filtro == 'atrasados';
+    return SomaDoFiltro(
+      pessoas: _pessoas(atrasados ? dados.quantidadeAtrasados : dados.quantidadeEmDia),
+      valor: atrasados
+          ? '${dados.totalAtrasadoFormatado} em atraso'
+          : '${dados.totalEmDiaFormatado} em dia',
+      corDoValor: atrasados ? context.cores.erro : context.cores.textoSecundario,
+    );
+  }
+
+  String _pessoas(int quantas) => quantas == 1 ? '1 pessoa' : '$quantas pessoas';
 
   /// O fim da lista quando ainda há mais para vir (RN-072).
   ///
@@ -320,119 +411,98 @@ class _TelaInicioState extends State<TelaInicio> {
     if (pedir != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => pedir(atual, cursor));
     }
-    return const EsqueletoDeCard();
-  }
-
-  /// O erro não passa por aqui: `build` devolve `_erro()` antes de montar a moldura, porque
-  /// `1m` toma a tela inteira — sem abas, sem barra do Téo.
-  Widget _miolo(BuildContext context) {
-    if (widget.estado == EstadoDoInicio.carregando) return const _Carregando();
-    // Buscando, a lista vazia é resultado de recorte — não é a conta vazia de `1f`.
-    if (widget.estado == EstadoDoInicio.vazio) {
-      return widget.busca.isEmpty ? _vazio(context) : _semResultado(context);
-    }
-    return _lista();
+    return const _LinhasDoEsqueleto(quantas: 1);
   }
 
   /// `27a` — a lista vazia depois de uma busca. Sem esta linha, "ninguém aqui" se lê como
   /// "você não tem ninguém", e a pessoa não sabe que o recorte é dela.
   Widget _semResultado(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Ninguém com "${widget.busca}"', style: Tipos.tituloDaLista),
-          const SizedBox(height: Medidas.espaco8),
-          BotaoDeTexto(rotulo: 'Mostrar todo mundo', aoTocar: widget.aoLimparBusca),
-        ],
+    return _NaFolha(
+      child: Padding(
+        padding: const EdgeInsets.only(top: Medidas.espaco16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Ninguém com "${widget.busca}"', style: Tipos.tituloDaLista),
+            const SizedBox(height: Medidas.espaco8),
+            BotaoDeTexto(rotulo: 'Mostrar todo mundo', aoTocar: widget.aoLimparBusca),
+          ],
+        ),
       ),
     );
   }
-
-  /// `27a` — a linha de baixo do cartão: o que já voltou, ou o que ainda não veio.
-  ///
-  /// A observação saiu daqui. Cortada no meio da palavra ("reforma inteira da…") ela não
-  /// informava nada e custava uma linha; vive no detalhe, onde há largura.
-  String _contexto(DevedorNaLista devedor) {
-    if (statusDoTexto(devedor.status) == StatusVisual.quitada) {
-      return 'quitado em ${_diaEMes(devedor.dataDeReferencia)}';
-    }
-    if (devedor.totalPagoCentavos > 0) {
-      // O texto do total emprestado é campo novo (`t27`) e opcional no cliente: de um servidor
-      // anterior ele chega vazio, e a frase acabava na preposição — "pagou R$ 150,00 de ". Os
-      // centavos são obrigatórios desde sempre, então a forma escrita sai deles.
-      final emprestado = devedor.totalEmprestadoFormatado.isEmpty
-          ? formatarDinheiro(devedor.totalEmprestadoCentavos)
-          : devedor.totalEmprestadoFormatado;
-      return 'pagou ${devedor.totalPagoFormatado} de $emprestado';
-    }
-    final dias = devedor.diasParaVencer;
-    if (dias == null) return 'ainda não pagou nada · sem data combinada';
-    return 'ainda não pagou nada · combinado ${_diaEMes(_prazo(devedor))}';
-  }
-
-  /// A data que o prazo aponta, reconstruída dos dias que faltam — é o que a lista traz.
-  DateTime _prazo(DevedorNaLista devedor) => DateTime(
-    widget.hoje.year,
-    widget.hoje.month,
-    // Somando no **calendário**, e não com `Duration`, que são 24h exatas: num aparelho cujo
-    // fuso observa horário de verão, dez dias somados assim caem uma hora antes do dia certo, e
-    // o cartão escreve a véspera do que o servidor combinou.
-    widget.hoje.day + (devedor.diasParaVencer ?? 0),
-  );
-
-  /// `27a` — os quatro estados do cartão, no canto direito da linha do valor.
-  ///
-  /// A cor é o que eles significam: vermelho é atraso e verde é dinheiro que voltou. Um valor
-  /// alto não é vermelho por ser alto.
-  String _status(DevedorNaLista devedor) {
-    final visual = statusDoTexto(devedor.status);
-    if (visual == StatusVisual.atrasada) {
-      return devedor.diasDeAtraso == 1
-          ? '1 dia de atraso'
-          : '${devedor.diasDeAtraso} dias de atraso';
-    }
-    if (visual == StatusVisual.quitada) return 'quitado';
-    // Pagando: pelo menos um pagamento e nada atrasado.
-    if (devedor.totalPagoCentavos > 0) return '${devedor.percentualPago}% pago';
-
-    final dias = devedor.diasParaVencer;
-    // Sem data combinada não existe prazo — e nunca fica vermelho.
-    if (dias == null) return 'sem prazo';
-    if (dias <= 0) return 'vence hoje';
-    if (dias == 1) return 'vence amanhã';
-    return 'vence em $dias dias';
-  }
-
-  String _diaEMes(DateTime data) =>
-      '${data.day.toString().padLeft(2, '0')}/${data.month.toString().padLeft(2, '0')}';
 }
 
-/// `11a` — o skeleton do Início. Toda tela com dado da nuvem tem este widget.estado.
+/// Um pedaço da lista com o fundo e as margens da folha.
+class _NaFolha extends StatelessWidget {
+  const _NaFolha({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: context.cores.folha,
+      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: child),
+    );
+  }
+}
+
+/// `11a` — enquanto a lista não chegou: a folha com as linhas pulsando no lugar das pessoas.
 class _Carregando extends StatelessWidget {
   const _Carregando();
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      children: [
-        // A barra no lugar de "Quem me deve". O `Align` é o que deixa ela ter 110: dentro de
-        // uma lista, o filho recebe a largura inteira como restrição apertada.
-        PulsoDoEsqueleto(
-          construtor: (context, forte, fraca) => Align(
-            alignment: Alignment.centerLeft,
-            child: FaixaDoEsqueleto(cor: forte, largura: 110, altura: 13, raio: 7),
-          ),
-        ),
-        const SizedBox(height: Medidas.espaco12),
-        const EsqueletoDeCard(),
-        const SizedBox(height: Medidas.espaco12),
-        const EsqueletoDeCard(),
-        const SizedBox(height: Medidas.espaco12),
-        const EsqueletoDeCard(),
-      ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(top: 24),
+      decoration: BoxDecoration(color: context.cores.folha, borderRadius: Medidas.raioSheetBorda),
+      child: const SingleChildScrollView(
+        physics: NeverScrollableScrollPhysics(),
+        child: _LinhasDoEsqueleto(quantas: 4),
+      ),
+    );
+  }
+}
+
+/// Linhas de esqueleto com o desenho da linha da folha: o círculo de 36 e duas faixas.
+class _LinhasDoEsqueleto extends StatelessWidget {
+  const _LinhasDoEsqueleto({required this.quantas});
+
+  final int quantas;
+
+  @override
+  Widget build(BuildContext context) {
+    return PulsoDoEsqueleto(
+      construtor: (context, forte, fraca) => Column(
+        children: [
+          for (var i = 0; i < quantas; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(color: fraca, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FaixaDoEsqueleto(cor: forte, largura: 150, altura: 12, raio: 6),
+                        const SizedBox(height: Medidas.espaco8),
+                        FaixaDoEsqueleto(cor: fraca, largura: 90, altura: 12, raio: 6),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

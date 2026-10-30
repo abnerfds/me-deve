@@ -637,17 +637,21 @@ void main() {
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('1 atrasado'));
+      await tester.tap(find.text('Atrasados · 1'));
       await tester.pumpAndSettle();
       expect(api.urls.last.query, contains('filtro=atrasados'));
 
       // O outro chip troca o recorte em vez de somar: são dois recortes, não dois filtros.
-      await tester.tap(find.text('2 em dia'));
+      // A fileira de chips rola para o lado quando não cabe — na fonte larga do teste, e na
+      // fonte grande do aparelho.
+      await tester.ensureVisible(find.text('Em dia · 2'));
+      await tester.tap(find.text('Em dia · 2'));
       await tester.pumpAndSettle();
       expect(api.urls.last.query, contains('filtro=em_dia'));
 
       // Tocar no chip ligado desliga: sem isso a pessoa ficaria presa no recorte.
-      await tester.tap(find.text('2 em dia'));
+      await tester.ensureVisible(find.text('Em dia · 2'));
+      await tester.tap(find.text('Em dia · 2'));
       await tester.pumpAndSettle();
       expect(api.urls.last.query, isEmpty);
     });
@@ -744,7 +748,7 @@ void main() {
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel('1 quitado'));
+      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
       await tester.pumpAndSettle();
 
       expect(find.text('Quitados'), findsOneWidget);
@@ -2462,7 +2466,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('1 quitado'));
+      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ops, algo deu errado'), findsOneWidget);
@@ -2473,7 +2477,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
       // `27a` — o link virou o terceiro chip do topo.
-      expect(find.text('1 quitado →'), findsOneWidget);
+      expect(find.text('Quitados · 1 →'), findsOneWidget);
     });
 
     testWidgets('1k — erro no resumo mostra 1m e tenta de novo', (tester) async {
@@ -2878,7 +2882,7 @@ void main() {
     testWidgets('Quitados', (tester) async {
       final api = comFalhaEm('GET /devedores/quitados');
       await conferirSuporte(tester, api, (tester) async {
-        await tester.tap(find.textContaining('quitado →'));
+        await tester.tap(find.textContaining('Quitados ·'));
         await tester.pumpAndSettle();
       });
     });
@@ -3004,8 +3008,8 @@ void main() {
       // cliente gerado, e os dois chips **sumiam** ao rolar até o fim — com o filtro ligado,
       // some junto o único caminho de volta para a lista inteira.
       expect(find.text('Bruna Lima'), findsOneWidget);
-      expect(find.text('1 atrasado'), findsOneWidget);
-      expect(find.text('2 em dia'), findsOneWidget);
+      expect(find.text('Atrasados · 1'), findsOneWidget);
+      expect(find.text('Em dia · 2'), findsOneWidget);
     });
 
     testWidgets('a levada velha não reescreve a lista já filtrada', (tester) async {
@@ -3028,7 +3032,7 @@ void main() {
 
       // Com a paginação no ar, a pessoa toca no chip: a lista filtrada chega e a tela fica
       // certa. Só então a levada antiga responde.
-      await tester.tap(find.text('1 atrasado'));
+      await tester.tap(find.text('Atrasados · 1'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Bruna Lima'), findsNothing);
@@ -3056,7 +3060,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
 
-      await tester.tap(find.text('1 atrasado'));
+      await tester.tap(find.text('Atrasados · 1'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(milliseconds: 300));
 
@@ -3762,7 +3766,7 @@ void main() {
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
-      await tester.tap(find.bySemanticsLabel('1 quitado'));
+      await tester.tap(find.bySemanticsLabel('Quitados, 1'));
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
       await tester.pumpAndSettle();
@@ -6059,7 +6063,9 @@ void main() {
       await tester.pumpWidget(montar(apiComInicio()).arvore);
       await tester.pumpAndSettle();
 
-      final gesto = await tester.startGesture(tester.getCenter(find.byType(ListView).first));
+      final gesto = await tester.startGesture(
+        tester.getCenter(find.byType(CustomScrollView).first),
+      );
       await gesto.moveBy(const Offset(0, -60));
       await tester.pump();
       expect(momento(tester), EstadoDoTeo.repouso);

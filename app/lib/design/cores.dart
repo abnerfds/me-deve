@@ -48,6 +48,13 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.balaoDoUsuario,
     required this.branco,
     required this.comSombra,
+    required this.folha,
+    required this.contorno,
+    required this.divisorDaLista,
+    required this.textoDeApoio,
+    required this.venceHoje,
+    required this.pontoDeVenceHoje,
+    required this.fundoDoAnuncio,
   });
 
   /// Ação e recebido.
@@ -119,6 +126,25 @@ class Paleta extends ThemeExtension<Paleta> {
   /// o spinner sobre o verde cheio no claro.
   final Color branco;
 
+  /// `36b` — a folha da lista que sobe sobre o topo verde: o fundo no escuro, branco no claro.
+  final Color folha;
+
+  /// O contorno neutro da folha: a alça, o círculo da inicial e o chip desligado (`39a`).
+  final Color contorno;
+
+  /// O fio entre duas pessoas na folha (`36b`).
+  final Color divisorDaLista;
+
+  /// A inicial no círculo e o texto do chip desligado — um degrau acima do secundário.
+  final Color textoDeApoio;
+
+  /// `t39` — "vence hoje": âmbar, porque ainda não é atraso. O ponto é o âmbar de aviso.
+  final Color venceHoje;
+  final Color pontoDeVenceHoje;
+
+  /// `38e` — a faixa de anúncio, um tom abaixo da barra para não se confundir com o app.
+  final Color fundoDoAnuncio;
+
   /// Se as sombras existem nesta pele.
   ///
   /// No escuro elas somem no fundo, e o desenho troca sombra por superfície mais clara. Guardar
@@ -162,6 +188,13 @@ const paletaClara = Paleta(
   balaoDoUsuario: Color(0xFF197A34),
   branco: Color(0xFFFFFFFF),
   comSombra: true,
+  folha: Color(0xFFFFFFFF),
+  contorno: Color(0xFFDADCE0),
+  divisorDaLista: Color(0xFFEEF0F1),
+  textoDeApoio: Color(0xFF3C4043),
+  venceHoje: Color(0xFF7A5900),
+  pontoDeVenceHoje: Color(0xFFF9AB00),
+  fundoDoAnuncio: Color(0xFFF1F3F4),
 );
 
 /// "Verde Noite", transcrita de `16e`. As razões de contraste anotadas são as do desenho,
@@ -215,7 +248,30 @@ const paletaEscura = Paleta(
   balaoDoUsuario: Color(0xFF1F5A30),
   branco: Color(0xFFFFFFFF),
   comSombra: false,
+  folha: Color(0xFF121417),
+  contorno: Color(0xFF2E3236),
+  divisorDaLista: Color(0xFF1E2124),
+  textoDeApoio: Color(0xFFC6CBCD),
+  venceHoje: Color(0xFFFDD663),
+  pontoDeVenceHoje: Color(0xFFFDD663),
+  fundoDoAnuncio: Color(0xFF0E1013),
 );
+
+/// `36b` — o topo verde do Início, **igual nos dois temas**: é a cor da marca, como o ícone e o
+/// splash. Por isso fica fora da [Paleta], que muda com o tema.
+abstract final class CoresDaMarca {
+  /// O verde do topo. Texto branco por cima a 5,4:1.
+  static const verde = Color(0xFF197A34);
+
+  /// O texto grande sobre o verde.
+  static const sobreVerde = Color(0xFFFFFFFF);
+
+  /// Rótulos e centavos sobre o verde, a 4,8:1.
+  static const apoioSobreVerde = Color(0xFFE6F4EA);
+
+  /// O ponto do selo "md" (`t31`).
+  static const pontoDoSelo = Color(0xFF6FCB80);
+}
 
 /// A paleta desta tela.
 ///

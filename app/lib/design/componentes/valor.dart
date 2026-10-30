@@ -19,6 +19,9 @@ class ValorGrande extends StatelessWidget {
     this.peso = FontWeight.w800,
     this.entressinal = -0.5,
     this.entrelinha,
+    this.proporcaoDosCentavos = 0.6,
+    this.corDosCentavos,
+    this.pesoDosCentavos,
     super.key,
   });
 
@@ -37,6 +40,13 @@ class ValorGrande extends StatelessWidget {
   /// A caixa do número. Nula usa a que a Figtree dá naturalmente, que é o que os artboards
   /// medem em toda parte; `27b` é o único que declara outra — 1,15 no herói do detalhe.
   final double? entrelinha;
+
+  /// O tamanho dos centavos em relação ao inteiro: 60% em `t27`, metade no topo verde (`36b`).
+  final double proporcaoDosCentavos;
+
+  /// `36b` — centavos num tom de apoio e mais leves que o inteiro. Nulos, herdam os do número.
+  final Color? corDosCentavos;
+  final FontWeight? pesoDosCentavos;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +75,13 @@ class ValorGrande extends StatelessWidget {
             if (centavos.isNotEmpty)
               TextSpan(
                 text: centavos,
-                style: TextStyle(fontSize: tamanho * 0.6),
+                style: TextStyle(
+                  fontSize: tamanho * proporcaoDosCentavos,
+                  color: corDosCentavos,
+                  fontWeight: pesoDosCentavos,
+                  // O aperto é do número: nos centavos menores ele encostaria um no outro.
+                  letterSpacing: corDosCentavos == null ? null : 0,
+                ),
               ),
           ],
         ),

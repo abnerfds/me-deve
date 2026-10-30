@@ -99,6 +99,13 @@ Map<String, dynamic> get lista => {
   // `27a` — as contagens dos dois chips que filtram.
   'quantidade_atrasados': 1,
   'quantidade_em_dia': 2,
+  // `36b` e `38c` — o atraso somado e o que vence primeiro. O Carlos, sozinho, é todo o atraso.
+  'total_atrasado_centavos': 45000,
+  'total_atrasado_formatado': r'R$ 450,00',
+  'total_em_dia_centavos': 0,
+  'total_em_dia_formatado': r'R$ 0,00',
+  'proximo_vencimento_dias': null,
+  'proximo_vencimento_formatado': null,
 };
 
 /// Uma dívida como a API devolve.

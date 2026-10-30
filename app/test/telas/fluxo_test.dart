@@ -499,7 +499,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Lista vazia é `1f`, não uma tela em branco.
-      expect(find.text('Ninguém te deve por aqui'), findsOneWidget);
+      expect(find.text('Ninguém te deve nada — ainda.'), findsOneWidget);
       expect(api.chamadas, contains('GET /devedores'));
     });
 
@@ -673,7 +673,7 @@ void main() {
       // `22a` — o Téo vive na barra de abas, e o disco aparece com ou sem microfone: a
       // permissão é assunto da conversa, não do Início.
       expect(find.bySemanticsLabel(RegExp('^Falar com o Téo')), findsOneWidget);
-      expect(find.bySemanticsLabel('1 quitado'), findsOneWidget);
+      expect(find.bySemanticsLabel('Quitados, 1'), findsOneWidget);
       expect(find.text('Resumo'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
