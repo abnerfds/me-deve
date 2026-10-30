@@ -111,6 +111,19 @@ class PaginaDeDevedores(BaseModel):
     quantidade_atrasados: int = 0
     quantidade_em_dia: int = 0
 
+    #: `36b` — "Atrasado · 3 pessoas" com o valor embaixo, e a linha de soma do filtro (`39c`).
+    #: O em dia é o resto do aberto. Como as contagens, saem da lista **inteira**.
+    total_atrasado_centavos: int = 0
+    total_atrasado_formatado: str = "R$ 0,00"
+    total_em_dia_centavos: int = 0
+    total_em_dia_formatado: str = "R$ 0,00"
+
+    #: `38c` — "Vence primeiro · sexta" quando ninguém atrasou: em quantos dias vence a próxima
+    #: parcela em aberto, e quanto vence nesse dia (somando quem vence junto). Nulo quando
+    #: nenhuma dívida em aberto tem data — aí a célula vira "Sem prazo · N pessoas".
+    proximo_vencimento_dias: int | None = None
+    proximo_vencimento_formatado: str | None = None
+
 
 class ListaDeQuitados(BaseModel):
     """`27e` — quem já acertou, e o total que a lista resume."""

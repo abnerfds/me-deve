@@ -16,11 +16,17 @@ class PaginaDeDevedores {
     this.devedores = const [],
     required this.percentualRecebido,
     required this.proximoCursor,
+    this.proximoVencimentoDias,
+    this.proximoVencimentoFormatado,
     this.quantidadeAtrasados = 0,
     this.quantidadeEmDia = 0,
     required this.quantidadeQuitados,
     required this.totalAbertoCentavos,
     required this.totalAbertoFormatado,
+    this.totalAtrasadoCentavos = 0,
+    this.totalAtrasadoFormatado = 'R$ 0,00',
+    this.totalEmDiaCentavos = 0,
+    this.totalEmDiaFormatado = 'R$ 0,00',
     required this.totalRecebidoCentavos,
     required this.totalRecebidoFormatado,
   });
@@ -30,6 +36,10 @@ class PaginaDeDevedores {
   int percentualRecebido;
 
   String? proximoCursor;
+
+  int? proximoVencimentoDias;
+
+  String? proximoVencimentoFormatado;
 
   int quantidadeAtrasados;
 
@@ -41,6 +51,14 @@ class PaginaDeDevedores {
 
   String totalAbertoFormatado;
 
+  int totalAtrasadoCentavos;
+
+  String totalAtrasadoFormatado;
+
+  int totalEmDiaCentavos;
+
+  String totalEmDiaFormatado;
+
   int totalRecebidoCentavos;
 
   String totalRecebidoFormatado;
@@ -50,11 +68,17 @@ class PaginaDeDevedores {
     _deepEquality.equals(other.devedores, devedores) &&
     other.percentualRecebido == percentualRecebido &&
     other.proximoCursor == proximoCursor &&
+    other.proximoVencimentoDias == proximoVencimentoDias &&
+    other.proximoVencimentoFormatado == proximoVencimentoFormatado &&
     other.quantidadeAtrasados == quantidadeAtrasados &&
     other.quantidadeEmDia == quantidadeEmDia &&
     other.quantidadeQuitados == quantidadeQuitados &&
     other.totalAbertoCentavos == totalAbertoCentavos &&
     other.totalAbertoFormatado == totalAbertoFormatado &&
+    other.totalAtrasadoCentavos == totalAtrasadoCentavos &&
+    other.totalAtrasadoFormatado == totalAtrasadoFormatado &&
+    other.totalEmDiaCentavos == totalEmDiaCentavos &&
+    other.totalEmDiaFormatado == totalEmDiaFormatado &&
     other.totalRecebidoCentavos == totalRecebidoCentavos &&
     other.totalRecebidoFormatado == totalRecebidoFormatado;
 
@@ -64,16 +88,22 @@ class PaginaDeDevedores {
     (devedores.hashCode) +
     (percentualRecebido.hashCode) +
     (proximoCursor == null ? 0 : proximoCursor!.hashCode) +
+    (proximoVencimentoDias == null ? 0 : proximoVencimentoDias!.hashCode) +
+    (proximoVencimentoFormatado == null ? 0 : proximoVencimentoFormatado!.hashCode) +
     (quantidadeAtrasados.hashCode) +
     (quantidadeEmDia.hashCode) +
     (quantidadeQuitados.hashCode) +
     (totalAbertoCentavos.hashCode) +
     (totalAbertoFormatado.hashCode) +
+    (totalAtrasadoCentavos.hashCode) +
+    (totalAtrasadoFormatado.hashCode) +
+    (totalEmDiaCentavos.hashCode) +
+    (totalEmDiaFormatado.hashCode) +
     (totalRecebidoCentavos.hashCode) +
     (totalRecebidoFormatado.hashCode);
 
   @override
-  String toString() => 'PaginaDeDevedores[devedores=$devedores, percentualRecebido=$percentualRecebido, proximoCursor=$proximoCursor, quantidadeAtrasados=$quantidadeAtrasados, quantidadeEmDia=$quantidadeEmDia, quantidadeQuitados=$quantidadeQuitados, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalRecebidoCentavos=$totalRecebidoCentavos, totalRecebidoFormatado=$totalRecebidoFormatado]';
+  String toString() => 'PaginaDeDevedores[devedores=$devedores, percentualRecebido=$percentualRecebido, proximoCursor=$proximoCursor, proximoVencimentoDias=$proximoVencimentoDias, proximoVencimentoFormatado=$proximoVencimentoFormatado, quantidadeAtrasados=$quantidadeAtrasados, quantidadeEmDia=$quantidadeEmDia, quantidadeQuitados=$quantidadeQuitados, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalAtrasadoCentavos=$totalAtrasadoCentavos, totalAtrasadoFormatado=$totalAtrasadoFormatado, totalEmDiaCentavos=$totalEmDiaCentavos, totalEmDiaFormatado=$totalEmDiaFormatado, totalRecebidoCentavos=$totalRecebidoCentavos, totalRecebidoFormatado=$totalRecebidoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -84,11 +114,25 @@ class PaginaDeDevedores {
     } else {
       json[r'proximo_cursor'] = null;
     }
+    if (this.proximoVencimentoDias != null) {
+      json[r'proximo_vencimento_dias'] = this.proximoVencimentoDias;
+    } else {
+      json[r'proximo_vencimento_dias'] = null;
+    }
+    if (this.proximoVencimentoFormatado != null) {
+      json[r'proximo_vencimento_formatado'] = this.proximoVencimentoFormatado;
+    } else {
+      json[r'proximo_vencimento_formatado'] = null;
+    }
       json[r'quantidade_atrasados'] = this.quantidadeAtrasados;
       json[r'quantidade_em_dia'] = this.quantidadeEmDia;
       json[r'quantidade_quitados'] = this.quantidadeQuitados;
       json[r'total_aberto_centavos'] = this.totalAbertoCentavos;
       json[r'total_aberto_formatado'] = this.totalAbertoFormatado;
+      json[r'total_atrasado_centavos'] = this.totalAtrasadoCentavos;
+      json[r'total_atrasado_formatado'] = this.totalAtrasadoFormatado;
+      json[r'total_em_dia_centavos'] = this.totalEmDiaCentavos;
+      json[r'total_em_dia_formatado'] = this.totalEmDiaFormatado;
       json[r'total_recebido_centavos'] = this.totalRecebidoCentavos;
       json[r'total_recebido_formatado'] = this.totalRecebidoFormatado;
     return json;
@@ -127,11 +171,17 @@ class PaginaDeDevedores {
         devedores: DevedorNaLista.listFromJson(json[r'devedores']),
         percentualRecebido: mapValueOfType<int>(json, r'percentual_recebido')!,
         proximoCursor: mapValueOfType<String>(json, r'proximo_cursor'),
+        proximoVencimentoDias: mapValueOfType<int>(json, r'proximo_vencimento_dias'),
+        proximoVencimentoFormatado: mapValueOfType<String>(json, r'proximo_vencimento_formatado'),
         quantidadeAtrasados: mapValueOfType<int>(json, r'quantidade_atrasados') ?? 0,
         quantidadeEmDia: mapValueOfType<int>(json, r'quantidade_em_dia') ?? 0,
         quantidadeQuitados: mapValueOfType<int>(json, r'quantidade_quitados')!,
         totalAbertoCentavos: mapValueOfType<int>(json, r'total_aberto_centavos')!,
         totalAbertoFormatado: mapValueOfType<String>(json, r'total_aberto_formatado')!,
+        totalAtrasadoCentavos: mapValueOfType<int>(json, r'total_atrasado_centavos') ?? 0,
+        totalAtrasadoFormatado: mapValueOfType<String>(json, r'total_atrasado_formatado') ?? 'R$ 0,00',
+        totalEmDiaCentavos: mapValueOfType<int>(json, r'total_em_dia_centavos') ?? 0,
+        totalEmDiaFormatado: mapValueOfType<String>(json, r'total_em_dia_formatado') ?? 'R$ 0,00',
         totalRecebidoCentavos: mapValueOfType<int>(json, r'total_recebido_centavos')!,
         totalRecebidoFormatado: mapValueOfType<String>(json, r'total_recebido_formatado')!,
       );

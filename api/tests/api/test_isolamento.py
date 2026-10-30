@@ -349,6 +349,9 @@ async def test_a_lista_principal_e_os_chips_dela_param_na_conta(
         assert do_bob["quantidade_atrasados"] == 0, caminho
         assert do_bob["quantidade_em_dia"] == 0, caminho
         assert do_bob["quantidade_quitados"] == 0, caminho
+        assert do_bob["total_atrasado_centavos"] == 0, caminho
+        assert do_bob["total_em_dia_centavos"] == 0, caminho
+        assert do_bob["proximo_vencimento_dias"] is None, caminho
 
     # E a dona vê o que é dela: sem isto, o teste passaria com a rota devolvendo vazio sempre.
     dela = (await cliente.get("/devedores", headers=marina.cabecalho)).json()

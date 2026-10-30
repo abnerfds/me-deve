@@ -85,6 +85,17 @@ async def listar(
     total_aberto = sum(d.total_aberto for d in todos)
     total_recebido = sum(d.total_pago for d in todos)
     emprestado = total_aberto + total_recebido
+    total_atrasado = sum(d.total_aberto for d in atrasados)
+    # A próxima coisa a acontecer: a dívida em aberto que vence primeiro, de hoje em diante.
+    # A que já venceu é atraso, e atraso tem a célula dele.
+    a_vencer = [
+        divida
+        for devedor in abertos
+        for divida in devedor.dividas_abertas()
+        if divida.vence_em is not None and divida.vence_em >= hoje
+    ]
+    primeiro = min((d.vence_em for d in a_vencer if d.vence_em is not None), default=None)
+    no_primeiro = sum(d.saldo for d in a_vencer if d.vence_em == primeiro)
     return esquemas.PaginaDeDevedores(
         devedores=[apresentacao.devedor_na_lista(d, hoje) for d in pagina],
         proximo_cursor=proximo,
@@ -96,6 +107,14 @@ async def listar(
         total_recebido_formatado=dinheiro.formatar_reais(total_recebido),
         percentual_recebido=dinheiro.percentual(total_recebido, emprestado) if emprestado else 0,
         quantidade_quitados=len(ordenacao.ordenar_quitados(todos)),
+        total_atrasado_centavos=total_atrasado,
+        total_atrasado_formatado=dinheiro.formatar_reais(total_atrasado),
+        total_em_dia_centavos=total_aberto - total_atrasado,
+        total_em_dia_formatado=dinheiro.formatar_reais(total_aberto - total_atrasado),
+        proximo_vencimento_dias=None if primeiro is None else (primeiro - hoje).days,
+        proximo_vencimento_formatado=None
+        if primeiro is None
+        else dinheiro.formatar_reais(no_primeiro),
     )
 
 

@@ -938,6 +938,28 @@
             ],
             "title": "Proximo Cursor"
           },
+          "proximo_vencimento_dias": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Vencimento Dias"
+          },
+          "proximo_vencimento_formatado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Vencimento Formatado"
+          },
           "quantidade_atrasados": {
             "default": 0,
             "title": "Quantidade Atrasados",
@@ -958,6 +980,26 @@
           },
           "total_aberto_formatado": {
             "title": "Total Aberto Formatado",
+            "type": "string"
+          },
+          "total_atrasado_centavos": {
+            "default": 0,
+            "title": "Total Atrasado Centavos",
+            "type": "integer"
+          },
+          "total_atrasado_formatado": {
+            "default": "R$ 0,00",
+            "title": "Total Atrasado Formatado",
+            "type": "string"
+          },
+          "total_em_dia_centavos": {
+            "default": 0,
+            "title": "Total Em Dia Centavos",
+            "type": "integer"
+          },
+          "total_em_dia_formatado": {
+            "default": "R$ 0,00",
+            "title": "Total Em Dia Formatado",
             "type": "string"
           },
           "total_recebido_centavos": {

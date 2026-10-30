@@ -837,6 +837,57 @@ async def test_os_chips_do_topo_filtram_a_lista(cliente: AsyncClient, marina: Co
     assert sorted(d["nome"] for d in em_dia["devedores"]) == ["Marcos Vinícius", "Tia Joelma"]
 
 
+async def test_o_topo_soma_o_atraso_e_diz_o_que_vence_primeiro(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`36b` e `38c` — "Atrasado · N pessoas" com o valor, e "Vence primeiro" sem atraso.
+
+    O valor que vence primeiro soma quem vence no mesmo dia: é a próxima coisa a acontecer, e
+    não o saldo de uma pessoa. A dívida que já venceu fica de fora — ela é atraso.
+    """
+    await _tres_pessoas(cliente, marina)
+    # Mais uma no mesmo dia do Marcos: o "vence primeiro" soma as duas.
+    await cliente.post(
+        "/dividas",
+        json={
+            "nome": "Rafa Moura",
+            "valor_centavos": 12345,
+            "emprestado_em": "2026-08-01",
+            "vence_em": "2026-09-08",
+        },
+        headers=marina.cabecalho,
+    )
+
+    for caminho in ("/devedores", "/devedores?filtro=atrasados", "/devedores?busca=rafa"):
+        topo = (await cliente.get(caminho, headers=marina.cabecalho)).json()
+        # Da lista inteira, como as contagens: o filtro e a busca não mexem no topo.
+        assert topo["total_atrasado_centavos"] == 50000, caminho
+        assert topo["total_atrasado_formatado"] == "R$ 500,00", caminho
+        assert topo["total_em_dia_centavos"] == 112345, caminho
+        assert topo["total_em_dia_formatado"] == "R$ 1.123,45", caminho
+        # O relógio do teste é 27/08/2026: 08/09 está a doze dias.
+        assert topo["proximo_vencimento_dias"] == 12, caminho
+        assert topo["proximo_vencimento_formatado"] == "R$ 623,45", caminho
+
+
+async def test_sem_data_nenhuma_nao_ha_o_que_vence_primeiro(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`38c` — sem vencimento futuro, a célula vira "Sem prazo · N pessoas", e não um zero."""
+    await cliente.post(
+        "/dividas",
+        json={"nome": "Tia Joelma", "valor_centavos": 39897, "emprestado_em": "2026-08-01"},
+        headers=marina.cabecalho,
+    )
+
+    topo = (await cliente.get("/devedores", headers=marina.cabecalho)).json()
+
+    assert topo["proximo_vencimento_dias"] is None
+    assert topo["proximo_vencimento_formatado"] is None
+    assert topo["total_atrasado_centavos"] == 0
+    assert topo["total_em_dia_formatado"] == "R$ 398,97"
+
+
 async def test_a_busca_do_topo_acha_por_pedaco_do_nome(cliente: AsyncClient, marina: Conta) -> None:
     """`27a` — sem acento e sem caixa: com 36 pessoas, rolar até um nome é o gesto mais caro."""
     await _tres_pessoas(cliente, marina)
