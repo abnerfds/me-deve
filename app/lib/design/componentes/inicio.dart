@@ -65,29 +65,23 @@ class BotaoNovaDivida extends StatelessWidget {
 /// Faixa do banner (`5a`, `1k`): largura da tela × 50dp, adaptativo — não o formato fixo
 /// 320×50 (`12f`). Assinante Pro não vê nenhum anúncio (RN-152).
 class BannerDeAnuncio extends StatelessWidget {
-  const BannerDeAnuncio({this.criativo, this.cobreOSistema = false, super.key});
+  const BannerDeAnuncio({this.criativo, super.key});
 
   /// O anúncio da rede. Enquanto ele não carrega, fica a faixa cinza do desenho — o espaço não
   /// pode pular de tamanho quando o anúncio chega.
   final Widget? criativo;
 
-  /// `38e` — embaixo da barra de abas, a faixa é quem encosta na borda: a navegação do sistema
-  /// fica por cima dela, e não por cima do criativo.
-  final bool cobreOSistema;
-
   @override
   Widget build(BuildContext context) {
-    final sistema = cobreOSistema ? MediaQuery.viewPaddingOf(context).bottom : 0.0;
     return ExcludeSemantics(
       // A faixa tem a altura do desenho (`12f`: "largura da tela × 50dp") e **clipa** o que
       // vier maior: o tamanho adaptativo do AdMob varia de aparelho para aparelho, e um
       // criativo mais alto empurraria a barra do Téo e o FAB, que são posicionados a partir
       // desta altura.
       child: Container(
-        height: Medidas.alturaBanner + sistema,
+        height: Medidas.alturaBanner,
         width: double.infinity,
         clipBehavior: Clip.hardEdge,
-        padding: EdgeInsets.only(bottom: sistema),
         decoration: BoxDecoration(
           color: context.cores.fundoDoAnuncio,
           border: Border(top: BorderSide(color: context.cores.divisor)),
@@ -110,15 +104,10 @@ class BarraDeAbas extends StatelessWidget {
     this.estadoDoTeo = EstadoDoTeo.repouso,
     this.teoApressado = false,
     this.aoTerminarAReacao,
-    this.cobreOSistema = true,
     super.key,
   });
 
   final Aba ativa;
-
-  /// Se a barra cobre a navegação do sistema. Falso quando o anúncio vem **abaixo** dela
-  /// (`38e`): aí é a faixa do anúncio que encosta na borda e cobre o sistema.
-  final bool cobreOSistema;
   final ValueChanged<Aba> aoTrocar;
 
   /// `22a` — o Téo vive no meio da barra, entre Resumo e Ajustes. Nulo onde ele não cabe:
@@ -146,7 +135,7 @@ class BarraDeAbas extends StatelessWidget {
     // até a borda, e sem este padding a barra de abas ia parar debaixo dela: no aparelho, os
     // rótulos "Início", "Resumo" e "Ajustes" apareciam cortados pelos botões do Android. Os
     // goldens rodam numa janela sem áreas do sistema, então nada disso aparecia em teste.
-    final sistema = cobreOSistema ? MediaQuery.viewPaddingOf(context).bottom : 0.0;
+    final sistema = MediaQuery.viewPaddingOf(context).bottom;
 
     return FocusTraversalGroup(
       child: Container(

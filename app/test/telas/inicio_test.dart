@@ -455,15 +455,19 @@ void main() {
       }
     });
 
-    testWidgets('`38e` — o anúncio vem abaixo da barra de abas', (tester) async {
+    testWidgets('o anúncio vem acima da barra, e a barra não sai do lugar', (tester) async {
       usarFrameDoDesign(tester);
+      await tester.pumpWidget(inicio(mostrarAnuncio: false));
+      final barraDoPro = tester.getTopLeft(find.byType(BarraDeAbas)).dy;
+
       await tester.pumpWidget(inicio());
 
-      // RN-150 — o banner aparece, e embaixo da barra: a barra, o Téo e o FAB ficam no mesmo
-      // lugar para quem é Pro e para quem não é.
+      // RN-150 — o banner aparece, e em cima da barra, como no Resumo: a barra fica colada na
+      // borda para quem é Pro e para quem não é.
       final faixa = tester.getTopLeft(find.byType(BannerDeAnuncio)).dy;
       final barra = tester.getTopLeft(find.byType(BarraDeAbas)).dy;
-      expect(faixa, greaterThan(barra));
+      expect(faixa, lessThan(barra));
+      expect(barra, barraDoPro);
     });
 
     testWidgets('RN-150 — nem no vazio, nem no erro, nem no carregando', (tester) async {

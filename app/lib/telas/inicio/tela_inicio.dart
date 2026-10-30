@@ -171,6 +171,10 @@ class _TelaInicioState extends State<TelaInicio> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    // O anúncio vem **acima** da barra, como no Resumo: a barra fica colada na
+                    // borda para todos, Pro ou não. Nunca na conta nova nem no primeiro uso
+                    // (RN-150).
+                    if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio),
                     BarraDeAbas(
                       ativa: Aba.inicio,
                       aoTrocar: widget.aoTrocarAba,
@@ -181,12 +185,7 @@ class _TelaInicioState extends State<TelaInicio> {
                       estadoDoTeo: _momento.estado,
                       teoApressado: _temAtrasado,
                       aoTerminarAReacao: _momento.terminouAReacao,
-                      cobreOSistema: !comAnuncio,
                     ),
-                    // `38e` — o anúncio vem **abaixo** da barra (t24): a barra, o Téo e o FAB
-                    // não mudam de lugar entre quem é Pro e quem não é. Nunca na conta nova
-                    // nem no primeiro uso (RN-150).
-                    if (comAnuncio) BannerDeAnuncio(criativo: widget.anuncio, cobreOSistema: true),
                   ],
                 ),
               ),
