@@ -10,150 +10,404 @@
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>doc-page:not(:defined){visibility:hidden}a{color:#197A34}a:hover{color:#15662D}</style>
+<style>doc-page:not(:defined){visibility:hidden}a{color:#197A34}a:hover{color:#15662D}@media print{[data-spec-label]{display:none}}</style>
 <script src="./doc-page.js"></script>
 </helmet>
-<doc-page margin="16mm">
-  <div slot="header" style="display:flex;justify-content:space-between;gap:16px;font-family:Figtree,sans-serif;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1"><span>Me Deve · Relatório de dívidas</span><span>Tudo · gerado em 30/10/2026 às 17:42</span></div>
-  <div slot="footer" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-family:Figtree,sans-serif;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 1 de 7</span></div>
-  <div style="font-family:Figtree,sans-serif;color:#202124;font-size:12pt;line-height:1.5;font-variant-numeric:tabular-nums">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:8px">
+<doc-page size="a4">
+
+  <div data-spec-label="" style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-family:Figtree,sans-serif;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.5px;text-transform:uppercase;color:#5F6368"><span>Recorte Tudo · páginas 1 a 3 de 7</span><span style="font-weight:600;letter-spacing:0;text-transform:none">Divisórias só na tela — não saem no PDF</span></div>
+
+  <section class="page" data-screen-label="Tudo — resumo e tabela" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · gerado em 30/10/2026 às 17:42</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:18px">
       <div style="min-width:0">
-        <h1 style="margin:0;font-size:26pt;font-weight:800;line-height:1.1;letter-spacing:-.6px;color:#202124">Relatório de dívidas</h1>
-        <p style="margin:10px 0 0;font-size:12pt;line-height:1.5;color:#5F6368">Tudo o que registrei até 30 de outubro de 2026 · todo mundo: 8 pessoas em aberto e 12 que já quitaram</p>
+        <h1 style="margin:0;font-size:24pt;font-weight:800;line-height:1.1;letter-spacing:-.6px;color:#202124">Relatório de dívidas</h1>
+        <p style="margin:8px 0 0;font-size:11pt;line-height:1.45;color:#5F6368">Tudo o que registrei até 30 de outubro de 2026 · todo mundo: 8 pessoas em aberto e 12 que já quitaram.</p>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;padding-top:4px">
-        <div style="width:42px;height:42px;border-radius:11px;background:#197A34;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;letter-spacing:-1.3px">md<span style="display:inline-block;width:5px;height:5px;margin-left:1px;border-radius:3px;background:#6FCB80"></span></div>
-        <span style="font-size:15pt;font-weight:800;letter-spacing:-.3px">Me Deve</span>
-      </div>
-    </div>
-
-    <div style="margin-top:28px;background:#E6F4EA;border-radius:18px;padding:22px 24px 20px;break-inside:avoid">
-      <div style="font-size:11pt;font-weight:600;color:#15662D">Ainda tenho a receber em 30/10/2026</div>
-      <div style="font-size:30pt;font-weight:800;line-height:1.1;letter-spacing:-.8px;color:#202124;margin-top:4px">R$ 989.309,04</div>
-      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:18px;padding-top:16px;border-top:1px solid #6FCB80">
-        <div><div style="font-size:10pt;font-weight:600;color:#15662D">Atrasado · 3 pessoas</div><div style="font-size:13pt;font-weight:700;color:#C5221F;margin-top:2px;white-space:nowrap">R$ 985.931,25</div></div>
-        <div><div style="font-size:10pt;font-weight:600;color:#15662D">Em dia · 5 pessoas</div><div style="font-size:13pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 3.377,79</div></div>
-        <div><div style="font-size:10pt;font-weight:600;color:#15662D">Emprestei</div><div style="font-size:13pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 1.008.807,91</div></div>
-        <div><div style="font-size:10pt;font-weight:600;color:#15662D">Recebi</div><div style="font-size:13pt;font-weight:700;color:#197A34;margin-top:2px;white-space:nowrap">R$ 19.498,87</div></div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;padding-top:2px">
+        <div style="width:38px;height:38px;border-radius:10px;background:#197A34;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:-1.2px">md<span style="display:inline-block;width:5px;height:5px;margin-left:1px;border-radius:3px;background:#6FCB80"></span></div>
+        <span style="font-size:14pt;font-weight:800;letter-spacing:-.3px">Me Deve</span>
       </div>
     </div>
-
-    <h2 style="margin:32px 0 10px;font-size:15pt;font-weight:800;line-height:1.2;color:#202124">Quem me deve</h2>
-    <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35">
+    <div style="margin-top:20px;background:#E6F4EA;border-radius:16px;padding:18px 22px 16px">
+      <div style="font-size:10.5pt;font-weight:600;color:#15662D">Ainda tenho a receber em 30/10/2026</div>
+      <div style="font-size:26pt;font-weight:800;line-height:1.1;letter-spacing:-.7px;color:#202124;margin-top:3px">R$ 989.309,04</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px;padding-top:13px;border-top:1px solid #6FCB80">
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Atrasado · 3 pessoas</div><div style="font-size:12pt;font-weight:700;color:#C5221F;margin-top:2px;white-space:nowrap">R$ 985.931,25</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Em dia · 5 pessoas</div><div style="font-size:12pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 3.377,79</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Emprestei</div><div style="font-size:12pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 1.008.807,91</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Recebi</div><div style="font-size:12pt;font-weight:700;color:#197A34;margin-top:2px;white-space:nowrap">R$ 19.498,87</div></div>
+      </div>
+    </div>
+    <h2 style="margin:22px 0 8px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Quem me deve</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3">
       <thead>
         <tr style="border-bottom:1.5px solid #202124">
-          <th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 8px 0;width:34%;min-width:160px">PESSOA</th>
-          <th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 8px">EMPRESTADO</th>
-          <th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 8px">PAGO</th>
-          <th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 8px">FALTA</th>
-          <th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 8px 16px;line-height:1.2">SITUAÇÃO<br>EM 30/10/2026</th>
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:34%;min-width:150px">PESSOA</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">EMPRESTADO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">PAGO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">FALTA</th>
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 14px;line-height:1.2">SITUAÇÃO<br>EM 30/10/2026</th>
         </tr>
       </thead>
       <tbody>
-        <tr style="border-bottom:1px solid #DADCE0;break-inside:avoid;break-after:avoid"><td colspan="3" style="padding:12px 8px 5px 0;font-size:9.5pt;font-weight:700;color:#C5221F;letter-spacing:.3px">Atrasado · 3 pessoas</td><td style="padding:12px 8px 5px;text-align:right;font-size:9.5pt;font-weight:700;color:#C5221F;white-space:nowrap">R$ 985.931,25</td><td></td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Construtora Horizonte</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 16.400,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 982.654,32</td><td style="padding:8px 0 8px 16px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 122 dias</div><div style="font-size:9.5pt;color:#5F6368">venceu 30/06/2026</div></td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Dona Lúcia</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:8px 0 8px 16px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 8 dias</div><div style="font-size:9.5pt;color:#5F6368">venceu 22/10/2026</div></td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Bruno Sales</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 2.076,93</td><td style="padding:8px 0 8px 16px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 1 dia</div><div style="font-size:9.5pt;color:#5F6368">venceu 29/10/2026</div></td></tr>
-        <tr style="border-bottom:1px solid #DADCE0;break-inside:avoid;break-after:avoid"><td colspan="3" style="padding:14px 8px 5px 0;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px">Em dia · 5 pessoas</td><td style="padding:14px 8px 5px;text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;white-space:nowrap">R$ 3.377,79</td><td></td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Rafa Moura<div style="font-size:9.5pt;color:#5F6368">2 dívidas · 1 quitada</div></td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 742,22</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 92,22</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 650,00</td><td style="padding:9px 0 9px 16px;white-space:nowrap;font-weight:700;color:#7A5900">Vence em 30/10/2026</td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Marcos Vinícius</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 890,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 890,00</td><td style="padding:9px 0 9px 16px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 31/10/2026</td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Pedro Alencar</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:9px 0 9px 16px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 06/11/2026</td></tr>
-        <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Ana Paula</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 480,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 480,00</td><td style="padding:9px 0 9px 16px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 11/11/2026</td></tr>
-        <tr style="border-bottom:1.5px solid #202124;break-inside:avoid"><td style="padding:9px 8px 9px 0;font-weight:600">Juliana Reis</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 157,79</td><td style="padding:9px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:9px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 157,79</td><td style="padding:9px 0 9px 16px;white-space:nowrap;font-weight:600;color:#5F6368">Sem data</td></tr>
-        <tr style="break-inside:avoid"><td style="padding:10px 8px 0 0;font-weight:700">8 pessoas em aberto</td><td style="padding:10px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 1.005.801,26</td><td style="padding:10px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 16.492,22</td><td style="padding:10px 8px 0;text-align:right;white-space:nowrap;font-weight:800">R$ 989.309,04</td><td style="padding:10px 0 0 16px"></td></tr>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:10px 8px 4px 0;font-size:9pt;font-weight:700;color:#C5221F;letter-spacing:.3px">Atrasado · 3 pessoas</td><td style="padding:10px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#C5221F;white-space:nowrap">R$ 985.931,25</td><td></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Construtora Horizonte</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 16.400,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 982.654,32</td><td style="padding:6px 0 6px 14px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 122 dias</div><div style="font-size:9pt;color:#5F6368">venceu 30/06/2026</div></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Dona Lúcia</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:6px 0 6px 14px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 8 dias</div><div style="font-size:9pt;color:#5F6368">venceu 22/10/2026</div></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Bruno Sales</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 2.076,93</td><td style="padding:6px 0 6px 14px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 1 dia</div><div style="font-size:9pt;color:#5F6368">venceu 29/10/2026</div></td></tr>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:12px 8px 4px 0;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px">Em dia · 5 pessoas</td><td style="padding:12px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#5F6368;white-space:nowrap">R$ 3.377,79</td><td></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Rafa Moura<div style="font-size:9pt;color:#5F6368">2 dívidas · 1 quitada</div></td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 742,22</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 92,22</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 650,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:700;color:#7A5900">Vence em 30/10/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Marcos Vinícius</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 890,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 890,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 31/10/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Pedro Alencar</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 06/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Ana Paula</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 480,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 480,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 11/11/2026</td></tr>
+        <tr style="border-bottom:1.5px solid #202124"><td style="padding:7px 8px 7px 0;font-weight:600">Juliana Reis</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 157,79</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 157,79</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Sem data</td></tr>
+        <tr><td style="padding:9px 8px 0 0;font-weight:700">8 pessoas em aberto</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 1.005.801,26</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 16.492,22</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:800">R$ 989.309,04</td><td style="padding:9px 0 0 14px"></td></tr>
       </tbody>
     </table>
-    <p style="margin:12px 0 0;font-size:10.5pt;line-height:1.5;color:#5F6368">Mesma ordem do Início: em atraso há mais tempo primeiro, depois por data de vencimento, por fim sem data. Quem tem dívida antiga já quitada tem ela somada na própria linha. As 12 pessoas que já quitaram tudo somam R$ 3.006,65 emprestados e devolvidos; elas aparecem no histórico, marcadas como quitadas.</p>
+    <p style="margin:10px 0 0;font-size:9.5pt;line-height:1.45;color:#5F6368">Mesma ordem do Início: em atraso há mais tempo primeiro, depois por data de vencimento, por fim sem data. Quem tem dívida antiga já quitada tem ela somada na própria linha. As 12 pessoas que já quitaram tudo somam R$ 3.006,65 emprestados e devolvidos; elas aparecem no histórico, marcadas como quitadas.</p>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 1 de 7</span></div>
+  </section>
 
-    <h2 style="margin:36px 0 6px;font-size:15pt;font-weight:800;line-height:1.2;color:#202124">Histórico por pessoa</h2>
-    <p style="margin:0 0 6px;font-size:10.5pt;line-height:1.5;color:#5F6368">Cada dívida com seus pagamentos, na ordem em que aconteceram. O saldo é o que faltava depois de cada movimentação. Mesma ordem da tabela; quem já quitou vem por último.</p>
-
-    <div style="margin-top:18px;padding-top:16px;border-top:1.5px solid #202124;break-inside:avoid">
+  <section class="page" data-screen-label="Tudo — histórico" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · gerado em 30/10/2026 às 17:42</span></div>
+    <h2 style="margin:18px 0 4px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Histórico por pessoa</h2>
+    <p style="margin:0;font-size:9.5pt;line-height:1.45;color:#5F6368">Cada dívida com seus pagamentos, na ordem em que aconteceram. O saldo é o que faltava depois de cada movimentação. Mesma ordem da tabela; quem já quitou vem por último.</p>
+    <div style="margin-top:14px;padding-top:12px;border-top:1.5px solid #202124">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div style="min-width:0"><div style="font-size:14pt;font-weight:800;line-height:1.2">Construtora Horizonte</div><div style="font-size:10.5pt;color:#5F6368;margin-top:3px">1 dívida · venceu em 30/06/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 122 dias</span></div></div>
-        <div style="text-align:right;flex-shrink:0"><div style="font-size:10pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:14pt;font-weight:800;white-space:nowrap">R$ 982.654,32</div></div>
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Construtora Horizonte</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · venceu em 30/06/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 122 dias</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 982.654,32</div></div>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35;margin-top:12px">
-        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:92px">DATA</th><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px;width:124px">VALOR</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 8px;width:124px">SALDO</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
         <tbody>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">12/05/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Material da obra, nota 4471</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 999.054,32</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td></tr>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">18/06/2026</td><td style="padding:8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 16.400,00</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 982.654,32</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/05/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Material da obra, nota 4471</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">18/06/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 16.400,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 982.654,32</td></tr>
         </tbody>
       </table>
     </div>
-
-    <div style="margin-top:22px;padding-top:16px;border-top:1.5px solid #202124;break-inside:avoid">
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div style="min-width:0"><div style="font-size:14pt;font-weight:800;line-height:1.2">Dona Lúcia</div><div style="font-size:10.5pt;color:#5F6368;margin-top:3px">1 dívida · venceu em 22/10/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 8 dias</span></div></div>
-        <div style="text-align:right;flex-shrink:0"><div style="font-size:10pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:14pt;font-weight:800;white-space:nowrap">R$ 1.200,00</div></div>
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Dona Lúcia</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · venceu em 22/10/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 8 dias</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 1.200,00</div></div>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35;margin-top:12px">
-        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:92px">DATA</th><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px;width:124px">VALOR</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 8px;width:124px">SALDO</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
         <tbody>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">22/09/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Remédios e mercado</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">22/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Remédios e mercado</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td></tr>
         </tbody>
       </table>
     </div>
-
-    <div style="margin-top:22px;padding-top:16px;border-top:1.5px solid #202124;break-inside:avoid">
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div style="min-width:0"><div style="font-size:14pt;font-weight:800;line-height:1.2">Bruno Sales</div><div style="font-size:10.5pt;color:#5F6368;margin-top:3px">1 dívida · venceu em 29/10/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 1 dia</span></div></div>
-        <div style="text-align:right;flex-shrink:0"><div style="font-size:10pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:14pt;font-weight:800;white-space:nowrap">R$ 2.076,93</div></div>
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Bruno Sales</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · venceu em 29/10/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 1 dia</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 2.076,93</div></div>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35;margin-top:12px">
-        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:92px">DATA</th><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px;width:124px">VALOR</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 8px;width:124px">SALDO</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
         <tbody>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">14/08/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Conserto do carro</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 2.076,93</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Conserto do carro</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td></tr>
         </tbody>
       </table>
     </div>
-
-    <div style="margin-top:22px;padding-top:16px;border-top:1.5px solid #202124;break-inside:avoid">
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div style="min-width:0"><div style="font-size:14pt;font-weight:800;line-height:1.2">Rafa Moura</div><div style="font-size:10.5pt;color:#5F6368;margin-top:3px">2 dívidas, 1 quitada · a atual <span style="color:#7A5900;font-weight:700">vence em 30/10/2026</span></div></div>
-        <div style="text-align:right;flex-shrink:0"><div style="font-size:10pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:14pt;font-weight:800;white-space:nowrap">R$ 650,00</div></div>
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Rafa Moura</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">2 dívidas, 1 quitada · a atual <span style="color:#7A5900;font-weight:700">vence em 30/10/2026</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 650,00</div></div>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35;margin-top:12px">
-        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:92px">DATA</th><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px;width:124px">VALOR</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 8px;width:124px">SALDO</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
         <tbody>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">02/08/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Churrasco</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 90,00</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 90,00</td></tr>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">12/09/2026</td><td style="padding:8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 90,00</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">09/10/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Ingressos</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 652,22</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 652,22</td></tr>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">14/10/2026</td><td style="padding:8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2,22</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 650,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">02/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Churrasco</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">09/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Ingressos</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 650,00</td></tr>
         </tbody>
       </table>
     </div>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 2 de 7</span></div>
+  </section>
 
-    <div style="margin-top:22px;padding-top:16px;border-top:1.5px solid #202124;break-inside:avoid">
+  <section class="page" data-screen-label="Tudo — histórico, sem data e quitada" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · gerado em 30/10/2026 às 17:42</span></div>
+    <div style="margin-top:18px;padding-top:12px;border-top:1.5px solid #202124">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div style="min-width:0"><div style="font-size:14pt;font-weight:800;line-height:1.2">Juliana Reis</div><div style="font-size:10.5pt;color:#5F6368;margin-top:3px">1 dívida · <span style="font-weight:600">sem data de vencimento</span></div></div>
-        <div style="text-align:right;flex-shrink:0"><div style="font-size:10pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:14pt;font-weight:800;white-space:nowrap">R$ 157,79</div></div>
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Juliana Reis</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · <span style="font-weight:600">sem data de vencimento</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 157,79</div></div>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35;margin-top:12px">
-        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:92px">DATA</th><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px;width:124px">VALOR</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 8px;width:124px">SALDO</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
         <tbody>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">20/08/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Farmácia</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 157,79</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 157,79</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">20/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Farmácia</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 157,79</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 157,79</td></tr>
         </tbody>
       </table>
     </div>
-
-    <div style="margin-top:22px;padding-top:16px;border-top:1.5px solid #202124;break-inside:avoid">
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
-        <div style="min-width:0"><div style="font-size:14pt;font-weight:800;line-height:1.2">Carla Mendes</div><div style="font-size:10.5pt;color:#5F6368;margin-top:3px">1 dívida · <span style="color:#197A34;font-weight:600">quitada em 26/09/2026</span></div></div>
-        <div style="text-align:right;flex-shrink:0"><div style="font-size:10pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:14pt;font-weight:800;white-space:nowrap;color:#197A34">R$ 0,00</div></div>
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Carla Mendes</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · <span style="color:#197A34;font-weight:600">quitada em 26/09/2026</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap;color:#197A34">R$ 0,00</div></div>
       </div>
-      <table style="width:100%;border-collapse:collapse;font-size:11pt;line-height:1.35;margin-top:12px">
-        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:92px">DATA</th><th style="text-align:left;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px;width:124px">VALOR</th><th style="text-align:right;font-size:9.5pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 8px;width:124px">SALDO</th></tr></thead>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
         <tbody>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">03/07/2026</td><td style="padding:8px"><span style="font-weight:600">Empréstimo</span> · Passagem pra Recife</td><td style="padding:8px;text-align:right;white-space:nowrap">R$ 2.400,00</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 2.400,00</td></tr>
-          <tr style="border-bottom:1px solid #EEF0F1;break-inside:avoid"><td style="padding:8px 8px 8px 0;white-space:nowrap;color:#5F6368">26/09/2026</td><td style="padding:8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2.400,00</td><td style="padding:8px 0 8px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">03/07/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Passagem pra Recife</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 2.400,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 2.400,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">26/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2.400,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
         </tbody>
       </table>
     </div>
+    <p style="margin:20px 0 0;font-size:9.5pt;line-height:1.45;color:#5F6368">As demais pessoas seguem neste mesmo formato, na mesma ordem da tabela; quem já quitou vem por último.</p>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 3 de 7</span></div>
+  </section>
 
-    <p style="margin:28px 0 0;font-size:10.5pt;line-height:1.5;color:#5F6368">As demais pessoas seguem neste mesmo formato, na mesma ordem da tabela; quem já quitou vem por último.</p>
-  </div>
+  <div data-spec-label="" style="margin-top:40px;font-family:Figtree,sans-serif;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.5px;text-transform:uppercase;color:#5F6368">Recorte por período · 01/09 a 30/10/2026</div>
+
+  <section class="page" data-screen-label="Por período — resumo e tabela" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>01/09/2026 a 30/10/2026 · gerado em 30/10/2026 às 17:42</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:14px">
+      <div style="min-width:0">
+        <h1 style="margin:0;font-size:24pt;font-weight:800;line-height:1.1;letter-spacing:-.6px;color:#202124">Relatório de dívidas</h1>
+        <p style="margin:6px 0 0;font-size:11pt;line-height:1.45;color:#5F6368">Empréstimos e pagamentos de 1º de setembro a 30 de outubro de 2026 · todo mundo: 6 pessoas tiveram movimentação. Saldos e situação são de 30/10/2026.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;padding-top:2px">
+        <div style="width:38px;height:38px;border-radius:10px;background:#197A34;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:-1.2px">md<span style="display:inline-block;width:5px;height:5px;margin-left:1px;border-radius:3px;background:#6FCB80"></span></div>
+        <span style="font-size:14pt;font-weight:800;letter-spacing:-.3px">Me Deve</span>
+      </div>
+    </div>
+    <div style="margin-top:16px;background:#E6F4EA;border-radius:16px;padding:14px 22px 12px">
+      <div style="font-size:10.5pt;font-weight:600;color:#15662D">Ainda tenho a receber em 30/10/2026</div>
+      <div style="font-size:26pt;font-weight:800;line-height:1.1;letter-spacing:-.7px;color:#202124;margin-top:3px">R$ 989.309,04</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px;padding-top:13px;border-top:1px solid #6FCB80">
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Atrasado · 3 pessoas</div><div style="font-size:12pt;font-weight:700;color:#C5221F;margin-top:2px;white-space:nowrap">R$ 985.931,25</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Em dia · 5 pessoas</div><div style="font-size:12pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 3.377,79</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Emprestei no período</div><div style="font-size:12pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 4.422,22</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Recebi no período</div><div style="font-size:12pt;font-weight:700;color:#197A34;margin-top:2px;white-space:nowrap">R$ 2.492,22</div></div>
+      </div>
+    </div>
+    <h2 style="margin:18px 0 4px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Quem me deve</h2>
+    <p style="margin:0 0 8px;font-size:9.5pt;line-height:1.45;color:#5F6368">Só quem emprestou ou pagou algo no período; os demais seguem no total a receber. Emprestado e Pago contam só o período; Falta e Situação são de 30/10/2026.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3">
+      <thead>
+        <tr style="border-bottom:1.5px solid #202124">
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:34%;min-width:150px">PESSOA</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">EMPRESTADO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">PAGO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">FALTA</th>
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 14px;line-height:1.2">SITUAÇÃO<br>EM 30/10/2026</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:10px 8px 4px 0;font-size:9pt;font-weight:700;color:#C5221F;letter-spacing:.3px">Atrasado · 1 pessoa</td><td style="padding:10px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#C5221F;white-space:nowrap">R$ 1.200,00</td><td></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Dona Lúcia</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:6px 0 6px 14px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 8 dias</div><div style="font-size:9pt;color:#5F6368">venceu 22/10/2026</div></td></tr>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:12px 8px 4px 0;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px">Em dia · 4 pessoas</td><td style="padding:12px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#5F6368;white-space:nowrap">R$ 3.220,00</td><td></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Rafa Moura<div style="font-size:9pt;color:#5F6368">2 dívidas · 1 quitada no período</div></td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 652,22</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 92,22</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 650,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:700;color:#7A5900">Vence em 30/10/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Marcos Vinícius</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 890,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 890,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 31/10/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Pedro Alencar</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 06/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Ana Paula</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 480,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 480,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 11/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:12px 8px 4px 0;font-size:9pt;font-weight:700;color:#197A34;letter-spacing:.3px">Quitou no período · 1 pessoa</td><td style="padding:12px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#197A34;white-space:nowrap">R$ 0,00</td><td></td></tr>
+        <tr style="border-bottom:1.5px solid #202124"><td style="padding:7px 8px 7px 0;font-weight:600">Carla Mendes</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 2.400,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 0,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#197A34">Quitada em 26/09/2026</td></tr>
+        <tr><td style="padding:9px 8px 0 0;font-weight:700">6 pessoas com movimentação</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 4.422,22</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 2.492,22</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:800">R$ 4.420,00</td><td style="padding:9px 0 0 14px"></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 1 de 3</span></div>
+  </section>
+
+  <section class="page" data-screen-label="Por período — histórico" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>01/09/2026 a 30/10/2026 · gerado em 30/10/2026 às 17:42</span></div>
+    <h2 style="margin:18px 0 4px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Histórico por pessoa</h2>
+    <p style="margin:0;font-size:9.5pt;line-height:1.45;color:#5F6368">Só as movimentações do período, na ordem em que aconteceram. Dívida anterior ao recorte entra com o saldo que tinha em 01/09/2026.</p>
+    <div style="margin-top:14px;padding-top:12px;border-top:1.5px solid #202124">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Rafa Moura</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">2 dívidas, 1 quitada · a atual <span style="color:#7A5900;font-weight:700">vence em 30/10/2026</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 650,00</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">01/09/2026</td><td style="padding:6px 8px;color:#5F6368"><span style="font-weight:600">Saldo anterior</span> · Churrasco, empréstimo de 02/08/2026</td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#5F6368">—</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">09/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Ingressos</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 650,00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin:20px 0 0;font-size:9.5pt;line-height:1.45;color:#5F6368">As demais pessoas seguem neste mesmo formato, na mesma ordem da tabela; quem quitou no período vem por último.</p>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 2 de 3</span></div>
+  </section>
+
+  <div data-spec-label="" style="margin-top:40px;font-family:Figtree,sans-serif;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.5px;text-transform:uppercase;color:#5F6368">Recorte por pessoas · 3 pessoas escolhidas</div>
+
+  <section class="page" data-screen-label="Por pessoas — resumo e tabela" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · 3 pessoas · gerado em 30/10/2026 às 17:42</span></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-top:18px">
+      <div style="min-width:0">
+        <h1 style="margin:0;font-size:24pt;font-weight:800;line-height:1.1;letter-spacing:-.6px;color:#202124">Relatório de dívidas</h1>
+        <p style="margin:8px 0 0;font-size:11pt;line-height:1.45;color:#5F6368">Tudo o que registrei até 30 de outubro de 2026 · 3 pessoas escolhidas: Construtora Horizonte, Rafa Moura e Carla Mendes.</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;padding-top:2px">
+        <div style="width:38px;height:38px;border-radius:10px;background:#197A34;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:-1.2px">md<span style="display:inline-block;width:5px;height:5px;margin-left:1px;border-radius:3px;background:#6FCB80"></span></div>
+        <span style="font-size:14pt;font-weight:800;letter-spacing:-.3px">Me Deve</span>
+      </div>
+    </div>
+    <div style="margin-top:20px;background:#E6F4EA;border-radius:16px;padding:18px 22px 16px">
+      <div style="font-size:10.5pt;font-weight:600;color:#15662D">Ainda tenho a receber em 30/10/2026 · só das 3 pessoas</div>
+      <div style="font-size:26pt;font-weight:800;line-height:1.1;letter-spacing:-.7px;color:#202124;margin-top:3px">R$ 983.304,32</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px;padding-top:13px;border-top:1px solid #6FCB80">
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Atrasado · 1 pessoa</div><div style="font-size:12pt;font-weight:700;color:#C5221F;margin-top:2px;white-space:nowrap">R$ 982.654,32</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Em dia · 1 pessoa</div><div style="font-size:12pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 650,00</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Emprestei</div><div style="font-size:12pt;font-weight:700;color:#202124;margin-top:2px;white-space:nowrap">R$ 1.002.196,54</div></div>
+        <div><div style="font-size:9.5pt;font-weight:600;color:#15662D">Recebi</div><div style="font-size:12pt;font-weight:700;color:#197A34;margin-top:2px;white-space:nowrap">R$ 18.892,22</div></div>
+      </div>
+    </div>
+    <h2 style="margin:22px 0 8px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Quem me deve</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3">
+      <thead>
+        <tr style="border-bottom:1.5px solid #202124">
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:34%;min-width:150px">PESSOA</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">EMPRESTADO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">PAGO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">FALTA</th>
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 14px;line-height:1.2">SITUAÇÃO<br>EM 30/10/2026</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:10px 8px 4px 0;font-size:9pt;font-weight:700;color:#C5221F;letter-spacing:.3px">Atrasado · 1 pessoa</td><td style="padding:10px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#C5221F;white-space:nowrap">R$ 982.654,32</td><td></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Construtora Horizonte</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 16.400,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 982.654,32</td><td style="padding:6px 0 6px 14px;white-space:nowrap"><div style="font-weight:600;color:#C5221F">Em atraso há 122 dias</div><div style="font-size:9pt;color:#5F6368">venceu 30/06/2026</div></td></tr>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:12px 8px 4px 0;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px">Em dia · 1 pessoa</td><td style="padding:12px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#5F6368;white-space:nowrap">R$ 650,00</td><td></td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Rafa Moura<div style="font-size:9pt;color:#5F6368">2 dívidas · 1 quitada</div></td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 742,22</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 92,22</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 650,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:700;color:#7A5900">Vence em 30/10/2026</td></tr>
+        <tr style="border-bottom:1px solid #DADCE0"><td colspan="3" style="padding:12px 8px 4px 0;font-size:9pt;font-weight:700;color:#197A34;letter-spacing:.3px">Quitou · 1 pessoa</td><td style="padding:12px 8px 4px;text-align:right;font-size:9pt;font-weight:700;color:#197A34;white-space:nowrap">R$ 0,00</td><td></td></tr>
+        <tr style="border-bottom:1.5px solid #202124"><td style="padding:7px 8px 7px 0;font-weight:600">Carla Mendes</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 2.400,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 2.400,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 0,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#197A34">Quitada em 26/09/2026</td></tr>
+        <tr><td style="padding:9px 8px 0 0;font-weight:700">3 pessoas</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 1.002.196,54</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 18.892,22</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:800">R$ 983.304,32</td><td style="padding:9px 0 0 14px"></td></tr>
+      </tbody>
+    </table>
+    <p style="margin:10px 0 0;font-size:9.5pt;line-height:1.45;color:#5F6368">Mesma ordem do Início: em atraso há mais tempo primeiro, depois por data de vencimento, por fim sem data; quem já quitou vem por último.</p>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 1 de 2</span></div>
+  </section>
+
+  <section class="page" data-screen-label="Por pessoas — histórico" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · 3 pessoas · gerado em 30/10/2026 às 17:42</span></div>
+    <h2 style="margin:18px 0 4px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Histórico por pessoa</h2>
+    <p style="margin:0;font-size:9.5pt;line-height:1.45;color:#5F6368">Cada dívida com seus pagamentos, na ordem em que aconteceram. O saldo é o que faltava depois de cada movimentação.</p>
+    <div style="margin-top:14px;padding-top:12px;border-top:1.5px solid #202124">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Construtora Horizonte</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · venceu em 30/06/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 122 dias</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 982.654,32</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/05/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Material da obra, nota 4471</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 999.054,32</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">18/06/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 16.400,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 982.654,32</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Rafa Moura</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">2 dívidas, 1 quitada · a atual <span style="color:#7A5900;font-weight:700">vence em 30/10/2026</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 650,00</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">02/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Churrasco</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">09/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Ingressos</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 650,00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 2 de 2</span></div>
+  </section>
+
+  <div data-spec-label="" style="margin-top:40px;font-family:Figtree,sans-serif;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.5px;text-transform:uppercase;color:#5F6368">Páginas de continuação · exemplo com 23 pessoas em aberto, relatório de 9 páginas</div>
+
+  <section class="page" data-screen-label="Continuação — tabela longa" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · gerado em 30/10/2026 às 17:42</span></div>
+    <h2 style="margin:18px 0 8px;font-size:14pt;font-weight:800;line-height:1.2;color:#202124">Quem me deve <span style="font-size:10.5pt;font-weight:600;color:#5F6368">· continuação</span></h2>
+    <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3">
+      <thead>
+        <tr style="border-bottom:1.5px solid #202124">
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px 0;width:34%;min-width:150px">PESSOA</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">EMPRESTADO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">PAGO</th>
+          <th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 6px">FALTA</th>
+          <th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 6px 14px;line-height:1.2">SITUAÇÃO<br>EM 30/10/2026</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Tia Joelma</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 320,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 320,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 03/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Seu Antônio</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.500,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 500,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.000,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 05/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Beatriz Lima</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 275,50</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 275,50</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 07/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Caio Ferreira<div style="font-size:9pt;color:#5F6368">3 dívidas · 2 quitadas</div></td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 2.000,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 800,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.200,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 10/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Helena Castro</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.150,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 150,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.000,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 18/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Larissa Pinto</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 780,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 280,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 500,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Vence em 25/11/2026</td></tr>
+        <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:7px 8px 7px 0;font-weight:600">Patrícia Gomes</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 220,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 220,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Sem data</td></tr>
+        <tr style="border-bottom:1.5px solid #202124"><td style="padding:7px 8px 7px 0;font-weight:600">Rodrigo Teles</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 1.000,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap">R$ 0,00</td><td style="padding:7px 8px;text-align:right;white-space:nowrap;font-weight:700">R$ 1.000,00</td><td style="padding:7px 0 7px 14px;white-space:nowrap;font-weight:600;color:#5F6368">Sem data</td></tr>
+        <tr><td style="padding:9px 8px 0 0;font-weight:700">23 pessoas em aberto</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 1.041.284,71</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:700">R$ 22.188,44</td><td style="padding:9px 8px 0;text-align:right;white-space:nowrap;font-weight:800">R$ 1.019.096,27</td><td style="padding:9px 0 0 14px"></td></tr>
+      </tbody>
+    </table>
+    <p style="margin:10px 0 0;font-size:9.5pt;line-height:1.45;color:#5F6368">Mesma ordem do Início: em atraso há mais tempo primeiro, depois por data de vencimento, por fim sem data. Quem tem dívida antiga já quitada tem ela somada na própria linha. As 31 pessoas que já quitaram tudo somam R$ 8.412,90 emprestados e devolvidos; elas aparecem no histórico, marcadas como quitadas.</p>
+    <p style="margin:22px 0 0;font-size:9.5pt;font-weight:600;line-height:1.45;color:#5F6368">O histórico por pessoa começa na próxima página.</p>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 2 de 9</span></div>
+  </section>
+
+  <section class="page" data-screen-label="Continuação — bloco da pessoa" style="display:flex;flex-direction:column;padding:16mm;box-sizing:border-box;background:#FFFFFF;font-family:Figtree,sans-serif;color:#202124;font-size:10.5pt;line-height:1.45;font-variant-numeric:tabular-nums">
+    <div style="display:flex;justify-content:space-between;gap:16px;font-size:10pt;font-weight:600;line-height:1;color:#5F6368;padding-bottom:8px;border-bottom:1px solid #EEF0F1;flex-shrink:0"><span>Me Deve · Relatório de dívidas</span><span>Tudo · gerado em 30/10/2026 às 17:42</span></div>
+    <div style="margin-top:18px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Construtora Horizonte <span style="font-size:10.5pt;font-weight:600;color:#5F6368">· continuação</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 971.154,32</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/07/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 3.000,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 979.654,32</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">15/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 3.000,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 976.654,32</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2.500,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 974.154,32</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 3.000,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 971.154,32</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Dona Lúcia</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · venceu em 22/10/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 8 dias</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 1.200,00</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">22/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Remédios e mercado</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 1.200,00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Bruno Sales</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">1 dívida · venceu em 29/10/2026 · <span style="color:#C5221F;font-weight:600">em atraso há 1 dia</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 2.076,93</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Conserto do carro</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 2.076,93</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:16px;padding-top:12px;border-top:1.5px solid #202124">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+        <div style="min-width:0"><div style="font-size:13pt;font-weight:800;line-height:1.2">Rafa Moura</div><div style="font-size:10pt;color:#5F6368;margin-top:2px">2 dívidas, 1 quitada · a atual <span style="color:#7A5900;font-weight:700">vence em 30/10/2026</span></div></div>
+        <div style="text-align:right;flex-shrink:0"><div style="font-size:9.5pt;font-weight:600;color:#5F6368">Falta</div><div style="font-size:13pt;font-weight:800;white-space:nowrap">R$ 650,00</div></div>
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:10pt;line-height:1.3;margin-top:10px">
+        <thead><tr style="border-bottom:1px solid #DADCE0"><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px 0;width:86px">DATA</th><th style="text-align:left;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px">MOVIMENTAÇÃO</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 8px 5px;width:112px">VALOR</th><th style="text-align:right;font-size:9pt;font-weight:700;color:#5F6368;letter-spacing:.3px;padding:0 0 5px 8px;width:112px">SALDO</th></tr></thead>
+        <tbody>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">02/08/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Churrasco</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 90,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">12/09/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span> · <span style="font-weight:600;color:#197A34">quitou a dívida</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 90,00</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 0,00</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">09/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600">Empréstimo</span> · Ingressos</td><td style="padding:6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 652,22</td></tr>
+          <tr style="border-bottom:1px solid #EEF0F1"><td style="padding:6px 8px 6px 0;white-space:nowrap;color:#5F6368">14/10/2026</td><td style="padding:6px 8px"><span style="font-weight:600;color:#197A34">Pagamento</span></td><td style="padding:6px 8px;text-align:right;white-space:nowrap;color:#197A34">+R$ 2,22</td><td style="padding:6px 0 6px 8px;text-align:right;white-space:nowrap">R$ 650,00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:9.5pt;font-weight:600;line-height:1.3;color:#5F6368;padding-top:8px;border-top:1px solid #EEF0F1;flex-shrink:0"><span>Registros feitos pelo próprio usuário no app. Não substituem recibo nem contrato.</span><span style="white-space:nowrap">Página 6 de 9</span></div>
+  </section>
+
 </doc-page>
 </x-dc>
 </body>
