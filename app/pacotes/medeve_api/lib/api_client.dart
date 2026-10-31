@@ -207,16 +207,22 @@ class ApiClient {
           return DividaLida.fromJson(value);
         case 'ErroDaApi':
           return ErroDaApi.fromJson(value);
+        case 'Extrato':
+          return Extrato.fromJson(value);
         case 'HistoricoDoTeo':
           return HistoricoDoTeo.fromJson(value);
         case 'ListaDeQuitados':
           return ListaDeQuitados.fromJson(value);
         case 'MensagemDaConversa':
           return MensagemDaConversa.fromJson(value);
+        case 'MesDoExtrato':
+          return MesDoExtrato.fromJson(value);
         case 'MesDoGrafico':
           return MesDoGrafico.fromJson(value);
         case 'MesExportado':
           return MesExportado.fromJson(value);
+        case 'MovimentoDoExtrato':
+          return MovimentoDoExtrato.fromJson(value);
         case 'PagamentoLido':
           return PagamentoLido.fromJson(value);
         case 'PagamentoRegistrado':

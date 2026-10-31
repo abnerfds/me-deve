@@ -111,6 +111,37 @@ OBRIGATORIOS_POR_ESQUEMA: dict[str, set[str]] = {
     "HistoricoDoTeo": {"comandos_gratis_por_dia", "mensagens", "pro"},
     "MensagemDaConversa": {"id", "papel", "texto"},
     "MesDoGrafico": {"ano", "mes", "recebido_centavos", "recebido_formatado", "rotulo"},
+    # Esquemas novos do `t45` (o extrato do Resumo): nascem com estes campos, e nenhuma versão
+    # instalada chama a rota hoje.
+    "Extrato": {
+        "devedores_atrasados",
+        "meses",
+        "total_aberto_centavos",
+        "total_aberto_formatado",
+        "total_atrasado_centavos",
+        "total_atrasado_formatado",
+    },
+    "MesDoExtrato": {
+        "ano",
+        "dividas_novas",
+        "emprestado_centavos",
+        "emprestado_formatado",
+        "mes",
+        "movimentos",
+        "nome",
+        "pagamentos",
+        "recebido_centavos",
+        "recebido_formatado",
+        "rotulo",
+    },
+    "MovimentoDoExtrato": {
+        "data",
+        "devedor_id",
+        "nome",
+        "pagamento",
+        "valor_centavos",
+        "valor_formatado",
+    },
     "MesExportado": {"ano", "mes"},
     "PagamentoLido": {
         "desfeito",

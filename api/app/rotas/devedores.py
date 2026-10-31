@@ -205,6 +205,12 @@ async def resumo(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> esque
     return await servico_resumo.calcular(sessao, usuario.id, relogio.hoje())
 
 
+@rotas.get("/resumo/extrato")
+async def extrato(sessao: Sessao, usuario: UsuarioAtual, relogio: Agora) -> esquemas_resumo.Extrato:
+    """`45a` — o Resumo novo: total, atraso e o extrato mês a mês."""
+    return await servico_resumo.extrato(sessao, usuario.id, relogio.hoje())
+
+
 @rotas.get("/exportacoes/mensal.pdf")
 async def exportar_mes_em_pdf(
     ano: int, mes: int, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora

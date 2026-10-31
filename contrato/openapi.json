@@ -664,6 +664,48 @@
         "title": "ErroDaApi",
         "type": "object"
       },
+      "Extrato": {
+        "description": "`45a` — o Resumo novo: o total, a linha de atraso e os meses, do mais novo ao primeiro.",
+        "properties": {
+          "devedores_atrasados": {
+            "title": "Devedores Atrasados",
+            "type": "integer"
+          },
+          "meses": {
+            "items": {
+              "$ref": "#/components/schemas/MesDoExtrato"
+            },
+            "title": "Meses",
+            "type": "array"
+          },
+          "total_aberto_centavos": {
+            "title": "Total Aberto Centavos",
+            "type": "integer"
+          },
+          "total_aberto_formatado": {
+            "title": "Total Aberto Formatado",
+            "type": "string"
+          },
+          "total_atrasado_centavos": {
+            "title": "Total Atrasado Centavos",
+            "type": "integer"
+          },
+          "total_atrasado_formatado": {
+            "title": "Total Atrasado Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_aberto_centavos",
+          "total_aberto_formatado",
+          "total_atrasado_centavos",
+          "total_atrasado_formatado",
+          "devedores_atrasados",
+          "meses"
+        ],
+        "title": "Extrato",
+        "type": "object"
+      },
       "HistoricoDoTeo": {
         "description": "O que `3b` mostra ao abrir.",
         "properties": {
@@ -777,6 +819,73 @@
         "title": "MensagemDaConversa",
         "type": "object"
       },
+      "MesDoExtrato": {
+        "description": "Um mês do extrato: o chip, a barra de \"Recebi por mês\" e o cabeçalho.",
+        "properties": {
+          "ano": {
+            "title": "Ano",
+            "type": "integer"
+          },
+          "dividas_novas": {
+            "title": "Dividas Novas",
+            "type": "integer"
+          },
+          "emprestado_centavos": {
+            "title": "Emprestado Centavos",
+            "type": "integer"
+          },
+          "emprestado_formatado": {
+            "title": "Emprestado Formatado",
+            "type": "string"
+          },
+          "mes": {
+            "title": "Mes",
+            "type": "integer"
+          },
+          "movimentos": {
+            "items": {
+              "$ref": "#/components/schemas/MovimentoDoExtrato"
+            },
+            "title": "Movimentos",
+            "type": "array"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "pagamentos": {
+            "title": "Pagamentos",
+            "type": "integer"
+          },
+          "recebido_centavos": {
+            "title": "Recebido Centavos",
+            "type": "integer"
+          },
+          "recebido_formatado": {
+            "title": "Recebido Formatado",
+            "type": "string"
+          },
+          "rotulo": {
+            "title": "Rotulo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ano",
+          "mes",
+          "rotulo",
+          "nome",
+          "recebido_centavos",
+          "recebido_formatado",
+          "emprestado_centavos",
+          "emprestado_formatado",
+          "pagamentos",
+          "dividas_novas",
+          "movimentos"
+        ],
+        "title": "MesDoExtrato",
+        "type": "object"
+      },
       "MesDoGrafico": {
         "description": "Uma barra de \"Recebi por mês\".",
         "properties": {
@@ -828,6 +937,63 @@
           "mes"
         ],
         "title": "MesExportado",
+        "type": "object"
+      },
+      "MovimentoDoExtrato": {
+        "description": "Uma linha do extrato (`45a`): uma dívida nova ou um pagamento.",
+        "properties": {
+          "data": {
+            "format": "date",
+            "title": "Data",
+            "type": "string"
+          },
+          "devedor_id": {
+            "title": "Devedor Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "pagamento": {
+            "title": "Pagamento",
+            "type": "boolean"
+          },
+          "quitou": {
+            "default": false,
+            "title": "Quitou",
+            "type": "boolean"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
+          }
+        },
+        "required": [
+          "pagamento",
+          "data",
+          "devedor_id",
+          "nome",
+          "valor_centavos",
+          "valor_formatado"
+        ],
+        "title": "MovimentoDoExtrato",
         "type": "object"
       },
       "PagamentoLido": {
@@ -3724,6 +3890,56 @@
           }
         },
         "summary": "Resumo",
+        "tags": [
+          "devedores"
+        ]
+      }
+    },
+    "/resumo/extrato": {
+      "get": {
+        "description": "`45a` — o Resumo novo: total, atraso e o extrato mês a mês.",
+        "operationId": "extrato",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extrato"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extrato",
         "tags": [
           "devedores"
         ]

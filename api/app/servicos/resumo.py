@@ -8,6 +8,7 @@ from datetime import date
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import dinheiro
+from app.dominio import extrato as dominio_extrato
 from app.dominio import resumo as dominio
 from app.dominio.modelos import StatusDivida
 from app.esquemas import resumo as esquemas
@@ -15,6 +16,22 @@ from app.infra import repositorio
 
 #: Rótulos das barras do gráfico, como aparecem em `1k`: "abr", "mai", "jun"…
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+
+#: "Recebi em outubro" e o cabeçalho "Outubro" do extrato (`45a`).
+NOMES_DOS_MESES = (
+    "janeiro",
+    "fevereiro",
+    "março",
+    "abril",
+    "maio",
+    "junho",
+    "julho",
+    "agosto",
+    "setembro",
+    "outubro",
+    "novembro",
+    "dezembro",
+)
 
 
 async def calcular(sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date) -> esquemas.Resumo:
@@ -69,4 +86,50 @@ async def calcular(sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date) -> e
             if numeros.total_aberto_centavos
             else 0
         ),
+    )
+
+
+async def extrato(sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date) -> esquemas.Extrato:
+    """`45a` — o total, a linha vermelha de atraso e o extrato mês a mês."""
+    todos = await repositorio.carregar_devedores(sessao, usuario_id)
+    atrasados = [d for d in todos if d.status(hoje) is StatusDivida.ATRASADA]
+    total_aberto = sum(d.total_aberto for d in todos)
+    total_atrasado = sum(d.total_aberto for d in atrasados)
+
+    # ponytail: o extrato vem inteiro numa resposta só. Para quem anotar milhares de
+    # movimentos, paginar por mês (a tela já pede mês a mês).
+    return esquemas.Extrato(
+        total_aberto_centavos=total_aberto,
+        total_aberto_formatado=dinheiro.formatar_reais(total_aberto),
+        total_atrasado_centavos=total_atrasado,
+        total_atrasado_formatado=dinheiro.formatar_reais(total_atrasado),
+        devedores_atrasados=len(atrasados),
+        meses=[
+            esquemas.MesDoExtrato(
+                ano=m.ano,
+                mes=m.mes,
+                rotulo=MESES[m.mes - 1],
+                nome=NOMES_DOS_MESES[m.mes - 1],
+                recebido_centavos=m.recebido_centavos,
+                recebido_formatado=dinheiro.formatar_reais(m.recebido_centavos),
+                emprestado_centavos=m.emprestado_centavos,
+                emprestado_formatado=dinheiro.formatar_reais(m.emprestado_centavos),
+                pagamentos=m.pagamentos,
+                dividas_novas=m.dividas_novas,
+                movimentos=[
+                    esquemas.MovimentoDoExtrato(
+                        pagamento=mov.pagamento,
+                        data=mov.data,
+                        devedor_id=str(mov.devedor_id),
+                        nome=mov.nome,
+                        valor_centavos=mov.valor_centavos,
+                        valor_formatado=dinheiro.formatar_reais(mov.valor_centavos),
+                        vence_em=mov.vence_em,
+                        quitou=mov.quitou,
+                    )
+                    for mov in m.movimentos
+                ],
+            )
+            for m in dominio_extrato.montar(todos, hoje)
+        ],
     )

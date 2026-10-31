@@ -365,3 +365,45 @@ async def test_a_data_do_quitado_e_a_ultima_quitacao_dele(
     # O topo conta desde a primeira quitação de todas, e não desde a última de cada pessoa.
     assert quitados["desde"] == "2026-07-15"
     assert ana["quantidade_de_pagamentos"] == 2
+
+
+async def test_extrato_do_resumo_bate_com_o_retrato(cliente: AsyncClient, marina: Conta) -> None:
+    """`45a` — o total, a linha de atraso e o extrato mês a mês, do mais novo ao primeiro."""
+    await montar_retrato(cliente, marina)
+    extrato = (await cliente.get("/resumo/extrato", headers=marina.cabecalho)).json()
+
+    assert extrato["total_aberto_formatado"] == "R$ 1.240,00"
+    # Só o Carlos venceu (15/08) e ainda deve R$ 450.
+    assert (extrato["devedores_atrasados"], extrato["total_atrasado_formatado"]) == (
+        1,
+        "R$ 450,00",
+    )
+
+    meses = extrato["meses"]
+    assert [(m["ano"], m["mes"], m["rotulo"], m["nome"]) for m in meses] == [
+        (2026, 8, "ago", "agosto"),
+        (2026, 7, "jul", "julho"),
+        (2026, 6, "jun", "junho"),
+        (2026, 5, "mai", "maio"),
+    ]
+    agosto = meses[0]
+    assert (agosto["recebido_formatado"], agosto["emprestado_formatado"]) == (
+        "R$ 320,00",
+        "R$ 300,00",
+    )
+    assert (agosto["pagamentos"], agosto["dividas_novas"]) == (4, 1)
+
+    # O pagamento de 20/08 zerou a dívida do Rafael: "Pagou tudo".
+    rafael = next(m for m in agosto["movimentos"] if m["nome"] == "Rafael Costa")
+    assert (rafael["pagamento"], rafael["quitou"], rafael["valor_formatado"]) == (
+        True,
+        True,
+        "R$ 110,00",
+    )
+    # A dívida do Carlos entra em junho, com o vencimento.
+    carlos = next(m for m in meses[2]["movimentos"] if not m["pagamento"])
+    assert (carlos["nome"], carlos["data"], carlos["vence_em"]) == (
+        "Carlos Silva",
+        "2026-06-02",
+        "2026-08-15",
+    )

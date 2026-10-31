@@ -359,6 +359,24 @@ async def test_a_lista_principal_e_os_chips_dela_param_na_conta(
     assert dela["total_aberto_centavos"] > 0
 
 
+async def test_o_extrato_do_resumo_para_na_conta(
+    cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """`45a` — sem id no caminho: uma consulta sem `usuario_id` mostraria o dinheiro e os nomes
+    de outra pessoa no extrato, e a varredura de posse não pegaria."""
+    await _montar_recursos(cliente, marina, provedor)
+
+    do_bob = (await cliente.get("/resumo/extrato", headers=bob.cabecalho)).json()
+    assert do_bob["meses"] == []
+    assert do_bob["total_aberto_centavos"] == 0
+    assert do_bob["total_atrasado_centavos"] == 0
+    assert do_bob["devedores_atrasados"] == 0
+
+    dela = (await cliente.get("/resumo/extrato", headers=marina.cabecalho)).json()
+    assert dela["meses"]
+    assert dela["total_aberto_centavos"] > 0
+
+
 async def test_a_lista_de_quitados_e_o_total_dela_param_na_conta(
     cliente: AsyncClient, marina: Conta, bob: Conta, provedor: ProvedorRoteirizado
 ) -> None:
