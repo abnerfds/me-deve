@@ -11,17 +11,25 @@ import '../../estado/provedores.dart';
 import '../inicio/tela_inicio.dart';
 import 'tela_resumo.dart';
 
-/// Liga `1k` à API.
+/// Liga `45a` à API.
 class FluxoDoResumo extends ConsumerStatefulWidget {
   const FluxoDoResumo({
-    required this.aoCobrar,
+    required this.hoje,
+    required this.aoAbrirDevedor,
+    required this.aoVerAtrasados,
     required this.aoTrocarAba,
     required this.aoAbrirTeo,
     super.key,
   });
 
-  /// "Cobrar →" na linha de quem está atrasado.
-  final ValueChanged<DevedorAtrasado> aoCobrar;
+  /// Injetado pela casca — a tela não lê o relógio (RN-061).
+  final DateTime hoje;
+
+  /// Uma linha do extrato abre a dívida da pessoa.
+  final ValueChanged<String> aoAbrirDevedor;
+
+  /// A linha vermelha abre o Início nos atrasados.
+  final VoidCallback aoVerAtrasados;
   final ValueChanged<Aba> aoTrocarAba;
 
   /// `22a` — o Téo na barra de abas.
@@ -33,7 +41,8 @@ class FluxoDoResumo extends ConsumerStatefulWidget {
 
 class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
   EstadoDoInicio _estado = EstadoDoInicio.carregando;
-  Resumo? _resumo;
+  Extrato? _extrato;
+  MesDoExtrato? _mesEscolhido;
   bool _semInternet = false;
   int _falhasSeguidas = 0;
 
@@ -46,10 +55,10 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
   Future<void> _carregar() async {
     setState(() => _estado = EstadoDoInicio.carregando);
     try {
-      final resumo = await chamarApi(ref, () => ref.read(devedoresApiProvider).resumo());
+      final extrato = await chamarApi(ref, () => ref.read(devedoresApiProvider).extrato());
       if (!mounted) return;
       setState(() {
-        _resumo = resumo;
+        _extrato = extrato;
         _falhasSeguidas = 0;
         _estado = EstadoDoInicio.comDados;
       });
@@ -66,24 +75,21 @@ class _FluxoDoResumoState extends ConsumerState<FluxoDoResumo> {
 
   @override
   Widget build(BuildContext context) {
-    final perfil = ref.watch(perfilProvider);
+    final pro = ref.watch(perfilProvider)?.pro ?? false;
     return TelaResumo(
       estado: _estado,
-      resumo: _resumo,
+      hoje: widget.hoje,
+      extrato: _extrato,
+      mesEscolhido: _mesEscolhido,
       // RN-152 — assinante não vê anúncio nenhum.
-      mostrarAnuncio: !(perfil?.pro ?? false),
-      anuncio: (perfil?.pro ?? false)
-          ? null
-          : ref.watch(anunciosProvider).faixa(LugarDaFaixa.resumo),
+      mostrarAnuncio: !pro,
+      anuncio: pro ? null : ref.watch(anunciosProvider).faixa(LugarDaFaixa.resumo),
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
-      aoCobrar: widget.aoCobrar,
+      aoEscolherMes: (mes) => setState(() => _mesEscolhido = mes),
+      aoAbrirDevedor: widget.aoAbrirDevedor,
+      aoVerAtrasados: widget.aoVerAtrasados,
       aoTrocarAba: widget.aoTrocarAba,
-      // `26a`, regra 2 — os três blocos que têm destino abrem a lista. É o Início: RN-071 já
-      // ordena atrasados primeiro, então quem chega por "Quem está atrasado" cai em cima deles.
-      aoVerEmAberto: () => widget.aoTrocarAba(Aba.inicio),
-      aoVerDevedoresAtivos: () => widget.aoTrocarAba(Aba.inicio),
-      aoVerAtrasados: () => widget.aoTrocarAba(Aba.inicio),
       aoAbrirTeo: widget.aoAbrirTeo,
       aoTentarDeNovo: () => unawaited(_carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),

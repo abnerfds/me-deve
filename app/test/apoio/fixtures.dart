@@ -7,6 +7,7 @@ library;
 
 import 'dart:convert';
 
+import 'package:medeve/dados/datas.dart';
 import 'package:medeve/dados/dinheiro.dart';
 
 Map<String, dynamic> perfil({
@@ -207,6 +208,102 @@ Map<String, dynamic> get resumo => {
       'dias_de_atraso': 12,
     },
   ],
+};
+
+/// Uma linha do extrato (`45a`).
+Map<String, dynamic> movimento(
+  String data,
+  String devedorId,
+  String nome,
+  int centavos, {
+  bool pagamento = false,
+  String? venceEm,
+  bool quitou = false,
+}) => {
+  'pagamento': pagamento,
+  'data': data,
+  'devedor_id': devedorId,
+  'nome': nome,
+  'valor_centavos': centavos,
+  'valor_formatado': formatarDinheiro(centavos),
+  'vence_em': venceEm,
+  'quitou': quitou,
+};
+
+/// Um mês do extrato, com as somas e contagens tiradas das linhas — como a API faz.
+Map<String, dynamic> mesDoExtrato(int ano, int mes, List<Map<String, dynamic>> movimentos) {
+  final pagamentos = movimentos.where((m) => m['pagamento'] == true).toList();
+  final dividas = movimentos.where((m) => m['pagamento'] == false).toList();
+  int soma(List<Map<String, dynamic>> lista) =>
+      lista.fold(0, (total, m) => total + (m['valor_centavos'] as int));
+  return {
+    'ano': ano,
+    'mes': mes,
+    'rotulo': mesesCurtos[mes - 1],
+    'nome': nomeDoMes(mes),
+    'recebido_centavos': soma(pagamentos),
+    'recebido_formatado': formatarDinheiro(soma(pagamentos)),
+    'emprestado_centavos': soma(dividas),
+    'emprestado_formatado': formatarDinheiro(soma(dividas)),
+    'pagamentos': pagamentos.length,
+    'dividas_novas': dividas.length,
+    'movimentos': movimentos,
+  };
+}
+
+/// `45a` — o retrato do Resumo novo, hoje 30/10/2026: julho sem nada, para `45m` existir.
+Map<String, dynamic> get extrato => {
+  'total_aberto_centavos': 98930904,
+  'total_aberto_formatado': r'R$ 989.309,04',
+  'total_atrasado_centavos': 98593125,
+  'total_atrasado_formatado': r'R$ 985.931,25',
+  'devedores_atrasados': 3,
+  'meses': [
+    mesDoExtrato(2026, 10, [
+      movimento('2026-10-28', 'dev-ana', 'Ana Paula', 48000, venceEm: '2026-11-11'),
+      movimento('2026-10-24', 'dev-pedro', 'Pedro Alencar', 120000, venceEm: '2026-11-06'),
+      movimento('2026-10-21', 'dev-marcos', 'Marcos Vinícius', 89000, venceEm: '2026-10-31'),
+      movimento('2026-10-14', 'dev-rafa', 'Rafa Moura', 222, pagamento: true),
+      movimento('2026-10-09', 'dev-rafa', 'Rafa Moura', 65222, venceEm: '2026-10-30'),
+    ]),
+    mesDoExtrato(2026, 9, [
+      movimento('2026-09-26', 'dev-carla', 'Carla Mendes', 240000, pagamento: true, quitou: true),
+      movimento('2026-09-22', 'dev-lucia', 'Dona Lúcia', 120000, venceEm: '2026-10-22'),
+      movimento('2026-09-12', 'dev-rafa', 'Rafa Moura', 9000, pagamento: true, quitou: true),
+    ]),
+    mesDoExtrato(2026, 8, [
+      movimento('2026-08-25', 'dev-joelma', 'Tia Joelma', 5000, pagamento: true),
+      movimento('2026-08-20', 'dev-juliana', 'Juliana Reis', 15779),
+      movimento('2026-08-14', 'dev-bruno', 'Bruno Sales', 207693, venceEm: '2026-10-29'),
+      movimento('2026-08-03', 'dev-joelma', 'Tia Joelma', 32000),
+      movimento('2026-08-02', 'dev-rafa', 'Rafa Moura', 9000),
+    ]),
+    mesDoExtrato(2026, 7, []),
+    mesDoExtrato(2026, 6, [
+      movimento('2026-06-18', 'dev-construtora', 'Construtora Horizonte', 1640000, pagamento: true),
+    ]),
+    mesDoExtrato(2026, 5, [
+      movimento('2026-05-20', 'dev-antonio', 'Seu Antônio', 10000, pagamento: true),
+      movimento(
+        '2026-05-12',
+        'dev-construtora',
+        'Construtora Horizonte',
+        99905432,
+        venceEm: '2026-06-30',
+      ),
+      movimento('2026-05-02', 'dev-antonio', 'Seu Antônio', 150000, venceEm: '2026-06-02'),
+    ]),
+  ],
+};
+
+/// `45k` — conta nova: nada emprestado, nenhum mês.
+Map<String, dynamic> get extratoVazio => {
+  'total_aberto_centavos': 0,
+  'total_aberto_formatado': r'R$ 0,00',
+  'total_atrasado_centavos': 0,
+  'total_atrasado_formatado': r'R$ 0,00',
+  'devedores_atrasados': 0,
+  'meses': <Object>[],
 };
 
 Map<String, dynamic> respostaDoTeo(

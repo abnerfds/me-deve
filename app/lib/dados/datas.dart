@@ -39,11 +39,9 @@ const mesesCurtos = <String>[
 /// "agosto" do número do mês (1 a 12).
 String nomeDoMes(int mes) => mesesPorExtenso[mes - 1];
 
-/// "agosto" de "ago" — a forma que a API manda no gráfico de `26a`.
-///
-/// Devolve o que recebeu quando não reconhece: um rótulo estranho na tela é melhor do que a tela
-/// inteira estourando por causa de um mês que o servidor renomeou.
-String mesPorExtenso(String curto) {
-  final indice = mesesCurtos.indexOf(curto);
-  return indice < 0 ? curto : mesesPorExtenso[indice];
+/// `t45` — toda data absoluta do app: "28/10", e "28/10/25" quando o ano não é o de [hoje].
+String dataCurta(DateTime data, DateTime hoje) {
+  String dois(int n) => n.toString().padLeft(2, '0');
+  final diaEMes = '${dois(data.day)}/${dois(data.month)}';
+  return data.year == hoje.year ? diaEMes : '$diaEMes/${dois(data.year % 100)}';
 }

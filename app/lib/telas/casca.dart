@@ -41,6 +41,14 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   /// Trocado a cada retorno de uma tela que escreve, para o Início recarregar.
   Key _chaveDoInicio = UniqueKey();
 
+  /// O mesmo para o Resumo (`45a`): sem isto, quem quitava o único atrasado a partir do extrato
+  /// voltava para a linha vermelha velha, e ela abria o Início filtrado numa lista vazia.
+  Key _chaveDoResumo = UniqueKey();
+
+  /// O chip com que o Início abre da próxima vez. O filtro não fica salvo (`39c`): ele vale só
+  /// para a ida pela linha vermelha do Resumo, e qualquer outra troca de aba volta a "Todos".
+  String _filtroAoAbrirOInicio = '';
+
   DateTime get _hoje => widget.hoje ?? hojeEmSaoPaulo();
 
   @override
@@ -81,11 +89,14 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
     await anuncios.prepararIntersticial();
   }
 
-  void _recarregarInicio() => setState(() => _chaveDoInicio = UniqueKey());
+  void _recarregarAbas() => setState(() {
+    _chaveDoInicio = UniqueKey();
+    _chaveDoResumo = UniqueKey();
+  });
 
   Future<void> _abrir(Widget tela) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => tela));
-    if (mounted) _recarregarInicio();
+    if (mounted) _recarregarAbas();
   }
 
   Future<void> _abrirDevedor(String devedorId) {
@@ -114,7 +125,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
       context,
     ).push<DetalheDoDevedor>(MaterialPageRoute(builder: (_) => FluxoDeNovaDivida(hoje: _hoje)));
     if (!mounted) return;
-    _recarregarInicio();
+    _recarregarAbas();
     if (criado != null) await _abrirDevedor(criado.id);
   }
 
@@ -141,10 +152,15 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   }
 
   Widget _abaAtual() {
+    // Entregue uma vez só: o Início guarda o chip no próprio estado, e uma recarga depois de
+    // abrir um devedor não pode trazer "Atrasados" de volta por cima da escolha da pessoa.
+    final filtroDoInicio = _filtroAoAbrirOInicio;
+    _filtroAoAbrirOInicio = '';
     return switch (_aba) {
       Aba.inicio => FluxoDoInicio(
         key: _chaveDoInicio,
         hoje: _hoje,
+        filtroInicial: filtroDoInicio,
         aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
         aoNovaDivida: () => unawaited(_abrirNovaDivida()),
         aoAbrirQuitados: () => unawaited(
@@ -159,7 +175,14 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
         aoTrocarAba: (aba) => setState(() => _aba = aba),
       ),
       Aba.resumo => FluxoDoResumo(
-        aoCobrar: (atrasado) => unawaited(_abrirDevedor(atrasado.id)),
+        key: _chaveDoResumo,
+        hoje: _hoje,
+        aoAbrirDevedor: (id) => unawaited(_abrirDevedor(id)),
+        // `45a` — a linha vermelha abre o Início já nos atrasados.
+        aoVerAtrasados: () => setState(() {
+          _filtroAoAbrirOInicio = 'atrasados';
+          _aba = Aba.inicio;
+        }),
         aoTrocarAba: (aba) => setState(() => _aba = aba),
         aoAbrirTeo: () => unawaited(_abrirTeo()),
       ),

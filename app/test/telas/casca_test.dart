@@ -757,14 +757,14 @@ void main() {
 
     testWidgets('as abas trocam entre Início, Resumo e Ajustes', (tester) async {
       usarFrameDoDesign(tester);
-      final api = apiComInicio()..responder('GET /resumo', 200, resumo);
+      final api = apiComInicio()..responder('GET /resumo/extrato', 200, extrato);
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Resumo'));
       await tester.pumpAndSettle();
-      expect(find.text('Recebi em agosto'), findsOneWidget);
+      expect(find.text('Recebi em outubro'), findsOneWidget);
 
       await tester.tap(find.text('Ajustes'));
       await tester.pumpAndSettle();
@@ -775,34 +775,29 @@ void main() {
       expect(find.text('Carlos Silva'), findsOneWidget);
     });
 
-    testWidgets('`26a` — do Resumo, o bloco com destino leva para a lista', (tester) async {
-      // Regra 2 do desenho: o Resumo é porta de entrada, não pôster. O destino é o Início, onde
-      // RN-071 já põe os atrasados em cima — é a "lista filtrada" que existe hoje.
+    testWidgets('`45a` — a linha vermelha abre o Início nos atrasados', (tester) async {
       usarFrameDoDesign(tester);
-      final api = apiComInicio()..responder('GET /resumo', 200, resumo);
+      final api = apiComInicio()
+        ..responder('GET /resumo/extrato', 200, extrato)
+        ..responder('GET /devedores?filtro=atrasados', 200, lista);
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Resumo'));
       await tester.pumpAndSettle();
 
-      // Os três caminhos ligados: a rosca ("Em aberto"), o cartão de devedores e a linha do
-      // atrasado. Cada um sai do Resumo e chega na lista.
-      for (final alvo in ['Em aberto', 'Devedores ativos', 'Carlos Silva']) {
-        // A aba, e não o título da tela: os dois dizem "Resumo".
-        await tester.tap(find.text('Resumo').last);
-        await tester.pumpAndSettle();
-        await tester.scrollUntilVisible(
-          find.text(alvo),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.tap(find.text(alvo).first);
-        await tester.pumpAndSettle();
+      await tester.tap(find.text(r'R$ 985.931,25 atrasados com 3 pessoas'));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Carlos Silva'), findsOneWidget);
-        expect(find.text('Recebi em agosto'), findsNothing);
-      }
+      expect(api.chamadas.last, 'GET /devedores?filtro=atrasados');
+      expect(find.text('Recebi em outubro'), findsNothing);
+
+      // O filtro não fica salvo (`39c`): de volta ao Início por outra aba, a lista é "Todos".
+      await tester.tap(find.text('Resumo').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Início'));
+      await tester.pumpAndSettle();
+      expect(api.chamadas.last, 'GET /devedores');
     });
   });
 
@@ -2480,43 +2475,60 @@ void main() {
       expect(find.text('Quitados · 1 →'), findsOneWidget);
     });
 
-    testWidgets('1k — erro no resumo mostra 1m e tenta de novo', (tester) async {
+    testWidgets('45g — erro no resumo explica e tenta de novo', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /resumo', 500, {'detail': 'Internal Server Error'})
-        ..responder('GET /resumo', 200, resumo);
+        ..responder('GET /resumo/extrato', 500, {'detail': 'Internal Server Error'})
+        ..responder('GET /resumo/extrato', 200, extrato);
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Resumo'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      expect(find.text('Não conseguimos carregar o resumo'), findsOneWidget);
       await tester.tap(find.text('Tentar de novo'));
       await tester.pumpAndSettle();
-      expect(find.text('Recebi em agosto'), findsOneWidget);
+      expect(find.text('Recebi em outubro'), findsOneWidget);
     });
 
-    testWidgets('1k — "Cobrar" na linha do atrasado abre a pessoa', (tester) async {
+    testWidgets('45a — a linha do extrato abre a pessoa', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /resumo', 200, resumo)
-        ..responder('GET /devedores/dev-1', 200, detalhe());
+        ..responder('GET /resumo/extrato', 200, extrato)
+        ..responder('GET /devedores/dev-ana', 200, detalhe());
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Resumo'));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(
-        find.text('Cobrar'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(find.text('Cobrar'));
+      await tester.tap(find.text('Ana Paula'));
       await tester.pumpAndSettle();
 
       expect(find.text('Registrar pagamento'), findsOneWidget);
+
+      // De volta, o extrato é pedido de novo: o que se registrou no detalhe tem de aparecer, e
+      // a linha vermelha não pode levar a um atraso que já não existe.
+      // O voltar do sistema, como no aparelho.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(api.chamadas.where((c) => c == 'GET /resumo/extrato'), hasLength(2));
+    });
+
+    testWidgets('45a — escolher outro mês troca os números do mês', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /resumo/extrato', 200, extrato);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Resumo'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.bySemanticsLabel('julho de 2026'));
+      await tester.pumpAndSettle();
+      expect(find.text('Recebi em julho'), findsOneWidget);
+      expect(find.text('Nada aconteceu em julho'), findsOneWidget);
     });
 
     testWidgets('1l — erro ao carregar ajustes mostra 1m', (tester) async {
@@ -2844,8 +2856,9 @@ void main() {
     Future<void> conferirSuporte(
       WidgetTester tester,
       ApiDeTeste api,
-      Future<void> Function(WidgetTester) chegarNaTela,
-    ) async {
+      Future<void> Function(WidgetTester) chegarNaTela, {
+      String titulo = 'Ops, algo deu errado',
+    }) async {
       usarFrameDoDesign(tester);
       final montado = montar(api);
       await tester.pumpWidget(montado.arvore);
@@ -2854,7 +2867,7 @@ void main() {
 
       // A primeira falha é só `1m`: sem esta metade, o teste passaria com o botão aparecendo
       // desde sempre, e RN-162 ("a partir da segunda falha seguida") não estaria verificada.
-      expect(find.text('Ops, algo deu errado'), findsOneWidget);
+      expect(find.text(titulo), findsOneWidget);
       expect(find.text('Falar com o suporte'), findsNothing);
 
       await tester.tap(find.text('Tentar de novo'));
@@ -2888,11 +2901,12 @@ void main() {
     });
 
     testWidgets('Resumo', (tester) async {
-      final api = comFalhaEm('GET /resumo');
+      final api = comFalhaEm('GET /resumo/extrato');
+      // `45g` — o Resumo tem o erro dele, com as abas por baixo.
       await conferirSuporte(tester, api, (tester) async {
         await tester.tap(find.text('Resumo'));
         await tester.pumpAndSettle();
-      });
+      }, titulo: 'Não conseguimos carregar o resumo');
     });
 
     testWidgets('Téo', (tester) async {
@@ -3303,7 +3317,7 @@ void main() {
       // para as duas, o plugin recusava o segundo `AdWidget` ("already in the Widget tree") e
       // a faixa do Resumo ficava cinza.
       usarFrameDoDesign(tester);
-      final api = apiComInicio()..responder('GET /resumo', 200, resumo);
+      final api = apiComInicio()..responder('GET /resumo/extrato', 200, extrato);
 
       await tester.pumpWidget(montar(api, anuncios: AnunciosDeTeste()).arvore);
       await tester.pumpAndSettle();
@@ -3638,7 +3652,7 @@ void main() {
             ],
           ),
         )
-        ..responder('GET /resumo', 200, resumo);
+        ..responder('GET /resumo/extrato', 200, extrato);
 
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
@@ -3647,7 +3661,7 @@ void main() {
       await tester.tap(find.text('Ver resumo completo'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Recebi em agosto'), findsOneWidget);
+      expect(find.text('Recebi em outubro'), findsOneWidget);
     });
 
     testWidgets('12c — o cabeçalho sem Pro leva ao plano', (tester) async {
@@ -4657,10 +4671,7 @@ void main() {
       await tester.tap(find.text('Compartilhar'));
       await tester.pumpAndSettle();
 
-      expect(montado.saidas.arquivos.map((a) => a.nome), [
-        'me-deve-tudo.csv',
-        'me-deve-tudo.pdf',
-      ]);
+      expect(montado.saidas.arquivos.map((a) => a.nome), ['me-deve-tudo.csv', 'me-deve-tudo.pdf']);
     });
 
     testWidgets('RN-145 — sem Pro o botão vira "Assinar pra exportar" e abre o plano', (
@@ -5929,7 +5940,7 @@ void main() {
     testWidgets('o disco leva ao Téo das três abas, não só do Início', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /resumo', 200, resumo)
+        ..responder('GET /resumo/extrato', 200, extrato)
         ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true))
         ..responder('GET /teo/mensagens', 200, conversaDoTeo(restantes: null, pro: true));
 

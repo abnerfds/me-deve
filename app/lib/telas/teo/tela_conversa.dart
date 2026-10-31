@@ -407,7 +407,6 @@ class _TelaDaConversaState extends State<TelaDaConversa> {
 
     return [
       componentes.GraficoDeMeses(
-        compacto: true,
         // Os três últimos, e não os seis: `4d` desenha três colunas largas. O "últimos 6" é do
         // Resumo, onde a tela é a tela toda; aqui a resposta é sobre o mês e os vizinhos dele,
         // e seis colunas de 42dp deixavam os meses fracos em fio de tinta.

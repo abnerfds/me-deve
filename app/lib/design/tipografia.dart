@@ -306,13 +306,6 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
-  /// 22/800 — os números dos dois cartões do topo do Resumo (`1k`).
-  static final numeroDoResumo = _base.copyWith(
-    fontSize: 22,
-    fontWeight: FontWeight.w800,
-    fontFeatures: _tabular,
-  );
-
   /// 20/800 — o percentual dentro da rosca (`1k`).
   // 20,8, e não 20: `26a` escreve o `%` em 22 dentro de um `viewBox` de 110 desenhado a 104 —
   // a mesma conta que já tinha encolhido a legenda de 11 para 10,4.
@@ -335,12 +328,6 @@ abstract final class Tipos {
   /// 10,4/400 — "recebido", dentro da rosca (`26a`: 11 no `viewBox` de 110, a 104 na tela).
   static final legendaDaRosca = _base.copyWith(fontSize: 10.4);
 
-  /// 13/700 — "19 atrasados", ao lado do número do cartão (`26a`).
-  static final rodapeDoCartao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
-
-  /// 13/600 — o rótulo dos dois cartões do topo (`26a`).
-  static final rotuloDoCartao = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w600);
-
   /// 17/800 — o valor do atrasado, que em `26a` virou a linha do meio.
   static final valorDoAtrasado = _base.copyWith(
     fontSize: 17,
@@ -355,12 +342,6 @@ abstract final class Tipos {
     fontWeight: FontWeight.w600,
     height: 14 / 12,
   );
-
-  /// 10/400 — o valor acima de cada barra (`26a`). O mês corrente usa o mesmo em 800.
-  static final valorSobreABarra = _base.copyWith(fontSize: 10, fontFeatures: _tabular);
-
-  /// 11/400 — o rótulo do mês embaixo da barra (`26a`); o corrente sai em 700.
-  static final rotuloDoMes = _base.copyWith(fontSize: 11, height: 13 / 11);
 
   /// 12 — o mesmo rótulo no gráfico da conversa (`4d`), onde a coluna é mais larga e o desenho
   /// escreve o mês um ponto maior.
@@ -426,9 +407,6 @@ abstract final class Tipos {
     fontWeight: FontWeight.w700,
     height: 14 / 12,
   );
-
-  /// 13/700 — o atalho "Cobrar" (`26a`), no verde do WhatsApp. A seta saiu com o `26a`.
-  static final linkDeCobrar = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w700);
 
   /// 15/700 — o nome no cartão fixo de `11d`.
   static final nomeFixo = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
@@ -591,9 +569,6 @@ abstract final class Tipos {
   /// 15/700 — a inicial no avatar de 36 do card da conversa (`3b`).
   static final inicialNaConversa = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
-  /// 16/700 — a inicial no avatar de 40 da lista de atrasados (`1k`).
-  static final inicialMenor = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w700);
-
   /// 14/800 — o valor no card do devedor dentro da conversa (`3b`).
   static final valorNaConversa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
 
@@ -727,4 +702,88 @@ abstract final class Tipos {
 
   /// 15/700 — "ou conte pro Téo, por voz".
   static final linkDaFolhaVazia = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
+
+  // `45a` a `45n` — o Resumo novo.
+
+  /// 19/800 — "Resumo", no alto da tela.
+  static final tituloDoResumo = _base.copyWith(
+    fontSize: 19,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.5,
+  );
+
+  /// 13/600 — "Ainda tenho a receber", "Recebi em outubro", "Emprestei em outubro".
+  static final rotuloDoResumo = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 15 / 13,
+  );
+
+  /// 13/600 na caixa de 1,4 — a linha vermelha do atraso.
+  static final linhaDeAtraso = _base.copyWith(
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    fontFeatures: _tabular,
+  );
+
+  /// 14/700 — "Recebi por mês" e o cabeçalho de mês do extrato ("Setembro").
+  static final tituloDoBloco = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 17 / 14,
+  );
+
+  /// 12/600 — o eixo do gráfico.
+  static final eixoDoGrafico = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 14 / 12,
+  );
+
+  /// 12/800 — o valor em cima da barra escolhida.
+  static final valorDaBarra = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w800,
+    height: 14 / 12,
+    fontFeatures: _tabular,
+  );
+
+  /// 12/600 na caixa de 1,4 — "1 pagamento · 4 dívidas novas", o tipo da linha do extrato e o
+  /// subtítulo do cabeçalho de mês.
+  static final apoioDoExtrato = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    height: 1.4,
+    fontFeatures: _tabular,
+  );
+
+  /// 12/700 — a data na esquerda da linha do extrato.
+  static final dataDoExtrato = _base.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
+    height: 14 / 12,
+    fontFeatures: _tabular,
+  );
+
+  /// 15/600 — "Nada aconteceu em julho" (`45m`).
+  static final mesSemNada = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 18 / 15,
+  );
+
+  /// 20/800 na caixa de 1,25 — "Não conseguimos carregar o resumo" (`45g`).
+  static final tituloDoErroDoResumo = _base.copyWith(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    height: 1.25,
+  );
+
+  /// 14/500 na caixa de 1,5 — a frase do erro (`45g`) e a da conta nova (`45k`, a 1,55).
+  static final fraseDoResumo = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w500,
+    height: 1.5,
+  );
 }

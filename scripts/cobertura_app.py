@@ -78,7 +78,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: componentes novos; são construtores `const` a mais, e nenhum ramo.
 #:
 #: 232 → 233: a abertura `29c`, um construtor `const`.
-TETO_DE_DISPENSAS = 233
+#:
+#: 233 → 239: o Resumo novo (`45a`) entra com dez componentes e o antigo (`1k`) sai com quatro;
+#: são construtores `const`, e nenhum ramo.
+TETO_DE_DISPENSAS = 239
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

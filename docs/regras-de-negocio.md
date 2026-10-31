@@ -365,11 +365,10 @@ tela passa a mostrar **menos** do que existe, que é o mesmo defeito pelo outro 
 R$ 0,99 e está 122 dias atrasado apareceria com "R$ 0" na linha em negrito do card de atrasados.
 Abaixo de um real o valor sai inteiro, e ele cabe justamente por ser curto.
 
-**RN-136** — os blocos do Resumo que **têm** uma lista para abrir são tocáveis e levam a ela:
-"Em aberto", "Devedores ativos" e cada linha de "Quem está atrasado" abrem o Início, onde RN-071
-já põe os atrasados em cima. "Emprestei", "Recebi", "Recebi em {mês}" e as barras do gráfico
-ficam **sem toque** enquanto as listas que eles pediriam não existirem: bloco que parece tocável
-e não faz nada é pior que bloco parado.
+**RN-136** — no Resumo (`45a`), só é tocável o que leva a algum lugar: a linha vermelha de atraso
+abre o Início já no chip "Atrasados"; cada linha do extrato abre a dívida da pessoa; os chips de
+mês e as barras do gráfico escolhem o mês. O total e os números do mês ficam **sem toque**: bloco
+que parece tocável e não faz nada é pior que bloco parado.
 
 ---
 

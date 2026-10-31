@@ -22,6 +22,7 @@ class ValorGrande extends StatelessWidget {
     this.proporcaoDosCentavos = 0.6,
     this.corDosCentavos,
     this.pesoDosCentavos,
+    this.entressinalDosCentavos,
     super.key,
   });
 
@@ -47,6 +48,10 @@ class ValorGrande extends StatelessWidget {
   /// `36b` — centavos num tom de apoio e mais leves que o inteiro. Nulos, herdam os do número.
   final Color? corDosCentavos;
   final FontWeight? pesoDosCentavos;
+
+  /// `45a` — o aperto próprio dos centavos: -0,5 no total de 40 e -0,4 no herói de 34. Nulo, eles
+  /// herdam o do número.
+  final double? entressinalDosCentavos;
 
   @override
   Widget build(BuildContext context) {
@@ -80,7 +85,7 @@ class ValorGrande extends StatelessWidget {
                   color: corDosCentavos,
                   fontWeight: pesoDosCentavos,
                   // O aperto é do número: nos centavos menores ele encostaria um no outro.
-                  letterSpacing: corDosCentavos == null ? null : 0,
+                  letterSpacing: entressinalDosCentavos ?? (corDosCentavos == null ? null : 0),
                 ),
               ),
           ],

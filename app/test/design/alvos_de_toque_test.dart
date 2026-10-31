@@ -39,7 +39,7 @@ import '../telas/ajustes_test.dart' show perfil;
 import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/quitados_test.dart' show bianca, rafael;
-import '../telas/resumo_test.dart' as resumo show retrato;
+import '../telas/resumo_test.dart' as resumo show retrato, hojeDoExtrato, retratoDoExtrato;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
 
 /// Uma geometria de aparelho: o que o `MediaQuery` entrega antes de o app desenhar.
@@ -554,16 +554,16 @@ void main() {
     );
   });
 
-  testWidgets('1k — Resumo', (tester) async {
+  testWidgets('45a — Resumo', (tester) async {
     await conferirAlvos(
       tester,
       TelaResumo(
-        aoVerEmAberto: () {},
-        aoVerDevedoresAtivos: () {},
-        aoVerAtrasados: () {},
         estado: EstadoDoInicio.comDados,
-        resumo: resumo.retrato,
-        aoCobrar: (_) {},
+        hoje: resumo.hojeDoExtrato,
+        extrato: resumo.retratoDoExtrato,
+        aoEscolherMes: (_) {},
+        aoAbrirDevedor: (_) {},
+        aoVerAtrasados: () {},
         aoTrocarAba: (_) {},
         aoAbrirTeo: () {},
         aoTentarDeNovo: () {},

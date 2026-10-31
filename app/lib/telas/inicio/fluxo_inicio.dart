@@ -25,11 +25,15 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
     required this.aoAbrirQuitados,
     required this.aoAbrirTeo,
     required this.aoTrocarAba,
+    this.filtroInicial = '',
     super.key,
   });
 
   /// Injetado pela casca — a tela não lê o relógio (RN-061).
   final DateTime hoje;
+
+  /// O chip com que a lista abre: "atrasados" quando se chega pela linha vermelha do Resumo.
+  final String filtroInicial;
 
   final ValueChanged<DevedorNaLista> aoAbrirDevedor;
   final VoidCallback aoNovaDivida;
@@ -104,7 +108,7 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   }
 
   /// `27a` — o recorte da lista: o chip ligado e o que a busca procura.
-  String _filtro = '';
+  late String _filtro = widget.filtroInicial;
   String _busca = '';
 
   String? _recorte(String valor) => valor.isEmpty ? null : valor;

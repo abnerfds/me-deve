@@ -97,8 +97,6 @@ void main() {
         'dinheiroDeNovaDivida': Tipos.dinheiroDeNovaDivida,
         'percentualDaRosca': Tipos.percentualDaRosca,
         'legendaDaRosca': Tipos.legendaDaRosca,
-        'valorSobreABarra': Tipos.valorSobreABarra,
-        'rotuloDoMes': Tipos.rotuloDoMes,
         'rotuloDoMesCompacto': Tipos.rotuloDoMesCompacto,
         'resumoDoDevedor': Tipos.resumoDoDevedor,
         'valorDaLegenda': Tipos.valorDaLegenda,

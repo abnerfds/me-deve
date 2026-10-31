@@ -205,6 +205,7 @@ class BotaoMeDeve extends StatefulWidget {
     this.rotuloForte = false,
     this.paddingLateral = Medidas.espaco16,
     this.rotuloNoEnvio,
+    this.tamanhoDoRotulo,
     super.key,
   }) : _variante = _Variante.primario;
 
@@ -219,6 +220,7 @@ class BotaoMeDeve extends StatefulWidget {
        rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
+       tamanhoDoRotulo = null,
        _variante = _Variante.secundario;
 
   const BotaoMeDeve.destrutivo({
@@ -232,6 +234,7 @@ class BotaoMeDeve extends StatefulWidget {
        rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
+       tamanhoDoRotulo = null,
        _variante = _Variante.destrutivo;
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
@@ -251,6 +254,7 @@ class BotaoMeDeve extends StatefulWidget {
        rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
+       tamanhoDoRotulo = null,
        _variante = _Variante.contornado;
 
   final String rotulo;
@@ -273,6 +277,10 @@ class BotaoMeDeve extends StatefulWidget {
   /// 17/**800** — o peso que `27b`, `27d` e `28a` escrevem na ação principal da tela. `9b`,
   /// `9c`, `2a` e `1i` desenham o mesmo botão em 700, então quem sabe é quem chama.
   final bool rotuloForte;
+
+  /// O corpo do rótulo quando a tela pede um que não é 17 nem 16: 15 no "Tentar de novo" do
+  /// erro do Resumo (`45g`). Nulo segue [rotuloMenor].
+  final double? tamanhoDoRotulo;
 
   /// `1m` desenha "Tentar de novo" com 40 de cada lado — o botão fica mais largo que o texto,
   /// no meio de uma tela que não tem mais nada.
@@ -327,7 +335,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
           _ => Tipos.botao,
         }.copyWith(
           color: corDoTexto,
-          fontSize: widget.rotuloMenor ? 16 : null,
+          fontSize: widget.tamanhoDoRotulo ?? (widget.rotuloMenor ? 16 : null),
           fontWeight: widget.rotuloForte ? FontWeight.w800 : null,
         );
 
@@ -434,12 +442,16 @@ class BotaoDeTexto extends StatelessWidget {
     required this.aoTocar,
     this.cor,
     this.peso = FontWeight.w700,
+    this.paddingLateral = Medidas.espaco12,
     super.key,
   });
 
   final String rotulo;
   final VoidCallback? aoTocar;
   final Color? cor;
+
+  /// 24 no "Falar com o suporte" do erro do Resumo (`45g`), alinhado ao rótulo do botão de cima.
+  final double paddingLateral;
 
   /// "Marcar como quitado" (`1h`, `7b`) é o único em 600 — os outros botões de texto são 700.
   final FontWeight peso;
@@ -454,7 +466,7 @@ class BotaoDeTexto extends StatelessWidget {
           onPressed: aoTocar,
           style: TextButton.styleFrom(
             minimumSize: const Size(0, Medidas.alvoMinimo),
-            padding: const EdgeInsets.symmetric(horizontal: Medidas.espaco12),
+            padding: EdgeInsets.symmetric(horizontal: paddingLateral),
             shape: const RoundedRectangleBorder(borderRadius: Medidas.raioPillBorda),
           ),
           child: Text(

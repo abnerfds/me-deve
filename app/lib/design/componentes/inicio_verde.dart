@@ -391,9 +391,14 @@ class ChipDaFolha {
     required this.escolhido,
     required this.aoTocar,
     this.ponto,
+    this.rotuloFalado,
   });
 
   final String rotulo;
+
+  /// O que o leitor de tela diz, quando o rótulo é curto demais para ser dito: "out" vira
+  /// "outubro" nos chips de mês do Resumo (`45a`). Nulo, ele lê o rótulo.
+  final String? rotuloFalado;
   final bool escolhido;
   final VoidCallback aoTocar;
 
@@ -516,7 +521,7 @@ class CabecalhoDaFolha extends SliverPersistentHeaderDelegate {
                   children: [
                     for (final (indice, chip) in chips.indexed) ...[
                       if (indice > 0) const SizedBox(width: Medidas.espaco8),
-                      _Chip(chip: chip),
+                      BotaoDoChip(chip: chip),
                     ],
                   ],
                 ),
@@ -536,8 +541,10 @@ class CabecalhoDaFolha extends SliverPersistentHeaderDelegate {
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.chip});
+/// O chip do Início (`39a`), também usado nos meses do Resumo (`45a`): 36 de visual em 48 de
+/// toque.
+class BotaoDoChip extends StatelessWidget {
+  const BotaoDoChip({required this.chip, super.key});
 
   final ChipDaFolha chip;
 
@@ -549,7 +556,7 @@ class _Chip extends StatelessWidget {
       container: true,
       button: true,
       selected: escolhido,
-      label: chip.rotulo.replaceAll(' · ', ', '),
+      label: chip.rotuloFalado ?? chip.rotulo.replaceAll(' · ', ', '),
       onTap: chip.aoTocar,
       excludeSemantics: true,
       child: AnelDeFoco.aoRedorDe(

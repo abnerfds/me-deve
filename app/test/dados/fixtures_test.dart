@@ -145,6 +145,18 @@ void main() {
       Resumo.fromJson,
       (m) => m.toJson().cast<String, dynamic>(),
     );
+    confereContrato<Extrato>(
+      'extrato do Resumo',
+      extrato,
+      Extrato.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<Extrato>(
+      'extrato da conta nova',
+      extratoVazio,
+      Extrato.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
     confereContrato<RespostaDoTeo>(
       'resposta do Téo',
       respostaDoTeo(const [

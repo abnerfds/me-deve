@@ -27,7 +27,6 @@ import 'package:medeve/telas/onboarding/passos.dart';
 import 'package:medeve/telas/quitados/tela_quitados.dart';
 import 'package:medeve/telas/ajustes/sheet_exportar.dart';
 import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
-import 'package:medeve/telas/resumo/tela_resumo.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
 import '../apoio/fontes.dart';
@@ -369,43 +368,6 @@ void main() {
         body: SheetDeSair(aoSair: () {}, aoCancelar: () {}),
       ),
       '9b-sair-da-conta',
-    );
-  });
-
-  testWidgets('1k — Resumo', (tester) async {
-    await retratar(
-      tester,
-      TelaResumo(
-        aoVerEmAberto: () {},
-        aoVerDevedoresAtivos: () {},
-        aoVerAtrasados: () {},
-        estado: EstadoDoInicio.comDados,
-        resumo: resumo.retrato,
-        aoCobrar: (_) {},
-        aoTrocarAba: (_) {},
-        aoAbrirTeo: () {},
-        aoTentarDeNovo: () {},
-      ),
-      '1k-resumo',
-    );
-  });
-
-  testWidgets('`26a` — o Resumo no escuro, que é como o desenho o mostra', (tester) async {
-    await retratar(
-      tester,
-      TelaResumo(
-        aoVerEmAberto: () {},
-        aoVerDevedoresAtivos: () {},
-        aoVerAtrasados: () {},
-        estado: EstadoDoInicio.comDados,
-        resumo: resumo.retrato,
-        aoCobrar: (_) {},
-        aoTrocarAba: (_) {},
-        aoAbrirTeo: () {},
-        aoTentarDeNovo: () {},
-      ),
-      '26a-resumo-escuro',
-      paleta: paletaEscura,
     );
   });
 

@@ -14,7 +14,6 @@ import 'package:medeve/design/componentes/formulario.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/marcas.dart';
 import 'package:medeve/design/componentes/pro.dart';
-import 'package:medeve/design/componentes/resumo.dart';
 import 'package:medeve/design/componentes/sheet.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve/design/componentes/teo.dart';
@@ -717,69 +716,6 @@ void main() {
       expect(alturaPintadaDe(tester, 'Assinar Pro'), lessThan(40));
     });
 
-    testWidgets('26a — o alvo de "Em aberto" tem 48 e recebe o dedo em toda escala', (
-      tester,
-    ) async {
-      // Três defeitos moram aqui, e os três foram vistos vermelhos:
-      // 1. o gate de alvos lê o retângulo do nó de semântica — uma versão esticava esse
-      //    retângulo por fora do fluxo e o dedo não acertava nada. Por isso o `tapAt`.
-      // 2. a folga fixa fechava 48 só na escala 1,0. Por isso as três escalas — 0,85 é a fonte
-      //    "Pequeno" do Android, que `withClampedTextScaling` não limita, porque ele só tem
-      //    teto.
-      // 3. o toque tem de sair do espaço vazio acima, e não empurrar o texto: por isso a
-      //    conferência de que o valor continua assentado no fim da caixa.
-      for (final escala in [0.85, 1.0, 1.3]) {
-        var tocou = 0;
-        await tester.pumpWidget(
-          montar(
-            MediaQuery(
-              data: MediaQueryData(textScaler: TextScaler.linear(escala)),
-              // Dentro de uma `Column`, como na tela: solto num `Center` o item recebe altura
-              // limitada e se estica até o fim da janela — a medida daria 600 e o teste
-              // passaria com qualquer coisa, inclusive sem alvo nenhum.
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 200,
-                    child: ItemDaLegenda(
-                      rotulo: 'Em aberto',
-                      valor: r'R$ 1.240',
-                      aoTocar: () => tocou++,
-                      rotuloDeAcao: 'Ver quem me deve',
-                      centralizado: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-
-        final caixa = tester.getRect(find.byType(ItemDaLegenda));
-        expect(
-          caixa.height,
-          greaterThanOrEqualTo(Medidas.alvoMinimo),
-          reason: 'alvo de ${caixa.height} em ${escala}x',
-        );
-
-        // Dois pontos abaixo do topo: na folga, longe do texto.
-        await tester.tapAt(Offset(caixa.center.dx, caixa.top + 2));
-        await tester.pump();
-        expect(tocou, 1, reason: 'o dedo na folga em ${escala}x');
-
-        // E o texto fica no meio da caixa: a folga se reparte igual em cima e embaixo, em vez
-        // de toda ela sair de cima — foi assim que o respiro entre "Recebi" e "Em aberto" ia a
-        // zero na fonte grande e a 15 na pequena.
-        final valor = tester.getRect(find.text(r'R$ 1.240'));
-        final rotulo = tester.getRect(find.text('Em aberto'));
-        expect(
-          (rotulo.top - caixa.top) - (caixa.bottom - valor.bottom),
-          closeTo(0, 1),
-          reason: 'a folga ficou torta em ${escala}x',
-        );
-      }
-    });
   });
 
   group('campo — 1u', () {

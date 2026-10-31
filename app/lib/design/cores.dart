@@ -55,6 +55,7 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.venceHoje,
     required this.pontoDeVenceHoje,
     required this.fundoDoAnuncio,
+    required this.barraDoMes,
   });
 
   /// Ação e recebido.
@@ -145,6 +146,9 @@ class Paleta extends ThemeExtension<Paleta> {
   /// `38e` — a faixa de anúncio, um tom abaixo da barra para não se confundir com o app.
   final Color fundoDoAnuncio;
 
+  /// `45a` — as barras de "Recebi por mês" que não estão escolhidas. A escolhida é [acao].
+  final Color barraDoMes;
+
   /// Se as sombras existem nesta pele.
   ///
   /// No escuro elas somem no fundo, e o desenho troca sombra por superfície mais clara. Guardar
@@ -195,6 +199,7 @@ const paletaClara = Paleta(
   venceHoje: Color(0xFF7A5900),
   pontoDeVenceHoje: Color(0xFFF9AB00),
   fundoDoAnuncio: Color(0xFFF1F3F4),
+  barraDoMes: Color(0xFFE6F4EA),
 );
 
 /// "Verde Noite", transcrita de `16e`. As razões de contraste anotadas são as do desenho,
@@ -255,6 +260,7 @@ const paletaEscura = Paleta(
   venceHoje: Color(0xFFFDD663),
   pontoDeVenceHoje: Color(0xFFFDD663),
   fundoDoAnuncio: Color(0xFF0E1013),
+  barraDoMes: Color(0xFF1F5A30),
 );
 
 /// `36b` — o topo verde do Início, **igual nos dois temas**: é a cor da marca, como o ícone e o
