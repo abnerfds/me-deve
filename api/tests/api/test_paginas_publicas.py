@@ -75,6 +75,14 @@ async def test_o_app_ads_txt_autoriza_so_a_conta_do_admob(cliente: AsyncClient) 
     assert "ca-app-pub-3678564207241079~" in manifesto
 
 
+async def test_o_app_ads_txt_responde_ao_head_do_robo(cliente: AsyncClient) -> None:
+    """Robô pergunta com HEAD antes de baixar; 405 ali e o AdMob não verifica o app."""
+    resposta = await cliente.head("/app-ads.txt")
+
+    assert resposta.status_code == 200
+    assert resposta.headers["content-type"].startswith("text/plain")
+
+
 async def test_os_enderecos_sao_os_que_o_app_abre(cliente: AsyncClient) -> None:
     """O app é quem diz quais endereços existem — este teste **lê** `links.dart`.
 

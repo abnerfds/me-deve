@@ -374,9 +374,14 @@ async def inicio() -> HTMLResponse:
     return HTMLResponse(_INICIO)
 
 
+@rotas.head("/app-ads.txt", include_in_schema=False)
 @rotas.get("/app-ads.txt", include_in_schema=False)
 async def app_ads() -> Response:
-    """O `app-ads.txt` do AdMob. Texto puro: o robô recusa HTML."""
+    """O `app-ads.txt` do AdMob. Texto puro: o robô recusa HTML.
+
+    Também responde a HEAD: robô costuma perguntar antes de baixar, e o 405 que a rota só de GET
+    devolvia deixava o AdMob sem verificar o app ("We couldn't verify").
+    """
     return Response(APP_ADS, media_type="text/plain")
 
 
