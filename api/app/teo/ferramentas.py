@@ -205,16 +205,17 @@ async def _exportar_mes(contexto: Contexto, argumentos: dict[str, Any]) -> Resul
     mes = _inteiro(argumentos.get("mes"), "mês") if argumentos.get("mes") else hoje.month
     ano = _inteiro(argumentos.get("ano"), "ano") if argumentos.get("ano") else hoje.year
 
-    arquivo = await exportacao.exportar_mes(
+    # Só a linha do card: o PDF o app busca depois, e desenhá-lo aqui seria jogá-lo fora.
+    resumo = await exportacao.resumo_do_mes_exportado(
         contexto.sessao, contexto.usuario, ano, mes, contexto.relogio.agora()
     )
     return Resultado(
-        dados={"mes": exportacao.MESES_POR_EXTENSO[mes - 1], "ano": ano, "resumo": arquivo.resumo},
+        dados={"mes": exportacao.MESES_POR_EXTENSO[mes - 1], "ano": ano, "resumo": resumo},
         blocos=(
             BlocoDaConversa(
                 tipo="feito",
                 titulo=f"PDF de {exportacao.MESES_POR_EXTENSO[mes - 1]} pronto",
-                detalhe=arquivo.resumo,
+                detalhe=resumo,
                 rotulo_da_acao="Compartilhar",
                 exportacao=MesExportado(ano=ano, mes=mes),
             ),
@@ -527,7 +528,8 @@ CATALOGO: tuple[Ferramenta, ...] = (
     Ferramenta(
         nome="exportar_mes",
         descricao=(
-            "Gera o PDF com os pagamentos de um mês, pronto para compartilhar. "
+            "Gera o relatório PDF de um mês — o que foi emprestado e recebido nele e quem "
+            "ainda deve —, pronto para compartilhar. "
             "Sem mês nem ano, usa o mês corrente."
         ),
         parametros={

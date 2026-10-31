@@ -20,6 +20,7 @@ from app.configuracoes import Configuracoes
 from app.dependencias import obter_relogio
 from app.dominio.relogio import FUSO, RelogioFixo
 from app.infra import tabelas
+from app.servicos import relatorio_pdf
 from app.teo.loop import TEXTO_DE_FALHA
 from app.teo.provedor import RespostaDoModelo
 from tests.api.conftest import Conta
@@ -366,9 +367,22 @@ async def test_mudar_vencimento_atualiza_e_volta_com_desfazer(
 
 
 async def test_exportar_mes_devolve_o_card_de_compartilhar(
-    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado, sessao: AsyncSession
+    cliente: AsyncClient,
+    marina: Conta,
+    provedor: ProvedorRoteirizado,
+    sessao: AsyncSession,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`4d` — "Me manda o PDF de agosto"."""
+    """`4d` — "Me manda o PDF de agosto".
+
+    O card só precisa da linha de resumo; o PDF o app busca no toque de "Compartilhar". O Téo
+    não desenha o arquivo: desenhá-lo aqui era gastar segundos do único worker para jogá-lo fora.
+    """
+
+    def nao_desenha(*_args: object, **_kwargs: object) -> bytes:
+        raise AssertionError("o Téo desenhou o PDF só para ler o resumo")
+
+    monkeypatch.setattr(relatorio_pdf, "gerar", nao_desenha)
     await _virar_pro(sessao, marina, datetime(2026, 9, 27, 12, 0, tzinfo=FUSO))
     devedor = await _criar_divida(cliente, marina)
     await cliente.post(

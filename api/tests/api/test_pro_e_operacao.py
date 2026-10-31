@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import base64
 import io
+import threading
 import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
+import pytest
 from httpx import AsyncClient, Response
 from pypdf import PdfReader
 from sqlalchemy import select, update
@@ -15,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio.relogio import FUSO
 from app.infra import seguranca, tabelas
+from app.servicos import exportacao
 from tests.api.conftest import Conta
 from tests.dominio import cenario
 
@@ -22,6 +25,11 @@ from tests.dominio import cenario
 def _texto_do_pdf(conteudo: bytes) -> str:
     """Lê o PDF de volta com outra biblioteca: o teste não pode confiar em quem gerou."""
     return "\n".join(pagina.extract_text() for pagina in PdfReader(io.BytesIO(conteudo)).pages)
+
+
+def _corrido(texto: str) -> str:
+    """O texto sem as quebras de linha do parágrafo: a frase inteira, onde quer que ela quebre."""
+    return " ".join(texto.split())
 
 
 def _arquivo(resposta: Response) -> tuple[str, bytes, str]:
@@ -74,10 +82,14 @@ async def test_pdf_do_mes_conta_so_o_que_entrou_no_mes(
     assert resumo == "2 pagamentos · R$ 200 recebidos"
     assert nome == "agosto-2026-historico.pdf"
     texto = _texto_do_pdf(conteudo)
-    assert "Pagamentos de agosto de 2026" in texto
+    # O mês é o relatório "por período", do dia 1 ao último dia.
+    assert "01/08/2026 a 31/08/2026 · gerado em 27/08/2026 às" in texto
+    assert "Recebi no período\nR$ 200,00" in texto
+    assert "+R$ 150,00" in texto
     assert "10/08/2026" in texto
-    # O de julho não entra na conta nem na tabela.
+    # O de julho não entra na conta nem no histórico: a dívida entra pelo saldo de 01/08.
     assert "30/07/2026" not in texto
+    assert "Saldo anterior · Conserto do carro, empréstimo de 02/06/2026" in _corrido(texto)
 
 
 async def test_pdf_do_mes_so_enxerga_quem_pediu(
@@ -163,8 +175,12 @@ async def test_pdf_do_mes_longo_pagina(
     resposta = await cliente.get("/exportacoes/mensal.pdf?ano=2026&mes=8", headers=marina.cabecalho)
     conteudo = _arquivo(resposta)[1]
     # Contado pelo pypdf, não por substring: `/Page` aparece várias vezes num PDF de uma página
-    # só, e a asserção por texto não podia falhar.
-    assert len(PdfReader(io.BytesIO(conteudo)).pages) >= 2
+    # só. O histórico já começa na segunda folha, então "vira a página" é passar da segunda.
+    paginas = PdfReader(io.BytesIO(conteudo)).pages
+    assert len(paginas) >= 3
+    texto = _texto_do_pdf(conteudo)
+    assert "Carlos Silva · continuação" in texto
+    assert texto.count("+R$ 10,00") == 40
 
 
 async def test_exportar_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
@@ -369,13 +385,13 @@ async def test_pdf_traz_o_historico_dentro(
     resposta = await cliente.get(f"/exportacoes/{devedor_id}.pdf", headers=marina.cabecalho)
     texto = _texto_do_pdf(_arquivo(resposta)[1])
 
-    assert "Carlos Silva" in texto
-    assert "1 dívida · 1 pagamento" in texto
-    assert "Conserto do carro · emprestado" in texto
-    assert "Conserto do carro · pagamento" in texto
-    assert "10/07/2026" in texto
+    # `11f` é o relatório "por pessoas", com uma pessoa só.
+    assert "Tudo · 1 pessoa · gerado em 27/08/2026 às" in texto
+    assert "1 pessoa escolhida: Carlos Silva." in texto
+    assert "Ainda tenho a receber em 27/08/2026 · só de 1 pessoa\nR$ 450,00" in texto
+    assert "Empréstimo · Conserto do carro" in texto
+    assert "10/07/2026\nPagamento\n+R$ 150,00\nR$ 450,00" in texto
     assert "R$ 600,00" in texto
-    assert "R$ 450,00" in texto
 
 
 async def test_pdf_de_historico_longo_pagina(
@@ -400,8 +416,13 @@ async def test_pdf_de_historico_longo_pagina(
 
     conteudo = _arquivo(resposta)[1]
     # Contado pelo pypdf, não por substring: `/Page` aparece várias vezes num PDF de uma página
-    # só, e a asserção por texto não podia falhar.
-    assert len(PdfReader(io.BytesIO(conteudo)).pages) >= 2
+    # só. O histórico já começa na segunda folha, então "vira a página" é passar da segunda.
+    paginas = PdfReader(io.BytesIO(conteudo)).pages
+    assert len(paginas) >= 3
+    texto = _texto_do_pdf(conteudo)
+    assert "Carlos Silva · continuação" in texto
+    assert texto.count("+R$ 10,00") == 40
+    assert f"Página {len(paginas)} de {len(paginas)}" in texto
 
 
 async def test_nome_com_emoji_nao_derruba_a_exportacao(
@@ -808,11 +829,11 @@ async def test_o_pdf_geral_abre_e_traz_as_duas_pessoas(
     nome, conteudo, _ = _arquivo(resposta)
     assert nome == "me-deve-tudo-2026-08-27.pdf"
 
-    texto = "".join(pagina.extract_text() for pagina in PdfReader(io.BytesIO(conteudo)).pages)
-    assert "Me Deve — Tudo" in texto
+    texto = _texto_do_pdf(conteudo)
+    assert "Tudo · gerado em 27/08/2026 às" in texto
+    assert "todo mundo: 2 pessoas em aberto." in _corrido(texto)
     assert "Carlos Silva" in texto
     assert "Bianca Ramos" in texto
-    assert "2 dívidas · 1 pagamento" in texto
 
 
 async def test_o_ano_tem_nome_de_arquivo_proprio(
@@ -899,9 +920,10 @@ async def test_o_pdf_geral_vira_a_pagina_antes_de_comecar_uma_pessoa(
     paginas = PdfReader(io.BytesIO(conteudo)).pages
     assert len(paginas) > 1
 
-    # Onde cada coisa **foi desenhada**, e não só que ela está no arquivo: sem a quebra o nome
-    # ainda sai no PDF e a extração o encontra — mas no pé da folha, com o histórico dele já na
-    # página seguinte. É a posição que prova a correção.
+    # Onde cada coisa **foi desenhada**, e não só que ela está no arquivo: sem a quebra a cabeça
+    # do bloco ainda sai no PDF e a extração a encontra — mas no pé da folha, com o histórico
+    # dela já na página seguinte. É a posição que prova a correção. A âncora é o "Falta" da
+    # cabeça de cada bloco; o nome sozinho não serve, porque ele também está na tabela de cima.
     nomes: list[str] = []
     for pagina in paginas:
         desenhado: list[tuple[str, float]] = []
@@ -914,16 +936,16 @@ async def test_o_pdf_geral_vira_a_pagina_antes_de_comecar_uma_pessoa(
             onde: list[tuple[str, float]] = desenhado,
         ) -> None:
             if texto.strip():
-                onde.append((texto, tm[5]))
+                onde.append((texto.strip(), tm[5]))
 
         pagina.extract_text(visitor_text=anotar)
         nomes.append(pagina.extract_text())
 
         for texto, altura in desenhado:
-            if "Pessoa" not in texto:
+            if texto != "Falta":
                 continue
-            abaixo = [t for t, y in desenhado if y < altura and "Empréstimo" in t]
-            assert abaixo, f"{texto.strip()} ficou sozinha no pé da página, sem o histórico dela"
+            abaixo = [t for t, y in desenhado if y < altura and t.startswith("Empréstimo")]
+            assert abaixo, "a cabeça de um bloco ficou sozinha no pé da página, sem o histórico"
 
     texto = "".join(nomes)
     # E ninguém fica de fora na virada: a primeira e a última precisam estar no papel.
@@ -931,13 +953,14 @@ async def test_o_pdf_geral_vira_a_pagina_antes_de_comecar_uma_pessoa(
     assert "Pessoa 24" in texto
 
 
-async def test_o_pdf_diz_que_o_saldo_e_do_recorte(
+async def test_no_periodo_o_falta_e_o_de_hoje_e_a_divida_antiga_entra_pelo_saldo(
     cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
 ) -> None:
-    """RN-175 — o total do cabeçalho sai das dívidas escolhidas, e o rótulo diz isso.
+    """RN-175 — o período escolhe as dívidas pela atividade; o "Falta" é o da pessoa, hoje.
 
-    Sem a palavra, o PDF de "este mês" de quem deve R$ 1.100 anunciava "em aberto R$ 300,00" na
-    linha que a pessoa lê primeiro — e é este arquivo que vai no WhatsApp para o devedor.
+    O desenho diz: "Emprestado e Pago contam só o período; Falta e Situação são de hoje". O PDF
+    antigo do mês anunciava só o saldo das dívidas do recorte — "em aberto R$ 700,00" de quem
+    deve R$ 1.300,00 —, e é este arquivo que vai no WhatsApp para o devedor.
     """
     await _virar_pro(sessao_da_api, marina)
     carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
@@ -959,18 +982,20 @@ async def test_o_pdf_diz_que_o_saldo_e_do_recorte(
     )
 
     do_mes = await cliente.get("/exportacoes/dados.pdf?periodo=mes", headers=marina.cabecalho)
-    _, conteudo, _ = _arquivo(do_mes)
-    texto = "".join(p.extract_text() for p in PdfReader(io.BytesIO(conteudo)).pages)
-    # O pagamento de agosto foi para o Notebook, então é ele que entra no recorte do mês — e o
-    # saldo do cabeçalho é o dele, não o da pessoa.
-    assert "em aberto neste recorte R$ 700,00" in texto
-    assert "Conserto do carro" not in texto
+    texto = _texto_do_pdf(_arquivo(do_mes)[1])
+    # Emprestado e Pago do mês; Falta da pessoa inteira, hoje — e ela está em atraso desde 15/08.
+    assert "Carlos Silva\nR$ 0,00\nR$ 100,00\nR$ 1.300,00\nEm atraso há 12 dias" in texto
+    # As duas dívidas estavam abertas em 01/08 e entram pelo saldo que tinham nesse dia; o
+    # pagamento de agosto foi para o Notebook. O bloco fecha com o "Falta" de R$ 1.300,00.
+    corrido = _corrido(texto)
+    assert "2 dívidas · venceu em 15/08/2026 · em atraso há 12 dias" in corrido
+    assert "Saldo anterior · Notebook, empréstimo de 02/03/2026 — R$ 800,00" in corrido
+    assert "10/08/2026 Pagamento +R$ 100,00 R$ 700,00" in corrido
+    assert "Saldo anterior · Conserto do carro, empréstimo de 02/06/2026 — R$ 600,00" in corrido
 
     tudo = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
-    _, conteudo, _ = _arquivo(tudo)
-    texto = "".join(p.extract_text() for p in PdfReader(io.BytesIO(conteudo)).pages)
-    # Sem filtro de período, o total é o total: aí "em aberto" é a verdade inteira.
-    assert "em aberto R$ 1.300,00" in texto
+    texto = _texto_do_pdf(_arquivo(tudo)[1])
+    assert "Carlos Silva\nR$ 1.400,00\nR$ 100,00\nR$ 1.300,00" in texto
 
 
 async def test_nome_comprido_nao_imprime_por_cima_do_saldo(
@@ -988,14 +1013,14 @@ async def test_nome_comprido_nao_imprime_por_cima_do_saldo(
 
     resposta = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
     _, conteudo, _ = _arquivo(resposta)
-    texto = "".join(p.extract_text() for p in PdfReader(io.BytesIO(conteudo)).pages)
+    texto = _texto_do_pdf(conteudo)
 
-    # O valor sai inteiro; o nome é que cede o que não cabe.
+    # RN-180 — o valor sai inteiro, e quem cede é o nome: ele quebra de linha dentro da coluna
+    # dele, em vez de ser desenhado por cima do valor. Nada é cortado — juntas, as linhas
+    # devolvem o nome inteiro.
     assert "R$ 1.500,00" in texto
-    # O nome cede o que não cabe, e o valor sai inteiro: antes os dois eram desenhados um sobre
-    # o outro, e o PDF ficava com um borrão no lugar do saldo.
     assert nome not in texto
-    assert "WMWMWMWMWM" in texto
+    assert nome in texto.replace("\n", "")
 
 
 async def test_a_exportacao_geral_neutraliza_formula_no_csv(
@@ -1043,3 +1068,30 @@ async def test_pessoa_de_outro_dono_da_404_mesmo_sem_pro(
             f"/exportacoes/{caminho}?pessoas={do_bob['id']}", headers=marina.cabecalho
         )
         assert resposta.status_code == 404, caminho
+
+
+async def test_o_pdf_e_desenhado_fora_do_loop(
+    cliente: AsyncClient,
+    sessao_da_api: AsyncSession,
+    marina: Conta,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Desenhar o PDF é CPU pura e leva segundos num relatório longo. Em produção roda um worker
+    só: dentro do loop, esse tempo parava todas as outras requisições junto — nas três entradas.
+    """
+    carlos, _ = await _cenario_de_exportacao(cliente, marina)
+    await _virar_pro(sessao_da_api, marina)
+    original = exportacao._relatorio_em_pdf
+    onde: list[int] = []
+
+    def anotando(*args: Any) -> bytes:
+        onde.append(threading.get_ident())
+        return original(*args)
+
+    monkeypatch.setattr(exportacao, "_relatorio_em_pdf", anotando)
+    for caminho in ("dados.pdf", f"{carlos}.pdf", "mensal.pdf?ano=2026&mes=8"):
+        resposta = await cliente.get(f"/exportacoes/{caminho}", headers=marina.cabecalho)
+        assert resposta.status_code == 200, caminho
+
+    assert len(onde) == 3
+    assert threading.get_ident() not in onde

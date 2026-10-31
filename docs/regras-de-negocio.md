@@ -481,9 +481,11 @@ malicioso — consegue apagar dados. É a defesa contra injeção de prompt.
 
 **RN-175** — a exportação de `25b` é **geral**: sai de Ajustes, cobre todo mundo e o filtro
 "Escolher pessoas" é que a estreita para uma pessoa só. O período escolhe as dívidas pela
-**atividade** — empréstimo ou pagamento dentro dele —, e cada dívida escolhida entra com o
-histórico inteiro. Cortar os pagamentos antigos de uma dívida que entrou faria a coluna de saldo
-descer de um número que o arquivo não mostra, e o arquivo é a prova do acerto entre duas pessoas.
+**atividade** — empréstimo ou pagamento dentro dele. No **PDF**, cada dívida mostra só as
+movimentações do período, e a que vem de antes abre com uma linha "Saldo anterior" no primeiro dia:
+a coluna de saldo parte sempre de um número que o arquivo mostra, e o arquivo é a prova do acerto
+entre duas pessoas. "Emprestado" e "Pago" contam o período; "Falta" e a situação são de hoje. Na
+**planilha (CSV)** cada dívida escolhida entra com o histórico inteiro, para quem quer refazer a conta.
 
 **RN-176** — o recorte é validado antes de virar arquivo: período fora dos quatro de `25b`, "datas"
 sem as duas datas, ou intervalo invertido são recusados com 422. Sem isso, um intervalo de trás
