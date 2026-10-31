@@ -206,7 +206,7 @@ def _validos(divida: Divida) -> list[Pagamento]:
     )
 
 
-def _saldo_antes(divida: Divida, dia: date) -> int:
+def saldo_antes(divida: Divida, dia: date) -> int:
     """O que faltava da dívida antes de `dia` começar — o "Saldo anterior" do período."""
     return divida.valor_centavos - sum(
         p.valor_centavos for p in _validos(divida) if p.pago_em < dia
@@ -831,23 +831,8 @@ class _Relatorio:
         return abertos + self._quitados_do_recorte()
 
     def _dividas_do_bloco(self, devedor: Devedor) -> list[Divida]:
-        """As dívidas que o bloco da pessoa mostra (RN-175).
-
-        No período, além das que tiveram movimento, entra toda dívida que estava aberta no
-        primeiro dia, pela linha "Saldo anterior": sem ela, o cabeçalho do bloco falava de um
-        atraso e de um "Falta" de dívida que não estava no papel.
-        """
-        escolhidas = {d.identificador for d in self.recorte[devedor.identificador].dividas}
-        dividas = [
-            d
-            for d in devedor.dividas
-            if d.identificador in escolhidas
-            or (
-                self.periodo is not None
-                and d.emprestado_em < self.periodo[0]
-                and _saldo_antes(d, self.periodo[0]) > 0
-            )
-        ]
+        """As dívidas que `selecionar` escolheu para a pessoa (RN-175), da mais antiga à nova."""
+        dividas = self.recorte[devedor.identificador].dividas
         return sorted(dividas, key=lambda d: d.chave_de_antiguidade())
 
     def _situacao_do_bloco(self, devedor: Devedor, dividas: Sequence[Divida]) -> str:
@@ -928,7 +913,7 @@ class _Relatorio:
         linhas: list[tuple[list[Any], dict[int, dict[str, Any]]]]
         if self.periodo and divida.emprestado_em < self.periodo[0]:
             inicio = self.periodo[0]
-            saldo = _saldo_antes(divida, inicio)
+            saldo = saldo_antes(divida, inicio)
             origem = f"empréstimo de {_data(divida.emprestado_em)}"
             texto = _span("Saldo anterior", SEMI) + " · " + (f"{descricao}, " if descricao else "")
             celulas = [

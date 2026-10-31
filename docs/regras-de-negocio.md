@@ -480,8 +480,10 @@ malicioso — consegue apagar dados. É a defesa contra injeção de prompt.
 **RN-174** — o Téo enxerga apenas os dados do usuário autenticado. Toda tool aplica RN-091.
 
 **RN-175** — a exportação de `25b` é **geral**: sai de Ajustes, cobre todo mundo e o filtro
-"Escolher pessoas" é que a estreita para uma pessoa só. O período escolhe as dívidas pela
-**atividade** — empréstimo ou pagamento dentro dele. No **PDF**, cada dívida mostra só as
+"Escolher pessoas" é que a estreita para uma pessoa só. O período escolhe as pessoas pela
+**atividade** — empréstimo ou pagamento dentro dele. De quem entra, vêm as dívidas com atividade e
+também as que estavam abertas no primeiro dia do período; a prévia, o PDF e a planilha contam
+essa mesma seleção (RN-177). No **PDF**, cada dívida mostra só as
 movimentações do período, e a que vem de antes abre com uma linha "Saldo anterior" no primeiro dia:
 a coluna de saldo parte sempre de um número que o arquivo mostra, e o arquivo é a prova do acerto
 entre duas pessoas. "Emprestado" e "Pago" contam o período; "Falta" e a situação são de hoje. Na

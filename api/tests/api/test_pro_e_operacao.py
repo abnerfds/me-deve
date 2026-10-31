@@ -993,6 +993,16 @@ async def test_no_periodo_o_falta_e_o_de_hoje_e_a_divida_antiga_entra_pelo_saldo
     assert "10/08/2026 Pagamento +R$ 100,00 R$ 700,00" in corrido
     assert "Saldo anterior · Conserto do carro, empréstimo de 02/06/2026 — R$ 600,00" in corrido
 
+    # RN-177 — a prévia e a planilha contam as mesmas duas dívidas que o PDF põe no papel, e
+    # não só a que teve movimento.
+    previa = (await cliente.get("/exportacoes/previa?periodo=mes", headers=marina.cabecalho)).json()
+    assert (previa["dividas"], previa["pagamentos"], previa["pessoas"]) == (2, 1, 1)
+    assert _arquivo(do_mes)[2] == "2 dívidas · 1 pagamento"
+    planilha = _arquivo(
+        await cliente.get("/exportacoes/dados.csv?periodo=mes", headers=marina.cabecalho)
+    )[1].decode()
+    assert "Conserto do carro" in planilha
+
     tudo = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
     texto = _texto_do_pdf(_arquivo(tudo)[1])
     assert "Carlos Silva\nR$ 1.400,00\nR$ 100,00\nR$ 1.300,00" in texto

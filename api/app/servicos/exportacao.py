@@ -324,22 +324,33 @@ def _no_periodo(divida: Divida, de: date | None, ate: date | None) -> bool:
     return any((de is None or data >= de) and (ate is None or data <= ate) for data in datas)
 
 
-def selecionar(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) -> list[Devedor]:
-    """RN-175 — quem entra no arquivo, com o histórico **inteiro** de cada dívida escolhida.
+def _aberta_no_inicio(divida: Divida, de: date | None) -> bool:
+    """A dívida vinha de antes do período e ainda devia algo no primeiro dia dele."""
+    return (
+        de is not None and divida.emprestado_em < de and relatorio_pdf.saldo_antes(divida, de) > 0
+    )
 
-    O período escolhe as dívidas por atividade — empréstimo ou pagamento dentro dele. Ele não
-    corta os pagamentos de dentro de uma dívida escolhida: cortados, a coluna de saldo passaria
-    a descer de um número que o arquivo não mostra, e o arquivo é justamente a prova do acerto
-    entre duas pessoas.
+
+def selecionar(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) -> list[Devedor]:
+    """RN-175 — quem entra no arquivo, e com que dívidas. A prévia conta isto (RN-177).
+
+    A pessoa entra pela **atividade** — empréstimo ou pagamento dentro do período. Entrando, vêm
+    as dívidas com atividade e também as que estavam abertas no primeiro dia: no PDF elas abrem
+    com o "Saldo anterior", e sem elas o atraso e o "Falta" da pessoa falariam de dívida que não
+    está no papel. Pagamento de dentro de uma dívida escolhida não é cortado aqui; o PDF mostra
+    só o período, e o CSV o histórico inteiro.
     """
     de, ate = _intervalo(recorte, hoje)
     escolhidos = []
     for devedor in devedores:
         if recorte.pessoas and devedor.identificador not in recorte.pessoas:
             continue
-        dividas = tuple(d for d in devedor.dividas if _no_periodo(d, de, ate))
-        if dividas:
-            escolhidos.append(replace(devedor, dividas=dividas))
+        if not any(_no_periodo(d, de, ate) for d in devedor.dividas):
+            continue
+        dividas = tuple(
+            d for d in devedor.dividas if _no_periodo(d, de, ate) or _aberta_no_inicio(d, de)
+        )
+        escolhidos.append(replace(devedor, dividas=dividas))
     return escolhidos
 
 
