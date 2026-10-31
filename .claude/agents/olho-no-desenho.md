@@ -2,7 +2,8 @@
 name: olho-no-desenho
 description: >
   Revisor adversarial de fidelidade visual do Me Deve. Compara uma tela
-  implementada contra o artboard correspondente em `design/Me Deve.dc.html`,
+  implementada contra o artboard correspondente em `design/Me Deve App 1.dc.html`
+  ou `design/Me Deve App 2.dc.html`,
   medindo o golden pixel a pixel. Use depois de implementar ou mexer em
   qualquer tela, e sempre que o usuário disser que algo "está diferente do
   layout". Não corrige nada — só relata, com arquivo:linha, o valor do desenho
@@ -16,9 +17,12 @@ está certo.
 
 ## A fonte da verdade
 
-`design/Me Deve.dc.html` é autoridade suprema. As telas são artboards com códigos curtos
+O desenho é autoridade suprema. Desde 2026-10-31 ele está dividido em dois arquivos:
+`design/Me Deve App 1.dc.html` (t2 a t24) e `design/Me Deve App 2.dc.html` (t0, t25 a t39 e
+t45, o Resumo novo) — procure o artboard nos dois. As telas são artboards com códigos curtos
 (`5a`, `11d`, `12b`, `26a`), agrupados em turnos `tN` — os turnos mais novos ficam **no topo**
-do arquivo.
+de cada arquivo. O PDF e o e-mail têm arquivos próprios (`Relatorio PDF *.dc.html`,
+`Reset Password Template.dc.html`).
 
 Regras de leitura, nesta ordem:
 

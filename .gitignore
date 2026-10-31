@@ -46,3 +46,10 @@ app/test/goldens/imagens/failures/
 # Sondas de revisão. Os agentes adversariais escrevem arquivos de teste temporários para medir
 # o que suspeitam; eles nunca fazem parte da suíte.
 app/test/**/zz_*_test.dart
+
+# O zip do Claude Design traz mais do que o desenho: só os .dc.html, os .js/.jsx e assets/ são
+# versionados. Fotos de referência, miniatura, instruções do projeto e o handoff antigo ficam fora.
+design/uploads/
+design/.thumbnail
+design/CLAUDE.md
+design/design_handoff_me_deve/

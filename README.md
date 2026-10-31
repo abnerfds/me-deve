@@ -222,7 +222,7 @@ scripts/               geração e verificação do contrato, gate de cobertura 
 - **Goldens rodam num container com o Flutter fixado**, a mesma imagem no CI e no comando de
   atualizar — golden gerado em máquina diferente compara ruído, não regressão.
 
-Os documentos que mandam no projeto: `design/Me Deve.dc.html` (layout),
+Os documentos que mandam no projeto: `design/Me Deve App 1.dc.html` e `Me Deve App 2.dc.html` (layout),
 `docs/regras-de-negocio.md` (regras, identificadas `RN-xxx` e citadas nos testes) e
 `docs/estrategia-de-testes.html` (como testar). Divergiu deles? O documento vence.
 
