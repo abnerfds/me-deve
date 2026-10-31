@@ -659,7 +659,7 @@ abstract final class Tipos {
   /// 12/600 — os rótulos do par e o do topo encolhido.
   static final rotuloMiudoSobreVerde = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
 
-  /// 15/700 — os valores do par Recebido / Atrasado.
+  /// 15/700 — os valores do par Recebi / Atrasado.
   static final valorSobreVerde = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 
   /// 14/500 — a frase do topo da conta nova (`38a`).

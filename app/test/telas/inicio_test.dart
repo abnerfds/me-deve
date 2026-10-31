@@ -259,7 +259,7 @@ void main() {
       expect(find.text('Me Deve'), findsOneWidget);
       expect(find.text('Ainda tenho a receber'), findsWidgets);
       expect(find.textContaining(r'R$ 989.309', findRichText: true), findsWidgets);
-      expect(find.text('Recebido'), findsOneWidget);
+      expect(find.text('Recebi'), findsOneWidget);
       expect(find.text(r'R$ 19.498,87'), findsOneWidget);
       expect(find.text('Atrasado · 3 pessoas'), findsOneWidget);
       expect(find.text(r'R$ 985.931,25'), findsOneWidget);
@@ -499,7 +499,7 @@ void main() {
       expect(find.text('Ninguém te deve nada — ainda.'), findsOneWidget);
       expect(find.text('Quando alguém te dever, o total aparece aqui.'), findsOneWidget);
       expect(find.textContaining(r'R$ 0', findRichText: true), findsWidgets);
-      expect(find.text('Recebido'), findsNothing);
+      expect(find.text('Recebi'), findsNothing);
       expect(find.bySemanticsLabel('Buscar'), findsNothing);
       // O botão grande já anota: o "+" seria a mesma ação duas vezes.
       expect(find.bySemanticsLabel('Nova dívida'), findsNothing);

@@ -73,7 +73,7 @@ class _BuscaNoVerde extends StatelessWidget {
   }
 }
 
-/// Uma célula do par embaixo do total: "Recebido", "Atrasado · 3 pessoas", "Vence primeiro".
+/// Uma célula do par embaixo do total: "Recebi", "Atrasado · 3 pessoas", "Vence primeiro".
 class CelulaDoTopo {
   const CelulaDoTopo(this.rotulo, this.valor);
 
@@ -255,9 +255,9 @@ class ValorDoTopo extends StatelessWidget {
       cor: CoresDaMarca.sobreVerde,
       entressinal: -1.4,
       entrelinha: 1.05,
-      proporcaoDosCentavos: 0.5,
-      corDosCentavos: CoresDaMarca.apoioSobreVerde,
-      pesoDosCentavos: FontWeight.w700,
+      // `t45` — centavos a 0,67, na cor e no peso do número, com o aperto próprio deles.
+      proporcaoDosCentavos: 0.67,
+      entressinalDosCentavos: -0.5,
     );
   }
 }
@@ -283,9 +283,8 @@ class _TotalFechado extends StatelessWidget {
           cor: CoresDaMarca.sobreVerde,
           entressinal: -0.4,
           entrelinha: 1.2,
-          proporcaoDosCentavos: 13 / 18,
-          corDosCentavos: CoresDaMarca.apoioSobreVerde,
-          pesoDosCentavos: FontWeight.w700,
+          proporcaoDosCentavos: 0.67,
+          entressinalDosCentavos: 0,
         ),
       ],
     );
@@ -706,9 +705,8 @@ class LinhaDeDevedor extends StatelessWidget {
                                     peso: FontWeight.w600,
                                     cor: cores.texto,
                                     entressinal: -0.4,
-                                    proporcaoDosCentavos: 12 / 18,
-                                    corDosCentavos: cores.textoSecundario,
-                                    pesoDosCentavos: FontWeight.w600,
+                                    // `t45` — centavos na cor do valor.
+                                    proporcaoDosCentavos: 0.67,
                                   ),
                                 ),
                               ),

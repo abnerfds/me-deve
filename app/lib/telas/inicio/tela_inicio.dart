@@ -321,10 +321,10 @@ class _TelaInicioState extends State<TelaInicio> {
     );
   }
 
-  /// `36b` — "Recebido" e, ao lado, o que pede atenção: o atraso, ou o que vence primeiro
+  /// `36b` — "Recebi" (`t45`: o valor recebido chama-se sempre assim) e, ao lado, o que pede atenção: o atraso, ou o que vence primeiro
   /// quando ninguém atrasou (`38c`), ou quem está sem prazo quando nada tem data.
   List<CelulaDoTopo> _par(PaginaDeDevedores dados) {
-    final recebido = CelulaDoTopo('Recebido', dados.totalRecebidoFormatado);
+    final recebido = CelulaDoTopo('Recebi', dados.totalRecebidoFormatado);
     final dias = dados.proximoVencimentoDias;
     final CelulaDoTopo outra;
     if (dados.quantidadeAtrasados > 0) {
