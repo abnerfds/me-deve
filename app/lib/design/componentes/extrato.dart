@@ -136,6 +136,7 @@ class ChipsDeMes extends StatelessWidget {
     required this.meses,
     required this.escolhido,
     required this.aoEscolher,
+    required this.anoAtual,
     super.key,
   });
 
@@ -143,6 +144,9 @@ class ChipsDeMes extends StatelessWidget {
   final List<api.MesDoExtrato> meses;
   final api.MesDoExtrato escolhido;
   final ValueChanged<api.MesDoExtrato> aoEscolher;
+
+  /// O ano de hoje: mês de outro ano leva o ano no rótulo.
+  final int anoAtual;
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +164,7 @@ class ChipsDeMes extends StatelessWidget {
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (_, i) => BotaoDoChip(
             chip: ChipDaFolha(
-              rotulo: meses[i].rotulo,
+              rotulo: rotuloDoMes(meses[i], anoAtual),
               rotuloFalado: '${meses[i].nome} de ${meses[i].ano}',
               escolhido: _mesmo(meses[i], escolhido),
               aoTocar: () => aoEscolher(meses[i]),
@@ -174,12 +178,23 @@ class ChipsDeMes extends StatelessWidget {
 
 bool _mesmo(api.MesDoExtrato a, api.MesDoExtrato b) => a.ano == b.ano && a.mes == b.mes;
 
+/// `t45` — o ano só aparece em mês de outro ano: "out" no ano atual, "out 25" nos outros. Cada
+/// chip se explica sozinho, mesmo com a fila rolada.
+String rotuloDoMes(api.MesDoExtrato mes, int anoAtual) => mes.ano == anoAtual
+    ? mes.rotulo
+    : '${mes.rotulo} ${(mes.ano % 100).toString().padLeft(2, '0')}';
+
+/// `t45` — "outubro" no ano atual, "dezembro de 2025" nos outros.
+String nomeDoMesComAno(api.MesDoExtrato mes, int anoAtual) =>
+    mes.ano == anoAtual ? mes.nome : '${mes.nome} de ${mes.ano}';
+
 /// `45a` — "Recebi por mês": os seis últimos meses. A barra escolhida acende e leva o valor.
 class GraficoDoMes extends StatelessWidget {
   const GraficoDoMes({
     required this.meses,
     required this.escolhido,
     required this.aoEscolher,
+    required this.anoAtual,
     super.key,
   });
 
@@ -187,6 +202,9 @@ class GraficoDoMes extends StatelessWidget {
   final List<api.MesDoExtrato> meses;
   final api.MesDoExtrato escolhido;
   final ValueChanged<api.MesDoExtrato> aoEscolher;
+
+  /// O ano de hoje: mês de outro ano leva o ano no rótulo.
+  final int anoAtual;
 
   /// RN-134 — seis meses, terminando no corrente.
   static const quantos = 6;
@@ -277,7 +295,7 @@ class GraficoDoMes extends StatelessWidget {
     return Semantics(
       button: true,
       selected: aceso,
-      label: 'Recebi em ${mes.nome}: ${mes.recebidoFormatado}',
+      label: 'Recebi em ${nomeDoMesComAno(mes, anoAtual)}: ${mes.recebidoFormatado}',
       onTap: escolher,
       excludeSemantics: true,
       child: AnelDeFoco.aoRedorDe(
@@ -322,7 +340,7 @@ class GraficoDoMes extends StatelessWidget {
                 ),
                 const SizedBox(height: 9),
                 Text(
-                  mes.rotulo,
+                  rotuloDoMes(mes, anoAtual),
                   style: Tipos.eixoDoGrafico.copyWith(
                     color: aceso ? cores.acao : cores.textoSecundario,
                     fontWeight: aceso ? FontWeight.w800 : null,
@@ -339,9 +357,12 @@ class GraficoDoMes extends StatelessWidget {
 
 /// `45a` — o mês escolhido em dois números, um embaixo do outro, e a contagem.
 class NumerosDoMes extends StatelessWidget {
-  const NumerosDoMes({required this.mes, super.key});
+  const NumerosDoMes({required this.mes, required this.anoAtual, super.key});
 
   final api.MesDoExtrato mes;
+
+  /// O mês de outro ano leva o ano: "Recebi em dezembro de 2025".
+  final int anoAtual;
 
   @override
   Widget build(BuildContext context) {
@@ -350,7 +371,7 @@ class NumerosDoMes extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Recebi em ${mes.nome}', style: rotulo),
+        Text('Recebi em ${nomeDoMesComAno(mes, anoAtual)}', style: rotulo),
         const SizedBox(height: 6),
         ValorGrande(
           formatado: mes.recebidoFormatado,
@@ -363,7 +384,7 @@ class NumerosDoMes extends StatelessWidget {
           proporcaoDosCentavos: _centavos,
         ),
         const SizedBox(height: 14),
-        Text('Emprestei em ${mes.nome}', style: rotulo),
+        Text('Emprestei em ${nomeDoMesComAno(mes, anoAtual)}', style: rotulo),
         const SizedBox(height: 4),
         ValorGrande(
           formatado: mes.emprestadoFormatado,
@@ -403,14 +424,18 @@ String somaDoMes(api.MesDoExtrato mes) {
 
 /// `45a` — o cabeçalho de duas linhas que abre cada mês anterior no extrato.
 class CabecalhoDoMes extends StatelessWidget {
-  const CabecalhoDoMes({required this.mes, super.key});
+  const CabecalhoDoMes({required this.mes, required this.anoAtual, super.key});
 
   final api.MesDoExtrato mes;
+
+  /// "Outubro" no ano atual, "Dezembro de 2025" nos outros.
+  final int anoAtual;
 
   @override
   Widget build(BuildContext context) {
     final cores = context.cores;
-    final nome = mes.nome[0].toUpperCase() + mes.nome.substring(1);
+    final semCaixa = nomeDoMesComAno(mes, anoAtual);
+    final nome = semCaixa[0].toUpperCase() + semCaixa.substring(1);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.only(top: 20, bottom: 8),

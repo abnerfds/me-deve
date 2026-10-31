@@ -219,6 +219,51 @@ void main() {
     });
   });
 
+  group('t45 — o ano só em mês de outro ano', () {
+    Map<String, dynamic> mes(int ano, int numero, {bool vazio = false}) => fixtures.mesDoExtrato(
+      ano,
+      numero,
+      vazio
+          ? []
+          : [
+              fixtures.movimento(
+                '$ano-${numero.toString().padLeft(2, '0')}-10',
+                'dev-x',
+                'X',
+                5000,
+                pagamento: true,
+              ),
+            ],
+    );
+    api.Extrato virada({bool dezembroVazio = false}) => api.Extrato.fromJson({
+      ...fixtures.extrato,
+      'meses': [mes(2026, 1), mes(2025, 12, vazio: dezembroVazio), mes(2025, 11)],
+    })!;
+
+    testWidgets('chips e eixo: "jan" e "dez 25"; cabeçalho "Dezembro de 2025"', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(extrato: virada()));
+
+      // O chip e o rótulo do eixo.
+      expect(find.text('jan'), findsNWidgets(2));
+      expect(find.text('dez 25'), findsNWidgets(2));
+      expect(find.text('Recebi em janeiro'), findsOneWidget);
+      await rolarAte(tester, find.text('Dezembro de 2025'));
+      expect(find.text('Novembro de 2025'), findsOneWidget);
+    });
+
+    testWidgets('o mês escolhido de outro ano diz o ano no título e no vazio', (tester) async {
+      usarFrameDoDesign(tester);
+      final extrato = virada(dezembroVazio: true);
+      await tester.pumpWidget(tela(extrato: extrato, mesEscolhido: extrato.meses[1]));
+
+      expect(find.text('Recebi em dezembro de 2025'), findsOneWidget);
+      expect(find.text('Emprestei em dezembro de 2025'), findsOneWidget);
+      expect(find.text('Nada aconteceu em dezembro de 2025'), findsOneWidget);
+      expect(find.bySemanticsLabel(r'Recebi em dezembro de 2025: R$ 0,00'), findsOneWidget);
+    });
+  });
+
   group('os estados', () {
     testWidgets('45e — carregando mostra o esqueleto, sem anúncio', (tester) async {
       usarFrameDoDesign(tester);

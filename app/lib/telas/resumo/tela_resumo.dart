@@ -173,19 +173,29 @@ class TelaResumo extends StatelessWidget {
         aoVerAtrasados: aoVerAtrasados,
       ),
       if (atrasados == 0) const SizedBox(height: 22),
-      ChipsDeMes(meses: meses, escolhido: escolhido, aoEscolher: aoEscolherMes),
+      ChipsDeMes(
+        meses: meses,
+        escolhido: escolhido,
+        aoEscolher: aoEscolherMes,
+        anoAtual: hoje.year,
+      ),
       const SizedBox(height: 18),
-      GraficoDoMes(meses: meses, escolhido: escolhido, aoEscolher: aoEscolherMes),
+      GraficoDoMes(
+        meses: meses,
+        escolhido: escolhido,
+        aoEscolher: aoEscolherMes,
+        anoAtual: hoje.year,
+      ),
       const SizedBox(height: 22),
-      NumerosDoMes(mes: escolhido),
+      NumerosDoMes(mes: escolhido, anoAtual: hoje.year),
       const SizedBox(height: 20),
       Container(height: 2, color: context.cores.contorno),
-      if (escolhido.movimentos.isEmpty) MesSemNada(nome: escolhido.nome),
+      if (escolhido.movimentos.isEmpty) MesSemNada(nome: nomeDoMesComAno(escolhido, hoje.year)),
       ..._linhas(escolhido),
       for (final anterior in meses.skip(indice + 1))
         // Mês anterior sem nada não ganha cabeçalho: só o escolhido diz "Nada aconteceu".
         if (anterior.movimentos.isNotEmpty) ...[
-          CabecalhoDoMes(mes: anterior),
+          CabecalhoDoMes(mes: anterior, anoAtual: hoje.year),
           ..._linhas(anterior),
         ],
     ];
