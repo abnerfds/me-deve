@@ -101,3 +101,71 @@ def test_data_adiante_de_hoje_nao_some() -> None:
     """Anotada com o relógio do aparelho adiantado, a dívida ainda aparece — no mês dela."""
     meses = extrato.montar((RAFA,), date(2026, 9, 20))
     assert (meses[0].ano, meses[0].mes) == (2026, 10)
+
+
+def _parcela(n: int, centavos: int, dia: date, instante: datetime) -> Pagamento:
+    return Pagamento(
+        identificador=UUID(int=n), valor_centavos=centavos, pago_em=dia, criado_em=instante
+    )
+
+
+def test_um_pagamento_dividido_entre_dividas_e_uma_linha_so() -> None:
+    """Ana deve R$ 100 e R$ 200 e paga R$ 150 de uma vez: uma linha, "Pagou parte".
+
+    As parcelas gravadas antes do instante em comum diferem por microssegundos, e ainda assim
+    são o mesmo pagamento.
+    """
+    dia = date(2026, 10, 14)
+    instante = _instante(2026, 10, 14)
+    ana = Devedor(
+        identificador=UUID(int=2),
+        nome="Ana Paula",
+        criado_em=_instante(2026, 10, 1),
+        dividas=(
+            Divida(
+                identificador=UUID(int=21),
+                valor_centavos=10000,
+                emprestado_em=date(2026, 10, 1),
+                pagamentos=(_parcela(211, 10000, dia, instante),),
+            ),
+            Divida(
+                identificador=UUID(int=22),
+                valor_centavos=20000,
+                emprestado_em=date(2026, 10, 2),
+                pagamentos=(_parcela(221, 5000, dia, instante.replace(microsecond=417)),),
+            ),
+        ),
+    )
+    outubro = extrato.montar((ana,), date(2026, 10, 30))[0]
+    pagamentos = [m for m in outubro.movimentos if m.pagamento]
+    assert [(m.valor_centavos, m.quitou) for m in pagamentos] == [(15000, False)]
+    assert outubro.pagamentos == 1
+
+
+def test_quitar_tudo_de_uma_vez_e_uma_linha_pagou_tudo() -> None:
+    """ "Marcar tudo como quitado" com duas dívidas: uma linha, e aí sim "Pagou tudo"."""
+    dia = date(2026, 10, 14)
+    instante = _instante(2026, 10, 14)
+    ana = Devedor(
+        identificador=UUID(int=3),
+        nome="Ana Paula",
+        criado_em=_instante(2026, 10, 1),
+        dividas=(
+            Divida(
+                identificador=UUID(int=31),
+                valor_centavos=10000,
+                emprestado_em=date(2026, 10, 1),
+                pagamentos=(_parcela(311, 10000, dia, instante),),
+            ),
+            Divida(
+                identificador=UUID(int=32),
+                valor_centavos=20000,
+                emprestado_em=date(2026, 10, 2),
+                pagamentos=(_parcela(321, 20000, dia, instante),),
+            ),
+        ),
+    )
+    outubro = extrato.montar((ana,), date(2026, 10, 30))[0]
+    assert [(m.valor_centavos, m.quitou) for m in outubro.movimentos if m.pagamento] == [
+        (30000, True)
+    ]

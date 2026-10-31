@@ -1,8 +1,8 @@
 """O extrato do Resumo (`45a`) — o que aconteceu, mês a mês.
 
 O extrato é **fato, não estado** (t45): cada dívida entra no dia em que foi emprestada e cada
-pagamento no dia em que foi pago. "Pagou tudo" é o pagamento que zerou a dívida naquele momento.
-Pagamento desfeito (RN-032) some do extrato e não conta para o que veio depois dele.
+pagamento no dia em que foi pago. "Pagou tudo" é o pagamento depois do qual a pessoa não devia
+mais nada. Pagamento desfeito (RN-032) some do extrato e não conta para o que veio depois dele.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ class Movimento:
     valor_centavos: int
     #: Só da dívida nova — "Emprestei · vence 11/11".
     vence_em: date | None
-    #: Só do pagamento — "Pagou tudo" quando ele zerou a dívida.
+    #: Só do pagamento — "Pagou tudo" quando, depois dele, a pessoa não devia mais nada.
     quitou: bool
     #: Desempate dentro do mesmo dia: quem foi anotado por último aparece primeiro.
     anotado_em: datetime
@@ -62,26 +62,55 @@ def _movimentos(devedores: tuple[Devedor, ...]) -> list[Movimento]:
                     identificador=str(divida.identificador),
                 )
             )
-            pago = 0
-            validos = sorted(
-                (p for p in divida.pagamentos if p.vale),
-                key=lambda p: (p.pago_em, p.criado_em or INSTANTE_MINIMO, str(p.identificador)),
+        movimentos.extend(_pagamentos(devedor))
+    return movimentos
+
+
+def _pagamentos(devedor: Devedor) -> list[Movimento]:
+    """Uma linha por **pagamento**, e não por parcela.
+
+    Um pagamento que cobre mais de uma dívida é gravado em parcelas, uma por dívida, todas com o
+    mesmo dia, a mesma origem e o mesmo instante. Elas se juntam de novo aqui: listadas soltas,
+    "paguei R$ 150" virava duas linhas, e uma delas dizia "Pagou tudo" para quem ainda devia.
+    O instante vai ao segundo porque as parcelas gravadas antes do instante em comum diferem
+    por microssegundos.
+    """
+    grupos: dict[tuple[date, datetime, str], list[tuple[UUID, int, str]]] = {}
+    for divida in devedor.dividas:
+        for pagamento in divida.pagamentos:
+            if not pagamento.vale:
+                continue
+            instante = (pagamento.criado_em or INSTANTE_MINIMO).replace(microsecond=0)
+            chave = (pagamento.pago_em, instante, pagamento.origem)
+            grupos.setdefault(chave, []).append(
+                (divida.identificador, pagamento.valor_centavos, str(pagamento.identificador))
             )
-            for pagamento in validos:
-                pago += pagamento.valor_centavos
-                movimentos.append(
-                    Movimento(
-                        pagamento=True,
-                        data=pagamento.pago_em,
-                        devedor_id=devedor.identificador,
-                        nome=devedor.nome,
-                        valor_centavos=pagamento.valor_centavos,
-                        vence_em=None,
-                        quitou=pago == divida.valor_centavos,
-                        anotado_em=pagamento.criado_em or INSTANTE_MINIMO,
-                        identificador=str(pagamento.identificador),
-                    )
-                )
+
+    pago: dict[UUID, int] = {}
+    movimentos: list[Movimento] = []
+    for (dia, instante, _origem), parcelas in sorted(grupos.items()):
+        for divida_id, centavos, _ in parcelas:
+            pago[divida_id] = pago.get(divida_id, 0) + centavos
+        # "Pagou tudo": depois deste pagamento a pessoa não devia mais nada do que já tinha
+        # pegado até aquele dia.
+        quitou = all(
+            pago.get(d.identificador, 0) == d.valor_centavos
+            for d in devedor.dividas
+            if d.emprestado_em <= dia
+        )
+        movimentos.append(
+            Movimento(
+                pagamento=True,
+                data=dia,
+                devedor_id=devedor.identificador,
+                nome=devedor.nome,
+                valor_centavos=sum(c for _, c, _ in parcelas),
+                vence_em=None,
+                quitou=quitou,
+                anotado_em=instante,
+                identificador=min(i for _, _, i in parcelas),
+            )
+        )
     return movimentos
 
 

@@ -487,6 +487,9 @@ async def registrar_pagamento(
 
     por_id = {d.identificador: d for d in devedor.dividas}
     criados: list[str] = []
+    # Um instante só para todas as parcelas: elas são **um** pagamento, e o extrato do Resumo
+    # (`45a`) as reconhece como um pelo instante em comum.
+    agora = relogio.agora()
     for parcela in parcelas:
         validacoes.exigir_data_de_pagamento(pedido.pago_em, por_id[parcela.divida_id], hoje)
         pagamento = tabelas.Pagamento(
@@ -494,7 +497,7 @@ async def registrar_pagamento(
             divida_id=parcela.divida_id,
             valor_centavos=parcela.valor_centavos,
             pago_em=pedido.pago_em,
-            criado_em=relogio.agora(),
+            criado_em=agora,
             origem=origem,
         )
         sessao.add(pagamento)
