@@ -715,7 +715,6 @@ void main() {
       expect(alvo.height, Medidas.alvoMinimo);
       expect(alturaPintadaDe(tester, 'Assinar Pro'), lessThan(40));
     });
-
   });
 
   group('campo — 1u', () {
