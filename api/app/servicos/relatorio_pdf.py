@@ -199,7 +199,7 @@ def _dentro(dia: date, periodo: tuple[date, date] | None) -> bool:
     return periodo is None or periodo[0] <= dia <= periodo[1]
 
 
-def _validos(divida: Divida) -> list[Pagamento]:
+def validos(divida: Divida) -> list[Pagamento]:
     """Os pagamentos que contam (RN-032), na ordem em que aconteceram."""
     return sorted(
         (p for p in divida.pagamentos if p.vale), key=lambda p: (p.pago_em, str(p.identificador))
@@ -208,9 +208,7 @@ def _validos(divida: Divida) -> list[Pagamento]:
 
 def saldo_antes(divida: Divida, dia: date) -> int:
     """O que faltava da dívida antes de `dia` começar — o "Saldo anterior" do período."""
-    return divida.valor_centavos - sum(
-        p.valor_centavos for p in _validos(divida) if p.pago_em < dia
-    )
+    return divida.valor_centavos - sum(p.valor_centavos for p in validos(divida) if p.pago_em < dia)
 
 
 def _no_recorte(devedor: Devedor, periodo: tuple[date, date] | None) -> tuple[int, int]:
@@ -933,7 +931,7 @@ class _Relatorio:
                 _reais(saldo),
             ]
             linhas = [(celulas, {})]
-        for pagamento in _validos(divida):
+        for pagamento in validos(divida):
             if not _dentro(pagamento.pago_em, self.periodo):
                 continue
             saldo -= pagamento.valor_centavos

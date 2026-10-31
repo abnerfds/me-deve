@@ -486,8 +486,11 @@ também as que estavam abertas no primeiro dia do período; a prévia, o PDF e a
 essa mesma seleção (RN-177). No **PDF**, cada dívida mostra só as
 movimentações do período, e a que vem de antes abre com uma linha "Saldo anterior" no primeiro dia:
 a coluna de saldo parte sempre de um número que o arquivo mostra, e o arquivo é a prova do acerto
-entre duas pessoas. "Emprestado" e "Pago" contam o período; "Falta" e a situação são de hoje. Na
-**planilha (CSV)** cada dívida escolhida entra com o histórico inteiro, para quem quer refazer a conta.
+entre duas pessoas. "Emprestado" e "Pago" contam o período; "Falta" e a situação são de hoje. A
+**planilha (CSV)** segue `design/Relatorio CSV.dc.html`: uma linha por movimentação do período (Data,
+Pessoa, Dívida, Tipo, Valor, Saldo da dívida, Vencimento, Situação), a mais antiga primeiro, com
+valores sem "R$" para a planilha somar, ";" e UTF-8 com BOM. O "Saldo da dívida" desconta também o
+que foi pago antes do período.
 
 **RN-176** — o recorte é validado antes de virar arquivo: período fora dos quatro de `25b`, "datas"
 sem as duas datas, ou intervalo invertido são recusados com 422. Sem isso, um intervalo de trás
@@ -532,6 +535,7 @@ nome — é o único jeito de ela caber, porque o valor sempre compete pela dire
 ✓ no lugar da inicial e o valor sai em verde: verde é dinheiro que voltou, e esta é a única lista
 em que **todo** valor é isso (`27e`).
 
-**RN-178** — o nome do arquivo carrega o recorte e o dia: `me-deve-tudo-2026-09-04.csv`. Dois
-exports na mesma pasta não podem se sobrescrever, e quem recebe o arquivo meses depois precisa
-saber o que tem dentro sem abrir.
+**RN-178** — o nome do arquivo diz o recorte: `me-deve_2026-10-30.csv` (tudo, com o dia da
+exportação), `me-deve_outubro-2026.csv`, `me-deve_2026.csv`, `me-deve_2026-09-01_a_2026-10-30.csv`,
+e `me-deve_3-pessoas_…` quando há pessoas escolhidas. Quem recebe o arquivo meses depois sabe o que
+tem dentro sem abrir.

@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dominio import dinheiro
 from app.dominio.erros import ErroDeRegra, PrecisaSerPro
-from app.dominio.modelos import Devedor, Divida
+from app.dominio.modelos import Devedor, Divida, StatusDivida
 from app.dominio.relogio import FUSO
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
@@ -32,6 +32,7 @@ from app.servicos import relatorio_pdf
 
 # Reexportado: o card de `4d` (`app.teo.ferramentas`) lê o mês por extenso daqui.
 from app.servicos.relatorio_pdf import MESES_POR_EXTENSO as MESES_POR_EXTENSO
+from app.servicos.resumo import NOMES_DOS_MESES
 
 #: O que sobra de um nome depois de tirar o que não cabe num nome de arquivo.
 _PERMITIDO = re.compile(r"[^0-9A-Za-zÀ-ÿ-]+")
@@ -66,15 +67,22 @@ def _celula(valor: str) -> str:
 
 
 CABECALHO = (
-    "pessoa",
-    "divida",
-    "valor_emprestado",
-    "emprestado_em",
-    "vence_em",
-    "pagamento",
-    "pago_em",
-    "saldo",
+    "Data",
+    "Pessoa",
+    "Dívida",
+    "Tipo",
+    "Valor",
+    "Saldo da dívida",
+    "Vencimento",
+    "Situação",
 )
+
+#: A situação da dívida no dia da exportação, como a coluna "Situação" escreve.
+_SITUACAO = {
+    StatusDivida.ATRASADA: "Atrasado",
+    StatusDivida.EM_DIA: "Em dia",
+    StatusDivida.QUITADA: "Quitado",
+}
 
 
 def exigir_pro(usuario: tabelas.Usuario, agora: datetime) -> None:
@@ -131,8 +139,7 @@ async def exportar(
         nome, bytes_do_arquivo = await historico_em_pdf(sessao, usuario, devedor_id, agora)
         tipo = "application/pdf"
     else:
-        nome, texto = await historico_em_csv(sessao, usuario, devedor_id, agora)
-        bytes_do_arquivo = texto.encode("utf-8")
+        nome, bytes_do_arquivo = await historico_em_csv(sessao, usuario, devedor_id, agora)
         tipo = "text/csv; charset=utf-8"
 
     devedor = await repositorio.carregar_devedor(sessao, usuario.id, devedor_id)
@@ -146,42 +153,15 @@ async def exportar(
 
 async def historico_em_csv(
     sessao: AsyncSession, usuario: tabelas.Usuario, devedor_id: uuid.UUID, agora: datetime
-) -> tuple[str, str]:
+) -> tuple[str, bytes]:
     """Devolve (nome do arquivo, conteúdo). O nome segue o de `11f`: `Carlos-Silva-historico`."""
     # A posse vem ANTES do plano (RN-091 antes de RN-145): quem não é dono recebe 404 seja
     # assinante ou não. Na ordem inversa, um invasor sem Pro recebia 402 e aprendia que a rota
     # existe — e um invasor com Pro receberia 404 só por acidente da ordem das checagens.
     devedor = await repositorio.carregar_devedor(sessao, usuario.id, devedor_id)
     exigir_pro(usuario, agora)
-
-    buffer = io.StringIO()
-    escritor = csv.writer(buffer, delimiter=";")
-    escritor.writerow(CABECALHO)
-    for divida in devedor.dividas:
-        base = [
-            _celula(devedor.nome),
-            _celula(divida.descricao or ""),
-            dinheiro.formatar_reais(divida.valor_centavos),
-            divida.emprestado_em.isoformat(),
-            divida.vence_em.isoformat() if divida.vence_em else "",
-        ]
-        validos = [p for p in divida.pagamentos if p.vale]
-        if not validos:
-            escritor.writerow([*base, "", "", dinheiro.formatar_reais(divida.saldo)])
-            continue
-        restante = divida.valor_centavos
-        for pagamento in sorted(validos, key=lambda p: (p.pago_em, str(p.identificador))):
-            restante -= pagamento.valor_centavos
-            escritor.writerow(
-                [
-                    *base,
-                    dinheiro.formatar_reais(pagamento.valor_centavos),
-                    pagamento.pago_em.isoformat(),
-                    dinheiro.formatar_reais(restante),
-                ]
-            )
-
-    return nome_do_arquivo(devedor.nome, "csv"), buffer.getvalue()
+    hoje = agora.astimezone(FUSO).date()
+    return nome_do_arquivo(devedor.nome, "csv"), _planilha([devedor], hoje, None, None)
 
 
 def resumo_do_historico(devedor: Devedor) -> str:
@@ -318,10 +298,14 @@ def validar_recorte(recorte: Recorte) -> None:
         raise ErroDeRegra("RN-176", "A primeira data vem antes da segunda.")
 
 
+def _entre(dia: date, de: date | None, ate: date | None) -> bool:
+    return (de is None or dia >= de) and (ate is None or dia <= ate)
+
+
 def _no_periodo(divida: Divida, de: date | None, ate: date | None) -> bool:
     """A dívida teve **alguma coisa** dentro do período: o empréstimo ou um pagamento."""
     datas = [divida.emprestado_em, *[p.pago_em for p in divida.pagamentos if p.vale]]
-    return any((de is None or data >= de) and (ate is None or data <= ate) for data in datas)
+    return any(_entre(data, de, ate) for data in datas)
 
 
 def _aberta_no_inicio(divida: Divida, de: date | None) -> bool:
@@ -354,11 +338,19 @@ def selecionar(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) -> li
     return escolhidos
 
 
-def contar(devedores: Sequence[Devedor]) -> tuple[int, int]:
-    """(dívidas, pagamentos) do que foi escolhido — os números da frase de `25b`."""
+def contar(devedores: Sequence[Devedor], recorte: Recorte, hoje: date) -> tuple[int, int]:
+    """(dívidas, pagamentos) do que foi escolhido — os números da frase de `25b`.
+
+    Pagamento só conta se é do período: o PDF e a planilha mostram só os de dentro dele.
+    """
+    de, ate = _intervalo(recorte, hoje)
     dividas = sum(len(d.dividas) for d in devedores)
     pagamentos = sum(
-        1 for d in devedores for divida in d.dividas for p in divida.pagamentos if p.vale
+        1
+        for d in devedores
+        for divida in d.dividas
+        for p in divida.pagamentos
+        if p.vale and _entre(p.pago_em, de, ate)
     )
     return dividas, pagamentos
 
@@ -366,56 +358,68 @@ def contar(devedores: Sequence[Devedor]) -> tuple[int, int]:
 def _apelido_do_recorte(recorte: Recorte, hoje: date) -> str:
     """O pedaço do nome do arquivo que diz **qual** recorte é este."""
     if recorte.periodo == "mes":
-        return f"{hoje.year}-{hoje.month:02d}"
+        # Sem acento: "março" vira "marco", e o nome atravessa qualquer sistema de arquivos.
+        return f"{NOMES_DOS_MESES[hoje.month - 1].replace('ç', 'c')}-{hoje.year}"
     if recorte.periodo == "ano":
         return str(hoje.year)
     if recorte.periodo == "datas" and recorte.de and recorte.ate:
-        return f"{recorte.de.isoformat()}-a-{recorte.ate.isoformat()}"
-    return "tudo"
+        return f"{recorte.de.isoformat()}_a_{recorte.ate.isoformat()}"
+    return hoje.isoformat()
 
 
 def nome_da_exportacao(recorte: Recorte, hoje: date, extensao: str) -> str:
-    """`25c` — "me-deve-tudo-2026-09-04.csv".
+    """`25c` — "me-deve_2026-10-30.csv", "me-deve_outubro-2026.csv" (RN-178).
 
-    O nome carrega o recorte **e** o dia: dois exports diferentes na mesma pasta não podem se
-    sobrescrever, e quem recebe o arquivo meses depois precisa saber o que tem dentro sem abrir
-    (RN-178).
+    O nome diz o que tem dentro sem abrir: o recorte de pessoas e o período, ou o dia da
+    exportação quando o período é tudo.
     """
     quantas = len(recorte.pessoas)
-    pessoas = f"-{quantas}-pessoa{'' if quantas == 1 else 's'}" if quantas else ""
-    return f"me-deve-{_apelido_do_recorte(recorte, hoje)}{pessoas}-{hoje.isoformat()}.{extensao}"
+    pessoas = f"_{quantas}-pessoa{'' if quantas == 1 else 's'}" if quantas else ""
+    return f"me-deve{pessoas}_{_apelido_do_recorte(recorte, hoje)}.{extensao}"
 
 
-def _linhas_de_todos(devedores: Sequence[Devedor]) -> list[list[str]]:
-    """As mesmas colunas do CSV de `11f`, agora com todo mundo dentro do mesmo arquivo."""
-    linhas: list[list[str]] = []
+def _reais(centavos: int) -> str:
+    """ "982654,32" — sem "R$" e sem ponto de milhar, para a planilha somar."""
+    return f"{centavos // 100},{centavos % 100:02d}"
+
+
+def _linhas(
+    devedores: Sequence[Devedor], hoje: date, de: date | None, ate: date | None
+) -> list[list[str]]:
+    """Uma linha por movimentação do período, a mais antiga primeiro.
+
+    O saldo é o da dívida logo depois da movimentação, contado sobre o histórico inteiro: fora
+    do período a linha some, mas o pagamento dela continua descontado.
+    """
+    linhas: list[tuple[date, list[str]]] = []
     for devedor in sorted(devedores, key=lambda d: (d.nome.lower(), str(d.identificador))):
-        for divida in sorted(
-            devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador))
-        ):
-            base = [
-                _celula(devedor.nome),
-                _celula(divida.descricao or ""),
-                dinheiro.formatar_reais(divida.valor_centavos),
-                divida.emprestado_em.isoformat(),
-                divida.vence_em.isoformat() if divida.vence_em else "",
+        for divida in sorted(devedor.dividas, key=lambda d: d.chave_de_antiguidade()):
+            fatos = [(divida.emprestado_em, "Empréstimo", divida.valor_centavos)]
+            fatos += [
+                (p.pago_em, "Pagamento", p.valor_centavos) for p in relatorio_pdf.validos(divida)
             ]
-            validos = [p for p in divida.pagamentos if p.vale]
-            if not validos:
-                linhas.append([*base, "", "", dinheiro.formatar_reais(divida.saldo)])
-                continue
-            restante = divida.valor_centavos
-            for pagamento in sorted(validos, key=lambda p: (p.pago_em, str(p.identificador))):
-                restante -= pagamento.valor_centavos
+            saldo = 0
+            for dia, tipo, valor in fatos:
+                saldo += valor if tipo == "Empréstimo" else -valor
+                if not _entre(dia, de, ate):
+                    continue
                 linhas.append(
-                    [
-                        *base,
-                        dinheiro.formatar_reais(pagamento.valor_centavos),
-                        pagamento.pago_em.isoformat(),
-                        dinheiro.formatar_reais(restante),
-                    ]
+                    (
+                        dia,
+                        [
+                            f"{dia:%d/%m/%Y}",
+                            _celula(devedor.nome),
+                            _celula(divida.descricao or ""),
+                            tipo,
+                            _reais(valor),
+                            _reais(saldo),
+                            f"{divida.vence_em:%d/%m/%Y}" if divida.vence_em else "",
+                            _SITUACAO[divida.status(hoje)],
+                        ],
+                    )
                 )
-    return linhas
+    # Ordenação estável: no mesmo dia, o empréstimo continua antes do pagamento da mesma dívida.
+    return [linha for _, linha in sorted(linhas, key=lambda item: item[0])]
 
 
 def _titulo_do_recorte(recorte: Recorte, hoje: date) -> str:
@@ -437,12 +441,14 @@ def resumo_da_exportacao(dividas: int, pagamentos: int) -> str:
     )
 
 
-def _dados_em_csv(devedores: Sequence[Devedor]) -> bytes:
+def _planilha(devedores: Sequence[Devedor], hoje: date, de: date | None, ate: date | None) -> bytes:
+    """O CSV de `design/Relatorio CSV.dc.html`: ";" e UTF-8 com BOM, como o Excel em português
+    abre sem assistente e sem quebrar os acentos."""
     buffer = io.StringIO()
     escritor = csv.writer(buffer, delimiter=";")
     escritor.writerow(CABECALHO)
-    escritor.writerows(_linhas_de_todos(devedores))
-    return buffer.getvalue().encode("utf-8")
+    escritor.writerows(_linhas(devedores, hoje, de, ate))
+    return buffer.getvalue().encode("utf-8-sig")
 
 
 def _relatorio_em_pdf(devedores: Sequence[Devedor], recorte: Recorte, agora: datetime) -> bytes:
@@ -487,13 +493,13 @@ async def exportar_dados(
 
     hoje = agora.astimezone(FUSO).date()
     escolhidos = selecionar(devedores, recorte, hoje)
-    dividas, pagamentos = contar(escolhidos)
+    dividas, pagamentos = contar(escolhidos, recorte, hoje)
 
     if formato == "pdf":
         conteudo = await _relatorio_fora_do_loop(devedores, recorte, agora)
         tipo = "application/pdf"
     else:
-        conteudo = _dados_em_csv(escolhidos)
+        conteudo = _planilha(escolhidos, hoje, *_intervalo(recorte, hoje))
         tipo = "text/csv; charset=utf-8"
 
     return esquemas.ArquivoExportado(
@@ -532,7 +538,7 @@ async def previa(
 
     hoje = agora.astimezone(FUSO).date()
     escolhidos = selecionar(devedores, recorte, hoje)
-    dividas, pagamentos = contar(escolhidos)
+    dividas, pagamentos = contar(escolhidos, recorte, hoje)
     return esquemas.PreviaDaExportacao(
         dividas=dividas,
         pagamentos=pagamentos,

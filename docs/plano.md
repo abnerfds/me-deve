@@ -192,6 +192,36 @@ com o número de mutantes vivos versionado.
 - [x] Retratos de `12b` nas duas peles — a tela não tinha, e é por isso que a divergência viveu
 - [x] Gate novo: rota que escreve e não commita reprova (`tests/qualidade/test_transacao.py`)
 
+## Pendências conhecidas (anotadas em 2026-10-31, para corrigir depois)
+
+Lembretes de cobrança (`1l`, RN-146 a RN-148) — **ligar os interruptores hoje não faz aviso
+nenhum chegar**:
+
+- [ ] `AndroidManifest.xml` não declara os receivers do `flutter_local_notifications`
+      (`ScheduledNotificationReceiver` e `ScheduledNotificationBootReceiver`, ver o README do
+      plugin): o alarme das 9h dispara sem ninguém para mostrar a notificação, e o agendamento
+      some quando o aparelho reinicia
+- [ ] `proguard-rules.pro` sem as regras do Gson que o plugin usa para guardar o agendamento; o
+      release é minificado (`isMinifyEnabled = true`)
+- [ ] A permissão e o `initialize` do plugin só acontecem na abertura do app com o lembrete já
+      ligado (`casca.dart`, `_carregarPerfil`): ligar o interruptor em Ajustes não pede permissão
+      nem prepara o plugin, e o primeiro agendamento só vale depois de reabrir
+- [ ] Ícone da notificação é `@mipmap/ic_launcher`, colorido: o Android desenha um quadrado
+      branco; precisa de um ícone monocromático (e mantê-lo no `keep.xml` contra o R8)
+- [ ] Verificar no A25: ligar, ter alguém atrasado, e ver o aviso chegar (para o teste, um
+      horário próximo em vez das 9h)
+
+Exportação (`25b`) com o CSV novo (`design/Relatorio CSV.dc.html`):
+
+- [ ] Num período, a dívida que já estava aberta no começo e não teve movimento entra no PDF
+      pelo "Saldo anterior", mas não tem linha no CSV (só Empréstimo e Pagamento). A prévia não
+      sabe o formato e conta essa dívida nos dois: no CSV ela pode prometer uma dívida a mais do
+      que as linhas mostram
+- [ ] Nomes de arquivo que o desenho não mostrou e foram decididos aqui: o PDF passou a seguir o
+      mesmo padrão do CSV; "Este ano" é `me-deve_2026`; pessoas com período é
+      `me-deve_3-pessoas_outubro-2026`; março vai sem cedilha (`marco`). Confirmar com o Claude
+      Design
+
 ## Pendências de infra (dependem do usuário)
 
 - [x] Versão do Postgres da VM confirmada: `18.3-alpine3.23`, já usada nos testes

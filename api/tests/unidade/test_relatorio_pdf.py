@@ -662,3 +662,12 @@ def test_na_continuacao_a_linha_dos_titulos_tem_a_cor_dos_titulos() -> None:
         if (cmd[0] == "LINEBELOW" and cmd[1][1] == 0) or (cmd[0] == "LINEABOVE" and cmd[1][1] == 1)
     ]
     assert na_borda[-1][4] == r._cor(r.LINHA_MEDIA)
+
+
+def test_o_nome_do_arquivo_de_marco_vai_sem_cedilha() -> None:
+    """RN-178 — o mês por extenso entra no nome, e o nome atravessa qualquer sistema de arquivos."""
+    from app.servicos.exportacao import nome_da_exportacao
+
+    assert nome_da_exportacao(Recorte(periodo="mes"), date(2026, 3, 9), "csv") == (
+        "me-deve_marco-2026.csv"
+    )

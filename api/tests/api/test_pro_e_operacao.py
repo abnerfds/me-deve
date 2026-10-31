@@ -210,10 +210,14 @@ async def test_exportar_com_pro_devolve_o_csv(
     nome, conteudo, _ = _arquivo(resposta)
     assert nome == "Carlos-Silva-historico.csv"
 
-    linhas = conteudo.decode("utf-8").strip().splitlines()
-    assert linhas[0].startswith("pessoa;divida")
-    assert "Carlos Silva;Conserto do carro;R$ 600,00;2026-06-02;2026-08-15" in linhas[1]
-    assert "R$ 150,00;2026-07-10;R$ 450,00" in linhas[1]
+    # `design/Relatorio CSV.dc.html` — UTF-8 com BOM, uma linha por movimentação, valores que
+    # a planilha soma e a situação de hoje (o Conserto venceu em 15/08 e hoje é 27/08).
+    assert conteudo.startswith(b"\xef\xbb\xbf")
+    assert conteudo.decode("utf-8-sig").splitlines() == [
+        "Data;Pessoa;Dívida;Tipo;Valor;Saldo da dívida;Vencimento;Situação",
+        "02/06/2026;Carlos Silva;Conserto do carro;Empréstimo;600,00;600,00;15/08/2026;Atrasado",
+        "10/07/2026;Carlos Silva;Conserto do carro;Pagamento;150,00;450,00;15/08/2026;Atrasado",
+    ]
 
 
 async def test_o_perfil_conta_os_relatorios_do_mes(
@@ -324,13 +328,15 @@ async def test_o_contador_e_do_mes_corrente_no_fuso_daqui(
 async def test_exportacao_de_divida_sem_pagamento_traz_o_saldo_cheio(
     cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
 ) -> None:
-    """`11f` — dívida ainda sem nenhum pagamento aparece com o valor inteiro em aberto."""
+    """`11f` — dívida ainda sem nenhum pagamento sai na linha do empréstimo, com o saldo cheio."""
     carlos = (await cliente.post("/dividas", json=CONSERTO, headers=marina.cabecalho)).json()
     await _virar_pro(sessao_da_api, marina)
 
     resposta = await cliente.get(f"/exportacoes/{carlos['id']}.csv", headers=marina.cabecalho)
-    linhas = _arquivo(resposta)[1].decode("utf-8").strip().splitlines()
-    assert linhas[1].endswith(";;;R$ 600,00")
+    linhas = _arquivo(resposta)[1].decode("utf-8-sig").splitlines()
+    assert linhas[1:] == [
+        "02/06/2026;Carlos Silva;Conserto do carro;Empréstimo;600,00;600,00;15/08/2026;Atrasado"
+    ]
 
 
 async def test_pdf_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
@@ -675,34 +681,38 @@ async def test_exportacao_geral_traz_todo_mundo_num_arquivo_so(
     nome, conteudo, resumo = _arquivo(resposta)
 
     # RN-178 — o nome carrega o recorte e o dia, para dois exports não se sobrescreverem.
-    assert nome == "me-deve-tudo-2026-08-27.csv"
+    assert nome == "me-deve_2026-08-27.csv"
     assert resumo == "2 dívidas · 1 pagamento"
 
-    linhas = conteudo.decode("utf-8").strip().splitlines()
-    assert linhas[0].startswith("pessoa;divida")
-    # Em ordem de nome, e com o histórico inteiro de cada dívida.
-    assert linhas[1].startswith("Bianca Ramos;")
-    assert "Carlos Silva;Conserto do carro" in linhas[2]
-    assert "R$ 150,00;2026-08-10;R$ 450,00" in linhas[2]
+    # Todo mundo no mesmo arquivo, a movimentação mais antiga primeiro.
+    linhas = conteudo.decode("utf-8-sig").splitlines()
+    assert [linha.split(";")[:4] for linha in linhas[1:]] == [
+        ["02/06/2026", "Carlos Silva", "Conserto do carro", "Empréstimo"],
+        ["10/08/2026", "Carlos Silva", "Conserto do carro", "Pagamento"],
+        ["26/08/2026", "Bianca Ramos", "", "Empréstimo"],
+    ]
+    assert linhas[2].endswith(";150,00;450,00;15/08/2026;Atrasado")
 
 
 async def test_o_periodo_escolhe_as_dividas_pela_atividade(
     cliente: AsyncClient, sessao_da_api: AsyncSession, marina: Conta
 ) -> None:
-    """RN-175 — "Este mês" traz o que **aconteceu** no mês, e o histórico inteiro do que entrou.
+    """RN-175 — "Este mês" traz o que **aconteceu** no mês.
 
     A dívida do Carlos é de junho e teria ficado de fora por data de empréstimo; o pagamento de
-    agosto é que a põe no arquivo. E, entrando, ela entra com tudo: cortar os pagamentos antigos
-    faria a coluna de saldo descer de um número que o arquivo não mostra.
+    agosto é que a põe no arquivo. Na planilha entra só a linha do pagamento, e o "Saldo da
+    dívida" dela já desconta o que veio antes.
     """
     await _cenario_de_exportacao(cliente, marina)
     await _virar_pro(sessao_da_api, marina)
 
     resposta = await cliente.get("/exportacoes/dados.csv?periodo=mes", headers=marina.cabecalho)
     nome, conteudo, resumo = _arquivo(resposta)
-    assert nome == "me-deve-2026-08-2026-08-27.csv"
+    assert nome == "me-deve_agosto-2026.csv"
     assert resumo == "2 dívidas · 1 pagamento"
-    assert "Conserto do carro" in conteudo.decode("utf-8")
+    planilha = conteudo.decode("utf-8-sig")
+    assert "10/08/2026;Carlos Silva;Conserto do carro;Pagamento;150,00;450,00;" in planilha
+    assert "02/06/2026" not in planilha
 
     # Um intervalo que termina antes do pagamento deixa a dívida de junho de fora.
     #
@@ -715,9 +725,9 @@ async def test_o_periodo_escolhe_as_dividas_pela_atividade(
         headers=marina.cabecalho,
     )
     nome, conteudo, resumo = _arquivo(antes)
-    assert nome == "me-deve-2026-08-20-a-2026-08-27-2026-08-27.csv"
+    assert nome == "me-deve_2026-08-20_a_2026-08-27.csv"
     assert resumo == "1 dívida · 0 pagamentos"
-    assert "Conserto do carro" not in conteudo.decode("utf-8")
+    assert "Conserto do carro" not in conteudo.decode("utf-8-sig")
 
 
 async def test_escolher_pessoas_filtra_e_respeita_o_dono(
@@ -737,9 +747,9 @@ async def test_escolher_pessoas_filtra_e_respeita_o_dono(
         f"/exportacoes/dados.csv?pessoas={carlos}", headers=marina.cabecalho
     )
     nome, conteudo, resumo = _arquivo(resposta)
-    assert nome == "me-deve-tudo-1-pessoa-2026-08-27.csv"
+    assert nome == "me-deve_1-pessoa_2026-08-27.csv"
     assert resumo == "1 dívida · 1 pagamento"
-    assert "Bianca Ramos" not in conteudo.decode("utf-8")
+    assert "Bianca Ramos" not in conteudo.decode("utf-8-sig")
 
     alheia = await cliente.get(
         f"/exportacoes/dados.csv?pessoas={do_bob['id']}", headers=marina.cabecalho
@@ -827,7 +837,7 @@ async def test_o_pdf_geral_abre_e_traz_as_duas_pessoas(
 
     resposta = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
     nome, conteudo, _ = _arquivo(resposta)
-    assert nome == "me-deve-tudo-2026-08-27.pdf"
+    assert nome == "me-deve_2026-08-27.pdf"
 
     texto = _texto_do_pdf(conteudo)
     assert "Tudo · gerado em 27/08/2026 às" in texto
@@ -845,7 +855,7 @@ async def test_o_ano_tem_nome_de_arquivo_proprio(
 
     resposta = await cliente.get("/exportacoes/dados.csv?periodo=ano", headers=marina.cabecalho)
     nome, _, _ = _arquivo(resposta)
-    assert nome == "me-deve-2026-2026-08-27.csv"
+    assert nome == "me-deve_2026.csv"
 
 
 async def test_o_pdf_geral_vira_a_pagina_quando_a_lista_nao_cabe(
@@ -993,15 +1003,19 @@ async def test_no_periodo_o_falta_e_o_de_hoje_e_a_divida_antiga_entra_pelo_saldo
     assert "10/08/2026 Pagamento +R$ 100,00 R$ 700,00" in corrido
     assert "Saldo anterior · Conserto do carro, empréstimo de 02/06/2026 — R$ 600,00" in corrido
 
-    # RN-177 — a prévia e a planilha contam as mesmas duas dívidas que o PDF põe no papel, e
-    # não só a que teve movimento.
+    # RN-177 — a prévia conta as mesmas duas dívidas que o PDF põe no papel, e não só a que
+    # teve movimento; pagamento, só o do período.
     previa = (await cliente.get("/exportacoes/previa?periodo=mes", headers=marina.cabecalho)).json()
     assert (previa["dividas"], previa["pagamentos"], previa["pessoas"]) == (2, 1, 1)
     assert _arquivo(do_mes)[2] == "2 dívidas · 1 pagamento"
+    # A planilha é só de movimentações: a do período é o pagamento do Notebook, e o saldo dele
+    # já desconta o que foi pago antes de agosto.
     planilha = _arquivo(
         await cliente.get("/exportacoes/dados.csv?periodo=mes", headers=marina.cabecalho)
-    )[1].decode()
-    assert "Conserto do carro" in planilha
+    )[1].decode("utf-8-sig")
+    assert planilha.splitlines()[1:] == [
+        "10/08/2026;Carlos Silva;Notebook;Pagamento;100,00;700,00;;Em dia"
+    ]
 
     tudo = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)
     texto = _texto_do_pdf(_arquivo(tudo)[1])
