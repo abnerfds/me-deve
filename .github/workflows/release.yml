@@ -62,6 +62,10 @@ jobs:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           wait-interval: 20
           allowed-conclusions: success
+          # Só os jobs do `ci.yml`. Sem o filtro entram todos os checks do commit — inclusive o
+          # Noturno, que roda no HEAD de madrugada: com ele vermelho, a Release de 2026-11-01
+          # parou aqui mesmo com o CI todo verde.
+          check-regexp: "^(API: estilo|App: análise|Contrato: o pacote|Telas iguais|Migrations sobre)"
 
   bundle:
     name: Gerar o .aab assinado e enviar ao Play

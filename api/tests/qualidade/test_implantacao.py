@@ -1304,3 +1304,24 @@ def test_a_migration_so_acrescenta(arquivo: Path) -> None:
             assert any(k.arg == "ondelete" for k in no.keywords), (
                 f"{arquivo.name}: {ast.unparse(no)} sem ondelete"
             )
+
+
+@pytest.mark.parametrize("arquivo", ["deploy.yml", "release.yml"])
+def test_a_espera_do_ci_cobre_todos_os_jobs_do_ci_e_so_eles(arquivo: str) -> None:
+    """O `check-regexp` da espera precisa casar com cada job do `ci.yml`, e com nenhum do Noturno.
+
+    Renomear um job do CI sem mexer no filtro faria a Release esperar um CI incompleto; o filtro
+    largo demais voltaria a travar no Noturno, como em 2026-11-01.
+    """
+    ci = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    noturno = yaml.safe_load((WORKFLOWS / "noturno.yml").read_text(encoding="utf-8"))
+    fluxo = yaml.safe_load((WORKFLOWS / arquivo).read_text(encoding="utf-8"))
+    passo = next(
+        p
+        for p in fluxo["jobs"]["esperar-o-ci"]["steps"]
+        if str(p.get("uses", "")).startswith("lewagon/wait-on-check-action")
+    )
+    filtro = re.compile(passo["with"]["check-regexp"])
+
+    assert all(filtro.search(job["name"]) for job in ci["jobs"].values())
+    assert not any(filtro.search(job["name"]) for job in noturno["jobs"].values())
