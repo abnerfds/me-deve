@@ -194,6 +194,10 @@ jobs:
           releaseFiles: app/build/app/outputs/bundle/release/app-release.aab
           tracks: ${{ inputs.faixa }}
           status: ${{ inputs.situacao }}
+          # Com outra mudança do app em revisão no Play (a ficha da loja, por exemplo), a API recusa
+          # mandar esta para revisão sozinha: "Changes cannot be sent for review automatically".
+          # A versão chega ao Console e quem a envia é o "Enviar para revisão" de lá.
+          changesNotSentForReview: true
           # O mapa do R8 vai junto: sem ele, o relatório de erro do Play vem com os nomes
           # trocados e não aponta linha nenhuma.
           mappingFile: app/build/app/outputs/mapping/release/mapping.txt
