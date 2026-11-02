@@ -216,11 +216,15 @@ class _SheetDePagamentoState extends State<SheetDePagamento> {
     );
   }
 
-  /// "Conserto do carro" vira "Conserto" no chip — cabe mais dívida na linha.
+  /// A observação inteira: cortada na primeira palavra, "Kit Moto" e "Kit Bike" viravam dois
+  /// chips "Kit" iguais, e a pessoa abatia da dívida errada (prints de 29/10). Sem observação, a
+  /// data do empréstimo é o que separa uma dívida da outra.
   String _tituloCurto(DividaLida divida) {
     final descricao = divida.descricao;
-    if (descricao == null || descricao.isEmpty) return 'Dívida';
-    return descricao.split(' ').first;
+    if (descricao != null && descricao.isNotEmpty) return descricao;
+    final dia = divida.emprestadoEm.day.toString().padLeft(2, '0');
+    final mes = divida.emprestadoEm.month.toString().padLeft(2, '0');
+    return 'Dívida de $dia/$mes';
   }
 
   String _textoDaData() {

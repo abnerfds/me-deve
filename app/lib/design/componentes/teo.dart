@@ -92,8 +92,10 @@ class CabecalhoDoTeo extends StatelessWidget {
                   Text(
                     situacao,
                     style: situacaoNeutra ? Tipos.rotuloDoSaldo : Tipos.situacaoDoTeo,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    // Sem teto de linhas: com a fonte grande do aparelho e o "Assinar Pro" ao
+                    // lado, uma linha só cortava "2 de 3 comandos gráti…" (prints de 29/10), e a
+                    // 360dp com fonte 1,3× nem duas bastam. No tamanho do desenho cabe numa, como
+                    // em `12c`.
                   ),
                 ],
               ),

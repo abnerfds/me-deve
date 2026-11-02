@@ -21,6 +21,7 @@ import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tema.dart';
 
+import '../apoio/fontes.dart';
 import '../apoio/semantica.dart';
 import '../telas/detalhe_test.dart' show carlosComDuasDividas;
 
@@ -714,6 +715,44 @@ void main() {
       );
       expect(alvo.height, Medidas.alvoMinimo);
       expect(alturaPintadaDe(tester, 'Assinar Pro'), lessThan(40));
+    });
+  });
+
+  group('cabeçalho do Téo — 12c', () {
+    // Medida de texto só vale com a Figtree: sem ela cada glifo é um quadrado de um `em`.
+    setUpAll(carregarFontes);
+
+    bool cortou(WidgetTester tester) {
+      final paragrafo = tester.renderObject<RenderParagraph>(
+        find.text('2 de 3 comandos grátis hoje'),
+      );
+      return paragrafo.didExceedMaxLines || paragrafo.overflow != TextOverflow.clip;
+    }
+
+    Widget cabecalho(double largura, double escala) => montar(
+      MediaQuery(
+        data: MediaQueryData(size: Size(largura, 800), textScaler: TextScaler.linear(escala)),
+        child: SizedBox(
+          width: largura,
+          child: CabecalhoDoTeo(
+            situacao: '2 de 3 comandos grátis hoje',
+            aoVoltar: () {},
+            aoAssinar: () {},
+          ),
+        ),
+      ),
+    );
+
+    testWidgets('no tamanho do desenho, o contador cabe numa linha', (tester) async {
+      await tester.pumpWidget(cabecalho(412, 1));
+      expect(cortou(tester), isFalse);
+      expect(tester.getSize(find.text('2 de 3 comandos grátis hoje')).height, lessThan(20));
+    });
+
+    testWidgets('com a fonte grande, o contador desce de linha em vez de cortar', (tester) async {
+      // Prints de 29/10: "2 de 3 comandos gráti…" num aparelho estreito com a fonte grande.
+      await tester.pumpWidget(cabecalho(360, 1.3));
+      expect(cortou(tester), isFalse);
     });
   });
 

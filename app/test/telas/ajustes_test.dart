@@ -12,6 +12,7 @@ import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve_api/api.dart';
 
 import '../apoio/erro_de_campo.dart';
+import '../apoio/fontes.dart';
 
 void usarFrameDoDesign(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 880);
@@ -77,6 +78,53 @@ Widget ajustes({
 }
 
 void main() {
+  group('1l — o rodapé de links', () {
+    // Medida de texto só vale com a Figtree: sem ela cada glifo é um quadrado de um `em`.
+    setUpAll(carregarFontes);
+
+    /// O topo de cada link e de cada ponto, para saber em que linha cada um caiu.
+    Map<String, double> linhas(WidgetTester tester) => {
+      for (final rotulo in ['Termos de Uso', 'Política de Privacidade', 'Excluir conta pelo site'])
+        rotulo: tester.getTopLeft(find.text(rotulo)).dy,
+    };
+
+    Future<void> rolarAteORodape(WidgetTester tester) async {
+      await tester.scrollUntilVisible(find.text('Excluir conta pelo site'), 200);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('cabe numa linha no tamanho do desenho, com os dois pontos', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(ajustes());
+      await rolarAteORodape(tester);
+
+      expect(linhas(tester).values.toSet(), hasLength(1));
+      expect(find.text(' · '), findsNWidgets(2));
+    });
+
+    testWidgets('quando não cabe, o link desce inteiro e nenhuma linha acaba em ponto', (
+      tester,
+    ) async {
+      // Prints de 29/10: "Termos de Uso · Política de Privacidade ·" e o terceiro link embaixo.
+      tester.view.physicalSize = const Size(360, 880);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(ajustes());
+      await rolarAteORodape(tester);
+
+      final topo = linhas(tester);
+      expect(topo['Termos de Uso'], topo['Política de Privacidade']);
+      expect(topo['Excluir conta pelo site'], greaterThan(topo['Termos de Uso']!));
+      // Um ponto só: o que fica entre os dois links da primeira linha.
+      expect(find.text(' · '), findsOneWidget);
+      final ponto = tester.getCenter(find.text(' · '));
+      expect(ponto.dx, greaterThan(tester.getCenter(find.text('Termos de Uso')).dx));
+      expect(ponto.dx, lessThan(tester.getCenter(find.text('Política de Privacidade')).dx));
+    });
+  });
+
   group('1l — Ajustes', () {
     testWidgets('traz os dois toggles com os padrões do desenho', (tester) async {
       usarFrameDoDesign(tester);

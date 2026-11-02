@@ -119,10 +119,9 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     return switch (statusDoTexto(divida.status)) {
       StatusVisual.atrasada => 'Atrasado · era pra ${_diaEMes(divida.venceEm!)}',
       StatusVisual.quitada => 'Quitado · ${_diaEMes(divida.quitadaEm!)}',
+      // Sem data combinada não há o que estar "em dia" (decisão do dono, 2026-11-02).
       StatusVisual.emDia =>
-        divida.venceEm == null
-            ? 'Em dia · sem data combinada'
-            : 'Em dia · até ${_diaEMes(divida.venceEm!)}',
+        divida.venceEm == null ? 'Sem prazo' : 'Em dia · até ${_diaEMes(divida.venceEm!)}',
     };
   }
 
@@ -233,7 +232,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       textoDeStatus: switch (status) {
         StatusVisual.atrasada => _textoDeAtraso(divida.diasDeAtraso),
         StatusVisual.quitada => 'quitada',
-        StatusVisual.emDia => 'em dia',
+        StatusVisual.emDia => divida.venceEm == null ? 'sem prazo' : 'em dia',
       },
       percentual: divida.percentualPago,
       status: status,

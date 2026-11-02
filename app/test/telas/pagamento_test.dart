@@ -6,7 +6,7 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/pagamento/sheet_pagamento.dart';
 import 'package:medeve_api/api.dart';
 
-import 'detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida, hoje;
+import 'detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida, divida, hoje;
 
 void usarFrameDoDesign(WidgetTester tester) {
   tester.view.physicalSize = const Size(412, 880);
@@ -206,10 +206,39 @@ void main() {
 
       expect(find.text('Abater de:'), findsOneWidget);
       expect(find.text('Mais antiga primeiro'), findsOneWidget);
-      expect(find.text(r'Conserto · R$ 450'), findsOneWidget);
+      expect(find.text(r'Conserto do carro · R$ 450'), findsOneWidget);
       expect(find.text(r'Lanche · R$ 30'), findsOneWidget);
       // Com duas dívidas, os atalhos de valor dão lugar à escolha.
       expect(find.textContaining('Pagou tudo'), findsNothing);
+    });
+
+    testWidgets('dívidas que começam igual têm chips diferentes', (tester) async {
+      // Prints de 29/10: "Kit Moto" virava "Kit", e duas dívidas sem observação viravam duas
+      // "Dívida" iguais — não dava para saber de qual se estava abatendo.
+      usarFrameDoDesign(tester);
+      final tom = carlosComDuasDividas
+        ..dividas = [
+          divida(
+            id: 'k1',
+            descricao: 'Kit Moto',
+            centavos: 34562,
+            emprestadoEm: DateTime(2026, 8, 20),
+          ),
+          divida(
+            id: 'k2',
+            descricao: 'Kit Bike',
+            centavos: 34562,
+            emprestadoEm: DateTime(2026, 8, 21),
+          ),
+          divida(id: 's1', descricao: '', centavos: 5000, emprestadoEm: DateTime(2026, 8, 22)),
+          divida(id: 's2', descricao: '', centavos: 5000, emprestadoEm: DateTime(2026, 8, 23)),
+        ];
+      await tester.pumpWidget(sheet(tom));
+
+      expect(find.text(r'Kit Moto · R$ 345,62'), findsOneWidget);
+      expect(find.text(r'Kit Bike · R$ 345,62'), findsOneWidget);
+      expect(find.text(r'Dívida de 22/08 · R$ 50'), findsOneWidget);
+      expect(find.text(r'Dívida de 23/08 · R$ 50'), findsOneWidget);
     });
 
     testWidgets('o padrão manda dividaId nulo — rateio mais antiga primeiro', (tester) async {

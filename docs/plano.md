@@ -215,17 +215,18 @@ Lembretes de cobrança (`1l`, RN-146 a RN-148) — corrigidos em `feb50ac` (2026
 
 Bugs dos prints de 2026-10-29 (decisões do dono em 2026-11-02):
 
-- [ ] Téo duplicou a dívida do Tom Edi: o histórico que vai ao modelo só leva o texto
+- [x] Téo duplicou a dívida do Tom Edi: o histórico que vai ao modelo só leva o texto
       (`servicos/teo.py`), sem dizer que o card foi confirmado, e a instrução diz que criar "só
       devolve proposta" — ele lê o próprio "anotei" como mentira e cria outra. Corrigir o
       histórico **e** dar ao Téo uma ferramenta de editar dívida (observação, valor, data), com
       card de confirmação
-- [ ] Dívida sem vencimento aparece como "em dia" no detalhe e no aviso da Nova dívida: deve
+- [x] Dívida sem vencimento aparece como "em dia" no detalhe e no aviso da Nova dívida: deve
       dizer "sem prazo"
-- [ ] Chip de "Abater de" usa só a primeira palavra ("Kit" de "Kit Moto"): duas dívidas que
-      começam igual ficam com chips iguais — mostrar a observação inteira
-- [ ] Subtítulo do Téo cortado ("2 de 3 comandos gráti…") pelo botão "Assinar Pro"
-- [ ] Rodapé de Ajustes com "·" sobrando no fim da linha quando o `Wrap` quebra
+- [x] Chip de "Abater de" usa só a primeira palavra ("Kit" de "Kit Moto"): duas dívidas que
+      começam igual ficam com chips iguais — mostrar a observação inteira; sem observação, "Dívida
+      de DD/MM"
+- [x] Subtítulo do Téo cortado ("2 de 3 comandos gráti…") pelo botão "Assinar Pro"
+- [x] Rodapé de Ajustes com "·" sobrando no fim da linha quando o `Wrap` quebra
 - [ ] Tela do Pro mostra "Próxima cobrança" depois de cancelada no Play; o app não recebe o
       estado "cancelada" e o desenho `12b` não tem essa versão — a confirmar com o dono
 

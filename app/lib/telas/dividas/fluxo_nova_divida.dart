@@ -80,7 +80,12 @@ class _FluxoDeNovaDividaState extends ConsumerState<FluxoDeNovaDivida> {
     final contexto = [
       if (descricao != null && descricao.isNotEmpty) descricao.toLowerCase(),
       // A lista de `5a` só traz quem ainda deve: quitado vive em `11c` e não chega aqui.
-      status == StatusVisual.atrasada ? 'atrasada' : 'em dia',
+      if (status == StatusVisual.atrasada)
+        'atrasada'
+      else if (devedor.diasParaVencer == null)
+        'sem prazo'
+      else
+        'em dia',
     ].join(', ');
 
     return DevedorReconhecido(

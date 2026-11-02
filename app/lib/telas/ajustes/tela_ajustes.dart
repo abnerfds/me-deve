@@ -221,30 +221,12 @@ class TelaAjustes extends StatelessWidget {
   Widget _rodape(BuildContext context) {
     return Column(
       children: [
-        // Wrap, não Row: com fonte grande do sistema os dois links quebram em duas
-        // linhas em vez de estourar a largura.
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            _LinkDoRodape(rotulo: 'Termos de Uso', aoTocar: aoAbrirTermos),
-            Text(
-              ' · ',
-              style: Tipos.minimo.copyWith(
-                color: context.cores.textoSecundario,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            _LinkDoRodape(rotulo: 'Política de Privacidade', aoTocar: aoAbrirPrivacidade),
-            Text(
-              ' · ',
-              style: Tipos.minimo.copyWith(
-                color: context.cores.textoSecundario,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+        _LinksDoRodape(
+          links: [
+            ('Termos de Uso', aoAbrirTermos),
+            ('Política de Privacidade', aoAbrirPrivacidade),
             // Exigência do Play, e o desenho pede o link aqui além de `9c` (`12f`).
-            _LinkDoRodape(rotulo: 'Excluir conta pelo site', aoTocar: aoAbrirExclusaoNaWeb),
+            ('Excluir conta pelo site', aoAbrirExclusaoNaWeb),
           ],
         ),
         const SizedBox(height: Medidas.espaco12),
@@ -260,6 +242,80 @@ class TelaAjustes extends StatelessWidget {
 
 /// Termos e Privacidade abrem no navegador — exigência do Play, junto com a exclusão de conta
 /// pela web (`1l`, `12f`).
+/// Os links do rodapé, separados por "·" — e o ponto só entre dois links da mesma linha.
+///
+/// Com um `Wrap` o ponto era uma peça solta: a linha quebrava logo depois dele, e sobrava
+/// "Política de Privacidade ·" com o próximo link embaixo (prints de 29/10). Aqui a quebra é
+/// decidida por link: o que não cabe desce inteiro, e a linha termina sem ponto.
+class _LinksDoRodape extends StatelessWidget {
+  const _LinksDoRodape({required this.links});
+
+  final List<(String, VoidCallback)> links;
+
+  /// O `Padding` horizontal de 2 de cada lado em [_LinkDoRodape].
+  static const _respiro = 4.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = Tipos.minimo.copyWith(
+      color: context.cores.textoSecundario,
+      fontWeight: FontWeight.w600,
+    );
+    final escala = MediaQuery.textScalerOf(context);
+    double largura(String texto) {
+      final pintor = TextPainter(
+        text: TextSpan(text: texto, style: estilo),
+        textDirection: TextDirection.ltr,
+        textScaler: escala,
+      )..layout();
+      final medida = pintor.width;
+      pintor.dispose();
+      return medida;
+    }
+
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final ponto = largura(' · ');
+        final linhas = <List<(String, VoidCallback)>>[[]];
+        var ocupado = 0.0;
+        for (final link in links) {
+          final medida = largura(link.$1) + _respiro;
+          final atual = linhas.last;
+          if (atual.isNotEmpty && ocupado + ponto + medida > limites.maxWidth) {
+            linhas.add([link]);
+            ocupado = medida;
+          } else {
+            ocupado += (atual.isEmpty ? 0 : ponto) + medida;
+            atual.add(link);
+          }
+        }
+        return Column(
+          children: [
+            for (final linha in linhas)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < linha.length; i++) ...[
+                    if (i > 0) Text(' · ', style: estilo),
+                    // Já cabem pela conta acima. `Flexible` só para o link que sozinho não
+                    // cabe numa linha: entre vários, ele dividiria o espaço em partes iguais e
+                    // quebraria o link mais longo mesmo com folga.
+                    if (linha.length == 1)
+                      Flexible(
+                        child: _LinkDoRodape(rotulo: linha[i].$1, aoTocar: linha[i].$2),
+                      )
+                    else
+                      _LinkDoRodape(rotulo: linha[i].$1, aoTocar: linha[i].$2),
+                  ],
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _LinkDoRodape extends StatelessWidget {
   const _LinkDoRodape({required this.rotulo, required this.aoTocar});
 

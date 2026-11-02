@@ -455,7 +455,7 @@ void main() {
       expect(find.text('OBSERVAÇÃO'), findsNothing);
       // Sem data combinada, a régua mostra travessão.
       expect(find.text('—'), findsNWidgets(2));
-      expect(find.text('Em dia · sem data combinada'), findsOneWidget);
+      expect(find.text('Sem prazo'), findsOneWidget);
     });
 
     testWidgets('dívida em dia com prazo mostra o prazo no resumo', (tester) async {
@@ -526,7 +526,9 @@ void main() {
       expect(find.text('12 dias de atraso'), findsOneWidget);
       // Emprestada hoje, o texto diz "hoje".
       expect(find.text('hoje, 27/08'), findsOneWidget);
-      expect(find.text('em dia'), findsOneWidget);
+      // O Lanche não tem data combinada: "sem prazo", e não "em dia".
+      expect(find.text('sem prazo'), findsOneWidget);
+      expect(find.text('em dia'), findsNothing);
     });
 
     testWidgets('o rodapé troca para "Marcar tudo como quitado"', (tester) async {

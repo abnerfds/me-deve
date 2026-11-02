@@ -545,7 +545,13 @@ void main() {
       // `5a` só traz quem ainda deve (RN-070): um "quitada" com R$ 450 de saldo seria um corpo
       // que a API nunca devolve.
       emDia['devedores'] = [
-        {...carlosNaLista, 'status': 'em_dia', 'dias_de_atraso': 0, 'descricao': null},
+        {
+          ...carlosNaLista,
+          'status': 'em_dia',
+          'dias_de_atraso': 0,
+          'dias_para_vencer': 5,
+          'descricao': null,
+        },
         {...outroNaLista('dev-2', 'Rafael Costa'), 'descricao': 'Show'},
       ];
       final api = ApiDeTeste()
@@ -563,6 +569,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(r'Carlos já te deve R$ 450 (em dia). A nova entra na mesma lista.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('7a — quem não tem data combinada aparece "sem prazo", e não "em dia"', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final semData = Map<String, dynamic>.from(lista)
+        ..['devedores'] = [
+          {
+            ...carlosNaLista,
+            'status': 'em_dia',
+            'dias_de_atraso': 0,
+            'dias_para_vencer': null,
+            'descricao': 'Show',
+          },
+        ];
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, semData)
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /devedores', 200, semData);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Carlos Silva');
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(r'Carlos já te deve R$ 450 (show, sem prazo). A nova entra na mesma lista.'),
         findsOneWidget,
       );
     });
@@ -2802,7 +2840,9 @@ void main() {
       expect(find.text('quitada'), findsOneWidget);
     });
 
-    testWidgets('1i — dívida sem observação vira "Dívida" no chip de escolha', (tester) async {
+    testWidgets('1i — dívida sem observação vira "Dívida de DD/MM" no chip de escolha', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder(
@@ -2823,10 +2863,10 @@ void main() {
       await tester.tap(find.text('Registrar pagamento'));
       await tester.pumpAndSettle();
 
-      // Sem descrição não há o que encurtar: o chip da escolha diz só "Dívida" (`7c`; a regra
-      // do rateio dirigido é RN-085, mas o rótulo é decisão de tela). Uma das duas tem descrição
-      // vazia e a outra nula — os dois lados da guarda.
-      expect(find.textContaining('Dívida ·'), findsNWidgets(2));
+      // Sem descrição o chip diz "Dívida" e a data do empréstimo, que separa uma da outra (a
+      // regra do rateio dirigido é RN-085, mas o rótulo é decisão de tela). Uma das duas tem
+      // descrição vazia e a outra nula — os dois lados da guarda.
+      expect(find.textContaining(RegExp(r'^Dívida de \d{2}/\d{2} ·')), findsNWidgets(2));
     });
 
     testWidgets('pessoa sem dívida nenhuma: o menu não tem o que escolher', (tester) async {
