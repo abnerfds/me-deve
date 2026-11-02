@@ -41,6 +41,7 @@ class TelaAjustes extends StatelessWidget {
     this.precoDoPro,
     this.mesGratis = true,
     this.avisoDeFalha,
+    this.notificacoesBloqueadas = false,
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
@@ -54,6 +55,10 @@ class TelaAjustes extends StatelessWidget {
   /// Mensagem e fechamento andam juntos num campo só: quem mostra o aviso é quem sabe limpá-lo,
   /// e separá-los criava um estado impossível — aviso sem quem o desmonte.
   final ({String mensagem, VoidCallback aoFechar})? avisoDeFalha;
+
+  /// O celular não deixa o app notificar. Os interruptores aparecem desligados mesmo com a conta
+  /// pedindo lembrete: ligado e sem nada chegando, a tela mentia.
+  final bool notificacoesBloqueadas;
   final Perfil? perfil;
 
   /// Levam o perfil junto: quem chama precisa dele e a tela já o tem em mãos aqui — sem isso o
@@ -178,13 +183,13 @@ class TelaAjustes extends StatelessWidget {
             LinhaComToggle(
               titulo: 'Lembretes de cobrança',
               descricao: 'Avisar quando alguém atrasar',
-              ligado: dados.lembreteAtraso,
+              ligado: dados.lembreteAtraso && !notificacoesBloqueadas,
               aoMudar: (valor) => aoMudarLembreteDeAtraso(dados, valor),
             ),
             LinhaComToggle(
               titulo: 'Lembrar todo dia',
               descricao: 'Às 9h, só se houver atraso',
-              ligado: dados.lembreteDiario,
+              ligado: dados.lembreteDiario && !notificacoesBloqueadas,
               aoMudar: (valor) => aoMudarLembreteDiario(dados, valor),
             ),
           ],

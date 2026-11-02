@@ -24,6 +24,10 @@ abstract interface class Lembretes {
   /// Pede a permissão de notificação e prepara os canais. `false` se a pessoa recusar.
   Future<bool> preparar();
 
+  /// `true` se o celular não deixa o app notificar: recusado no pedido ou desligado depois, nas
+  /// configurações. Não pergunta nada — só lê.
+  Future<bool> bloqueadas();
+
   /// Reagenda tudo a partir do estado de agora. Chamado sempre que a lista carrega.
   Future<void> sincronizar({
     required bool avisarAtraso,
@@ -150,6 +154,12 @@ class LembretesDoAndroid implements Lembretes {
   }
 
   @override
+  Future<bool> bloqueadas() async {
+    await _iniciar();
+    return !(await _android?.areNotificationsEnabled() ?? false);
+  }
+
+  @override
   Future<void> sincronizar({
     required bool avisarAtraso,
     required bool todoDia,
@@ -190,6 +200,9 @@ class SemLembretes implements Lembretes {
 
   @override
   Future<bool> preparar() async => false;
+
+  @override
+  Future<bool> bloqueadas() async => false;
 
   @override
   Future<void> sincronizar({

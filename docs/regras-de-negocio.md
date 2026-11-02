@@ -410,6 +410,10 @@ Com uma pessoa, o texto traz o primeiro nome; com mais de uma, só a contagem �
 da lista. O servidor é quem sabe quem atrasou a qualquer hora; com o projeto do Firebase, o
 lembrete passa a vir de lá.
 
+Ligar um dos dois interruptores pede a permissão de notificação **antes** de salvar: recusada,
+nada muda e o aviso de `1l` diz onde liberar. Com a notificação bloqueada no celular, os
+interruptores aparecem desligados, mesmo com a conta pedindo lembrete.
+
 **RN-149** — a aparência de `16d` (`sistema`, `claro`, `escuro`) vive **na conta**, não no
 aparelho: entrar em outro aparelho traz a pele escolhida, e reinstalar o app não devolve o tema do
 sistema. Valor fora dos três é recusado, no servidor e no banco. Trocar de tema **não** entra no

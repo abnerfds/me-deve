@@ -56,6 +56,11 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
   String? _preco;
   bool _mesGratis = true;
 
+  /// O celular não deixa o app notificar. Relido ao voltar para o app: é nas configurações do
+  /// celular, fora daqui, que a pessoa libera.
+  bool _bloqueadas = false;
+  late final AppLifecycleListener _vigia;
+
   /// `1l` — o que impediu de gravar o interruptor. É o único caminho de escrita do app cujo erro
   /// não tinha para onde ir.
 
@@ -65,6 +70,19 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
     unawaited(_carregar());
     unawaited(_lerVersao());
     unawaited(_lerPreco());
+    unawaited(_lerBloqueio());
+    _vigia = AppLifecycleListener(onResume: () => unawaited(_lerBloqueio()));
+  }
+
+  @override
+  void dispose() {
+    _vigia.dispose();
+    super.dispose();
+  }
+
+  Future<void> _lerBloqueio() async {
+    final bloqueadas = await ref.read(lembretesProvider).bloqueadas();
+    if (mounted) setState(() => _bloqueadas = bloqueadas);
   }
 
   Future<void> _lerVersao() async {
@@ -104,6 +122,21 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
 
   /// Os toggles de `1l` mudam na hora e voltam sozinhos se a chamada falhar.
   Future<void> _mudarLembretes(Perfil atual, {bool? atraso, bool? diario}) async {
+    // A permissão vem antes de salvar. Pedida depois, a recusa deixava o interruptor ligado e
+    // nenhum lembrete chegando. Recusou: nada muda, e a pessoa fica sabendo onde liberar —
+    // depois da segunda recusa o Android nem mostra mais o pedido, e o toque parecia não pegar.
+    if (atraso ?? diario ?? false) {
+      final permitidas = await ref.read(lembretesProvider).preparar();
+      if (!mounted) return;
+      setState(() => _bloqueadas = !permitidas);
+      if (!permitidas) {
+        ref.read(falhaAoSalvarProvider.notifier).state =
+            'O celular está bloqueando as notificações do Me Deve. Libere nas configurações '
+            'para receber os lembretes.';
+        return;
+      }
+    }
+
     final antes = atual;
     // Remontar o perfil campo a campo esquecia o que não fosse citado: `assinanteDesde` sumia e
     // `12b` passava a mostrar "Assinante desde —" depois de qualquer toque num interruptor.
@@ -143,9 +176,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       return;
     }
 
-    // Salvo: o agendamento muda já, e não na próxima abertura do app. Ligar o aviso é o momento
-    // de pedir a permissão — a pessoa acabou de dizer que quer ser avisada.
-    if (atraso ?? false) await ref.read(lembretesProvider).preparar();
+    // Salvo: o agendamento muda já, e não na próxima abertura do app.
     if (!mounted) return;
     await reagendarLembretes(ref);
   }
@@ -265,6 +296,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
               mensagem: falha,
               aoFechar: () => ref.read(falhaAoSalvarProvider.notifier).state = null,
             ),
+      notificacoesBloqueadas: _bloqueadas,
       semInternet: _semInternet,
       falhasSeguidas: _falhasSeguidas,
       aoMudarLembreteDeAtraso: (perfil, valor) => unawaited(_mudarLembretes(perfil, atraso: valor)),

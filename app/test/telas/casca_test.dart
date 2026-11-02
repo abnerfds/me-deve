@@ -161,13 +161,19 @@ class AnunciosDeTeste extends Anuncios {
 /// Lembretes de mentira: guardam o que teria sido agendado (`1l`).
 class LembretesDeTeste implements Lembretes {
   int preparos = 0;
+
+  /// O que o celular responde ao pedido de permissão — e se deixa o app notificar.
+  bool permitidas = true;
   final List<({bool atraso, bool diario, int atrasados, String? nome})> agendados = [];
 
   @override
   Future<bool> preparar() async {
     preparos++;
-    return true;
+    return permitidas;
   }
+
+  @override
+  Future<bool> bloqueadas() async => !permitidas;
 
   @override
   Future<void> sincronizar({
@@ -4035,7 +4041,8 @@ void main() {
       final api = apiComInicio()
         ..responder('GET /configuracoes', 200, perfil())
         ..responderVazio('PATCH /configuracoes', 200);
-      final montado = montar(api);
+      // Ligar um lembrete pede a permissão antes de salvar; o padrão dos testes a recusa.
+      final montado = montar(api, lembretes: LembretesDeTeste());
 
       await tester.pumpWidget(montado.arvore);
       await tester.pumpAndSettle();
@@ -4605,7 +4612,7 @@ void main() {
       expect(lembretes.agendados.last.atraso, isFalse);
     });
 
-    testWidgets('RN-148 — "Lembrar todo dia" reagenda repetindo, sem pedir permissão de novo', (
+    testWidgets('RN-148 — "Lembrar todo dia" confere a permissão e reagenda repetindo', (
       tester,
     ) async {
       usarFrameDoDesign(tester);
@@ -4623,7 +4630,8 @@ void main() {
       await tester.tap(find.text('Lembrar todo dia'));
       await tester.pumpAndSettle();
 
-      expect(lembretes.preparos, preparos);
+      // Já concedida, o Android responde sem mostrar nada. Bloqueada, é o caso abaixo.
+      expect(lembretes.preparos, preparos + 1);
       expect(lembretes.agendados.last.atraso, isTrue);
       expect(lembretes.agendados.last.diario, isTrue);
     });
@@ -4643,8 +4651,63 @@ void main() {
       await tester.tap(find.text('Lembretes de cobrança'));
       await tester.pumpAndSettle();
 
-      expect(lembretes.preparos, 0);
       expect(lembretes.agendados.length, antes);
+    });
+
+    bool ligado(WidgetTester tester, String titulo) => tester
+        .widget<LinhaComToggle>(
+          find.ancestor(of: find.text(titulo), matching: find.byType(LinhaComToggle)),
+        )
+        .ligado;
+
+    testWidgets('permissão recusada: o interruptor não liga, nada é salvo e a pessoa sabe onde '
+        'liberar', (tester) async {
+      // Antes salvava primeiro e pedia depois: recusar deixava o interruptor ligado e nenhum
+      // lembrete chegando. Da segunda recusa em diante o Android nem mostra o pedido.
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste()..permitidas = false;
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, semAviso());
+
+      await abrirAjustesCom(tester, api, lembretes);
+      await tester.tap(find.text('Lembretes de cobrança'));
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, 1);
+      expect(api.chamadas.where((c) => c.startsWith('PATCH')), isEmpty);
+      expect(ligado(tester, 'Lembretes de cobrança'), isFalse);
+      expect(find.textContaining('bloqueando as notificações'), findsOneWidget);
+    });
+
+    testWidgets('notificação bloqueada depois, no celular: os interruptores aparecem desligados '
+        'até liberar', (tester) async {
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste()..permitidas = false;
+      final api = apiComInicio()..responder('GET /configuracoes', 200, perfil(diario: true));
+
+      await abrirAjustesCom(tester, api, lembretes);
+      // A conta continua pedindo lembrete; é o celular que não deixa. A tela mostra o que vai
+      // acontecer de fato.
+      expect(ligado(tester, 'Lembretes de cobrança'), isFalse);
+      expect(ligado(tester, 'Lembrar todo dia'), isFalse);
+
+      // Liberou nas configurações e voltou para o app: relido na volta, sem tocar em nada.
+      lembretes.permitidas = true;
+      for (final estado in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+      }
+      await tester.pumpAndSettle();
+
+      expect(ligado(tester, 'Lembretes de cobrança'), isTrue);
+      expect(ligado(tester, 'Lembrar todo dia'), isTrue);
     });
 
     testWidgets('RN-148 — filtrar a lista não cancela o aviso de quem está fora do recorte', (

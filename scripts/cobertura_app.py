@@ -84,7 +84,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 239 → 240: o `if (!mounted) return;` de `_mudarLembretes`, depois da permissão de notificação
 #: — o diálogo do sistema pode durar o bastante para a pessoa trocar de aba.
-TETO_DE_DISPENSAS = 240
+#:
+#: 240 → 241: a permissão passou a ser pedida antes de salvar, e o `if (!mounted) return;` de
+#: depois do diálogo ganhou um irmão: o que guarda `reagendarLembretes` depois da rede.
+TETO_DE_DISPENSAS = 241
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
@@ -106,7 +109,11 @@ TETO_DE_DISPENSAS = 240
 #: bloqueada e o ícone. Tudo fala só com o plugin; a decisão — quem agenda, quando e o quê — tem
 #: teste em `casca_test.dart` e `adaptadores_test.dart`, e as peças Android que o plugin exige,
 #: em `api/tests/qualidade/test_lembretes_android.py`. A prova de ponta a ponta é no emulador.
-TETO_DE_LINHAS_IGNORADAS = 230
+#:
+#: 230 → 235: `LembretesDoAndroid.bloqueadas`, que só repassa o `areNotificationsEnabled` do
+#: plugin. O que Ajustes faz com a resposta — interruptor desligado, aviso, releitura na volta
+#: ao app — tem teste em `casca_test.dart`.
+TETO_DE_LINHAS_IGNORADAS = 235
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:

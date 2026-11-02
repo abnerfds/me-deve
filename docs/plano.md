@@ -210,8 +210,9 @@ Lembretes de cobrança (`1l`, RN-146 a RN-148) — corrigidos em `feb50ac` (2026
       sobrevive a reiniciar e a atualizar por cima; quitar o atrasado cancela na abertura
 - [ ] Verificar no A25 (One UI tem economia de bateria própria). O aviso é inexato: pode chegar
       até 1h depois das 9h, junto com o próximo despertar do sistema
-- [ ] Permissão negada: o interruptor fica ligado e nada chega, em silêncio — o desenho não tem
-      o que mostrar nesse caso (lacuna para o Claude Design)
+- [x] Permissão negada: ligar pede a permissão antes de salvar; recusou, o interruptor não liga
+      e o aviso de `1l` diz para liberar nas configurações. Bloqueada depois, no celular, os
+      interruptores aparecem desligados até liberar (relido ao voltar para o app)
 
 Bugs dos prints de 2026-10-29 (decisões do dono em 2026-11-02):
 
