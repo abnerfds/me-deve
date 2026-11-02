@@ -4479,7 +4479,7 @@ void main() {
     testWidgets('RN-148 — sem ninguém atrasado, o lembrete é sincronizado vazio', (tester) async {
       usarFrameDoDesign(tester);
       final lembretes = LembretesDeTeste();
-      final emDia = Map<String, dynamic>.from(lista);
+      final emDia = Map<String, dynamic>.from(lista)..['quantidade_atrasados'] = 0;
       emDia['devedores'] = [
         {...carlosNaLista, 'status': 'em_dia', 'dias_de_atraso': 0},
       ];
@@ -4507,6 +4507,131 @@ void main() {
 
       expect(lembretes.preparos, 0);
       expect(lembretes.agendados.last.atraso, isFalse);
+    });
+
+    Map<String, dynamic> semAviso({bool diario = false}) =>
+        Map<String, dynamic>.from(perfil(diario: diario))..['lembrete_atraso'] = false;
+
+    Future<void> abrirAjustesCom(WidgetTester tester, ApiDeTeste api, Lembretes lembretes) async {
+      await tester.pumpWidget(montar(api, lembretes: lembretes).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajustes'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('RN-148 — ligar o aviso em Ajustes pede a permissão e agenda na hora', (
+      tester,
+    ) async {
+      // Antes, ligar aqui só salvava no servidor: sem `preparar` e sem reagendar, o aviso só
+      // passava a existir depois de fechar e reabrir o app.
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, semAviso())
+        ..responder('PATCH /configuracoes', 200, {'perfil': perfil(), 'journal_id': null});
+
+      await abrirAjustesCom(tester, api, lembretes);
+      expect(lembretes.preparos, 0);
+      final antes = lembretes.agendados.length;
+
+      await tester.tap(find.text('Lembretes de cobrança'));
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, 1);
+      expect(lembretes.agendados.length, antes + 1);
+      expect(lembretes.agendados.last.atraso, isTrue);
+      // O que o Início viu ao abrir: Carlos, o único atrasado.
+      expect(lembretes.agendados.last.atrasados, 1);
+      expect(lembretes.agendados.last.nome, 'Carlos');
+    });
+
+    testWidgets('RN-148 — desligar o aviso em Ajustes cancela na hora, sem pedir nada', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 200, {'perfil': semAviso(), 'journal_id': null});
+
+      await abrirAjustesCom(tester, api, lembretes);
+      final preparos = lembretes.preparos;
+
+      await tester.tap(find.text('Lembretes de cobrança'));
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, preparos);
+      expect(lembretes.agendados.last.atraso, isFalse);
+    });
+
+    testWidgets('RN-148 — "Lembrar todo dia" reagenda repetindo, sem pedir permissão de novo', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final api = apiComInicio()
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('PATCH /configuracoes', 200, {
+          'perfil': perfil(diario: true),
+          'journal_id': null,
+        });
+
+      await abrirAjustesCom(tester, api, lembretes);
+      final preparos = lembretes.preparos;
+
+      await tester.tap(find.text('Lembrar todo dia'));
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, preparos);
+      expect(lembretes.agendados.last.atraso, isTrue);
+      expect(lembretes.agendados.last.diario, isTrue);
+    });
+
+    testWidgets('interruptor que não salvou não mexe no agendamento', (tester) async {
+      // O servidor recusou: o interruptor volta, e o aviso tem de continuar como estava.
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 200, semAviso())
+        ..responder('PATCH /configuracoes', 500, {'detail': 'Internal Server Error'});
+
+      await abrirAjustesCom(tester, api, lembretes);
+      final antes = lembretes.agendados.length;
+
+      await tester.tap(find.text('Lembretes de cobrança'));
+      await tester.pumpAndSettle();
+
+      expect(lembretes.preparos, 0);
+      expect(lembretes.agendados.length, antes);
+    });
+
+    testWidgets('RN-148 — filtrar a lista não cancela o aviso de quem está fora do recorte', (
+      tester,
+    ) async {
+      // Com o chip "Em dia" ligado a página não traz o Carlos, e o lembrete era refeito com zero
+      // atrasados — ou seja, cancelado. A contagem vem da lista inteira.
+      usarFrameDoDesign(tester);
+      final lembretes = LembretesDeTeste();
+      final soEmDia = Map<String, dynamic>.from(lista)
+        ..['devedores'] = [
+          {...carlosNaLista, 'id': 'dev-2', 'nome': 'Ana Paula', 'status': 'em_dia'},
+        ];
+      final api = apiComInicio()
+        ..responder('GET /devedores?filtro=em_dia', 200, soEmDia)
+        ..responder('GET /devedores', 200, lista);
+
+      await tester.pumpWidget(montar(api, lembretes: lembretes).arvore);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Em dia · 2'));
+      await tester.tap(find.text('Em dia · 2'));
+      await tester.pumpAndSettle();
+
+      expect(api.urls.last.query, contains('filtro=em_dia'));
+      expect(lembretes.agendados.last.atrasados, 1);
+      // O nome não está na página; o texto cai para a contagem, que continua certa.
+      expect(lembretes.agendados.last.nome, isNull);
     });
   });
 

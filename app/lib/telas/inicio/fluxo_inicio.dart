@@ -186,23 +186,18 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   /// É a aproximação local enquanto não há FCM: o servidor é quem sabe, a qualquer hora, quem
   /// atrasou. Com o projeto do Firebase, o lembrete passa a vir de lá.
   Future<void> _reagendarLembretes(PaginaDeDevedores? pagina) async {
-    final perfil = ref.read(perfilProvider);
-    if (perfil == null) return;
-
-    final atrasados = (pagina?.devedores ?? const <DevedorNaLista>[])
+    // A contagem vem da lista **inteira**, e não da página: com o chip "Em dia" ligado ou uma
+    // busca no ar, a página não tem atrasado nenhum, e o lembrete era cancelado por engano.
+    final atrasados = pagina?.quantidadeAtrasados ?? 0;
+    final primeiro = (pagina?.devedores ?? const <DevedorNaLista>[])
         .where((d) => d.status == 'atrasada')
-        .toList();
-
-    await ref
-        .read(lembretesProvider)
-        .sincronizar(
-          avisarAtraso: perfil.lembreteAtraso,
-          todoDia: perfil.lembreteDiario,
-          hoje: LembreteDeHoje(
-            atrasados: atrasados.length,
-            primeiroNome: atrasados.isEmpty ? null : atrasados.first.nome.trim().split(' ').first,
-          ),
-        );
+        .firstOrNull;
+    ref.read(lembreteDeHojeProvider.notifier).state = LembreteDeHoje(
+      atrasados: atrasados,
+      // O nome só serve com um atrasado só — e então, se ele está na página, é ele.
+      primeiroNome: atrasados == 1 ? primeiro?.nome.trim().split(' ').first : null,
+    );
+    await reagendarLembretes(ref);
   }
 
   @override

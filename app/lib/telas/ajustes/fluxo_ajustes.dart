@@ -140,7 +140,14 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       // Voltar em silêncio parecia o interruptor não funcionar.
       ref.read(perfilProvider.notifier).state = antes;
       ref.read(falhaAoSalvarProvider.notifier).state = FalhaNaTela.de(bruto).mensagem;
+      return;
     }
+
+    // Salvo: o agendamento muda já, e não na próxima abertura do app. Ligar o aviso é o momento
+    // de pedir a permissão — a pessoa acabou de dizer que quer ser avisada.
+    if (atraso ?? false) await ref.read(lembretesProvider).preparar();
+    if (!mounted) return;
+    await reagendarLembretes(ref);
   }
 
   /// RN-149 — a aparência vai para a conta, como os interruptores ao lado dela.

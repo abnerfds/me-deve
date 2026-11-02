@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O ícone da notificação é procurado pelo nome, em tempo de execução, pelo plugin de
+     lembretes. Nenhum código o cita, e o `isShrinkResources` do release o apagaria: a
+     notificação sairia sem ícone, ou não sairia. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notificacao" />

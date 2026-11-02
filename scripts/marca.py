@@ -239,6 +239,15 @@ def main() -> None:
             ANDROID / f"mipmap-{densidade}/ic_launcher_monochrome.png",
         )
 
+    print("ícone da notificação — só a silhueta, que a barra de status lê pelo alfa")
+    for densidade, lado in DENSIDADES.items():
+        # 24 dp, metade do legado; o "md" ocupa o quadro todo, sem a margem do adaptativo, para
+        # não sumir num ícone desse tamanho.
+        _gravar(
+            _monograma(lado // 2, lado // 2, fundo=None, canto=False, forma=True),
+            ANDROID / f"drawable-{densidade}/ic_notificacao.png",
+        )
+
     print("ficha do Play")
     # Sem canto: o Play aplica a própria máscara, e um canto desenhado viraria borda dupla.
     _gravar(

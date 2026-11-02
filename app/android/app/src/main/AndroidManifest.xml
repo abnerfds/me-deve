@@ -59,6 +59,24 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-3678564207241079~4598785165"/>
 
+        <!-- Lembretes de cobrança (`1l`). O plugin agenda no AlarmManager, e quem mostra a
+             notificação na hora marcada é este receiver: sem ele o alarme dispara e nada
+             aparece. O segundo devolve o agendamento depois de reiniciar o aparelho ou de o Play
+             atualizar o app — as duas coisas apagam todos os alarmes. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

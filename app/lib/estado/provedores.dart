@@ -121,6 +121,26 @@ final devedoresApiProvider = Provider<DevedoresApi>(
 /// Perfil de quem está logado (`1l`, `12b`). Nulo antes de entrar.
 final perfilProvider = StateProvider<Perfil?>((ref) => null);
 
+/// Quem está atrasado, pelo que o Início viu da última vez (RN-148). Nulo antes de a lista
+/// carregar.
+///
+/// Fica fora do Início porque Ajustes também agenda: ligar o lembrete lá precisa saber a quem
+/// ele vai se referir sem esperar a próxima abertura do app.
+final lembreteDeHojeProvider = StateProvider<LembreteDeHoje?>((ref) => null);
+
+/// RN-148 — o lembrete local refeito a partir do perfil e do que o Início viu.
+///
+/// O caminho único do agendamento: o Início chama depois de carregar a lista, e Ajustes depois
+/// de salvar um interruptor. Antes de a lista carregar não há o que dizer, e nada muda.
+Future<void> reagendarLembretes(WidgetRef ref) async {
+  final perfil = ref.read(perfilProvider);
+  final hoje = ref.read(lembreteDeHojeProvider);
+  if (perfil == null || hoje == null) return;
+  await ref
+      .read(lembretesProvider)
+      .sincronizar(avisarAtraso: perfil.lembreteAtraso, todoDia: perfil.lembreteDiario, hoje: hoje);
+}
+
 /// O que Ajustes não conseguiu salvar (`1l`).
 ///
 /// Fora da tela porque a casca reconstrói `FluxoDeAjustes` a cada troca de aba: guardado no

@@ -1,3 +1,5 @@
+import 'dart:ui' show Color;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as fusos;
 import 'package:timezone/timezone.dart' as tz;
@@ -113,27 +115,38 @@ class LembretesDoAndroid implements Lembretes {
 
   final FlutterLocalNotificationsPlugin _plugin;
 
+  /// O `initialize` do plugin, uma vez só. Agendar sem ele não tem ícone padrão nem fuso: quem
+  /// abria o app com o lembrete desligado e o ligava em Ajustes ficava sem aviso nenhum.
+  Future<void>? _iniciado;
+
   static const _canal = AndroidNotificationDetails(
     'lembretes',
     'Lembretes de cobrança',
     channelDescription: 'Avisa quando alguém está te devendo há mais tempo do que combinado.',
     importance: Importance.defaultImportance,
     priority: Priority.defaultPriority,
+    // Só a silhueta: a barra de status pinta o ícone pelo alfa, e o ícone colorido do app vira
+    // um quadrado branco. `res/raw/keep.xml` o protege do encolhimento do release.
+    icon: 'ic_notificacao',
+    color: Color(0xFF197A34),
   );
+
+  Future<void> _iniciar() => _iniciado ??= () async {
+    tz.setLocalLocation(fusoDoLembrete());
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_notificacao'),
+      ),
+    );
+  }();
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
   @override
   Future<bool> preparar() async {
-    tz.setLocalLocation(fusoDoLembrete());
-
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      ),
-    );
-
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.requestNotificationsPermission() ?? false;
+    await _iniciar();
+    return await _android?.requestNotificationsPermission() ?? false;
   }
 
   @override
@@ -142,6 +155,7 @@ class LembretesDoAndroid implements Lembretes {
     required bool todoDia,
     required LembreteDeHoje hoje,
   }) async {
+    await _iniciar();
     await _plugin.cancel(id: _idDoDiario);
 
     final fuso = fusoDoLembrete();
@@ -152,6 +166,8 @@ class LembretesDoAndroid implements Lembretes {
       agora: tz.TZDateTime.now(fuso),
     );
     if (agendamento == null) return;
+    // Notificação bloqueada: o alarme dispararia todo dia para nada aparecer.
+    if (!(await _android?.areNotificationsEnabled() ?? false)) return;
 
     await _plugin.zonedSchedule(
       id: _idDoDiario,

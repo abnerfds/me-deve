@@ -81,7 +81,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 233 → 239: o Resumo novo (`45a`) entra com dez componentes e o antigo (`1k`) sai com quatro;
 #: são construtores `const`, e nenhum ramo.
-TETO_DE_DISPENSAS = 239
+#:
+#: 239 → 240: o `if (!mounted) return;` de `_mudarLembretes`, depois da permissão de notificação
+#: — o diálogo do sistema pode durar o bastante para a pessoa trocar de aba.
+TETO_DE_DISPENSAS = 240
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
@@ -98,7 +101,12 @@ TETO_DE_DISPENSAS = 239
 #: 205 → 222: o `AnunciosDoAdMob` passou a ter uma faixa por tela e a tentar de novo a que não
 #: veio. As linhas a mais só falam com o `BannerAd`, que não existe fora do aparelho; a decisão
 #: que é do app — qual tela pede qual faixa — tem teste em `casca_test.dart`.
-TETO_DE_LINHAS_IGNORADAS = 222
+#:
+#: 222 → 230: `LembretesDoAndroid` ganhou o `initialize` sob demanda, a checagem de notificação
+#: bloqueada e o ícone. Tudo fala só com o plugin; a decisão — quem agenda, quando e o quê — tem
+#: teste em `casca_test.dart` e `adaptadores_test.dart`, e as peças Android que o plugin exige,
+#: em `api/tests/qualidade/test_lembretes_android.py`. A prova de ponta a ponta é no emulador.
+TETO_DE_LINHAS_IGNORADAS = 230
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:
