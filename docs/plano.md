@@ -224,7 +224,7 @@ Exportação (`25b`) com o CSV novo (`design/Relatorio CSV.dc.html`):
 
 Release (`release.yml`):
 
-- [ ] `r0adkll/upload-google-play@v1.1.5` avisa "'track' is deprecated … migrate to 'tracks'":
+- [x] `r0adkll/upload-google-play@v1.1.5` avisa "'track' is deprecated … migrate to 'tracks'":
       trocar `track:` por `tracks:`. O aviso sai do código da action em tempo de execução — o
       `action.yml` dela não marca a entrada como obsoleta —, então nem o actionlint o pegaria;
       um teste em `test_implantacao.py` recusando `track:` nessa action impede a volta

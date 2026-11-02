@@ -1325,3 +1325,22 @@ def test_a_espera_do_ci_cobre_todos_os_jobs_do_ci_e_so_eles(arquivo: str) -> Non
 
     assert all(filtro.search(job["name"]) for job in ci["jobs"].values())
     assert not any(filtro.search(job["name"]) for job in noturno["jobs"].values())
+
+
+def test_o_envio_ao_play_nao_usa_a_entrada_track_obsoleta() -> None:
+    """`track` virou `tracks` no `upload-google-play`, e a action só avisa ao rodar a Release.
+
+    O `action.yml` dela não marca a entrada como obsoleta, então nenhum linter de workflow vê;
+    sem este teste, o aviso só aparecia depois de 27 minutos de Release.
+    """
+    fluxo = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    envios = [
+        passo
+        for job in fluxo["jobs"].values()
+        for passo in job.get("steps", [])
+        if str(passo.get("uses", "")).startswith("r0adkll/upload-google-play")
+    ]
+    assert envios
+    for passo in envios:
+        assert "track" not in passo["with"]
+        assert "tracks" in passo["with"]

@@ -192,7 +192,7 @@ jobs:
           serviceAccountJson: ${{ steps.google.outputs.credentials_file_path }}
           packageName: br.com.medeve.app
           releaseFiles: app/build/app/outputs/bundle/release/app-release.aab
-          track: ${{ inputs.faixa }}
+          tracks: ${{ inputs.faixa }}
           status: ${{ inputs.situacao }}
           # O mapa do R8 vai junto: sem ele, o relatório de erro do Play vem com os nomes
           # trocados e não aponta linha nenhuma.
