@@ -262,6 +262,17 @@ Release (`release.yml`):
       emprestado acompanham os mesmos pagamentos, cada um na sua conta. Perguntas em aberto: como
       o outro lado entra (convite, conta obrigatória?), quem pode registrar um pagamento e o que
       acontece quando os dois discordam, e o que o outro lado vê dos dados de quem anotou (LGPD)
+- [ ] **Observabilidade — só planejado, nada implementado.** Hoje: a API escreve eventos em JSON
+      (`api/app/infra/observabilidade.py`, sem dado de usuário, RN-164), mas eles ficam só no
+      `json-file` da VM; `/saude` existe e ninguém de fora a consulta; crash do app só no Android
+      vitals do Play Console, sem aviso. Falta onde ver, métricas da VM e alerta. Proposta, nesta
+      ordem, tudo em plano grátis e **fora da VM** (se ela cai, um monitor dentro dela cai junto):
+      1. Monitor externo da `/saude` (UptimeRobot ou Better Stack), com aviso por e-mail/Telegram
+      2. Sentry no app e na API: crash com stack trace e aviso; o `gritar()` passa a acordar
+         alguém. No lugar do Crashlytics, que depende do Firebase. Sem PII
+      3. Grafana Cloud (logs via Loki, métricas da VM, alertas), com o agente Alloy na VM
+      Descartados: ELK/Kibana (o Elasticsearch pesa mais que o Me Deve na VM) e Zabbix (só
+      servidor, sem log nem crash). As contas nos serviços são do dono
 
 ## Pendências de infra (dependem do usuário)
 
