@@ -262,6 +262,14 @@ Release (`release.yml`):
       emprestado acompanham os mesmos pagamentos, cada um na sua conta. Perguntas em aberto: como
       o outro lado entra (convite, conta obrigatória?), quem pode registrar um pagamento e o que
       acontece quando os dois discordam, e o que o outro lado vê dos dados de quem anotou (LGPD)
+- [ ] **Horário do lembrete.** Hoje é fixo às 9h e só sai com alguém já atrasado (RN-147). O dono
+      quer escolher o horário. A data seria a do prazo da dívida; se não for ela, os termos ficam
+      para estudar
+- [ ] **Cobrança automática ao devedor.** A mensagem chega sozinha para quem deve, não
+      necessariamente pelo app — pelo WhatsApp, por exemplo. Hoje "Cobrar no WhatsApp" só abre a
+      conversa com o texto pronto, e quem envia é o dono. Envio automático pelo WhatsApp é a API
+      oficial da Meta: paga por conversa, com modelo de mensagem aprovado, o telefone do devedor e
+      o consentimento dele (LGPD)
 - [ ] **Observabilidade — só planejado, nada implementado.** Hoje: a API escreve eventos em JSON
       (`api/app/infra/observabilidade.py`, sem dado de usuário, RN-164), mas eles ficam só no
       `json-file` da VM; `/saude` existe e ninguém de fora a consulta; crash do app só no Android
