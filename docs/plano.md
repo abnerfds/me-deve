@@ -251,6 +251,18 @@ Release (`release.yml`):
       `action.yml` dela não marca a entrada como obsoleta —, então nem o actionlint o pegaria;
       um teste em `test_implantacao.py` recusando `track:` nessa action impede a volta
 
+## Próximas features (pedidas pelo dono em 2026-11-02)
+
+- [ ] **"Eu devo" — para logo.** Hoje o app só anota quem deve para mim. O dono quer também um
+      fluxo para registrar o que eu devo a outras pessoas. Atravessa tudo: o modelo (a dívida
+      ganha um sentido, a receber ou a pagar), os totais do Início e do Resumo, o Téo ("peguei
+      50 com o João"), os lembretes, o CSV e o PDF. As telas novas saem do Claude Design antes
+      do código
+- [ ] **Acompanhamento pelos dois lados — estudar, sem data.** Quem emprestou e quem pegou
+      emprestado acompanham os mesmos pagamentos, cada um na sua conta. Perguntas em aberto: como
+      o outro lado entra (convite, conta obrigatória?), quem pode registrar um pagamento e o que
+      acontece quando os dois discordam, e o que o outro lado vê dos dados de quem anotou (LGPD)
+
 ## Pendências de infra (dependem do usuário)
 
 Confirmadas pelo dono em 2026-11-02, inclusive o backup no cron com uma restauração feita e a
