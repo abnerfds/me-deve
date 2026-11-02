@@ -114,6 +114,33 @@ async def test_cancelada_segue_valendo_ate_o_fim(
     corpo = (await _validar(cliente, marina)).json()
     assert corpo["pro"] is True
     assert corpo["pro_ate"].startswith("2026-09-27")
+    # `12b` troca a "próxima cobrança" pelo fim do Pro: não há próxima.
+    assert corpo["assinatura_cancelada"] is True
+    perfil = await cliente.get("/configuracoes", headers=marina.cabecalho)
+    assert perfil.json()["assinatura_cancelada"] is True
+
+    # Reativou no Play: a mesma compra volta a renovar.
+    play.responder_com(compra())
+    assert (await _validar(cliente, marina)).json()["assinatura_cancelada"] is False
+
+
+async def test_salvar_um_interruptor_nao_apaga_o_estado_da_assinatura(
+    cliente: AsyncClient, marina: Conta, play: VerificadorRoteirizado
+) -> None:
+    """O `PATCH` devolvia o perfil sem ler a assinatura, e o app guarda o que o servidor devolve:
+    o primeiro toque num interruptor de Ajustes apagava a faixa âmbar e o "assinante desde"."""
+    play.responder_com(compra(em_carencia=True, cancelada=True))
+    await _validar(cliente, marina)
+
+    resposta = await cliente.patch(
+        "/configuracoes", json={"lembrete_diario": True}, headers=marina.cabecalho
+    )
+
+    assert resposta.status_code == 200, resposta.text
+    perfil = resposta.json()["perfil"]
+    assert perfil["em_carencia"] is True
+    assert perfil["assinatura_cancelada"] is True
+    assert perfil["assinante_desde"] is not None
 
 
 async def test_assinatura_ja_vencida_nao_liga_o_pro(

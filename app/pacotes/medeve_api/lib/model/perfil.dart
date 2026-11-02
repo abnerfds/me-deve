@@ -14,6 +14,7 @@ class Perfil {
   /// Returns a new [Perfil] instance.
   Perfil({
     this.assinanteDesde,
+    this.assinaturaCancelada = false,
     required this.emCarencia,
     required this.email,
     required this.id,
@@ -27,6 +28,8 @@ class Perfil {
   });
 
   DateTime? assinanteDesde;
+
+  bool assinaturaCancelada;
 
   bool emCarencia;
 
@@ -51,6 +54,7 @@ class Perfil {
   @override
   bool operator ==(Object other) => identical(this, other) || other is Perfil &&
     other.assinanteDesde == assinanteDesde &&
+    other.assinaturaCancelada == assinaturaCancelada &&
     other.emCarencia == emCarencia &&
     other.email == email &&
     other.id == id &&
@@ -66,6 +70,7 @@ class Perfil {
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (assinanteDesde == null ? 0 : assinanteDesde!.hashCode) +
+    (assinaturaCancelada.hashCode) +
     (emCarencia.hashCode) +
     (email.hashCode) +
     (id.hashCode) +
@@ -78,7 +83,7 @@ class Perfil {
     (tema.hashCode);
 
   @override
-  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte, relatoriosNoMes=$relatoriosNoMes, tema=$tema]';
+  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, assinaturaCancelada=$assinaturaCancelada, emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte, relatoriosNoMes=$relatoriosNoMes, tema=$tema]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -87,6 +92,7 @@ class Perfil {
     } else {
       json[r'assinante_desde'] = null;
     }
+      json[r'assinatura_cancelada'] = this.assinaturaCancelada;
       json[r'em_carencia'] = this.emCarencia;
       json[r'email'] = this.email;
       json[r'id'] = this.id;
@@ -135,6 +141,7 @@ class Perfil {
 
       return Perfil(
         assinanteDesde: mapDateTime(json, r'assinante_desde', r''),
+        assinaturaCancelada: mapValueOfType<bool>(json, r'assinatura_cancelada') ?? false,
         emCarencia: mapValueOfType<bool>(json, r'em_carencia')!,
         email: mapValueOfType<String>(json, r'email')!,
         id: mapValueOfType<String>(json, r'id')!,

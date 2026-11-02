@@ -36,22 +36,8 @@ _log = logging.getLogger(__name__)
 async def assinatura_atual(
     sessao: AsyncSession, usuario_id: uuid.UUID
 ) -> tabelas.Assinatura | None:
-    """A última assinatura registrada — é dela que sai o estado de carência de `12b`."""
-    linha: tabelas.Assinatura | None = await sessao.scalar(
-        select(tabelas.Assinatura)
-        .where(tabelas.Assinatura.usuario_id == usuario_id)
-        .order_by(tabelas.Assinatura.expira_em.desc())
-        .limit(1)
-    )
-    return linha
-
-
-async def estado(sessao: AsyncSession, usuario_id: uuid.UUID) -> tuple[bool, datetime | None]:
-    """RN-143 e `12b` — se está em carência e desde quando a assinatura vale."""
-    atual = await assinatura_atual(sessao, usuario_id)
-    if atual is None:
-        return False, None
-    return atual.em_carencia, atual.inicia_em
+    """A última assinatura registrada — é dela que sai o estado de `12b`."""
+    return await autenticacao.assinatura_atual(sessao, usuario_id)
 
 
 async def _assinatura_do_token(
@@ -109,6 +95,7 @@ async def _aplicar(
         return
     assinatura.expira_em = compra.expira_em
     assinatura.em_carencia = compra.em_carencia
+    assinatura.cancelada = compra.cancelada
     assinatura.conferida_em = agora
 
     # RN-141 e RN-142 — `pro_ate` é o fim do período já pago, cancelada ou não. Nunca anda para
@@ -295,10 +282,4 @@ async def validar(
     await _aplicar(sessao, usuario, existente, compra, agora)
     await sessao.flush()
 
-    return await autenticacao.perfil_da_conta(
-        sessao,
-        usuario,
-        agora,
-        em_carencia=existente.em_carencia,
-        assinante_desde=existente.inicia_em,
-    )
+    return await autenticacao.perfil_da_conta(sessao, usuario, agora)

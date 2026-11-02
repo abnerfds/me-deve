@@ -13,6 +13,7 @@ import 'package:medeve/dados/dinheiro.dart';
 Map<String, dynamic> perfil({
   bool pro = false,
   bool carencia = false,
+  bool cancelada = false,
   String tema = 'sistema',
   bool diario = false,
   int relatorios = 0,
@@ -28,6 +29,7 @@ Map<String, dynamic> perfil({
   'assinante_desde': pro ? '2026-08-27T03:00:00Z' : null,
   'relatorios_no_mes': relatorios,
   'em_carencia': carencia,
+  'assinatura_cancelada': cancelada,
 };
 
 Map<String, dynamic> get carlosNaLista => {

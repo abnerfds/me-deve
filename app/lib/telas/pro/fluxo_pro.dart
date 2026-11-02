@@ -94,6 +94,7 @@ class _FluxoDoProState extends ConsumerState<FluxoDoPro> {
         relatoriosNoMes: perfil.relatoriosNoMes,
         preco: _oferta?.preco ?? r'R$ 7,99',
         emCarencia: perfil.emCarencia,
+        cancelada: perfil.assinaturaCancelada,
         aoGerenciarNoPlay: () =>
             unawaited(ref.read(saidasProvider).abrirEndereco(Enderecos.assinaturaNoPlay)),
         aoVoltar: () => Navigator.of(context).maybePop(),

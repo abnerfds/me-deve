@@ -151,6 +151,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       proAte: atual.proAte,
       assinanteDesde: atual.assinanteDesde,
       emCarencia: atual.emCarencia,
+      assinaturaCancelada: atual.assinaturaCancelada,
       relatoriosNoMes: atual.relatoriosNoMes,
     );
 

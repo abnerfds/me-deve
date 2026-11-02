@@ -30,24 +30,36 @@ _log = logging.getLogger(__name__)
 _CREDENCIAL_INVALIDA = ErroDeRegra("RN-101", "Senha incorreta · Esqueci minha senha", "senha")
 
 
-async def perfil_da_conta(
-    sessao: AsyncSession,
-    usuario: tabelas.Usuario,
-    agora: datetime,
-    em_carencia: bool = False,
-    assinante_desde: datetime | None = None,
-) -> esquemas.Perfil:
-    """O perfil com tudo que precisa do banco — hoje, a contagem de relatórios de `12b`.
+async def assinatura_atual(
+    sessao: AsyncSession, usuario_id: uuid.UUID
+) -> tabelas.Assinatura | None:
+    """A última assinatura registrada — a de maior `expira_em`."""
+    linha: tabelas.Assinatura | None = await sessao.scalar(
+        select(tabelas.Assinatura)
+        .where(tabelas.Assinatura.usuario_id == usuario_id)
+        .order_by(tabelas.Assinatura.expira_em.desc())
+        .limit(1)
+    )
+    return linha
 
-    Existe para o número não depender de qual rota montou o perfil: sem ele, entrar na conta
-    devolvia `0 relatórios` e só a carga seguinte do Início corrigia, o que faz `12b` mostrar
-    um número errado para quem abre o plano logo depois de entrar.
+
+async def perfil_da_conta(
+    sessao: AsyncSession, usuario: tabelas.Usuario, agora: datetime
+) -> esquemas.Perfil:
+    """O perfil com tudo que precisa do banco: a assinatura e a contagem de relatórios de `12b`.
+
+    Existe para o perfil não depender de qual rota o montou. Só `GET /configuracoes` lia a
+    assinatura: entrar na conta e salvar um interruptor devolviam o perfil sem carência, sem
+    "assinante desde" e sem cancelamento — e o app, que guarda o perfil que o servidor devolve,
+    apagava a faixa âmbar de `12b` no primeiro toque em Ajustes.
     """
+    atual = await assinatura_atual(sessao, usuario.id)
     return montar_perfil(
         usuario,
         agora,
-        em_carencia=em_carencia,
-        assinante_desde=assinante_desde,
+        em_carencia=atual is not None and atual.em_carencia,
+        assinante_desde=atual.inicia_em if atual else None,
+        cancelada=atual is not None and atual.cancelada,
         relatorios_no_mes=await exportacao.relatorios_no_mes(sessao, usuario.id, agora),
     )
 
@@ -58,6 +70,7 @@ def montar_perfil(
     em_carencia: bool = False,
     assinante_desde: datetime | None = None,
     relatorios_no_mes: int = 0,
+    cancelada: bool = False,
 ) -> esquemas.Perfil:
     """O card de conta de `1l` e o estado Pro de `12b` (RN-141, RN-143).
 
@@ -77,6 +90,7 @@ def montar_perfil(
         pro_ate=usuario.pro_ate,
         assinante_desde=assinante_desde if pro else None,
         em_carencia=pro and em_carencia,
+        assinatura_cancelada=pro and cancelada,
         relatorios_no_mes=relatorios_no_mes,
     )
 

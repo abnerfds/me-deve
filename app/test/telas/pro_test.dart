@@ -199,6 +199,7 @@ void main() {
   group('12b — assinatura ativa', () {
     Widget tela({
       bool emCarencia = false,
+      bool cancelada = false,
       int relatorios = 4,
       VoidCallback? aoGerenciar,
       VoidCallback? aoVoltar,
@@ -211,6 +212,7 @@ void main() {
           proximaCobranca: '27/09',
           relatoriosNoMes: relatorios,
           emCarencia: emCarencia,
+          cancelada: cancelada,
           aoGerenciarNoPlay: aoGerenciar ?? () {},
           aoVoltar: aoVoltar ?? () {},
         ),
@@ -268,6 +270,17 @@ void main() {
       expect(faixa.condicao, 'cancele quando quiser');
       expect(faixa.valor, r'R$ 7,99');
       expect(faixa.periodo, '/mês');
+    });
+
+    testWidgets('RN-142 — cancelada, a faixa diz até quando vale e que não renova', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(cancelada: true));
+
+      final faixa = tester.widget<FaixaDePreco>(find.byType(FaixaDePreco));
+      expect(faixa.oferta, 'PRO ATÉ 27/09');
+      expect(faixa.condicao, 'não renova');
+      // Continua Pro até lá: o chip e os benefícios não mudam.
+      expect(find.text('ME DEVE PRO · ATIVA'), findsOneWidget);
     });
 
     testWidgets('RN-142 — cancelar e pausar acontecem no Play', (tester) async {

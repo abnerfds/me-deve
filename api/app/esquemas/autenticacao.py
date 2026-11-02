@@ -88,6 +88,10 @@ class Perfil(BaseModel):
 
     em_carencia: bool
 
+    #: RN-142 — cancelada no Play: o Pro vale até `pro_ate` e não renova. `12b` troca a
+    #: "próxima cobrança" pelo fim do Pro.
+    assinatura_cancelada: bool = False
+
 
 class ContaCriada(BaseModel):
     sessao: Sessao

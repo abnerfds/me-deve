@@ -4225,10 +4225,12 @@ void main() {
       expect(find.text('Não conseguimos falar com a nuvem agora.'), findsNothing);
     });
 
-    testWidgets('12b — mexer num interruptor não apaga "assinante desde"', (tester) async {
+    testWidgets('12b — mexer num interruptor não apaga "assinante desde" nem o cancelamento', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder('GET /configuracoes', 200, perfil(pro: true))
+        ..responder('GET /configuracoes', 200, perfil(pro: true, cancelada: true))
         ..responder('PATCH /configuracoes', 200, {
           'lembrete_atraso': false,
           'lembrete_diario': false,
@@ -4249,6 +4251,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('tudo liberado desde 27/08'), findsOneWidget);
+      // RN-142 — cancelada no Play: a faixa diz até quando vale, e não promete outra cobrança.
+      expect(find.text('PRO ATÉ 27/09'), findsOneWidget);
+      expect(find.textContaining('PRÓXIMA COBRANÇA'), findsNothing);
     });
 
     testWidgets('9c — o Play exige a exclusão pelo site, e ela está linkada em Ajustes', (

@@ -230,8 +230,10 @@ Bugs dos prints de 2026-10-29 (decisões do dono em 2026-11-02):
 - [x] Rodapé de Ajustes com "·" sobrando no fim da linha quando o `Wrap` quebra
 - [x] `7a` travava a digitação: ao casar com quem já deve, o campo de nome virava cartão e o
       teclado fechava ("Mãe" não chegava a "Mãe Joana"). Agora o reconhecimento só veste o campo
-- [ ] Tela do Pro mostra "Próxima cobrança" depois de cancelada no Play; o app não recebe o
-      estado "cancelada" e o desenho `12b` não tem essa versão — a confirmar com o dono
+- [x] Tela do Pro mostrava "Próxima cobrança" depois de cancelada no Play. O servidor guarda o
+      cancelamento e `12b` diz "Pro até DD/MM · não renova" (decisão do dono, 2026-11-02). De
+      quebra: login e `PATCH /configuracoes` devolviam o perfil sem a assinatura, e mexer num
+      interruptor apagava a faixa de carência e o "assinante desde"
 
 Exportação (`25b`) com o CSV novo (`design/Relatorio CSV.dc.html`):
 

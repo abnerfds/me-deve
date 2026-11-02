@@ -386,7 +386,9 @@ do vencimento, a cada 15 minutos depois disso, e nunca para a assinatura que o G
 encerrada (expirada, ou 410). Pedidos simultâneos: um reserva a pergunta, os outros respondem com
 o que o servidor já sabia.
 
-**RN-142** — cancelou? O Pro segue até o fim do período já pago (`12b`).
+**RN-142** — cancelou? O Pro segue até o fim do período já pago (`12b`). O servidor guarda o
+cancelamento que o Google informa, e `12b` troca "Próxima cobrança DD/MM · cancele quando quiser"
+por "Pro até DD/MM · não renova". Reativar no Play volta ao texto da cobrança.
 
 **RN-143** — estado de carência (cobrança falhou): benefícios seguem ativos por até 7 dias, com a
 faixa âmbar de `12b`.

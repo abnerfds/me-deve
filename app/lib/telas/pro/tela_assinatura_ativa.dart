@@ -25,6 +25,7 @@ class TelaAssinaturaAtiva extends StatelessWidget {
     required this.aoVoltar,
     this.preco = r'R$ 7,99',
     this.emCarencia = false,
+    this.cancelada = false,
     super.key,
   });
 
@@ -46,6 +47,9 @@ class TelaAssinaturaAtiva extends StatelessWidget {
 
   /// RN-143 — a cobrança falhou: benefícios seguem por até 7 dias, com a faixa âmbar.
   final bool emCarencia;
+
+  /// RN-142 — cancelada no Play: vale até `proximaCobranca` e não renova.
+  final bool cancelada;
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +82,14 @@ class TelaAssinaturaAtiva extends StatelessWidget {
               const SizedBox(height: Medidas.espaco12),
               FaixaDePreco(
                 // Na carência não há "próxima cobrança" a prometer: a que havia falhou, e quem
-                // explica isso é a faixa âmbar lá em cima.
+                // explica isso é a faixa âmbar lá em cima. Cancelada, também não: a data é o
+                // fim do Pro.
                 oferta: emCarencia
                     ? 'TENTAREMOS COBRAR DE NOVO'
+                    : cancelada
+                    ? 'PRO ATÉ $proximaCobranca'
                     : 'PRÓXIMA COBRANÇA $proximaCobranca',
-                condicao: 'cancele quando quiser',
+                condicao: cancelada ? 'não renova' : 'cancele quando quiser',
                 valor: preco,
                 periodo: '/mês',
               ),
