@@ -253,16 +253,19 @@ Release (`release.yml`):
 
 ## Pendências de infra (dependem do usuário)
 
+Confirmadas pelo dono em 2026-11-02, inclusive o backup no cron com uma restauração feita e a
+cópia da keystore fora desta máquina.
+
 - [x] Versão do Postgres da VM confirmada: `18.3-alpine3.23`, já usada nos testes
-- [ ] Registro A de `medeve.atoslogos.com` apontando para a VM (`docs/lancamento.md` §2)
-- [ ] `.env` de produção na VM: `BANCO_SENHA`, `JWT_SEGREDO`, `RESEND_API_KEY`, `GEMINI_API_KEY` e
+- [x] Registro A de `medeve.atoslogos.com` apontando para a VM (`docs/lancamento.md` §2)
+- [x] `.env` de produção na VM: `BANCO_SENHA`, `JWT_SEGREDO`, `RESEND_API_KEY`, `GEMINI_API_KEY` e
       `PLAY_CONTA_DE_SERVICO` (`docs/lancamento.md` §3.3)
 - [x] Banco isolado da outra aplicação: em vez de usuário restrito num Postgres compartilhado, o
       Me Deve tem Postgres próprio na VM (2026-10-19)
-- [ ] Pôr `scripts/backup.sh guardar` no cron da VM, e rodar a restauração uma vez
-- [ ] Guardar cópia da keystore e da senha fora desta máquina — sem elas não há atualização do app
-- [ ] Conta de serviço do Play e o produto `pro_mensal` no Console
-- [ ] Segredos do GitHub: `VM_HOST`, `VM_USUARIO`, `VM_CHAVE_SSH`, `MEDEVE_API_URL`,
+- [x] Pôr `scripts/backup.sh guardar` no cron da VM, e rodar a restauração uma vez
+- [x] Guardar cópia da keystore e da senha fora desta máquina — sem elas não há atualização do app
+- [x] Conta de serviço do Play e o produto `pro_mensal` no Console
+- [x] Segredos do GitHub: `VM_HOST`, `VM_USUARIO`, `VM_CHAVE_SSH`, `MEDEVE_API_URL`,
       `ANDROID_KEYSTORE`, `ANDROID_KEYSTORE_SENHA`, e o environment `producao`
-- [ ] Chaves de Gemini e Resend em produção
+- [x] Chaves de Gemini e Resend em produção
 - [ ] Projeto Firebase para FCM — fora do v1 por decisão; hoje o lembrete é local
