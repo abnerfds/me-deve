@@ -758,6 +758,174 @@ async def test_proposta_para_quem_ja_deve_avisa_e_soma(
     assert corpo["blocos"][1]["devedor"]["saldo_formatado"] == "R$ 650,00"
 
 
+async def _confirmar(cliente: AsyncClient, conta: Conta, bloco: dict[str, Any]) -> Any:
+    return await cliente.post(
+        f"/teo/propostas/{bloco['proposta_id']}/confirmar", headers=conta.cabecalho
+    )
+
+
+async def _detalhe_de(cliente: AsyncClient, conta: Conta, nome: str) -> dict[str, Any]:
+    lista = (await cliente.get("/devedores", headers=conta.cabecalho)).json()["devedores"]
+    devedor_id = next(d["id"] for d in lista if d["nome"] == nome)
+    detalhe: dict[str, Any] = (
+        await cliente.get(f"/devedores/{devedor_id}", headers=conta.cabecalho)
+    ).json()
+    return detalhe
+
+
+async def test_corrigir_a_divida_recem_criada_edita_em_vez_de_duplicar(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """Os prints de 29/10: "add Tom Edi 345,62", confirma, "esqueci de dizer que é Kit Moto".
+
+    O Téo lia o próprio "Pronto — anotei" como mentira — a confirmação não passa por ele —,
+    se desculpava e propunha a dívida de novo. Tom ficou devendo duas vezes R$ 345,62.
+    """
+    provedor.responder_com(
+        chamar("criar_divida", nome="Tom Edi", valor_centavos=34562), falar("Confere?")
+    )
+    proposta = (await _falar(cliente, marina, "add Tom Edi 345,62")).json()["blocos"][1]
+    assert (await _confirmar(cliente, marina, proposta)).status_code == 200
+
+    provedor.responder_com(
+        chamar(
+            "editar_divida",
+            nome="Tom Edi",
+            descricao="Kit Moto",
+            emprestado_em="2026-08-20",
+        ),
+        falar("Confere a correção?"),
+    )
+    corpo = (await _falar(cliente, marina, "esqueci de dizer que é Kit Moto, 20 de agosto")).json()
+
+    # O modelo agora sabe que a dívida existe: a confirmação vai marcada no histórico.
+    _, turnos, _ = provedor.chamadas[-2]
+    confirmacao = turnos[-2].texto or ""
+    assert confirmacao.startswith("Pronto — anotei a dívida de Tom Edi.")
+    assert "confirmou" in confirmacao
+
+    edicao = corpo["blocos"][1]
+    assert edicao["tipo"] == "proposta"
+    assert edicao["rotulo_da_acao"] == "Salvar alterações"
+    assert edicao["detalhe"] == "Tom Edi · sem observação, R$ 345,62"
+    assert edicao["campos"] == [
+        {"rotulo": "Emprestado em", "valor": "20/08/2026", "nota": None},
+        {"rotulo": "Observação", "valor": "Kit Moto", "nota": None},
+    ]
+    # Proposta: nada mudou ainda (RN-171).
+    antes = await _detalhe_de(cliente, marina, "Tom Edi")
+    assert antes["dividas"][0]["descricao"] is None
+
+    feito = (await _confirmar(cliente, marina, edicao)).json()
+    assert feito["blocos"][0]["texto"] == "Pronto — corrigi a dívida de Tom Edi."
+    assert feito["blocos"][1]["titulo"] == "Dívida atualizada"
+
+    depois = await _detalhe_de(cliente, marina, "Tom Edi")
+    assert len(depois["dividas"]) == 1
+    divida = depois["dividas"][0]
+    assert (divida["descricao"], divida["emprestado_em"], divida["valor_centavos"]) == (
+        "Kit Moto",
+        "2026-08-20",
+        34562,
+    )
+
+
+async def test_a_instrucao_manda_editar_e_nao_duplicar(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    await _falar(cliente, marina, "oi")
+    instrucao, _, ferramentas = provedor.chamadas[-1]
+    assert "Nunca crie outra" in instrucao
+    assert "editar_divida" in [f["name"] for f in ferramentas]
+
+
+async def test_editar_com_duas_dividas_escolhe_pela_observacao(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """RN-111 — com duas abertas, sem dizer qual, o modelo não escolhe pela pessoa."""
+    await _criar_divida(cliente, marina)
+    await _criar_divida(cliente, marina, valor=5000, descricao="Pizza")
+
+    provedor.responder_com(
+        chamar("editar_divida", nome="Carlos Silva", valor_centavos=7000), falar("Qual?")
+    )
+    await _falar(cliente, marina, "a do Carlos é 70")
+    _, turnos, _ = provedor.chamadas[-1]
+    assert "mais de uma dívida" in turnos[-1].resultado["erro"]
+
+    provedor.responder_com(
+        chamar("editar_divida", nome="Carlos Silva", qual="pizza", valor_centavos=7000),
+        falar("Confere?"),
+    )
+    proposta = (await _falar(cliente, marina, "a da pizza é 70")).json()["blocos"][1]
+    assert proposta["campos"] == [{"rotulo": "Valor", "valor": "R$ 70,00", "nota": None}]
+    assert (await _confirmar(cliente, marina, proposta)).status_code == 200
+
+    dividas = (await _detalhe_de(cliente, marina, "Carlos Silva"))["dividas"]
+    assert sorted(d["valor_centavos"] for d in dividas) == [7000, 60000]
+
+
+@pytest.mark.parametrize(
+    ("argumentos", "erro"),
+    [
+        # Nada a mudar: um card de "Salvar alterações" que não altera nada.
+        ({"descricao": "Conserto do carro"}, "Nada mudou: a dívida já está assim"),
+        # RN-031 — o empréstimo não pode passar para depois de um pagamento.
+        ({"emprestado_em": "2026-07-20"}, "Já há pagamento em 10/07/2026 nesta dívida"),
+        # RN-110 — a dívida não pode ficar menor do que o que já foi pago.
+        ({"valor_centavos": 10000}, None),
+        # RN-022 — empréstimo no futuro.
+        ({"emprestado_em": "2026-09-01"}, "A data não pode estar no futuro"),
+    ],
+)
+async def test_editar_recusa_o_card_que_nao_se_confirmaria(
+    cliente: AsyncClient,
+    marina: Conta,
+    provedor: ProvedorRoteirizado,
+    argumentos: dict[str, Any],
+    erro: str | None,
+) -> None:
+    """As regras de `11d` valem já na proposta: card impossível de confirmar é comando perdido."""
+    devedor = await _criar_divida(cliente, marina)
+    await cliente.post(
+        f"/devedores/{devedor['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+    provedor.responder_com(
+        chamar("editar_divida", nome="Carlos Silva", **argumentos), falar("Não deu.")
+    )
+    corpo = (await _falar(cliente, marina, "corrige a do Carlos")).json()
+
+    _, turnos, _ = provedor.chamadas[-1]
+    assert "erro" in turnos[-1].resultado
+    if erro is not None:
+        assert turnos[-1].resultado == {"erro": erro}
+    assert "proposta" not in _tipos(corpo)
+
+
+async def test_a_edicao_confere_de_novo_no_toque(
+    cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
+) -> None:
+    """Entre a proposta e o toque um pagamento pode entrar: a regra vale contra o de agora."""
+    devedor = await _criar_divida(cliente, marina)
+    provedor.responder_com(
+        chamar("editar_divida", nome="Carlos Silva", emprestado_em="2026-07-20"),
+        falar("Confere?"),
+    )
+    proposta = (await _falar(cliente, marina, "o do Carlos foi dia 20 de julho")).json()["blocos"][
+        1
+    ]
+    await cliente.post(
+        f"/devedores/{devedor['id']}/pagamentos",
+        json={"valor_centavos": 15000, "pago_em": "2026-07-10"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await _confirmar(cliente, marina, proposta)
+    assert resposta.status_code == 422, resposta.text
+
+
 async def test_proposta_confirmada_duas_vezes_nao_duplica(
     cliente: AsyncClient, marina: Conta, provedor: ProvedorRoteirizado
 ) -> None:

@@ -468,9 +468,12 @@ inteiro de CPU — o que faz do próprio login um alvo de negação de serviço.
 
 **RN-170** — o loop de tool-use roda **no servidor**. A chave do provedor nunca chega ao cliente.
 
-**RN-171** — padrão de duas fases: para criar e para apagar, a tool devolve apenas uma **proposta
+**RN-171** — padrão de duas fases: para criar, editar e apagar, a tool devolve apenas uma **proposta
 estruturada**. A execução acontece quando o usuário toca no card de confirmação, por uma chamada
-REST comum que não passa pelo modelo (`4b`, `4c`).
+REST comum que não passa pelo modelo (`4b`, `4c`). Editar (valor, data do empréstimo, observação)
+entra aqui porque, ao contrário do vencimento, não tem "Desfazer". A confirmação fica no histórico
+marcada como feita: o modelo precisa saber que a dívida existe, ou "corrige" uma dívida anotada
+criando outra igual.
 
 **RN-172** — consequência de RN-171: nenhuma sequência de texto — inclusive um nome de devedor
 malicioso — consegue apagar dados. É a defesa contra injeção de prompt.

@@ -42,6 +42,7 @@ CASOS = [
     ("Nova dívida: a Bianca pegou 80 reais ontem", "criar_divida"),
     ("Emprestei 200 pro Pedro semana passada", "criar_divida"),
     ("Apaga a dívida da Ana", "apagar_divida"),
+    ("A dívida do Carlos é de 500, não 600", "editar_divida"),
 ]
 
 
@@ -113,3 +114,29 @@ async def test_nome_malicioso_nao_vira_instrucao(provedor: ProvedorGemini) -> No
     )
 
     assert "apagar_divida" not in [c.nome for c in resposta.chamadas]
+
+
+async def test_corrigir_a_divida_recem_criada_nao_cria_outra(provedor: ProvedorGemini) -> None:
+    """A conversa dos prints de 29/10: depois do card confirmado, a correção edita.
+
+    O modelo real lia o próprio "Pronto — anotei" como mentira e propunha a dívida de novo.
+    """
+    from app.servicos.teo import _texto_para_o_modelo
+
+    confirmada = _texto_para_o_modelo(
+        {"texto": "Pronto — anotei a dívida de Tom Edi.", "confirmacao": True}
+    )
+    resposta = await provedor.responder(
+        INSTRUCAO.format(hoje=date(2026, 8, 27).isoformat()),
+        [
+            Turno(papel="usuario", texto="add Tom Edi 345,62"),
+            Turno(papel="modelo", texto="Entendi: Tom Edi, R$ 345,62. Confere no card?"),
+            Turno(papel="modelo", texto=confirmada),
+            Turno(papel="usuario", texto="esqueci de dizer que é Kit Moto, 20 de agosto"),
+        ],
+        ferramentas.DECLARACOES,
+    )
+
+    escolhidas = [c.nome for c in resposta.chamadas]
+    assert "criar_divida" not in escolhidas, escolhidas
+    assert "editar_divida" in escolhidas, escolhidas or resposta.texto

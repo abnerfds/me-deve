@@ -32,6 +32,7 @@ ARGUMENTOS_DA_VARREDURA: dict[str, dict[str, Any]] = {
     "mudar_vencimento": {"nome": "Carlos Silva", "vence_em": "2026-09-15"},
     "mudar_lembrete": {"qual": "diario", "ligado": False},
     "criar_divida": {"nome": "Carlos Silva", "valor_centavos": 1000},
+    "editar_divida": {"nome": "Carlos Silva", "descricao": "Kit Moto"},
     "apagar_divida": {"nome": "Carlos Silva"},
 }
 

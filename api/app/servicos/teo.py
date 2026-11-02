@@ -135,16 +135,25 @@ async def _guardar(
     texto: str,
     blocos: list[BlocoDaConversa],
     agora: datetime,
+    *,
+    confirmacao: bool = False,
 ) -> tabelas.MensagemDoTeo:
-    """O histórico guarda o texto e os cards, para `3b` reabrir igual ao que foi visto."""
+    """O histórico guarda o texto e os cards, para `3b` reabrir igual ao que foi visto.
+
+    `confirmacao` marca a mensagem que nasce do toque no card, e não do modelo — é o que deixa o
+    histórico dizer ao modelo que a ação aconteceu.
+    """
+    conteudo: dict[str, object] = {
+        "texto": texto,
+        "blocos": [b.model_dump(mode="json") for b in blocos],
+    }
+    if confirmacao:
+        conteudo["confirmacao"] = True
     mensagem = tabelas.MensagemDoTeo(
         id=uuid.uuid4(),
         usuario_id=usuario_id,
         papel=papel,
-        conteudo=json.dumps(
-            {"texto": texto, "blocos": [b.model_dump(mode="json") for b in blocos]},
-            ensure_ascii=False,
-        ),
+        conteudo=json.dumps(conteudo, ensure_ascii=False),
         criado_em=agora,
     )
     sessao.add(mensagem)
@@ -172,6 +181,19 @@ async def _historico(
         .limit(limite)
     )
     return list(reversed(list(linhas)))
+
+
+def _texto_para_o_modelo(conteudo: dict[str, object]) -> str:
+    """O que o modelo lê de uma mensagem antiga.
+
+    A confirmação de um card não passa pelo modelo (RN-171): ele só a via como mais uma fala
+    sua, "Pronto — anotei". Com a instrução dizendo que criar "só devolve proposta", lia essa
+    fala como mentira, se desculpava e propunha a mesma dívida de novo (prints de 29/10).
+    """
+    texto = str(conteudo.get("texto", ""))
+    if conteudo.get("confirmacao"):
+        return f"{texto} [a pessoa tocou no card e confirmou: isto foi feito de verdade]"
+    return texto
 
 
 async def conversa(
@@ -206,7 +228,7 @@ async def responder(
     turnos = [
         Turno(
             papel="usuario" if linha.papel == "usuario" else "modelo",
-            texto=json.loads(linha.conteudo).get("texto", ""),
+            texto=_texto_para_o_modelo(json.loads(linha.conteudo)),
         )
         for linha in anteriores
     ]
@@ -269,13 +291,15 @@ async def confirmar(
 
     if proposta.tipo == "criar_divida":
         blocos = await _confirmar_criacao(sessao, usuario, proposta, relogio, configuracoes)
+    elif proposta.tipo == "editar_divida":
+        blocos = await _confirmar_edicao(sessao, usuario, proposta, relogio, configuracoes)
     else:
         blocos = await _confirmar_exclusao(sessao, usuario, proposta)
 
     await sessao.flush()
 
     texto = blocos[0].texto or ""
-    mensagem = await _guardar(sessao, usuario.id, "teo", texto, blocos[1:], agora)
+    mensagem = await _guardar(sessao, usuario.id, "teo", texto, blocos[1:], agora, confirmacao=True)
     return RespostaDoTeo(
         mensagem_id=str(mensagem.id),
         blocos=blocos,
@@ -312,6 +336,28 @@ async def _confirmar_criacao(
             devedor=apresentacao.devedor_na_lista(devedor, hoje),
             rotulo_da_acao="Ver na lista",
         ),
+    ]
+
+
+async def _confirmar_edicao(
+    sessao: AsyncSession,
+    usuario: tabelas.Usuario,
+    proposta: tabelas.PropostaDoTeo,
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> list[BlocoDaConversa]:
+    dados = dict(proposta.payload)
+    divida_id = uuid.UUID(str(dados.pop("divida_id")))
+    pedido = esquemas_devedores.PedidoDeEdicaoDeDivida.model_validate(dados)
+    # O mesmo serviço de `11d`: as regras são conferidas de novo contra o estado de agora, que
+    # pode ter mudado entre a proposta e o toque.
+    editada = await servico.editar_divida(
+        sessao, usuario.id, divida_id, pedido, relogio, configuracoes
+    )
+    nome = editada.devedor.nome
+    return [
+        _bloco_de_texto(f"Pronto — corrigi a dívida de {nome}."),
+        BlocoDaConversa(tipo="feito", titulo="Dívida atualizada", detalhe=nome),
     ]
 
 

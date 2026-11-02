@@ -4,8 +4,9 @@ Duas famílias, e a diferença entre elas é a defesa contra injeção de prompt
 
 * **Reversível** (consultar, registrar pagamento, quitar, mudar vencimento) executa na hora e
   volta com "Desfazer" (RN-173).
-* **Criar e apagar** nunca executam aqui: devolvem uma proposta que só vira ação quando a pessoa
-  toca no card, por uma rota REST que não passa pelo modelo (RN-171, RN-172).
+* **Criar, editar e apagar** nunca executam aqui: devolvem uma proposta que só vira ação quando a
+  pessoa toca no card, por uma rota REST que não passa pelo modelo (RN-171, RN-172). Editar entra
+  nesta família porque valor, data e observação não têm "Desfazer" — só o vencimento tem.
 
 Toda ferramenta recebe o `usuario_id` do token e chama os mesmos serviços das telas — é o que
 garante RN-091 sem uma segunda implementação da autorização.
@@ -435,6 +436,84 @@ async def _criar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resul
     )
 
 
+async def _editar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
+    """ "Esqueci de dizer que é Kit Moto, de 27 de agosto" — corrige a dívida que já existe.
+
+    Sem esta ferramenta a correção virava uma dívida nova: o Téo propunha `criar_divida` de novo,
+    e a pessoa ficava devendo duas vezes o mesmo empréstimo (prints de 29/10, Tom Edi).
+    """
+    linha = await _pessoa(contexto, argumentos)
+    hoje = contexto.relogio.hoje()
+    devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario.id, linha.id)
+    abertas = devedor.dividas_abertas()
+    qual = _texto(argumentos.get("qual")).casefold()
+    if qual:
+        abertas = tuple(d for d in abertas if qual in (d.descricao or "").casefold())
+    if len(abertas) != 1:
+        # Com mais de uma, escolher pelo modelo seria mexer no dinheiro da dívida errada.
+        raise ErroDeRegra(
+            "RN-111",
+            f"{devedor.nome} tem mais de uma dívida em aberto — diga qual pela observação, ou "
+            "abra o detalhe para escolher",
+            "divida_id",
+        )
+    divida = abertas[0]
+
+    valor = (
+        None
+        if argumentos.get("valor_centavos") in (None, "")
+        else _inteiro(argumentos.get("valor_centavos"), "valor")
+    )
+    emprestado_em = _data(argumentos.get("emprestado_em"), "empréstimo")
+    bruta = argumentos.get("descricao")
+    descricao = None if bruta is None else validacoes.exigir_descricao(_texto(bruta))
+
+    mudancas: list[CampoDaProposta] = []
+    if valor is not None and valor != divida.valor_centavos:
+        dinheiro.exigir_valor_valido(valor)
+        validacoes.exigir_total_pago_dentro_da_divida(divida, valor, None)
+        mudancas.append(CampoDaProposta(rotulo="Valor", valor=dinheiro.formatar_reais(valor)))
+    if emprestado_em is not None and emprestado_em != divida.emprestado_em:
+        # As mesmas regras da confirmação: um card que não se confirma é um comando perdido.
+        validacoes.exigir_datas_da_divida(emprestado_em, divida.vence_em, hoje)
+        validacoes.exigir_emprestimo_antes_dos_pagamentos(divida, emprestado_em)
+        mudancas.append(
+            CampoDaProposta(rotulo="Emprestado em", valor=emprestado_em.strftime("%d/%m/%Y"))
+        )
+    if descricao is not None and descricao != divida.descricao:
+        mudancas.append(CampoDaProposta(rotulo="Observação", valor=descricao))
+    if not mudancas:
+        raise ErroDeRegra("RN-111", "Nada mudou: a dívida já está assim", "divida_id")
+
+    pedido = esquemas.PedidoDeEdicaoDeDivida(
+        valor_centavos=valor if valor != divida.valor_centavos else None,
+        emprestado_em=emprestado_em if emprestado_em != divida.emprestado_em else None,
+        descricao=descricao if descricao != divida.descricao else None,
+    )
+    atual = (
+        f"{divida.descricao or 'sem observação'}, {dinheiro.formatar_reais(divida.valor_centavos)}"
+    )
+    return Resultado(
+        dados={"proposta": "editar_divida", "nome": devedor.nome, "aguardando_confirmacao": True},
+        blocos=(
+            BlocoDaConversa(
+                tipo="proposta",
+                titulo="Entendi assim — confere?",
+                detalhe=f"{devedor.nome} · {atual}",
+                campos=mudancas,
+                rotulo_da_acao="Salvar alterações",
+            ),
+        ),
+        proposta=(
+            "editar_divida",
+            {
+                "divida_id": str(divida.identificador),
+                **pedido.model_dump(mode="json", exclude_none=True),
+            },
+        ),
+    )
+
+
 async def _apagar_divida(contexto: Contexto, argumentos: dict[str, Any]) -> Resultado:
     linha = await _pessoa(contexto, argumentos)
     devedor = await repositorio.carregar_devedor(contexto.sessao, contexto.usuario.id, linha.id)
@@ -571,6 +650,29 @@ CATALOGO: tuple[Ferramenta, ...] = (
             "required": ["nome", "valor_centavos"],
         },
         executar=_criar_divida,
+    ),
+    Ferramenta(
+        nome="editar_divida",
+        descricao=(
+            "Corrige uma dívida que já existe: valor, data do empréstimo ou observação. Use "
+            "quando a pessoa corrigir ou completar uma dívida já anotada — nunca crie outra. "
+            "NÃO edita: devolve uma proposta para a pessoa confirmar."
+        ),
+        parametros={
+            "type": "object",
+            "properties": {
+                "nome": {"type": "string"},
+                "qual": {
+                    "type": "string",
+                    "description": "Trecho da observação atual, se a pessoa tiver mais de uma",
+                },
+                "valor_centavos": {"type": "integer"},
+                "emprestado_em": {"type": "string", "description": "AAAA-MM-DD"},
+                "descricao": {"type": "string"},
+            },
+            "required": ["nome"],
+        },
+        executar=_editar_divida,
     ),
     Ferramenta(
         nome="apagar_divida",
