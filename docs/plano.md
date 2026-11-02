@@ -194,22 +194,40 @@ com o número de mutantes vivos versionado.
 
 ## Pendências conhecidas (anotadas em 2026-10-31, para corrigir depois)
 
-Lembretes de cobrança (`1l`, RN-146 a RN-148) — **ligar os interruptores hoje não faz aviso
-nenhum chegar**:
+Lembretes de cobrança (`1l`, RN-146 a RN-148) — corrigidos em `feb50ac` (2026-11-02):
 
-- [ ] `AndroidManifest.xml` não declara os receivers do `flutter_local_notifications`
-      (`ScheduledNotificationReceiver` e `ScheduledNotificationBootReceiver`, ver o README do
-      plugin): o alarme das 9h dispara sem ninguém para mostrar a notificação, e o agendamento
-      some quando o aparelho reinicia
-- [ ] `proguard-rules.pro` sem as regras do Gson que o plugin usa para guardar o agendamento; o
-      release é minificado (`isMinifyEnabled = true`)
-- [ ] A permissão e o `initialize` do plugin só acontecem na abertura do app com o lembrete já
-      ligado (`casca.dart`, `_carregarPerfil`): ligar o interruptor em Ajustes não pede permissão
-      nem prepara o plugin, e o primeiro agendamento só vale depois de reabrir
-- [ ] Ícone da notificação é `@mipmap/ic_launcher`, colorido: o Android desenha um quadrado
-      branco; precisa de um ícone monocromático (e mantê-lo no `keep.xml` contra o R8)
-- [ ] Verificar no A25: ligar, ter alguém atrasado, e ver o aviso chegar (para o teste, um
-      horário próximo em vez das 9h)
+- [x] Receivers do `flutter_local_notifications` no manifest, com `BOOT_COMPLETED` e
+      `MY_PACKAGE_REPLACED`
+- [x] `proguard-rules.pro` já protegia o plugin e o Gson 2.12 traz as próprias regras — conferido
+      no release minificado
+- [x] Ligar em Ajustes pede a permissão e reagenda na hora; desligar cancela; com a notificação
+      bloqueada nada é agendado
+- [x] Ícone `ic_notificacao` (silhueta do "md"), protegido por `res/raw/keep.xml`
+- [x] Filtro ou busca no Início não cancelam mais o lembrete (a contagem é a da lista inteira)
+- [x] Provado no emulador (API 34), com o APK release minificado contra a API local: permissão
+      negada não agenda; permitida, o alarme vai para as 9h seguintes; a notificação chega com
+      o texto e o ícone certos; "só uma vez" não volta; "todo dia" volta no dia seguinte;
+      sobrevive a reiniciar e a atualizar por cima; quitar o atrasado cancela na abertura
+- [ ] Verificar no A25 (One UI tem economia de bateria própria). O aviso é inexato: pode chegar
+      até 1h depois das 9h, junto com o próximo despertar do sistema
+- [ ] Permissão negada: o interruptor fica ligado e nada chega, em silêncio — o desenho não tem
+      o que mostrar nesse caso (lacuna para o Claude Design)
+
+Bugs dos prints de 2026-10-29 (decisões do dono em 2026-11-02):
+
+- [ ] Téo duplicou a dívida do Tom Edi: o histórico que vai ao modelo só leva o texto
+      (`servicos/teo.py`), sem dizer que o card foi confirmado, e a instrução diz que criar "só
+      devolve proposta" — ele lê o próprio "anotei" como mentira e cria outra. Corrigir o
+      histórico **e** dar ao Téo uma ferramenta de editar dívida (observação, valor, data), com
+      card de confirmação
+- [ ] Dívida sem vencimento aparece como "em dia" no detalhe e no aviso da Nova dívida: deve
+      dizer "sem prazo"
+- [ ] Chip de "Abater de" usa só a primeira palavra ("Kit" de "Kit Moto"): duas dívidas que
+      começam igual ficam com chips iguais — mostrar a observação inteira
+- [ ] Subtítulo do Téo cortado ("2 de 3 comandos gráti…") pelo botão "Assinar Pro"
+- [ ] Rodapé de Ajustes com "·" sobrando no fim da linha quando o `Wrap` quebra
+- [ ] Tela do Pro mostra "Próxima cobrança" depois de cancelada no Play; o app não recebe o
+      estado "cancelada" e o desenho `12b` não tem essa versão — a confirmar com o dono
 
 Exportação (`25b`) com o CSV novo (`design/Relatorio CSV.dc.html`):
 
