@@ -1344,3 +1344,20 @@ def test_o_envio_ao_play_nao_usa_a_entrada_track_obsoleta() -> None:
     for passo in envios:
         assert "track" not in passo["with"]
         assert "tracks" in passo["with"]
+
+
+def test_o_envio_ao_play_nao_tenta_mandar_para_revisao_sozinho() -> None:
+    """Com outra mudança em revisão, o Play recusa o envio inteiro se a action pedir a revisão.
+
+    Foi o que derrubou a Release de 2026-11-02, depois de 14 minutos de build, com as capturas
+    novas da ficha esperando revisão.
+    """
+    fluxo = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    envios = [
+        passo
+        for job in fluxo["jobs"].values()
+        for passo in job.get("steps", [])
+        if str(passo.get("uses", "")).startswith("r0adkll/upload-google-play")
+    ]
+    assert envios
+    assert all(passo["with"].get("changesNotSentForReview") is True for passo in envios)
