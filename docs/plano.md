@@ -233,14 +233,12 @@ Bugs dos prints de 2026-10-29 (decisões do dono em 2026-11-02):
 
 Exportação (`25b`) com o CSV novo (`design/Relatorio CSV.dc.html`):
 
-- [ ] Num período, a dívida que já estava aberta no começo e não teve movimento entra no PDF
-      pelo "Saldo anterior", mas não tem linha no CSV (só Empréstimo e Pagamento). A prévia não
-      sabe o formato e conta essa dívida nos dois: no CSV ela pode prometer uma dívida a mais do
-      que as linhas mostram
-- [ ] Nomes de arquivo que o desenho não mostrou e foram decididos aqui: o PDF passou a seguir o
-      mesmo padrão do CSV; "Este ano" é `me-deve_2026`; pessoas com período é
-      `me-deve_3-pessoas_outubro-2026`; março vai sem cedilha (`marco`). Confirmar com o Claude
-      Design
+- [x] Num período, a dívida que já estava aberta no começo entrava na prévia e no PDF e não tinha
+      linha no CSV. Decisão do dono (2026-11-02): o CSV abre essa dívida com uma linha "Saldo
+      anterior" no primeiro dia, como o PDF
+- [x] Nomes de arquivo que o desenho não mostrou: o PDF segue o padrão do CSV; "Este ano" é
+      `me-deve_2026`; pessoas com período é `me-deve_3-pessoas_outubro-2026`; março vai sem
+      cedilha (`marco`). Aprovados pelo dono em 2026-11-02
 
 Release (`release.yml`):
 

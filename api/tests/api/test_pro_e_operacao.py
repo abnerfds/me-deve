@@ -700,8 +700,8 @@ async def test_o_periodo_escolhe_as_dividas_pela_atividade(
     """RN-175 — "Este mês" traz o que **aconteceu** no mês.
 
     A dívida do Carlos é de junho e teria ficado de fora por data de empréstimo; o pagamento de
-    agosto é que a põe no arquivo. Na planilha entra só a linha do pagamento, e o "Saldo da
-    dívida" dela já desconta o que veio antes.
+    agosto é que a põe no arquivo. Na planilha ela abre com o "Saldo anterior" do dia 1º, e o
+    pagamento desconta dele; o empréstimo de junho fica de fora.
     """
     await _cenario_de_exportacao(cliente, marina)
     await _virar_pro(sessao_da_api, marina)
@@ -711,6 +711,7 @@ async def test_o_periodo_escolhe_as_dividas_pela_atividade(
     assert nome == "me-deve_agosto-2026.csv"
     assert resumo == "2 dívidas · 1 pagamento"
     planilha = conteudo.decode("utf-8-sig")
+    assert "01/08/2026;Carlos Silva;Conserto do carro;Saldo anterior;600,00;600,00;" in planilha
     assert "10/08/2026;Carlos Silva;Conserto do carro;Pagamento;150,00;450,00;" in planilha
     assert "02/06/2026" not in planilha
 
@@ -1008,13 +1009,17 @@ async def test_no_periodo_o_falta_e_o_de_hoje_e_a_divida_antiga_entra_pelo_saldo
     previa = (await cliente.get("/exportacoes/previa?periodo=mes", headers=marina.cabecalho)).json()
     assert (previa["dividas"], previa["pagamentos"], previa["pessoas"]) == (2, 1, 1)
     assert _arquivo(do_mes)[2] == "2 dívidas · 1 pagamento"
-    # A planilha é só de movimentações: a do período é o pagamento do Notebook, e o saldo dele
-    # já desconta o que foi pago antes de agosto.
+    # A planilha traz as mesmas duas dívidas: cada uma abre com o "Saldo anterior" do dia 1º,
+    # como no PDF. Sem a linha, o Conserto do carro — sem movimento em agosto — entrava na
+    # prévia e sumia do arquivo. O pagamento do Notebook desconta do saldo anterior.
     planilha = _arquivo(
         await cliente.get("/exportacoes/dados.csv?periodo=mes", headers=marina.cabecalho)
     )[1].decode("utf-8-sig")
     assert planilha.splitlines()[1:] == [
-        "10/08/2026;Carlos Silva;Notebook;Pagamento;100,00;700,00;;Em dia"
+        "01/08/2026;Carlos Silva;Notebook;Saldo anterior;800,00;800,00;;Em dia",
+        "01/08/2026;Carlos Silva;Conserto do carro;Saldo anterior;600,00;600,00;"
+        "15/08/2026;Atrasado",
+        "10/08/2026;Carlos Silva;Notebook;Pagamento;100,00;700,00;;Em dia",
     ]
 
     tudo = await cliente.get("/exportacoes/dados.pdf", headers=marina.cabecalho)

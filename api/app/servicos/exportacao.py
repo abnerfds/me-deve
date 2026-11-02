@@ -390,34 +390,40 @@ def _linhas(
 
     O saldo é o da dívida logo depois da movimentação, contado sobre o histórico inteiro: fora
     do período a linha some, mas o pagamento dela continua descontado.
+
+    A dívida que já estava aberta no primeiro dia abre com uma linha "Saldo anterior", como no
+    PDF. Sem ela, a dívida antiga sem movimento no período entrava na prévia e no PDF e sumia da
+    planilha: "2 dívidas" na folha, uma só no arquivo.
     """
     linhas: list[tuple[date, list[str]]] = []
     for devedor in sorted(devedores, key=lambda d: (d.nome.lower(), str(d.identificador))):
         for divida in sorted(devedor.dividas, key=lambda d: d.chave_de_antiguidade()):
-            fatos = [(divida.emprestado_em, "Empréstimo", divida.valor_centavos)]
-            fatos += [
-                (p.pago_em, "Pagamento", p.valor_centavos) for p in relatorio_pdf.validos(divida)
-            ]
-            saldo = 0
-            for dia, tipo, valor in fatos:
-                saldo += valor if tipo == "Empréstimo" else -valor
-                if not _entre(dia, de, ate):
-                    continue
-                linhas.append(
-                    (
-                        dia,
-                        [
-                            f"{dia:%d/%m/%Y}",
-                            _celula(devedor.nome),
-                            _celula(divida.descricao or ""),
-                            tipo,
-                            _reais(valor),
-                            _reais(saldo),
-                            f"{divida.vence_em:%d/%m/%Y}" if divida.vence_em else "",
-                            _SITUACAO[divida.status(hoje)],
-                        ],
-                    )
+            fatos: list[tuple[date, str, int, int]] = []
+            if de is not None and _aberta_no_inicio(divida, de):
+                anterior = relatorio_pdf.saldo_antes(divida, de)
+                fatos.append((de, "Saldo anterior", anterior, anterior))
+            saldo = divida.valor_centavos
+            movimentos = [(divida.emprestado_em, "Empréstimo", saldo, saldo)]
+            for pagamento in relatorio_pdf.validos(divida):
+                saldo -= pagamento.valor_centavos
+                movimentos.append((pagamento.pago_em, "Pagamento", pagamento.valor_centavos, saldo))
+            fatos += [fato for fato in movimentos if _entre(fato[0], de, ate)]
+            linhas += [
+                (
+                    dia,
+                    [
+                        f"{dia:%d/%m/%Y}",
+                        _celula(devedor.nome),
+                        _celula(divida.descricao or ""),
+                        tipo,
+                        _reais(valor),
+                        _reais(saldo_depois),
+                        f"{divida.vence_em:%d/%m/%Y}" if divida.vence_em else "",
+                        _SITUACAO[divida.status(hoje)],
+                    ],
                 )
+                for dia, tipo, valor, saldo_depois in fatos
+            ]
     # Ordenação estável: no mesmo dia, o empréstimo continua antes do pagamento da mesma dívida.
     return [linha for _, linha in sorted(linhas, key=lambda item: item[0])]
 

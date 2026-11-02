@@ -497,7 +497,9 @@ entre duas pessoas. "Emprestado" e "Pago" contam o período; "Falta" e a situaç
 **planilha (CSV)** segue `design/Relatorio CSV.dc.html`: uma linha por movimentação do período (Data,
 Pessoa, Dívida, Tipo, Valor, Saldo da dívida, Vencimento, Situação), a mais antiga primeiro, com
 valores sem "R$" para a planilha somar, ";" e UTF-8 com BOM. O "Saldo da dívida" desconta também o
-que foi pago antes do período.
+que foi pago antes do período. A dívida aberta no primeiro dia abre, como no PDF, com uma linha de
+Tipo "Saldo anterior" nesse dia: sem ela, a que não teve movimento entrava na prévia e sumia da
+planilha.
 
 **RN-176** — o recorte é validado antes de virar arquivo: período fora dos quatro de `25b`, "datas"
 sem as duas datas, ou intervalo invertido são recusados com 422. Sem isso, um intervalo de trás
