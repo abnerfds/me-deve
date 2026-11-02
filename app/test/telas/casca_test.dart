@@ -611,6 +611,35 @@ void main() {
       );
     });
 
+    testWidgets('7a — reconhecer o nome não trava a digitação', (tester) async {
+      // O campo virava um cartão no instante do casamento: o teclado fechava em "Carlos Silva"
+      // e não havia como chegar a "Carlos Silva Junior", que é outra pessoa.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores', 200, lista);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.pumpAndSettle();
+
+      final campo = find.byType(TextField).first;
+      await tester.enterText(campo, 'Carlos Silva');
+      await tester.pumpAndSettle();
+      expect(find.textContaining('já te deve'), findsOneWidget);
+      final digitando = tester.state<EditableTextState>(find.byType(EditableText).first);
+      expect(digitando.widget.focusNode.hasFocus, isTrue);
+
+      await tester.enterText(campo, 'Carlos Silva Junior');
+      await tester.pumpAndSettle();
+
+      // O mesmo campo, ainda com o teclado: o nome segue, e o aviso sai porque não casa mais.
+      expect(tester.state<EditableTextState>(find.byType(EditableText).first), same(digitando));
+      expect(digitando.widget.focusNode.hasFocus, isTrue);
+      expect(find.text('Carlos Silva Junior'), findsOneWidget);
+      expect(find.textContaining('já te deve'), findsNothing);
+      expect(find.text('Salvar dívida'), findsOneWidget);
+    });
+
     testWidgets('7a — sem a lista, a tela segue sendo `1g`', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()..responder('GET /devedores', 503, {'mensagem': 'fora do ar'});
@@ -658,8 +687,8 @@ void main() {
       expect(find.text('Adicionar às dívidas de Carlos'), findsOneWidget);
       expect(find.text('Salvar dívida'), findsNothing);
 
-      // O campo de nome deu lugar ao cartão da pessoa (`7a`), então o valor é o primeiro campo.
-      await tester.enterText(find.byType(TextField).first, '3000');
+      // O nome continua sendo campo (`7a` só o veste), então o valor é o segundo.
+      await tester.enterText(find.byType(TextField).at(1), '3000');
       await tester.pump();
       await tester.tap(find.text('Adicionar às dívidas de Carlos'));
       await tester.pumpAndSettle();

@@ -228,6 +228,8 @@ Bugs dos prints de 2026-10-29 (decisões do dono em 2026-11-02):
       de DD/MM"
 - [x] Subtítulo do Téo cortado ("2 de 3 comandos gráti…") pelo botão "Assinar Pro"
 - [x] Rodapé de Ajustes com "·" sobrando no fim da linha quando o `Wrap` quebra
+- [x] `7a` travava a digitação: ao casar com quem já deve, o campo de nome virava cartão e o
+      teclado fechava ("Mãe" não chegava a "Mãe Joana"). Agora o reconhecimento só veste o campo
 - [ ] Tela do Pro mostra "Próxima cobrança" depois de cancelada no Play; o app não recebe o
       estado "cancelada" e o desenho `12b` não tem essa versão — a confirmar com o dono
 

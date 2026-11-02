@@ -48,7 +48,8 @@ Widget tela({
     home: TelaNovaDivida(
       hoje: hoje,
       reconhecido: reconhecido,
-      nomeInicial: nomeInicial,
+      // No app, reconhecer vem de digitar: o nome está no campo.
+      nomeInicial: reconhecido?.nome ?? nomeInicial,
       descricaoInicial: descricaoInicial,
       erroDoServidor: erroDoServidor,
       campoComErro: campoComErro,
@@ -364,13 +365,14 @@ void main() {
       expect(find.text('Salvar dívida'), findsNothing);
     });
 
-    testWidgets('o campo de nome some — a pessoa já está escolhida', (tester) async {
+    testWidgets('o nome continua editável; só os contatos saem', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(reconhecido: carlos));
 
       expect(find.bySemanticsLabel('Escolher dos contatos'), findsNothing);
-      // Restam valor e, se aberta, observação — o nome virou cartão.
-      expect(find.text('Nome'), findsNothing);
+      final nome = find.widgetWithText(TextField, 'Carlos Silva');
+      expect(nome, findsOneWidget);
+      expect(tester.widget<TextField>(nome).style?.fontWeight, FontWeight.w600);
     });
 
     testWidgets('a observação já vem preenchida quando o Téo ouviu para que era', (tester) async {
@@ -388,7 +390,7 @@ void main() {
         tela(reconhecido: carlos, descricaoInicial: 'Lanche', aoSalvar: (d) => enviados = d),
       );
 
-      await tester.enterText(find.byType(TextField).first, '3000');
+      await tester.enterText(find.byType(TextField).at(1), '3000');
       await tester.tap(find.text('Adicionar às dívidas de Carlos'));
       await tester.pump();
 
@@ -453,9 +455,8 @@ void main() {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(reconhecido: carlos, descricaoInicial: 'Lanche'));
 
-      // Em `7a` o nome vira cartão, então o único campo de texto na tela é a observação.
-      final campo = find.byType(CampoDeTexto);
-      expect(campo, findsOneWidget);
+      // Em `7a` os campos de texto são o nome e a observação, nessa ordem.
+      final campo = find.byType(CampoDeTexto).last;
       expect(
         tester
             .widget<TextField>(find.descendant(of: campo, matching: find.byType(TextField)))

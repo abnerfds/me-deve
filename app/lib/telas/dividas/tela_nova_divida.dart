@@ -6,7 +6,6 @@ import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/formulario.dart';
 import '../../design/cores.dart';
 import '../../design/medidas.dart';
-import '../../design/tipografia.dart';
 
 /// Quem já deve, reconhecido enquanto o nome é digitado (`7a`).
 /// A API nomeia o campo do valor de dois jeitos: `valor` nas regras de negócio e
@@ -241,18 +240,28 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                 child: ListView(
                   padding: EdgeInsets.zero,
                   children: [
-                    if (reconhecido == null)
-                      CampoDeTexto(
-                        rotulo: 'Quem pegou emprestado?',
-                        controlador: _nome,
-                        dica: 'Nome',
-                        erro: _erroDoNome ?? (campo == 'nome' ? erroDoServidor : null),
-                        capitalizacao: TextCapitalization.words,
-                        maximoDeCaracteres: 60,
-                        acaoLateral: BotaoDeContatos(aoTocar: widget.aoEscolherContato),
-                      )
-                    else
-                      _pessoaReconhecida(reconhecido),
+                    // Reconhecer quem já deve só veste o campo: a pessoa pode continuar
+                    // digitando, e "Mãe" vira "Mãe Joana" sem nada travar.
+                    CampoDeTexto(
+                      rotulo: 'Quem pegou emprestado?',
+                      controlador: _nome,
+                      dica: 'Nome',
+                      erro: _erroDoNome ?? (campo == 'nome' ? erroDoServidor : null),
+                      capitalizacao: TextCapitalization.words,
+                      maximoDeCaracteres: 60,
+                      acaoLateral: reconhecido == null
+                          ? BotaoDeContatos(aoTocar: widget.aoEscolherContato)
+                          : null,
+                      destacado: reconhecido != null,
+                      prefixo: reconhecido == null
+                          ? null
+                          : Avatar(
+                              inicial: reconhecido.inicial,
+                              status: reconhecido.status,
+                              lado: 32,
+                              tamanhoDaInicial: 14,
+                            ),
+                    ),
                     if (reconhecido != null) ...[
                       const SizedBox(height: Medidas.espaco12),
                       AvisoAmbar(texto: reconhecido.aviso, destaque: reconhecido.destaqueDoAviso),
@@ -364,38 +373,6 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
 
   /// A data sem o "Hoje," do campo: no fim da frase quem manda é o dia.
   String _comoData(DateTime data) => _textoDaData(data).replaceFirst('Hoje, ', '');
-
-  Widget _pessoaReconhecida(DevedorReconhecido reconhecido) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const RotuloDeCampo('Quem pegou emprestado?'),
-        MolduraDeCampo(
-          focado: true,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          child: Row(
-            children: [
-              Avatar(
-                inicial: reconhecido.inicial,
-                status: reconhecido.status,
-                lado: 32,
-                tamanhoDaInicial: 14,
-              ),
-              const SizedBox(width: Medidas.espaco8),
-              Expanded(
-                child: Text(
-                  reconhecido.nome,
-                  style: Tipos.valorDeCampo.copyWith(fontWeight: FontWeight.w600),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
 
   /// "Hoje, 27/08" quando é o dia corrente; senão "02/06/2026".
   String _textoDaData(DateTime data) {

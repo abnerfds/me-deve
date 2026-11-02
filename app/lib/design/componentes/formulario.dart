@@ -109,6 +109,9 @@ const _padraoDeEdicao = EdgeInsets.symmetric(horizontal: 16, vertical: 14);
 /// A observação aberta de `27d`, que nasce com três linhas.
 const _padraoCompacto = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
 
+/// `7a` — o cartão da pessoa reconhecida, com o avatar de 32 dentro.
+const _padraoDestacado = EdgeInsets.symmetric(horizontal: 16, vertical: 13);
+
 /// O campo de data, que `27d` desenha com 52 de altura. Quem fecha os 48dp de alvo na fonte
 /// "Pequeno" do Android é o piso de altura do conteúdo, e não este padding.
 const _padraoDaData = EdgeInsets.symmetric(horizontal: 14, vertical: 16.5);
@@ -192,6 +195,8 @@ class CampoDeTexto extends StatefulWidget {
     this.linhas = 1,
     this.aoEnviar,
     this.compacto = false,
+    this.prefixo,
+    this.destacado = false,
     super.key,
   });
 
@@ -221,12 +226,24 @@ class CampoDeTexto extends StatefulWidget {
   /// A observação aberta de `7a`: 16 em vez de 17, e padding 15/14 como o das datas.
   final bool compacto;
 
+  /// O avatar de `7a`, antes do nome reconhecido.
+  final Widget? prefixo;
+
+  /// `7a` — o nome casou com quem já deve: borda verde, 600 e padding 13/16, como o cartão do
+  /// desenho. Continua sendo o mesmo campo: trocá-lo por um cartão fechava o teclado no meio
+  /// do nome, e "Carlos" não deixava chegar a "Carlos Eduardo".
+  final bool destacado;
+
   @override
   State<CampoDeTexto> createState() => _CampoDeTextoState();
 }
 
 class _CampoDeTextoState extends State<CampoDeTexto> {
   final _foco = FocusNode();
+
+  /// Segura o campo quando a ação lateral entra ou sai: sem ela o `TextField` seria remontado
+  /// em outro pai, e o teclado fecharia no meio da digitação.
+  final _moldura = GlobalKey();
 
   @override
   void initState() {
@@ -242,15 +259,20 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
 
   @override
   Widget build(BuildContext context) {
-    final estilo = widget.paraEditar
+    final base = widget.paraEditar
         ? Tipos.valorDeCampoEditar
         : widget.compacto
         ? Tipos.observacaoDeCampo
         : Tipos.valorDeCampo;
+    final estilo = widget.destacado ? base.copyWith(fontWeight: FontWeight.w600) : base;
+    final prefixo = widget.prefixo;
     final campo = MolduraDeCampo(
-      focado: _foco.hasFocus,
+      key: _moldura,
+      focado: _foco.hasFocus || widget.destacado,
       erro: widget.erro,
-      padding: widget.paraEditar
+      padding: widget.destacado
+          ? _padraoDestacado
+          : widget.paraEditar
           ? _padraoDeEdicao
           : widget.compacto
           ? _padraoCompacto
@@ -264,6 +286,9 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
         minLines: widget.linhas,
         maxLines: widget.linhas,
         textInputAction: widget.aoEnviar == null ? null : TextInputAction.search,
+        // Com o avatar de 32 o campo fica mais alto que a linha; o nome vai ao meio, como no
+        // cartão de `7a`.
+        textAlignVertical: prefixo == null ? null : TextAlignVertical.center,
         onSubmitted: widget.aoEnviar == null ? null : (_) => widget.aoEnviar!(),
         style: estilo,
         cursorColor: context.cores.acao,
@@ -272,6 +297,11 @@ class _CampoDeTextoState extends State<CampoDeTexto> {
           // A dica é o campo vazio falando: peso normal, para não competir com o que a pessoa
           // escreveu — que em `27d` sai em 700.
           hintStyle: estilo.copyWith(color: context.cores.dica, fontWeight: FontWeight.w400),
+          // 4, e não os 8 do desenho: o próprio `InputDecorator` põe 4 entre o ícone e o texto.
+          prefixIcon: prefixo == null
+              ? null
+              : Padding(padding: const EdgeInsets.only(right: 4), child: prefixo),
+          prefixIconConstraints: const BoxConstraints(),
           border: InputBorder.none,
           isDense: true,
           counterText: '',
