@@ -270,6 +270,13 @@ Release (`release.yml`):
       conversa com o texto pronto, e quem envia é o dono. Envio automático pelo WhatsApp é a API
       oficial da Meta: paga por conversa, com modelo de mensagem aprovado, o telefone do devedor e
       o consentimento dele (LGPD)
+- [ ] **Anúncios — reestudar para render mais.** Hoje: faixa de largura × 50dp no Início e no
+      Resumo, intersticial a cada 3 pagamentos (RN-150 a RN-152), só AdMob. Candidatos a estudar:
+      premiado (o de maior eCPM; a pessoa escolhe assistir, ex.: um comando a mais do Téo — mas o
+      prêmio tem de pagar a chamada ao modelo e não pode canibalizar o Pro), nativo na lista do
+      Início (precisa de desenho), abertura do app, mediação com outras redes (AppLovin, Meta,
+      Unity) e a faixa adaptativa no lugar do tamanho fixo. Decidir olhando o relatório do AdMob
+      (eCPM, preenchimento) e sem ferir as regras do Play contra clique acidental
 - [ ] **Observabilidade — só planejado, nada implementado.** Hoje: a API escreve eventos em JSON
       (`api/app/infra/observabilidade.py`, sem dado de usuário, RN-164), mas eles ficam só no
       `json-file` da VM; `/saude` existe e ninguém de fora a consulta; crash do app só no Android
