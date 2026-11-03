@@ -182,6 +182,36 @@ void main() {
       expect(sessao.autenticada, isTrue);
     });
 
+    test('5xx com o corpo JSON da API também não desloga', () async {
+      // `_imprevisto` da API sempre responde `{mensagem, campo, regra}`; corpo vazio não é o
+      // caso de produção, e o JSON vira `ErroDaApiLocal` — que só pode contar como recusa abaixo de 500.
+      var perdeu = 0;
+      final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);
+      await sessao.guardar(acesso: 'velho', renovacao: 'r');
+      final api = apiFalsa(
+        (_) async => http.Response(
+          jsonEncode({
+            'mensagem': 'Algo deu errado do nosso lado. Tente de novo em instantes.',
+            'campo': null,
+            'regra': null,
+          }),
+          500,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+
+      await expectLater(
+        sessao.comRenovacao(
+          () async => throw ApiException(401, jsonEncode({'mensagem': 'Sessão expirada.'})),
+          api.conta,
+        ),
+        throwsA(isA<ErroDeRede>()),
+      );
+
+      expect(perdeu, 0);
+      expect(sessao.autenticada, isTrue);
+    });
+
     test('sem token de renovação nem tenta renovar', () async {
       var perdeu = 0;
       final sessao = GerenciadorDeSessao(cofre: CofreEmMemoria(), aoPerderASessao: () => perdeu++);

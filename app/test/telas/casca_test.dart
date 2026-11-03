@@ -545,6 +545,41 @@ void main() {
       expect(find.text('Registrar pagamento'), findsOneWidget);
     });
 
+    testWidgets('o prazo escolhido no calendário é o que chega ao servidor', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('POST /dividas', 201, detalhe())
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Nova dívida'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'Bianca Ramos');
+      await tester.enterText(find.byType(TextField).at(1), '60000');
+      await tester.tap(find.bySemanticsLabel(RegExp('^Vai pagar até')).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(CalendarDatePicker), findsOneWidget);
+
+      // Sem prazo anterior, o calendário abre no mês do relógio do aparelho, não no `hoje` da
+      // casca: o teste usa a data que o campo passa a mostrar, seja qual for o mês.
+      await tester.tap(find.text('28'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      final mostrada = tester
+          .widget<Text>(find.textContaining(RegExp(r'^28/\d\d/\d{4}$')))
+          .data!
+          .split('/');
+      await tester.tap(find.text('Salvar dívida'));
+      await tester.pumpAndSettle();
+
+      // Uma dívida com prazo enviada com `vence_em` do empréstimo nasce vencida.
+      expect(api.corpos.first['emprestado_em'], '2026-08-27');
+      expect(api.corpos.first['vence_em'], '${mostrada[2]}-${mostrada[1]}-28');
+    });
+
     testWidgets('7a — o aviso diz em que pé está a dívida de quem foi reconhecido', (tester) async {
       usarFrameDoDesign(tester);
       final emDia = Map<String, dynamic>.from(lista);
