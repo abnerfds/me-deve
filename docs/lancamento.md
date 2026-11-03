@@ -53,7 +53,9 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
 7. **Ficha da loja:** política de privacidade `https://medeve.atoslogos.com/privacidade` e exclusão de conta
    `https://medeve.atoslogos.com/excluir-conta`. Elas só respondem depois dos passos 2 e 3. No formulário
    de Segurança dos dados, declare o que a política diz: AdMob (identificador de publicidade,
-   IP), voz pelo reconhecimento do Android, Gemini, e-mail pelo Resend.
+   IP), voz pelo reconhecimento do Android, Gemini, e-mail pelo Resend — e **Contatos**: o nome
+   escolhido no seletor da agenda (`1g`) vai para o servidor como nome do devedor. Sem isso, o
+   Play rejeitou a versão 29892956 em 2026-11-02 ("Contacts Data Type").
 
 ---
 
