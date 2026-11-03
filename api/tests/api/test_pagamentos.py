@@ -233,6 +233,22 @@ async def test_marcar_como_quitado_encerra_com_o_que_ja_foi_pago(
     assert [p["valor_formatado"] for p in divida["pagamentos"]] == ["R$ 450,00", "R$ 150,00"]
 
 
+async def test_quitar_uma_divida_nao_encerra_as_outras(cliente: AsyncClient, marina: Conta) -> None:
+    """RN-055 — quitar o lanche não perdoa o conserto do carro."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    lanche = next(d for d in carlos["dividas"] if d["descricao"] == "Lanche")
+
+    resposta = await cliente.post(f"/dividas/{lanche['id']}/quitar", headers=marina.cabecalho)
+    assert resposta.status_code == 201
+
+    corpo = resposta.json()
+    status = {d["descricao"]: d["status"] for d in corpo["devedor"]["dividas"]}
+    assert status["Lanche"] == "quitada"
+    assert status["Conserto do carro"] != "quitada"
+    assert corpo["quitado_centavos"] == 3000
+    assert corpo["devedor"]["total_aberto_formatado"] == "R$ 600,00"
+
+
 async def test_marcar_tudo_como_quitado_encerra_as_duas(
     cliente: AsyncClient, marina: Conta
 ) -> None:
