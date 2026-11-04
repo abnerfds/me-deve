@@ -29,6 +29,7 @@ import '../flutter_test_config.dart';
 /// Respostas roteirizadas da API. Nenhum teste toca a rede.
 class ApiRoteirizada {
   final List<String> chamadas = [];
+  final List<Map<String, dynamic>> corpos = [];
   final Map<String, http.Response> respostas = {};
 
   /// Método, caminho **e query**: `GET /devedores?cursor=…` é outra chamada, e roteirizar as
@@ -45,6 +46,7 @@ class ApiRoteirizada {
   http.Client get cliente => MockClient((pedido) async {
     final chave = '${pedido.method} ${alvo(pedido.url)}';
     chamadas.add(chave);
+    if (pedido.body.isNotEmpty) corpos.add(jsonDecode(pedido.body) as Map<String, dynamic>);
     await segurados[chave]?.future;
     final fila = filas[chave];
     if (fila != null && fila.isNotEmpty) return fila.removeAt(0);
@@ -156,6 +158,32 @@ void main() {
       expect(api.chamadas, contains('POST /auth/cadastro'));
       expect(await montado.cofre.ler('token_de_acesso'), 'acesso');
       expect(await montado.cofre.ler('token_de_renovacao'), 'renovacao');
+    });
+
+    testWidgets('a senha vai ao servidor como foi digitada, espaços inclusive', (tester) async {
+      // O login manda a senha crua; se o cadastro aparasse, a conta nasceria com uma senha que
+      // a pessoa nunca digitou e o primeiro "Entrar" responderia "senha errada".
+      final api = ApiRoteirizada()
+        ..responder('POST /auth/cadastro', 201, {'sessao': _sessao, 'perfil': _perfil});
+      final montado = montarFluxo(api, aoEntrar: () {});
+
+      await tester.pumpWidget(montado.arvore);
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), ' senha boa ');
+      await tester.pump();
+      await tester.tap(find.text('Criar conta'));
+      await tester.pumpAndSettle();
+
+      expect(api.corpos.single['senha'], ' senha boa ');
     });
 
     testWidgets('cadastro sem corpo vira erro de nuvem, não tela travada', (tester) async {

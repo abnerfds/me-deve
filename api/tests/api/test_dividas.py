@@ -576,6 +576,24 @@ async def test_editar_pagamento_para_mais_do_que_a_divida_e_recusado(
     assert resposta.json()["regra"] == "RN-113"
 
 
+async def test_editar_pagamento_conta_os_outros_pagamentos_da_divida(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-113 — R$ 30 viram R$ 350 com outros R$ 300 já pagos: R$ 650 passa dos R$ 600."""
+    detalhe, pagamento_id = await _com_pagamento(cliente, marina)
+    await cliente.post(
+        f"/devedores/{detalhe['id']}/pagamentos",
+        json={"valor_centavos": 30000, "pago_em": "2026-07-20"},
+        headers=marina.cabecalho,
+    )
+
+    resposta = await cliente.patch(
+        f"/pagamentos/{pagamento_id}", json={"valor_centavos": 35000}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["regra"] == "RN-113"
+
+
 async def test_editar_pagamento_para_mais_conta_sem_ele_mesmo(
     cliente: AsyncClient, marina: Conta
 ) -> None:
