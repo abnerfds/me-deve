@@ -1346,13 +1346,16 @@ def test_o_envio_ao_play_nao_usa_a_entrada_track_obsoleta() -> None:
         assert "tracks" in passo["with"]
 
 
-def test_o_envio_ao_play_nao_tenta_mandar_para_revisao_sozinho() -> None:
-    """Com outra mudança em revisão, o Play recusa o envio inteiro se a action pedir a revisão.
+def test_o_envio_ao_play_deixa_quem_dispara_dizer_se_ha_outra_mudanca_em_revisao() -> None:
+    """O Play exige `changesNotSentForReview` com outra mudança em revisão e o recusa sem ela.
 
-    Foi o que derrubou a Release de 2026-11-02, depois de 14 minutos de build, com as capturas
-    novas da ficha esperando revisão.
+    Fixo em `true`, derrubou a Release de 2026-11-04 ("must not be set"); fixo em `false`, a de
+    2026-11-02 ("cannot be sent for review automatically"). Nenhum valor fixo serve.
     """
     fluxo = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    entrada = fluxo[True]["workflow_dispatch"]["inputs"]["outra_mudanca_em_revisao"]
+    assert entrada["type"] == "boolean"
+    assert entrada["default"] is False
     envios = [
         passo
         for job in fluxo["jobs"].values()
@@ -1360,4 +1363,7 @@ def test_o_envio_ao_play_nao_tenta_mandar_para_revisao_sozinho() -> None:
         if str(passo.get("uses", "")).startswith("r0adkll/upload-google-play")
     ]
     assert envios
-    assert all(passo["with"].get("changesNotSentForReview") is True for passo in envios)
+    assert all(
+        passo["with"].get("changesNotSentForReview") == "${{ inputs.outra_mudanca_em_revisao }}"
+        for passo in envios
+    )
