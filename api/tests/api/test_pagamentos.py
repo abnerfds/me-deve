@@ -191,6 +191,23 @@ async def test_escolher_divida_acima_do_saldo_dela_e_recusado(
     assert resposta.json()["mensagem"] == "Maior que os R$ 30 em aberto — confere o valor?"
 
 
+async def test_escolher_divida_ja_paga_em_parte_conta_so_o_saldo(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-030 — o teto é o saldo, não o valor original: R$ 25 no lanche que já recebeu R$ 10."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    lanche = next(d for d in carlos["dividas"] if d["descricao"] == "Lanche")
+    url = f"/devedores/{carlos['id']}/pagamentos"
+    pedido = {"pago_em": "2026-08-27", "divida_id": lanche["id"]}
+    await cliente.post(url, json={**pedido, "valor_centavos": 1000}, headers=marina.cabecalho)
+
+    resposta = await cliente.post(
+        url, json={**pedido, "valor_centavos": 2500}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 422
+    assert resposta.json()["mensagem"] == "Maior que os R$ 20 em aberto — confere o valor?"
+
+
 async def test_pagamento_transborda_entre_as_dividas(cliente: AsyncClient, marina: Conta) -> None:
     """RN-082 — um pagamento por dívida atingida, sempre da mais antiga para a mais nova."""
     carlos = await _carlos(cliente, marina, com_lanche=True)

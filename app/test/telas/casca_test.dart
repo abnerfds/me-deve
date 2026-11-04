@@ -5700,6 +5700,11 @@ void main() {
       // Um pedido só: a tela tem um ponto de confirmação, e o servidor julga o conjunto.
       expect(api.chamadas, contains('PATCH /dividas/div-1'));
       expect(api.chamadas, isNot(contains('PATCH /pagamentos/pag-1')));
+      // O que não foi mexido vai como estava: o prazo da dívida e a data do pagamento. Mandar o
+      // empréstimo no lugar de qualquer um deles reescreve a dívida em silêncio.
+      final pedido = api.corpos.last;
+      expect(pedido['vence_em'], '2026-08-15');
+      expect((pedido['pagamento'] as Map<String, dynamic>)['pago_em'], '2026-07-10');
     });
 
     testWidgets('`11d` — remover o pagamento pede confirmação que diz o que muda', (tester) async {
