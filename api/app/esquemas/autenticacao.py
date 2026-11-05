@@ -98,6 +98,18 @@ class ContaCriada(BaseModel):
     perfil: Perfil
 
 
+class SessaoDaWeb(BaseModel):
+    """RN-106 — só o token de acesso. O de renovação vai no cookie, longe do JavaScript."""
+
+    token_de_acesso: str
+    expira_em: datetime
+
+
+class ContaNaWeb(BaseModel):
+    sessao: SessaoDaWeb
+    perfil: Perfil
+
+
 class ConfiguracoesAtualizadas(BaseModel):
     """`1l` — ligar/desligar lembrete é reversível por 5 minutos (RN-120)."""
 

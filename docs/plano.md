@@ -260,8 +260,18 @@ O v2 substitui o `Me Deve Web.dc.html`, que o dono descartou. Decisões do dono 
 - Sem anúncio na web por enquanto; o espaço do banner some
 - Téo igual ao app: 3 comandos grátis por dia, no mesmo contador do servidor
 - Endereço: `medeve.atoslogos.com/app`, no nginx que já existe
-- [ ] Revisão de equivalência app × web feita; lacunas do desenho vão ao Claude Design antes do
-      código
+- [x] Revisão de equivalência app × web feita; lacunas do desenho vão ao Claude Design antes do
+      código (17 itens incorporados no desenho em 2026-11-05)
+- Login na web (2026-11-05): token de renovação em cookie `HttpOnly` preso a `/auth/web` (RN-106),
+  acesso só na memória da aba. A web chama a API na própria origem (`medeve.atoslogos.com`), sem
+  CORS
+- Gate: cobertura de 100% na web também (Vitest), tipos gerados do contrato e conferidos no CI
+- Código em `web/` (Vite + React + TypeScript), uma tela por vez:
+  - [x] Entrar
+  - [ ] Criar conta · Esqueci minha senha · Excluir conta (de fora)
+  - [ ] Início (lista por pessoa, detalhe, Quitados) · Nova dívida · Registrar pagamento · Editar
+  - [ ] Resumo · Ajustes · Exportar · Téo · Pro (assinar pelo celular)
+  - [ ] Deploy: nginx servindo `web/dist` em `/app`, com os cabeçalhos de segurança da web
 
 ## Próximas features (pedidas pelo dono em 2026-11-02)
 

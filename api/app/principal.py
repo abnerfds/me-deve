@@ -50,6 +50,10 @@ _TETOS = {
     "/auth/cadastro": Teto(tentativas=10, janela_em_segundos=300),
 }
 
+#: RN-106 — a porta da web conta no mesmo balde da do app. Com balde próprio, quem força a senha
+#: ganharia o dobro de chutes por minuto só alternando as duas.
+_MESMA_PORTA = {"/auth/web/login": "/auth/login", "/auth/web/cadastro": "/auth/cadastro"}
+
 #: Os cabeçalhos de segurança de toda resposta — a do JSON do app e a das páginas web (`12f`).
 #:
 #: Moram na API, e não no proxy da frente: assim valem atrás de qualquer um (na VM é o nginx que
@@ -239,7 +243,8 @@ def criar_app() -> FastAPI:
         e dez requisições de qualquer pessoa fechariam o login do app todo. Contagem em memória:
         a API roda numa instância só.
         """
-        teto = _TETOS.get(pedido.url.path)
+        porta = _MESMA_PORTA.get(pedido.url.path, pedido.url.path)
+        teto = _TETOS.get(porta)
         if teto is None or pedido.method != "POST":
             return await seguir(pedido)
 
@@ -248,7 +253,7 @@ def criar_app() -> FastAPI:
         ler = app.dependency_overrides.get(obter_configuracoes, obter_configuracoes)
         origem = _origem(pedido, ler().proxies)
         limitador: Limitador = app.state.limitador
-        if not limitador.permitir(f"{pedido.url.path}|{origem}", teto, time.monotonic()):
+        if not limitador.permitir(f"{porta}|{origem}", teto, time.monotonic()):
             # O 429 volta daqui, antes do roteamento, e por isso `scope["route"]` fica vazio: no
             # log, toda força bruta contra o login caía em "(desconhecida)", no mesmo balde das
             # URLs inventadas por scanner. O caminho é literal e está na tabela de tetos — não
@@ -266,8 +271,8 @@ def criar_app() -> FastAPI:
         resposta = await seguir(pedido)
         # Quem acertou a senha não continua pagando pelas tentativas que errou antes — é o que
         # impede um escritório atrás do mesmo IP de se trancar fora depois de alguns enganos.
-        if pedido.url.path == "/auth/login" and resposta.status_code < 400:
-            limitador.esquecer(f"{pedido.url.path}|{origem}")
+        if porta == "/auth/login" and resposta.status_code < 400:
+            limitador.esquecer(f"{porta}|{origem}")
         return resposta
 
     @app.middleware("http")

@@ -345,6 +345,22 @@ async def sair(sessao: AsyncSession, sessao_id: uuid.UUID, agora: datetime) -> N
     await sessao.flush()
 
 
+async def sair_pelo_token(sessao: AsyncSession, token: str, agora: datetime) -> None:
+    """`9b` na web (RN-106) — a sessão é achada pelo cookie, não pelo token de acesso.
+
+    Assim sair funciona mesmo com o acesso vencido, que é o normal de uma aba esquecida aberta.
+    """
+    await sessao.execute(
+        update(tabelas.Sessao)
+        .where(
+            tabelas.Sessao.token_hash == seguranca.resumir_token(token),
+            tabelas.Sessao.revogada_em.is_(None),
+        )
+        .values(revogada_em=agora)
+    )
+    await sessao.flush()
+
+
 async def _cancelar_renovacao(viva: tabelas.Assinatura, verificador: VerificadorDePlay) -> None:
     """RN-093 — cancela, ou confirma com o Google que não há o que cancelar."""
     try:

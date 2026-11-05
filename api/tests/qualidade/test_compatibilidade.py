@@ -40,6 +40,9 @@ OBRIGATORIOS_POR_ESQUEMA: dict[str, set[str]] = {
     "CampoDaProposta": {"rotulo", "valor"},
     "ConfiguracoesAtualizadas": {"perfil"},
     "ContaCriada": {"perfil", "sessao"},
+    # Esquemas novos da web (RN-106): nascem com estes campos, e só a web os lê.
+    "ContaNaWeb": {"perfil", "sessao"},
+    "SessaoDaWeb": {"expira_em", "token_de_acesso"},
     "DetalheDoDevedor": {
         "dias_de_atraso",
         "dividas",

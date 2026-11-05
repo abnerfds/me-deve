@@ -39,6 +39,7 @@ part 'model/bloco_da_conversa.dart';
 part 'model/campo_da_proposta.dart';
 part 'model/configuracoes_atualizadas.dart';
 part 'model/conta_criada.dart';
+part 'model/conta_na_web.dart';
 part 'model/detalhe_do_devedor.dart';
 part 'model/devedor_atrasado.dart';
 part 'model/devedor_na_lista.dart';
@@ -77,6 +78,7 @@ part 'model/previa_da_exportacao.dart';
 part 'model/resposta_do_teo.dart';
 part 'model/resumo.dart';
 part 'model/sessao.dart';
+part 'model/sessao_da_web.dart';
 
 
 /// An [ApiClient] instance that uses the default values obtained from

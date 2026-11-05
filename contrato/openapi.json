@@ -251,6 +251,22 @@
         "title": "ContaCriada",
         "type": "object"
       },
+      "ContaNaWeb": {
+        "properties": {
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "sessao": {
+            "$ref": "#/components/schemas/SessaoDaWeb"
+          }
+        },
+        "required": [
+          "sessao",
+          "perfil"
+        ],
+        "title": "ContaNaWeb",
+        "type": "object"
+      },
       "DetalheDoDevedor": {
         "description": "`1h` com uma dívida, `7b` com duas ou mais.",
         "properties": {
@@ -1922,6 +1938,26 @@
         ],
         "title": "Sessao",
         "type": "object"
+      },
+      "SessaoDaWeb": {
+        "description": "RN-106 — só o token de acesso. O de renovação vai no cookie, longe do JavaScript.",
+        "properties": {
+          "expira_em": {
+            "format": "date-time",
+            "title": "Expira Em",
+            "type": "string"
+          },
+          "token_de_acesso": {
+            "title": "Token De Acesso",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token_de_acesso",
+          "expira_em"
+        ],
+        "title": "SessaoDaWeb",
+        "type": "object"
       }
     }
   },
@@ -2340,6 +2376,183 @@
           }
         },
         "summary": "Trocar Senha",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/web/cadastro": {
+      "post": {
+        "description": "Criar conta pela web — RN-106.",
+        "operationId": "cadastrar_na_web",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeCadastro"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaNaWeb"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cadastrar Na Web",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/web/login": {
+      "post": {
+        "description": "Entrar pela web — RN-106.",
+        "operationId": "entrar_na_web",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeLogin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaNaWeb"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Entrar Na Web",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/web/renovar": {
+      "post": {
+        "description": "RN-102 + RN-106 — a aba recarregada volta logada sem ver o token de renovação.",
+        "operationId": "renovar_na_web",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "medeve_renovacao",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Medeve Renovacao"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoDaWeb"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Renovar Na Web",
+        "tags": [
+          "conta"
+        ]
+      }
+    },
+    "/auth/web/sair": {
+      "post": {
+        "description": "`9b` na web — derruba a sessão do cookie e apaga o cookie, mesmo com o acesso vencido.",
+        "operationId": "sair_na_web",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "medeve_renovacao",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Medeve Renovacao"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sair Na Web",
         "tags": [
           "conta"
         ]

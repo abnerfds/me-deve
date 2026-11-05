@@ -1,0 +1,18 @@
+/* O <helmet> e a raiz de `design/Me Deve Web v2.dc.html`. */
+@import './fontes.css';
+@import './cores.css';
+@import './tipografia.css';
+@import './icones.css';
+
+:root { --fonte-ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html, body, #raiz { margin: 0; height: 100%; background: #197A34; }
+body { font-family: 'Figtree', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+#raiz {
+  position: relative; overflow: hidden;
+  color: var(--cor-texto); font-family: var(--fonte-ui); font-variant-numeric: tabular-nums;
+}
+a { color: var(--cor-acao); font-weight: 700; }
+a:hover { color: var(--cor-acao-hover); }
+input::placeholder { color: var(--cor-dica); font-weight: 600; }
+@keyframes mdFade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

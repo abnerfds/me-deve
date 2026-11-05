@@ -263,6 +263,10 @@ muda por qualquer caminho.
 **RN-105** — alterar a senha (`9a`) exige a senha atual e invalida todos os tokens de renovação
 existentes.
 
+**RN-106** — na web, o token de renovação nunca chega ao JavaScript: vai num cookie `HttpOnly`,
+`Secure`, `SameSite=Strict`, preso a `/auth/web`, e nunca no corpo da resposta. O de acesso fica só
+na memória da aba. As portas de entrada da web dividem o teto de tentativas com as do app (RN-165).
+
 ---
 
 ## 9. Validação dos formulários

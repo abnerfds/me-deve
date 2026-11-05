@@ -12,12 +12,12 @@ RAIZ="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # exatamente o que aparece quando um esquema novo entra na API — ficaria como "não rastreado" e
 # passaria batido. O `add --intent-to-add` registra os novos no índice sem gravar conteúdo, e aí
 # o diff os inclui.
-git -C "$RAIZ" add --intent-to-add -- contrato app/pacotes/medeve_api
+git -C "$RAIZ" add --intent-to-add -- contrato app/pacotes/medeve_api web/src/api/contrato.ts
 
-if ! git -C "$RAIZ" diff --quiet -- contrato app/pacotes/medeve_api; then
+if ! git -C "$RAIZ" diff --quiet -- contrato app/pacotes/medeve_api web/src/api/contrato.ts; then
   echo "O contrato mudou e o que está versionado não foi atualizado." >&2
   echo "Rode scripts/gerar_contrato.sh e inclua o resultado no commit." >&2
-  git -C "$RAIZ" --no-pager diff --stat -- contrato app/pacotes/medeve_api >&2
+  git -C "$RAIZ" --no-pager diff --stat -- contrato app/pacotes/medeve_api web/src/api/contrato.ts >&2
   exit 1
 fi
 echo "contrato em dia"

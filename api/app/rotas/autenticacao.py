@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Response, status
+from typing import Annotated
 
+from fastapi import APIRouter, Cookie, Response, status
+
+from app.configuracoes import Configuracoes
 from app.dependencias import (
     Agora,
     Config,
@@ -49,6 +52,97 @@ async def renovar(
     nova = await servico.renovar(sessao, pedido.token_de_renovacao, relogio, cfg)
     await sessao.commit()
     return nova
+
+
+#: RN-106 — o token de renovação da web. Preso a `/auth/web`: o navegador só o manda para as
+#: rotas que renovam e encerram a sessão, nunca para o resto da API.
+COOKIE_DE_RENOVACAO = "medeve_renovacao"
+CAMINHO_DO_COOKIE = "/auth/web"
+
+RenovacaoNoCookie = Annotated[str | None, Cookie(alias=COOKIE_DE_RENOVACAO)]
+
+
+def _cookie(resposta: Response, token: str, cfg: Configuracoes) -> None:
+    """`HttpOnly` tira o token do alcance de um XSS; `SameSite=Strict`, de outro site (CSRF)."""
+    resposta.set_cookie(
+        COOKIE_DE_RENOVACAO,
+        token,
+        max_age=cfg.dias_do_token_de_renovacao * 24 * 60 * 60,
+        path=CAMINHO_DO_COOKIE,
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
+
+
+def _na_web(
+    conta: esquemas.ContaCriada, resposta: Response, cfg: Configuracoes
+) -> esquemas.ContaNaWeb:
+    _cookie(resposta, conta.sessao.token_de_renovacao, cfg)
+    return esquemas.ContaNaWeb(
+        sessao=esquemas.SessaoDaWeb(
+            token_de_acesso=conta.sessao.token_de_acesso, expira_em=conta.sessao.expira_em
+        ),
+        perfil=conta.perfil,
+    )
+
+
+@rotas.post("/auth/web/cadastro", status_code=status.HTTP_201_CREATED)
+async def cadastrar_na_web(
+    pedido: esquemas.PedidoDeCadastro,
+    sessao: Sessao,
+    relogio: Agora,
+    cfg: Config,
+    resposta: Response,
+) -> esquemas.ContaNaWeb:
+    """Criar conta pela web — RN-106."""
+    conta = await servico.cadastrar(sessao, pedido, relogio, cfg)
+    await sessao.commit()
+    return _na_web(conta, resposta, cfg)
+
+
+@rotas.post("/auth/web/login")
+async def entrar_na_web(
+    pedido: esquemas.PedidoDeLogin,
+    sessao: Sessao,
+    relogio: Agora,
+    cfg: Config,
+    resposta: Response,
+) -> esquemas.ContaNaWeb:
+    """Entrar pela web — RN-106."""
+    conta = await servico.entrar(sessao, pedido, relogio, cfg)
+    await sessao.commit()
+    return _na_web(conta, resposta, cfg)
+
+
+@rotas.post("/auth/web/renovar")
+async def renovar_na_web(
+    sessao: Sessao,
+    relogio: Agora,
+    cfg: Config,
+    resposta: Response,
+    renovacao: RenovacaoNoCookie = None,
+) -> esquemas.SessaoDaWeb:
+    """RN-102 + RN-106 — a aba recarregada volta logada sem ver o token de renovação."""
+    # Sem cookie, o token vazio não casa com sessão nenhuma e cai no mesmo 401 de RN-101.
+    nova = await servico.renovar(sessao, renovacao or "", relogio, cfg)
+    await sessao.commit()
+    _cookie(resposta, nova.token_de_renovacao, cfg)
+    return esquemas.SessaoDaWeb(token_de_acesso=nova.token_de_acesso, expira_em=nova.expira_em)
+
+
+@rotas.post("/auth/web/sair", status_code=status.HTTP_204_NO_CONTENT)
+async def sair_na_web(
+    sessao: Sessao, relogio: Agora, renovacao: RenovacaoNoCookie = None
+) -> Response:
+    """`9b` na web — derruba a sessão do cookie e apaga o cookie, mesmo com o acesso vencido."""
+    await servico.sair_pelo_token(sessao, renovacao or "", relogio.agora())
+    await sessao.commit()
+    resposta = Response(status_code=status.HTTP_204_NO_CONTENT)
+    resposta.delete_cookie(
+        COOKIE_DE_RENOVACAO, path=CAMINHO_DO_COOKIE, secure=True, httponly=True, samesite="strict"
+    )
+    return resposta
 
 
 @rotas.post("/auth/esqueci-senha", status_code=status.HTTP_202_ACCEPTED)

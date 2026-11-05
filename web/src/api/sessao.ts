@@ -1,0 +1,82 @@
+import type { components } from './contrato';
+
+export type Perfil = components['schemas']['Perfil'];
+type ContaNaWeb = components['schemas']['ContaNaWeb'];
+type SessaoDaWeb = components['schemas']['SessaoDaWeb'];
+type CorpoDeErro = components['schemas']['ErroDaApi'];
+
+/** Resposta de erro da API, com a mensagem pronta para a tela. */
+export class ErroDaApi extends Error {
+  constructor(
+    readonly status: number,
+    readonly corpo: CorpoDeErro,
+  ) {
+    super(corpo.mensagem);
+  }
+}
+
+/** Texto do desenho para quando a nuvem não responde (`Erro do servidor`). */
+const SEM_NUVEM = 'Não conseguimos falar com a nuvem agora.';
+
+/** Texto do desenho para quando a rede caiu (`Sem internet`). */
+export const SEM_INTERNET = 'Sem internet. Tente de novo quando a conexão voltar.';
+
+// RN-106 — o token de acesso vive só aqui, na memória da aba. O de renovação está num cookie
+// `HttpOnly` que este código nunca vê: o navegador o manda sozinho para `/auth/web`.
+let acesso: string | null = null;
+
+async function pedir<T>(caminho: string, metodo: string, corpo?: unknown): Promise<T> {
+  let resposta: Response;
+  try {
+    resposta = await fetch(caminho, {
+      method: metodo,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(acesso ? { Authorization: `Bearer ${acesso}` } : {}),
+      },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+    });
+  } catch {
+    throw new ErroDaApi(0, { mensagem: SEM_INTERNET, campo: null, regra: null });
+  }
+  if (resposta.ok) return (await resposta.json()) as T;
+  // Um 502 do nginx chega como HTML: sem o corpo da API, a tela mostra o texto do desenho.
+  const erro = await resposta.json().catch(() => ({ mensagem: SEM_NUVEM, campo: null, regra: null }));
+  throw new ErroDaApi(resposta.status, erro);
+}
+
+export async function entrar(email: string, senha: string): Promise<Perfil> {
+  const conta = await pedir<ContaNaWeb>('/auth/web/login', 'POST', { email, senha });
+  acesso = conta.sessao.token_de_acesso;
+  return conta.perfil;
+}
+
+// As abas abertas dividem um cookie só. Renovar gira o token (RN-100) e revoga a sessão de antes,
+// e com ela o acesso das outras abas: por isso a renovação anda em fila entre as abas (Web Locks),
+// e quem renova entrega o acesso novo às demais. A aba que esperou na fila aproveita esse acesso em
+// vez de girar o token de novo — sem isso, duas abas abertas juntas deslogavam uma à outra.
+const canal = new BroadcastChannel('medeve-sessao');
+canal.onmessage = (mensagem: MessageEvent<string>) => (acesso = mensagem.data);
+
+async function renovar(): Promise<void> {
+  const visto = acesso;
+  await navigator.locks.request('medeve-renovar', async () => {
+    if (acesso !== visto) return;
+    acesso = (await pedir<SessaoDaWeb>('/auth/web/renovar', 'POST')).token_de_acesso;
+    canal.postMessage(acesso);
+  });
+}
+
+/**
+ * A aba recarregada volta logada pelo cookie. Sem sessão viva (401), devolve `null`; rede caída e
+ * nuvem fora do ar sobem como erro, para a tela dizer qual — a pessoa continua logada.
+ */
+export async function retomar(): Promise<Perfil | null> {
+  try {
+    await renovar();
+  } catch (erro) {
+    if ((erro as ErroDaApi).status === 401) return null;
+    throw erro;
+  }
+  return pedir<Perfil>('/configuracoes', 'GET');
+}

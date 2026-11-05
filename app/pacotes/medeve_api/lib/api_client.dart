@@ -195,6 +195,8 @@ class ApiClient {
           return ConfiguracoesAtualizadas.fromJson(value);
         case 'ContaCriada':
           return ContaCriada.fromJson(value);
+        case 'ContaNaWeb':
+          return ContaNaWeb.fromJson(value);
         case 'DetalheDoDevedor':
           return DetalheDoDevedor.fromJson(value);
         case 'DevedorAtrasado':
@@ -271,6 +273,8 @@ class ApiClient {
           return Resumo.fromJson(value);
         case 'Sessao':
           return Sessao.fromJson(value);
+        case 'SessaoDaWeb':
+          return SessaoDaWeb.fromJson(value);
         default:
           dynamic match;
           if (value is List && (match = _regList.firstMatch(targetType)?.group(1)) != null) {

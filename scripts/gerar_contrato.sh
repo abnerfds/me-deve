@@ -21,6 +21,8 @@ pathlib.Path('$RAIZ/contrato/openapi.json').write_text(
 "
 
 cd "$RAIZ"
+# Os tipos da web saem do mesmo contrato (RN-106 mora nele): a web e o app nunca divergem da API.
+npx --yes openapi-typescript@7.13.0 contrato/openapi.json -o web/src/api/contrato.ts >/dev/null
 rm -rf "$RAIZ/app/pacotes/medeve_api"
 npx --yes @openapitools/openapi-generator-cli generate \
   -i contrato/openapi.json -g dart -o "$RAIZ/app/pacotes/medeve_api" \
