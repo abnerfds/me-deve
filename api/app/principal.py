@@ -6,6 +6,7 @@ Os erros do domínio viram respostas HTTP num lugar só. O formato é sempre o m
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -131,6 +132,16 @@ def _origem(pedido: Request, proxies: frozenset[str]) -> str:
     return conhecido[:_TAMANHO_DA_ORIGEM]
 
 
+async def _email_do_login(pedido: Request) -> str | None:
+    """O e-mail tentado, comparado como no login (RN-003). O Starlette guarda o corpo lido aqui e
+    o entrega de novo à rota; corpo que não é JSON com e-mail fica sem alvo, e não é perdoado."""
+    try:
+        email = json.loads(await pedido.body()).get("email")
+    except (ValueError, AttributeError):
+        return None
+    return email.strip().lower() if isinstance(email, str) else None
+
+
 def _corpo(mensagem: str, campo: str | None = None, regra: str | None = None) -> dict[str, Any]:
     return {"mensagem": mensagem, "campo": campo, "regra": regra}
 
@@ -253,7 +264,8 @@ def criar_app() -> FastAPI:
         ler = app.dependency_overrides.get(obter_configuracoes, obter_configuracoes)
         origem = _origem(pedido, ler().proxies)
         limitador: Limitador = app.state.limitador
-        if not limitador.permitir(f"{porta}|{origem}", teto, time.monotonic()):
+        alvo = await _email_do_login(pedido) if porta == "/auth/login" else None
+        if not limitador.permitir(f"{porta}|{origem}", teto, time.monotonic(), alvo):
             # O 429 volta daqui, antes do roteamento, e por isso `scope["route"]` fica vazio: no
             # log, toda força bruta contra o login caía em "(desconhecida)", no mesmo balde das
             # URLs inventadas por scanner. O caminho é literal e está na tabela de tetos — não
@@ -269,10 +281,10 @@ def criar_app() -> FastAPI:
             )
 
         resposta = await seguir(pedido)
-        # Quem acertou a senha não continua pagando pelas tentativas que errou antes — é o que
-        # impede um escritório atrás do mesmo IP de se trancar fora depois de alguns enganos.
-        if porta == "/auth/login" and resposta.status_code < 400:
-            limitador.esquecer(f"{porta}|{origem}")
+        # Quem acertou a senha não paga pelos erros que cometeu contra o próprio e-mail — e um
+        # escritório atrás do mesmo IP não se tranca fora. Os chutes contra outros e-mails ficam.
+        if alvo is not None and resposta.status_code < 400:
+            limitador.perdoar(f"{porta}|{origem}", alvo)
         return resposta
 
     @app.middleware("http")

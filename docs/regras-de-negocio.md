@@ -470,7 +470,9 @@ servidor: na query ele apareceria em texto puro no log de acesso.
 **RN-165** — tentar entrar, pedir link de senha ou redefinir tem limite por origem: passando do
 teto na janela, a API responde `429` com "Muitas tentativas. Espere um pouco e tente de novo."
 Senha curta (RN-004) sem limite é senha adivinhada, e cada tentativa custa um Argon2
-inteiro de CPU — o que faz do próprio login um alvo de negação de serviço.
+inteiro de CPU — o que faz do próprio login um alvo de negação de serviço. Entrar com a senha
+certa tira da conta só as tentativas feitas contra aquele e-mail; as feitas contra outros e-mails
+continuam contando.
 
 ---
 
