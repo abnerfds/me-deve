@@ -251,6 +251,18 @@ Release (`release.yml`):
       `action.yml` dela não marca a entrada como obsoleta —, então nem o actionlint o pegaria;
       um teste em `test_implantacao.py` recusando `track:` nessa action impede a volta
 
+## Versão web (React) — desenho `design/Me Deve Web v2.dc.html`
+
+O v2 substitui o `Me Deve Web.dc.html`, que o dono descartou. Decisões do dono (2026-11-05):
+
+- Assinatura: só pelo celular. A web mostra o status do Pro e, para quem não é Pro, manda assinar
+  pelo app (link do Play). Nenhum pagamento na web
+- Sem anúncio na web por enquanto; o espaço do banner some
+- Téo igual ao app: 3 comandos grátis por dia, no mesmo contador do servidor
+- Endereço: `medeve.atoslogos.com/app`, no nginx que já existe
+- [ ] Revisão de equivalência app × web feita; lacunas do desenho vão ao Claude Design antes do
+      código
+
 ## Próximas features (pedidas pelo dono em 2026-11-02)
 
 - [ ] **"Eu devo" — para logo.** Hoje o app só anota quem deve para mim. O dono quer também um
