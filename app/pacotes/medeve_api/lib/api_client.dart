@@ -219,6 +219,8 @@ class ApiClient {
           return DividaEditada.fromJson(value);
         case 'DividaLida':
           return DividaLida.fromJson(value);
+        case 'DividaQuitada':
+          return DividaQuitada.fromJson(value);
         case 'ErroDaApi':
           return ErroDaApi.fromJson(value);
         case 'EstadoDoAcompanhamento':
@@ -297,6 +299,8 @@ class ApiClient {
           return QuemEmprestou.fromJson(value);
         case 'QuitacaoDesfazivel':
           return QuitacaoDesfazivel.fromJson(value);
+        case 'QuitacaoNosQuitados':
+          return QuitacaoNosQuitados.fromJson(value);
         case 'RespostaDoTeo':
           return RespostaDoTeo.fromJson(value);
         case 'Resumo':

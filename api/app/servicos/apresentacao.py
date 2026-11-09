@@ -238,11 +238,7 @@ def detalhe_do_devedor(
         percentual_pago=devedor.percentual_pago if devedor.total_emprestado else 0,
         dividas=[
             divida_lida(d, hoje, desfaziveis, de_quitacao)
-            # `52i` — as quitadas ficam na lista, depois das que estão em aberto.
-            for d in sorted(
-                devedor.dividas,
-                key=lambda d: (d.quitada_em is not None, d.emprestado_em, str(d.identificador)),
-            )
+            for d in sorted(devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador)))
         ],
         mensagem_de_cobranca=mensagem_de_cobranca(devedor),
         quitacao_recente=quitacao_recente,

@@ -891,6 +891,38 @@
         "title": "DividaLida",
         "type": "object"
       },
+      "DividaQuitada": {
+        "description": "`52l` — o que o cartão diz da dívida: a observação ou, sem ela, o valor e a data.",
+        "properties": {
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "emprestado_em": {
+            "format": "date",
+            "title": "Emprestado Em",
+            "type": "string"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "descricao",
+          "valor_formatado",
+          "emprestado_em"
+        ],
+        "title": "DividaQuitada",
+        "type": "object"
+      },
       "ErroDaApi": {
         "properties": {
           "campo": {
@@ -1156,6 +1188,13 @@
           "quantidade_de_dividas": {
             "title": "Quantidade De Dividas",
             "type": "integer"
+          },
+          "quitacoes_recentes": {
+            "items": {
+              "$ref": "#/components/schemas/QuitacaoNosQuitados"
+            },
+            "title": "Quitacoes Recentes",
+            "type": "array"
           },
           "total_pago_centavos": {
             "title": "Total Pago Centavos",
@@ -2436,6 +2475,51 @@
           "dividas"
         ],
         "title": "QuitacaoDesfazivel",
+        "type": "object"
+      },
+      "QuitacaoNosQuitados": {
+        "description": "`52k` — a quitação que fez a pessoa entrar em Quitados, e que ainda pode ser desfeita.",
+        "properties": {
+          "devedor_id": {
+            "title": "Devedor Id",
+            "type": "string"
+          },
+          "divida": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DividaQuitada"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expira_em": {
+            "format": "date-time",
+            "title": "Expira Em",
+            "type": "string"
+          },
+          "journal_id": {
+            "title": "Journal Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "quantidade": {
+            "title": "Quantidade",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "journal_id",
+          "expira_em",
+          "devedor_id",
+          "nome",
+          "quantidade"
+        ],
+        "title": "QuitacaoNosQuitados",
         "type": "object"
       },
       "RespostaDoTeo": {
@@ -3845,7 +3929,7 @@
     },
     "/devedores/quitados": {
       "get": {
-        "description": "`11c`, agora sob o desenho de `27e`.",
+        "description": "`11c`, agora sob o desenho de `27e`; com o cartão do `52k`.",
         "operationId": "listar_quitados",
         "parameters": [
           {

@@ -479,7 +479,7 @@ export interface paths {
         };
         /**
          * Listar Quitados
-         * @description `11c`, agora sob o desenho de `27e`.
+         * @description `11c`, agora sob o desenho de `27e`; com o cartão do `52k`.
          */
         get: operations["listar_quitados"];
         put?: never;
@@ -1378,6 +1378,21 @@ export interface components {
             /** Vence Em */
             vence_em: string | null;
         };
+        /**
+         * DividaQuitada
+         * @description `52l` — o que o cartão diz da dívida: a observação ou, sem ela, o valor e a data.
+         */
+        DividaQuitada: {
+            /** Descricao */
+            descricao: string | null;
+            /**
+             * Emprestado Em
+             * Format: date
+             */
+            emprestado_em: string;
+            /** Valor Formatado */
+            valor_formatado: string;
+        };
         /** ErroDaApi */
         ErroDaApi: {
             /**
@@ -1475,6 +1490,8 @@ export interface components {
             devedores: components["schemas"]["DevedorNaLista"][];
             /** Quantidade De Dividas */
             quantidade_de_dividas: number;
+            /** Quitacoes Recentes */
+            quitacoes_recentes?: components["schemas"]["QuitacaoNosQuitados"][];
             /** Total Pago Centavos */
             total_pago_centavos: number;
             /** Total Pago Formatado */
@@ -2066,6 +2083,26 @@ export interface components {
             journal_id: string;
             /** Valor Formatado */
             valor_formatado: string;
+        };
+        /**
+         * QuitacaoNosQuitados
+         * @description `52k` — a quitação que fez a pessoa entrar em Quitados, e que ainda pode ser desfeita.
+         */
+        QuitacaoNosQuitados: {
+            /** Devedor Id */
+            devedor_id: string;
+            divida?: components["schemas"]["DividaQuitada"] | null;
+            /**
+             * Expira Em
+             * Format: date-time
+             */
+            expira_em: string;
+            /** Journal Id */
+            journal_id: string;
+            /** Nome */
+            nome: string;
+            /** Quantidade */
+            quantidade: number;
         };
         /**
          * RespostaDoTeo

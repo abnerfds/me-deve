@@ -149,6 +149,27 @@ class PaginaDeDevedores(BaseModel):
     proximo_vencimento_formatado: str | None = None
 
 
+class DividaQuitada(BaseModel):
+    """`52l` — o que o cartão diz da dívida: a observação ou, sem ela, o valor e a data."""
+
+    descricao: str | None
+    valor_formatado: str
+    emprestado_em: date
+
+
+class QuitacaoNosQuitados(BaseModel):
+    """`52k` — a quitação que fez a pessoa entrar em Quitados, e que ainda pode ser desfeita."""
+
+    journal_id: str
+    expira_em: datetime
+    devedor_id: str
+    nome: str
+    #: Quantas dívidas esta quitação acertou.
+    quantidade: int
+    #: A dívida, quando foi uma só: o cartão diz qual.
+    divida: DividaQuitada | None = None
+
+
 class ListaDeQuitados(BaseModel):
     """`27e` — quem já acertou, e o total que a lista resume."""
 
@@ -161,6 +182,9 @@ class ListaDeQuitados(BaseModel):
 
     #: Quantas dívidas foram acertadas ao todo — uma pessoa pode ter acertado várias.
     quantidade_de_dividas: int
+
+    #: `52k` — um cartão por pessoa que acabou de entrar aqui, o mais novo em cima.
+    quitacoes_recentes: list[QuitacaoNosQuitados] = Field(default_factory=list)
 
     #: A quitação mais antiga da lista, para o "desde abril" do topo. Nula na lista vazia.
     desde: date | None = None

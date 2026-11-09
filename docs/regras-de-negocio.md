@@ -344,8 +344,9 @@ e o desfazer dela passa a responder `410`. Salvar sem mudar nada não encerra.
 **RN-201** — a quitação ("Marcar como quitado", ou uma dívida só pelo ⋯) é **uma** ação e se desfaz
 inteira, por um cartão no detalhe da pessoa (`52h`, `52i`). Os pagamentos que ela cria ficam
 marcados como de quitação ("09/11 · quitação") e não ganham o desfazer de pagamento (`52c`): um
-desfazer por bloco faria parecer que desfaz só aquele valor. No detalhe, as dívidas quitadas vêm
-depois das que estão em aberto.
+desfazer por bloco faria parecer que desfaz só aquele valor. Em Quitados, o cartão só aparece
+quando a quitação fez a pessoa entrar lá (`52k`); duas quitações da mesma pessoa dentro da janela
+têm um cartão só, o da mais recente.
 
 **RN-123** — apagar dívida e excluir conta **não** são desfazíveis; exigem a confirmação destrutiva
 que nomeia a perda (`4c`, `9c`).

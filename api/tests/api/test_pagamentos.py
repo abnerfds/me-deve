@@ -467,17 +467,60 @@ async def test_a_quitacao_se_desfaz_pelo_cartao_e_nao_pela_linha(
     assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
 
 
-async def test_quitar_uma_divida_so_e_ela_vai_para_o_fim_da_lista(
+async def test_quitar_uma_divida_so_e_ela_fica_no_lugar(
     cliente: AsyncClient, marina: Conta
 ) -> None:
-    """RN-201 — o cartão diz qual dívida foi; na lista, a quitada vem depois das em aberto."""
+    """RN-201 — o cartão diz qual dívida foi; a lista segue pela data do empréstimo."""
     carlos = await _carlos(cliente, marina, com_lanche=True)
     primeira = carlos["dividas"][0]
     await cliente.post(f"/dividas/{primeira['id']}/quitar", headers=marina.cabecalho)
 
     detalhe = await _detalhe(cliente, marina, carlos)
     assert detalhe["quitacao_recente"]["dividas"] == [primeira["id"]]
-    assert detalhe["dividas"][-1]["id"] == primeira["id"]
+    assert detalhe["dividas"][0]["id"] == primeira["id"]
+    # Ainda deve o Lanche: não entra em Quitados, e lá não há cartão.
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    assert quitados["quitacoes_recentes"] == []
+
+
+async def test_quitados_traz_o_cartao_de_quem_acabou_de_entrar(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """`52k` — um cartão por pessoa que a quitação pôs em Quitados, o mais novo em cima."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    bia = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Bia", "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    quitado = (
+        await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    ).json()
+    depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=1))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: depois
+    await cliente.post(f"/devedores/{bia['id']}/quitar", headers=marina.cabecalho)
+
+    cartoes = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()[
+        "quitacoes_recentes"
+    ]
+    assert [c["nome"] for c in cartoes] == ["Bia", "Carlos Silva"]
+    da_bia, do_carlos = cartoes
+    assert da_bia["quantidade"] == 1
+    assert da_bia["divida"] == {
+        "descricao": None,
+        "valor_formatado": "R$ 50,00",
+        "emprestado_em": "2026-06-02",
+    }
+    assert do_carlos["quantidade"] == 2
+    assert do_carlos["divida"] is None
+    assert do_carlos["journal_id"] == quitado["desfazer"]["journal_id"]
+
+    tarde = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=7))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: tarde
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    assert quitados["quitacoes_recentes"] == []
 
 
 async def test_a_quitacao_de_outra_pessoa_nao_aparece_no_detalhe(

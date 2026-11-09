@@ -119,9 +119,10 @@ async def listar(
 
 
 async def listar_quitados(
-    sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date
+    sessao: AsyncSession, usuario_id: uuid.UUID, relogio: Relogio, configuracoes: Configuracoes
 ) -> esquemas.ListaDeQuitados:
     """`27e` — quem já acertou, fora da lista principal, com o total que a lista resume."""
+    hoje = relogio.hoje()
     todos = await repositorio.carregar_devedores(sessao, usuario_id)
     quitados = ordenacao.ordenar_quitados(todos)
     devedores = [apresentacao.devedor_na_lista(d, hoje) for d in quitados]
@@ -133,6 +134,9 @@ async def listar_quitados(
         total_pago_centavos=total_pago,
         total_pago_formatado=dinheiro.formatar_reais(total_pago),
         quantidade_de_dividas=sum(len(d.dividas) for d in quitados),
+        quitacoes_recentes=await _quitacoes_nos_quitados(
+            sessao, usuario_id, quitados, relogio, configuracoes
+        ),
         # A quitação mais antiga de **todas** — e não a mais antiga por pessoa: quem tem duas
         # dívidas acertadas em meses diferentes só aparece pela última, e o "desde abril" do topo
         # nascia dizendo agosto.
@@ -170,6 +174,46 @@ async def detalhar(
         _quitacao_recente(devedor, quitacoes),
         await journal.pagamentos_de_quitacao(sessao, usuario_id),
     )
+
+
+async def _quitacoes_nos_quitados(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    quitados: Sequence[Devedor],
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> list[esquemas.QuitacaoNosQuitados]:
+    """`52k` — a quitação mais nova de cada pessoa em Quitados, se foi ela que a fez entrar."""
+    quitacoes = await journal.quitacoes_desfaziveis(
+        sessao, usuario_id, relogio.agora(), configuracoes
+    )
+    cartoes: list[esquemas.QuitacaoNosQuitados] = []
+    for devedor in quitados:
+        recente = _quitacao_recente(devedor, quitacoes)
+        if recente is None:
+            continue
+        unica = (
+            next(d for d in devedor.dividas if str(d.identificador) == recente.dividas[0])
+            if len(recente.dividas) == 1
+            else None
+        )
+        cartoes.append(
+            esquemas.QuitacaoNosQuitados(
+                journal_id=recente.journal_id,
+                expira_em=recente.expira_em,
+                devedor_id=str(devedor.identificador),
+                nome=devedor.nome,
+                quantidade=len(recente.dividas),
+                divida=None
+                if unica is None
+                else esquemas.DividaQuitada(
+                    descricao=unica.descricao,
+                    valor_formatado=dinheiro.formatar_reais(unica.valor_centavos),
+                    emprestado_em=unica.emprestado_em,
+                ),
+            )
+        )
+    return sorted(cartoes, key=lambda c: c.expira_em, reverse=True)
 
 
 def _quitacao_recente(
