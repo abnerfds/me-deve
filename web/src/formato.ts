@@ -18,7 +18,21 @@ export function emDias(dias: number, hoje = new Date()): Date {
   return d;
 }
 
-export const ddmm = (d: Date) => `${pd(d.getDate())}/${pd(d.getMonth() + 1)}`;
+/** "27/10"; de outro ano, "27/10/25", como o desenho. */
+export const ddmm = (d: Date, hoje = new Date()) =>
+  `${pd(d.getDate())}/${pd(d.getMonth() + 1)}` + (d.getFullYear() !== hoje.getFullYear() ? `/${String(d.getFullYear()).slice(2)}` : '');
+
+/** "2026-10-27" da API → data local, sem o fuso deslocar o dia. */
+export function dataDaApi(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number);
+  return new Date(a, m - 1, d);
+}
+
+/** Dias de hoje até `data`: negativo é passado. */
+export function diasAte(data: Date, hoje = new Date()): number {
+  const zero = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return Math.round((data.getTime() - zero.getTime()) / 864e5);
+}
 
 export type Prazo = { texto: string; cor: string; ponto: string; peso: number; atraso: boolean };
 

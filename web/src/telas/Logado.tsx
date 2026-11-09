@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { listarDevedores, type PaginaDeDevedores } from '../api/dados';
+import { detalharDevedor, listarDevedores, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
 import type { Perfil } from '../api/sessao';
 import { Casca, type Aba } from '../componentes/Casca';
 import { useFaixa } from '../componentes/useFaixa';
+import { Detalhe } from './Detalhe';
 import { Carregando, ErroDoServidor } from './Estados';
+import { Toast } from './Toast';
 import { Busca, Inicio, type Filtro } from './Inicio';
 
 type Estado = 'carregando' | 'erro' | 'pronto';
@@ -20,6 +22,26 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [semInternet, setSemInternet] = useState(!navigator.onLine);
+  const [detalhe, setDetalhe] = useState<DadosDoDetalhe | null>(null);
+  const [toast, setToast] = useState('');
+  const sumir = useCallback(() => setToast(''), []);
+
+  useEffect(() => {
+    if (!selecionado) return setDetalhe(null);
+    let vivo = true;
+    detalharDevedor(selecionado)
+      .then((d) => vivo && setDetalhe(d))
+      // A pessoa sumiu (apagada em outro aparelho) ou a nuvem caiu: o painel não abre.
+      .catch(() => vivo && setSelecionado(null));
+    return () => void (vivo = false);
+  }, [selecionado]);
+
+  // Esc fecha o painel, como no desenho.
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setSelecionado(null);
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
 
   const carregar = useCallback(() => {
     setEstado('carregando');
@@ -81,7 +103,28 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   // ponytail: provisório — Quitados, Resumo e Ajustes entram nas próximas telas.
   else conteudo = <p>Tela “{aba}” ainda não implementada.</p>;
 
+  // ponytail: as ações do painel (pagar, quitar, menu, editar, apagar) entram nas próximas telas.
+  const nada = () => undefined;
+  const painel =
+    detalhe && detalhe.id === selecionado && detalhe.dividas.some((d) => !d.quitada_em) ? (
+      <Detalhe
+        detalhe={detalhe}
+        fechar={() => setSelecionado(null)}
+        abrirMenu={nada}
+        registrarPagamento={nada}
+        quitar={nada}
+        editar={nada}
+        apagar={nada}
+        cobrar={() => {
+          // A mensagem vem pronta da API, a mesma do app: o envio é de quem cobra.
+          window.open('https://wa.me/?text=' + encodeURIComponent(detalhe.mensagem_de_cobranca), '_blank', 'noopener');
+          setToast('Mensagem pronta no WhatsApp');
+        }}
+      />
+    ) : undefined;
+
   return (
+    <>
     <Casca
       nome={perfil.nome}
       pro={perfil.pro}
@@ -97,8 +140,12 @@ export function Logado({ perfil }: { perfil: Perfil }) {
       busca={<Busca valor={busca} mudar={setBusca} />}
       alternarBusca={() => (setBuscaAberta((a) => !a), buscaAberta && setBusca(''))}
       mostraFab={estreita && aba === 'inicio' && !selecionado && estado === 'pronto'}
+      detalhe={aba === 'inicio' ? painel : undefined}
+      fecharDetalhe={() => setSelecionado(null)}
     >
       {conteudo}
     </Casca>
+    {toast && <Toast mensagem={toast} aoSumir={sumir} />}
+    </>
   );
 }

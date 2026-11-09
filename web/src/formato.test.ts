@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ddmm, emDias, normalizar, partes, plural, prazo } from './formato';
+import { dataDaApi, ddmm, diasAte, emDias, normalizar, partes, plural, prazo } from './formato';
 
 const QUARTA = new Date(2026, 10, 4); // 04/11/2026
 
@@ -9,8 +9,12 @@ describe('formato', () => {
   });
 
   it('conta dias a partir de hoje', () => {
-    expect(ddmm(emDias(3, QUARTA))).toBe('07/11');
-    expect(ddmm(emDias(-5, QUARTA))).toBe('30/10');
+    expect(ddmm(emDias(3, QUARTA), QUARTA)).toBe('07/11');
+    expect(ddmm(emDias(-5, QUARTA), QUARTA)).toBe('30/10');
+    expect(ddmm(new Date(2025, 9, 25), QUARTA)).toBe('25/10/25');
+    expect(ddmm(dataDaApi('2026-11-07'), QUARTA)).toBe('07/11');
+    expect(diasAte(dataDaApi('2026-11-07'), QUARTA)).toBe(3);
+    expect(diasAte(emDias(2))).toBe(2);
     expect(emDias(0)).toBeInstanceOf(Date);
   });
 

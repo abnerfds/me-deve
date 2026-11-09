@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { partes } from '../formato';
 import { Orbe } from './Orbe';
 import { useFaixa } from './useFaixa';
+import '../telas/detalhe.css';
 import './casca.css';
 
 export type Aba = 'inicio' | 'resumo' | 'ajustes' | 'quitados';
@@ -26,6 +27,9 @@ type Props = {
   /** A lupa da faixa estreita, que abre a busca dentro da lista. */
   alternarBusca: () => void;
   mostraFab: boolean;
+  /** O painel da pessoa escolhida: ao lado da lista na larga, por cima nas outras. */
+  detalhe?: ReactNode;
+  fecharDetalhe: () => void;
   children: ReactNode;
 };
 
@@ -209,6 +213,15 @@ export function Casca(p: Props) {
               </div>
             </div>
           </div>
+          {p.detalhe &&
+            (larga ? (
+              <aside aria-label="Detalhe da pessoa" className="detalhe-lateral">{p.detalhe}</aside>
+            ) : (
+              <>
+                <div className="detalhe-veu" onClick={p.fecharDetalhe} />
+                <aside aria-label="Detalhe da pessoa" className="detalhe-sobreposto">{p.detalhe}</aside>
+              </>
+            ))}
         </div>
 
         {estreita && (

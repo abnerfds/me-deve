@@ -3,6 +3,8 @@ import { chamar } from './sessao';
 
 export type Devedor = components['schemas']['DevedorNaLista'];
 export type PaginaDeDevedores = components['schemas']['PaginaDeDevedores'];
+export type Detalhe = components['schemas']['DetalheDoDevedor'];
+export type Divida = components['schemas']['DividaLida'];
 
 /**
  * `5a` — a lista inteira, de página em página (30 por vez). Os chips e a busca filtram aqui,
@@ -19,4 +21,9 @@ export async function listarDevedores(): Promise<PaginaDeDevedores> {
     cursor = pagina.proximo_cursor;
   }
   return { ...primeira, devedores, proximo_cursor: null };
+}
+
+/** `1h` — a pessoa com todas as dívidas e os pagamentos. */
+export function detalharDevedor(id: string): Promise<Detalhe> {
+  return chamar<Detalhe>(`/devedores/${encodeURIComponent(id)}`);
 }

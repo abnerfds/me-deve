@@ -1,16 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dados from '../api/dados';
 import type { Perfil } from '../api/sessao';
-import { devedor, largura, pagina } from '../teste/fabrica';
+import { detalhe, devedor, divida, largura, pagina } from '../teste/fabrica';
 import { Logado } from './Logado';
 
 const PERFIL = { nome: 'Marina Alves', pro: false } as Perfil;
 const LISTA = pagina([devedor({ nome: 'Dona Lúcia', dias_de_atraso: 8 }), devedor({ nome: 'Rafa Moura' })]);
 
 describe('App logado', () => {
+  beforeEach(() => void vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' })));
+
   it('carrega a lista e mostra o Início com o topo', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
@@ -119,5 +121,70 @@ describe('App logado', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Anotar primeira dívida' }));
     await userEvent.click(screen.getByRole('button', { name: 'Falar com o Téo' }));
     expect(screen.getByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
+  });
+
+  it('escolher uma pessoa abre o painel; o X, o Esc e o véu fecham', async () => {
+    largura(900);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
+    render(<Logado perfil={PERFIL} />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    expect(await screen.findByRole('complementary', { name: 'Detalhe da pessoa' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('complementary')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: /Rafa Moura/ }));
+    await screen.findByRole('complementary');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('complementary')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: /Rafa Moura/ }));
+    await screen.findByRole('complementary');
+    await userEvent.click(document.querySelector('.detalhe-veu')!);
+    expect(screen.queryByRole('complementary')).toBeNull();
+    await userEvent.keyboard('a');
+  });
+
+  it('na larga, o painel fica ao lado; "Cobrar pelo WhatsApp" abre a mensagem pronta da API', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    largura(1440);
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
+    render(<Logado perfil={PERFIL} />);
+    await usuario.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await screen.findByRole('complementary');
+    expect(document.querySelector('.detalhe-veu')).toBeNull();
+
+    for (const nome of ['Mais ações', 'Registrar pagamento', 'Marcar como quitado']) {
+      await usuario.click(screen.getByRole('button', { name: nome }));
+    }
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar pelo WhatsApp' }));
+
+    expect(abrir).toHaveBeenCalledWith(
+      'https://wa.me/?text=Oi%2C%20L%C3%BAcia!%20Passando%20pra%20lembrar%20dos%20R%24%201.200%2C00.',
+      '_blank',
+      'noopener',
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Mensagem pronta no WhatsApp');
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('pessoa que sumiu (apagada em outro aparelho) não abre painel; trocar de pessoa no meio não mistura', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    let liberar!: (d: ReturnType<typeof detalhe>) => void;
+    vi.spyOn(dados, 'detalharDevedor')
+      .mockReturnValueOnce(new Promise((r) => (liberar = r)))
+      .mockRejectedValueOnce(new Error('404'));
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Dona Lúcia/ }));
+    liberar(detalhe([divida()], { id: 'Rafa Moura' }));
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /Dona Lúcia/ })).toHaveAttribute('aria-current', 'false'));
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 });

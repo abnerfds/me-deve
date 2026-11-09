@@ -11,7 +11,7 @@ type Opcoes = { aba?: Aba; topo?: Topo | null; carregando?: boolean; semInternet
 
 function montar(w: number, o: Opcoes = {}) {
   largura(w);
-  const props = { irAba: vi.fn(), verAtrasados: vi.fn(), abrirNova: vi.fn(), abrirTeo: vi.fn(), alternarBusca: vi.fn() };
+  const props = { irAba: vi.fn(), verAtrasados: vi.fn(), abrirNova: vi.fn(), abrirTeo: vi.fn(), alternarBusca: vi.fn(), fecharDetalhe: vi.fn() };
   render(
     <Casca
       nome="Marina Alves"
