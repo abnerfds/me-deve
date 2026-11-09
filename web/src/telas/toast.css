@@ -5,3 +5,7 @@
   background: var(--cor-texto); color: var(--cor-fundo); font: 600 14px/1.3 var(--fonte-ui);
   box-shadow: var(--sombra-flutuante); animation: mdFade 160ms both;
 }
+.toast button {
+  height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--cor-fundo);
+  font: 800 14px/1 var(--fonte-ui); text-decoration: underline; cursor: pointer;
+}

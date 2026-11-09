@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { criarDivida, detalharDevedor, listarDevedores } from './dados';
+import { criarDivida, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
 
 const pagina = (ids: string[], cursor: string | null) =>
   new Response(JSON.stringify({ devedores: ids.map((id) => ({ id })), proximo_cursor: cursor, quantidade_quitados: 2 }), { status: 200 });
@@ -29,5 +29,19 @@ describe('dados', () => {
     await criarDivida({ nome: 'Zé', valor_centavos: 1000, emprestado_em: '2026-11-09' });
     expect(espiao.mock.calls[0][0]).toBe('/dividas');
     expect(espiao.mock.calls[0][1]?.method).toBe('POST');
+  });
+
+  it('pagar, quitar e desfazer vão às rotas certas', async () => {
+    const espiao = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 200 }));
+    await registrarPagamento('p 1', { valor_centavos: 100, pago_em: '2026-11-09' });
+    await quitar({ devedor: 'p 1' });
+    await quitar({ divida: 'd 1' });
+    await desfazer('j 1');
+    expect(espiao.mock.calls.map(([c, o]) => `${o?.method} ${c}`)).toEqual([
+      'POST /devedores/p%201/pagamentos',
+      'POST /devedores/p%201/quitar',
+      'POST /dividas/d%201/quitar',
+      'POST /journal/j%201/desfazer',
+    ]);
   });
 });

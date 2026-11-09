@@ -22,10 +22,13 @@ export function Modal({ fechar, children }: Props) {
 }
 
 /** Título com o "X" de fechar, como em todo modal do desenho. */
-export function CabecaDoModal({ titulo, fechar }: { titulo: string; fechar: () => void }) {
+export function CabecaDoModal({ titulo, fechar, subtitulo }: { titulo: string; fechar: () => void; subtitulo?: string }) {
   return (
-    <div className="modal__cabeca">
-      <h2 className="modal__titulo">{titulo}</h2>
+    <div className="modal__cabeca" data-com-subtitulo={!!subtitulo}>
+      <div>
+        <h2 className="modal__titulo">{titulo}</h2>
+        {subtitulo && <div className="modal__subtitulo">{subtitulo}</div>}
+      </div>
       <button type="button" className="modal__fechar" aria-label="Fechar" onClick={fechar}>
         <span aria-hidden="true" className="icone">close</span>
       </button>

@@ -34,3 +34,27 @@ export type PedidoDeDivida = components['schemas']['PedidoDeDivida'];
 export function criarDivida(pedido: PedidoDeDivida): Promise<Detalhe> {
   return chamar<Detalhe>('/dividas', 'POST', pedido);
 }
+
+export type PagamentoRegistrado = components['schemas']['PagamentoRegistrado'];
+
+/**
+ * `1i`/`7c` — sem `divida_id`, abate da mais antiga primeiro (RN-081); com ela, só daquela
+ * (RN-085).
+ */
+export function registrarPagamento(
+  devedorId: string,
+  pedido: components['schemas']['PedidoDePagamento'],
+): Promise<PagamentoRegistrado> {
+  return chamar<PagamentoRegistrado>(`/devedores/${encodeURIComponent(devedorId)}/pagamentos`, 'POST', pedido);
+}
+
+/** Marca como quitado: a pessoa toda, ou uma dívida só. */
+export function quitar(alvo: { devedor: string } | { divida: string }): Promise<PagamentoRegistrado> {
+  const caminho = 'devedor' in alvo ? `/devedores/${encodeURIComponent(alvo.devedor)}` : `/dividas/${encodeURIComponent(alvo.divida)}`;
+  return chamar<PagamentoRegistrado>(`${caminho}/quitar`, 'POST');
+}
+
+/** RN-120 — desfaz a última ação, dentro dos 5 minutos. */
+export function desfazer(journalId: string): Promise<void> {
+  return chamar<void>(`/journal/${encodeURIComponent(journalId)}/desfazer`, 'POST');
+}

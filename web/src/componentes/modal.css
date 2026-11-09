@@ -23,3 +23,5 @@
   align-items: center; justify-content: center; cursor: pointer; flex: none;
 }
 .modal__fechar .icone { font-size: 20px; }
+.modal__cabeca[data-com-subtitulo='true'] { align-items: flex-start; }
+.modal__subtitulo { font: 600 14px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); margin-top: 4px; }

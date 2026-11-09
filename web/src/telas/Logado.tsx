@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { detalharDevedor, listarDevedores, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
+import { desfazer, detalharDevedor, listarDevedores, type PagamentoRegistrado, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
 import type { Perfil } from '../api/sessao';
 import { Casca, type Aba } from '../componentes/Casca';
 import { useFaixa } from '../componentes/useFaixa';
 import { Detalhe } from './Detalhe';
 import { Carregando, ErroDoServidor } from './Estados';
 import { SEM_INTERNET } from '../api/sessao';
+import { reais } from '../formato';
 import { NovaDivida } from './NovaDivida';
+import { Pagamento } from './Pagamento';
+import { Quitar } from './Quitar';
 import { Toast } from './Toast';
 import { Busca, Inicio, type Filtro } from './Inicio';
 
@@ -24,11 +27,14 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [semInternet, setSemInternet] = useState(!navigator.onLine);
-  /** O modal aberto; `null` com nenhum. */
-  const [modal, setModal] = useState<'nova' | null>(null);
+  /** O modal aberto; `null` com nenhum. Em `quitar`, `'tudo'` ou o id da dívida. */
+  const [modal, setModal] = useState<'nova' | 'pagar' | { quitar: string } | null>(null);
   const [detalhe, setDetalhe] = useState<DadosDoDetalhe | null>(null);
   const [toast, setToast] = useState('');
-  const sumir = useCallback(() => setToast(''), []);
+  /** O journal da última ação: o "Desfazer" do toast (RN-120). */
+  const [journal, setJournal] = useState<string | null>(null);
+  const sumir = useCallback(() => (setToast(''), setJournal(null)), []);
+  const avisar = (mensagem: string, desfazivel: string | null = null) => (setToast(mensagem), setJournal(desfazivel));
   /** Sobe a cada escrita: a lista e o painel leem de novo, sem o esqueleto piscar. */
   const [versao, setVersao] = useState(0);
 
@@ -90,7 +96,7 @@ export function Logado({ perfil }: { perfil: Perfil }) {
       : null;
   const comDetalhe = !!selecionado;
   // Sem internet dá pra consultar, não dá pra anotar (desenho, "Sem internet").
-  const abrirNova = () => (semInternet ? setToast(SEM_INTERNET) : setModal('nova'));
+  const abrirNova = () => (semInternet ? avisar(SEM_INTERNET) : setModal('nova'));
 
   let conteudo;
   if (estado === 'carregando') conteudo = <Carregando />;
@@ -115,22 +121,49 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   // ponytail: provisório — Quitados, Resumo e Ajustes entram nas próximas telas.
   else conteudo = <p>Tela “{aba}” ainda não implementada.</p>;
 
-  // ponytail: as ações do painel (pagar, quitar, menu, editar, apagar) entram nas próximas telas.
+  // ponytail: o menu, editar e apagar entram nas próximas telas.
   const nada = () => undefined;
+  // Sem internet dá pra consultar, não dá pra anotar.
+  const escrever = (abrir: () => void) => () => (semInternet ? avisar(SEM_INTERNET) : abrir());
+
+  /** Depois de pagar ou quitar: o painel já vem atualizado na resposta; a lista é lida de novo. */
+  function depoisDeAbater(r: PagamentoRegistrado, mensagem: (aindaDeve: boolean) => string) {
+    const aindaDeve = r.devedor.dividas.some((d) => !d.quitada_em);
+    setModal(null);
+    if (aindaDeve) setDetalhe(r.devedor);
+    else setSelecionado(null);
+    setVersao((v) => v + 1);
+    avisar(mensagem(aindaDeve), r.desfazer.journal_id);
+  }
+
+  async function desfazerUltima() {
+    const id = journal!;
+    sumir();
+    try {
+      await desfazer(id);
+      setVersao((v) => v + 1);
+      avisar('Desfeito');
+    } catch (falha) {
+      avisar((falha as Error).message);
+    }
+  }
   const painel =
     detalhe && detalhe.id === selecionado && detalhe.dividas.some((d) => !d.quitada_em) ? (
       <Detalhe
         detalhe={detalhe}
         fechar={() => setSelecionado(null)}
         abrirMenu={nada}
-        registrarPagamento={nada}
-        quitar={nada}
+        registrarPagamento={escrever(() => setModal('pagar'))}
+        quitar={escrever(() => {
+          const abertas = detalhe.dividas.filter((d) => !d.quitada_em);
+          setModal({ quitar: abertas.length > 1 ? 'tudo' : abertas[0].id });
+        })}
         editar={nada}
         apagar={nada}
         cobrar={() => {
           // A mensagem vem pronta da API, a mesma do app: o envio é de quem cobra.
           window.open('https://wa.me/?text=' + encodeURIComponent(detalhe.mensagem_de_cobranca), '_blank', 'noopener');
-          setToast('Mensagem pronta no WhatsApp');
+          avisar('Mensagem pronta no WhatsApp');
         }}
       />
     ) : undefined;
@@ -167,11 +200,28 @@ export function Logado({ perfil }: { perfil: Perfil }) {
           setFiltro('todos');
           setSelecionado(larga || jaDevia ? d.id : null);
           setVersao((v) => v + 1);
-          setToast(`Dívida de ${d.nome} anotada`);
+          avisar(`Dívida de ${d.nome} anotada`);
         }}
       />
     )}
-    {toast && <Toast mensagem={toast} aoSumir={sumir} />}
+    {modal === 'pagar' && detalhe && (
+      <Pagamento
+        detalhe={detalhe}
+        fechar={() => setModal(null)}
+        aoAnotar={(r, valor) =>
+          depoisDeAbater(r, (aindaDeve) => (aindaDeve ? `Pagamento de ${reais(valor)} anotado` : `${r.devedor.nome} quitou tudo`))
+        }
+      />
+    )}
+    {modal && typeof modal === 'object' && detalhe && (
+      <Quitar
+        detalhe={detalhe}
+        alvo={modal.quitar}
+        fechar={() => setModal(null)}
+        aoQuitar={(r) => depoisDeAbater(r, (aindaDeve) => (aindaDeve ? 'Dívida foi pra Quitados' : `${r.devedor.nome} foi pra Quitados`))}
+      />
+    )}
+    {toast && <Toast mensagem={toast} aoSumir={sumir} desfazer={journal ? desfazerUltima : undefined} />}
     </>
   );
 }

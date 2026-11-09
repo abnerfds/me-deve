@@ -242,4 +242,85 @@ describe('App logado', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('complementary')).toBeInTheDocument();
   });
+
+  it('pagar: anota, avisa com Desfazer, e desfazer volta atrás (RN-120)', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const pago = detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura', total_pago_centavos: 1000, total_pago_formatado: 'R$ 10,00' });
+    vi.spyOn(dados, 'registrarPagamento').mockResolvedValue({ devedor: pago, desfazer: { journal_id: 'j1', expira_em: 'x' }, quitado_centavos: 0, quitado_formatado: '', quitou: false });
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValueOnce(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' })).mockResolvedValue(pago);
+    const desfazer = vi.spyOn(dados, 'desfazer').mockResolvedValueOnce().mockRejectedValueOnce(new Error('Passou o tempo de desfazer'));
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
+    await userEvent.type(screen.getByLabelText('Valor do pagamento'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
+
+    expect(await screen.findByText('Pagamento de R$ 10,00 anotado')).toBeInTheDocument();
+    expect(screen.getByText('Recebi R$ 10,00 de R$ 1.200,00')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    expect(desfazer).toHaveBeenCalledWith('j1');
+    expect(await screen.findByText('Desfeito')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar pagamento' }));
+    await userEvent.type(screen.getByLabelText('Valor do pagamento'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    expect(await screen.findByText('Passou o tempo de desfazer')).toBeInTheDocument();
+  });
+
+  it('pagar tudo: "quitou tudo" e o painel fecha', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const quitado = detalhe([divida({ quitada_em: '2026-11-09' })], { id: 'Rafa Moura', nome: 'Rafa Moura' });
+    vi.spyOn(dados, 'registrarPagamento').mockResolvedValue({ devedor: quitado, desfazer: { journal_id: 'j', expira_em: 'x' }, quitado_centavos: 0, quitado_formatado: '', quitou: true });
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Tudo/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar pagamento' }));
+    expect(await screen.findByText('Rafa Moura quitou tudo')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('quitar: uma dívida, ou tudo de quem tem várias', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const resposta = (dividas: ReturnType<typeof divida>[]) => ({ devedor: detalhe(dividas, { id: 'Rafa Moura', nome: 'Rafa Moura' }), desfazer: { journal_id: 'j', expira_em: 'x' }, quitado_centavos: 0, quitado_formatado: '', quitou: true });
+    const quitar = vi.spyOn(dados, 'quitar').mockResolvedValueOnce(resposta([divida({ id: 'b' })])).mockResolvedValueOnce(resposta([]));
+    vi.spyOn(dados, 'detalharDevedor')
+      .mockResolvedValueOnce(detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }))
+      .mockResolvedValue(detalhe([divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar tudo como quitado' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marcar tudo como quitado' }).at(-1)!);
+    expect(quitar).toHaveBeenCalledWith({ devedor: 'Rafa Moura' });
+    expect(await screen.findByText('Dívida foi pra Quitados')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar como quitado' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marcar como quitado' }).at(-1)!);
+    expect(quitar).toHaveBeenLastCalledWith({ divida: 'b' });
+    expect(await screen.findByText('Rafa Moura foi pra Quitados')).toBeInTheDocument();
+  });
+
+  it('sem internet, pagar e quitar avisam em vez de abrir; os modais fecham pelo X', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar como quitado' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    act(() => void window.dispatchEvent(new Event('offline')));
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar pagamento' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Marcar como quitado' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Sem internet. Tente de novo quando a conexão voltar.')).toBeInTheDocument();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+  });
 });
