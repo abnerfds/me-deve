@@ -83,7 +83,10 @@ def pagamentos_da_divida(
             saldo_apos_formatado=dinheiro.formatar_reais(saldo_apos[str(p.identificador)]),
             desfeito=False,
             origem=p.origem,
-            quitacao=str(p.identificador) in de_quitacao,
+            # A marca vale enquanto a dívida está quitada: editado a ponto de reabrir a dívida,
+            # ele já não é o pagamento que a acertou; e mexer num pagamento da quitação não tira
+            # a marca dos outros (a entrada encerrada vale para o desfazer, não para a marca).
+            quitacao=str(p.identificador) in de_quitacao and divida.quitada_em is not None,
             desfazer=_desfazer(str(p.identificador), desfaziveis),
         )
         for p in ordenados

@@ -488,25 +488,28 @@ async def test_quitados_traz_o_cartao_de_quem_acabou_de_entrar(
 ) -> None:
     """`52k` — um cartão por pessoa que a quitação pôs em Quitados, o mais novo em cima."""
     carlos = await _carlos(cliente, marina, com_lanche=True)
-    bia = (
-        await cliente.post(
-            "/dividas",
-            json={"nome": "Bia", "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
-            headers=marina.cabecalho,
-        )
-    ).json()
     quitado = (
         await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
     ).json()
-    depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=1))
-    aplicacao.dependency_overrides[obter_relogio] = lambda: depois
-    await cliente.post(f"/devedores/{bia['id']}/quitar", headers=marina.cabecalho)
+    # Mais três pessoas, quitadas um minuto depois uma da outra: pelo id, a ordem certa sairia
+    # 1 vez em 24.
+    for minuto, nome in enumerate(["Dani", "Edu", "Bia"], start=1):
+        pessoa = (
+            await cliente.post(
+                "/dividas",
+                json={"nome": nome, "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
+                headers=marina.cabecalho,
+            )
+        ).json()
+        relogio = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=minuto))
+        aplicacao.dependency_overrides[obter_relogio] = lambda relogio=relogio: relogio
+        await cliente.post(f"/devedores/{pessoa['id']}/quitar", headers=marina.cabecalho)
 
     cartoes = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()[
         "quitacoes_recentes"
     ]
-    assert [c["nome"] for c in cartoes] == ["Bia", "Carlos Silva"]
-    da_bia, do_carlos = cartoes
+    assert [c["nome"] for c in cartoes] == ["Bia", "Edu", "Dani", "Carlos Silva"]
+    da_bia, *_, do_carlos = cartoes
     assert da_bia["quantidade"] == 1
     assert da_bia["divida"] == {
         "descricao": None,
@@ -517,7 +520,7 @@ async def test_quitados_traz_o_cartao_de_quem_acabou_de_entrar(
     assert do_carlos["divida"] is None
     assert do_carlos["journal_id"] == quitado["desfazer"]["journal_id"]
 
-    tarde = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=7))
+    tarde = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=10))
     aplicacao.dependency_overrides[obter_relogio] = lambda: tarde
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     assert quitados["quitacoes_recentes"] == []
@@ -811,3 +814,92 @@ async def test_o_pagamento_de_quitacao_editado_deixa_de_ser_quitacao(
     )
     (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
     assert not linha["quitacao"]
+
+
+async def test_o_cartao_diz_quantas_a_quitacao_deixou_em_aberto(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`52l` — o texto sai do resultado da ação: uma dívida anotada depois não muda o número."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    conserto = (await _dividas(await _detalhe(cliente, marina, carlos)))["Conserto do carro"]
+    await cliente.post(f"/dividas/{conserto['id']}/quitar", headers=marina.cabecalho)
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"]["abertas_depois"] == 1
+
+    ana = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Ana", "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    await cliente.post(f"/devedores/{ana['id']}/quitar", headers=marina.cabecalho)
+    # Uma dívida nova para a Ana, dentro da janela: o resultado da quitação não muda.
+    await cliente.post(
+        "/dividas",
+        json={"nome": "Ana", "valor_centavos": 1000, "emprestado_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    assert (await _detalhe(cliente, marina, ana))["quitacao_recente"]["abertas_depois"] == 0
+
+
+async def test_quem_entrou_em_quitados_por_um_pagamento_nao_ganha_o_cartao(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """`52k` — a quitação que deixou dívida em aberto não pôs a pessoa em Quitados."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    conserto = (await _dividas(await _detalhe(cliente, marina, carlos)))["Conserto do carro"]
+    await cliente.post(f"/dividas/{conserto['id']}/quitar", headers=marina.cabecalho)
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 3000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    assert [d["nome"] for d in quitados["devedores"]] == ["Carlos Silva"]
+    assert quitados["quitacoes_recentes"] == []
+
+
+async def test_mexer_num_pagamento_da_quitacao_nao_tira_a_marca_dos_outros(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-201 — a entrada encerrada vale para o desfazer; a marca é de cada pagamento."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    dividas = await _dividas(await _detalhe(cliente, marina, carlos))
+    (do_conserto,) = dividas["Conserto do carro"]["pagamentos"]
+    await cliente.patch(
+        f"/pagamentos/{do_conserto['id']}", json={"pago_em": "2026-08-26"}, headers=marina.cabecalho
+    )
+
+    dividas = await _dividas(await _detalhe(cliente, marina, carlos))
+    (do_lanche,) = dividas["Lanche"]["pagamentos"]
+    assert do_lanche["quitacao"]
+
+
+async def test_apagar_uma_pessoa_encerra_todos_os_desfazeres_dela(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — os pagamentos de entradas diferentes, todos de uma vez."""
+    bia = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Bia", "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    journais = []
+    for valor in (1000, 2000):
+        pago = (
+            await cliente.post(
+                f"/devedores/{bia['id']}/pagamentos",
+                json={"valor_centavos": valor, "pago_em": "2026-08-27"},
+                headers=marina.cabecalho,
+            )
+        ).json()
+        journais.append(pago["desfazer"]["journal_id"])
+    await cliente.delete(f"/devedores/{bia['id']}", headers=marina.cabecalho)
+
+    for jid in journais:
+        recusa = await cliente.post(f"/journal/{jid}/desfazer", headers=marina.cabecalho)
+        assert recusa.status_code == 410

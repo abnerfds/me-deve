@@ -13,11 +13,14 @@ part of medeve_api;
 class QuitacaoDesfazivel {
   /// Returns a new [QuitacaoDesfazivel] instance.
   QuitacaoDesfazivel({
+    this.abertasDepois,
     this.dividas = const [],
     required this.expiraEm,
     required this.journalId,
     required this.valorFormatado,
   });
+
+  int? abertasDepois;
 
   List<String> dividas;
 
@@ -29,6 +32,7 @@ class QuitacaoDesfazivel {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is QuitacaoDesfazivel &&
+    other.abertasDepois == abertasDepois &&
     _deepEquality.equals(other.dividas, dividas) &&
     other.expiraEm == expiraEm &&
     other.journalId == journalId &&
@@ -37,16 +41,22 @@ class QuitacaoDesfazivel {
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (abertasDepois == null ? 0 : abertasDepois!.hashCode) +
     (dividas.hashCode) +
     (expiraEm.hashCode) +
     (journalId.hashCode) +
     (valorFormatado.hashCode);
 
   @override
-  String toString() => 'QuitacaoDesfazivel[dividas=$dividas, expiraEm=$expiraEm, journalId=$journalId, valorFormatado=$valorFormatado]';
+  String toString() => 'QuitacaoDesfazivel[abertasDepois=$abertasDepois, dividas=$dividas, expiraEm=$expiraEm, journalId=$journalId, valorFormatado=$valorFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.abertasDepois != null) {
+      json[r'abertas_depois'] = this.abertasDepois;
+    } else {
+      json[r'abertas_depois'] = null;
+    }
       json[r'dividas'] = this.dividas;
       json[r'expira_em'] = this.expiraEm.toUtc().toIso8601String();
       json[r'journal_id'] = this.journalId;
@@ -77,6 +87,7 @@ class QuitacaoDesfazivel {
       }());
 
       return QuitacaoDesfazivel(
+        abertasDepois: mapValueOfType<int>(json, r'abertas_depois'),
         dividas: json[r'dividas'] is Iterable
             ? (json[r'dividas'] as Iterable).cast<String>().toList(growable: false)
             : const [],

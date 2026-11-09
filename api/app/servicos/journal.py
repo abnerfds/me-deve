@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, NamedTuple
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects import postgresql
@@ -82,9 +82,21 @@ async def desfaziveis_por_pagamento(
     return desfaziveis
 
 
+class QuitacaoNoJournal(NamedTuple):
+    """Uma quitação que ainda pode ser desfeita, como o journal a guardou."""
+
+    journal_id: uuid.UUID
+    expira_em: datetime
+    pagamentos: list[str]
+    #: `52l` — quantas dívidas a ação deixou em aberto. O texto do cartão sai daqui, e não da
+    #: contagem de agora: uma dívida anotada depois faria o cartão dizer "continua em aberto"
+    #: de algo que nem existia. Nulo nas quitações de antes de o número ser guardado.
+    abertas_depois: int | None
+
+
 async def quitacoes_desfaziveis(
     sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime, configuracoes: Configuracoes
-) -> list[tuple[uuid.UUID, datetime, list[str]]]:
+) -> list[QuitacaoNoJournal]:
     """`52h` — as quitações que ainda podem ser desfeitas: journal, fim da janela e pagamentos.
 
     Da mais nova para a mais antiga.
@@ -101,10 +113,13 @@ async def quitacoes_desfaziveis(
         )
         .order_by(tabelas.JournalAcao.criado_em.desc())
     )
-    desfaziveis: list[tuple[uuid.UUID, datetime, list[str]]] = []
+    desfaziveis: list[QuitacaoNoJournal] = []
     for acao in acoes:
         pagamentos: list[str] = acao.payload_reversao["pagamentos"]  # type: ignore[assignment]
-        desfaziveis.append((acao.id, expira_em(acao, configuracoes), pagamentos))
+        abertas: int | None = acao.payload_reversao.get("abertas_depois")  # type: ignore[assignment]
+        desfaziveis.append(
+            QuitacaoNoJournal(acao.id, expira_em(acao, configuracoes), pagamentos, abertas)
+        )
     return desfaziveis
 
 
@@ -118,8 +133,6 @@ async def pagamentos_de_quitacao(sessao: AsyncSession, usuario_id: uuid.UUID) ->
         select(tabelas.JournalAcao.payload_reversao).where(
             tabelas.JournalAcao.usuario_id == usuario_id,
             tabelas.JournalAcao.tipo == TipoDeAcao.QUITACAO.value,
-            # RN-200 — editado depois (ou movido de pessoa), já não é o pagamento de quitação.
-            tabelas.JournalAcao.encerrado_em.is_(None),
         )
     )
     ids: set[str] = set()

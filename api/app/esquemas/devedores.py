@@ -197,8 +197,11 @@ class QuitacaoDesfazivel(BaseModel):
     expira_em: datetime
     #: O que faltava no momento da quitação: "Os R$ 430,00 que faltavam…".
     valor_formatado: str
-    #: As dívidas quitadas por ela; o app diz qual foi, ou quantas, e se sobrou alguma em aberto.
+    #: As dívidas quitadas por ela; o app diz qual foi, ou quantas.
     dividas: list[str]
+    #: `52l` — quantas a ação deixou em aberto: o texto sai do resultado, não da contagem de
+    #: agora. Nulo nas quitações de antes de o número ser guardado.
+    abertas_depois: int | None = None
 
 
 class DetalheDoDevedor(BaseModel):

@@ -2447,6 +2447,17 @@
       "QuitacaoDesfazivel": {
         "description": "`52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, por um cartão só (RN-201).",
         "properties": {
+          "abertas_depois": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abertas Depois"
+          },
           "dividas": {
             "items": {
               "type": "string"

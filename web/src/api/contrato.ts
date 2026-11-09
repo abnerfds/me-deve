@@ -2072,6 +2072,8 @@ export interface components {
          * @description `52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, por um cartão só (RN-201).
          */
         QuitacaoDesfazivel: {
+            /** Abertas Depois */
+            abertas_depois?: number | null;
             /** Dividas */
             dividas: string[];
             /**

@@ -10,7 +10,7 @@ import unicodedata
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.exc import IntegrityError
@@ -190,7 +190,9 @@ async def _quitacoes_nos_quitados(
     cartoes: list[esquemas.QuitacaoNosQuitados] = []
     for devedor in quitados:
         recente = _quitacao_recente(devedor, quitacoes)
-        if recente is None:
+        # Só a quitação que pôs a pessoa aqui: a que deixou alguma em aberto não pôs — quem
+        # entrou depois, por um pagamento comum, não ganha cartão de desfazer a quitação.
+        if recente is None or recente.abertas_depois:
             continue
         unica = (
             next(d for d in devedor.dividas if str(d.identificador) == recente.dividas[0])
@@ -217,7 +219,7 @@ async def _quitacoes_nos_quitados(
 
 
 def _quitacao_recente(
-    devedor: Devedor, quitacoes: Sequence[tuple[uuid.UUID, datetime, list[str]]]
+    devedor: Devedor, quitacoes: Sequence[journal.QuitacaoNoJournal]
 ) -> esquemas.QuitacaoDesfazivel | None:
     """`52h` — a quitação mais nova desta pessoa que ainda pode ser desfeita."""
     da_divida = {
@@ -226,18 +228,19 @@ def _quitacao_recente(
         for p in divida.pagamentos
         if p.vale
     }
-    for journal_id, expira, pagamentos in quitacoes:
-        achados = [da_divida[p] for p in pagamentos if p in da_divida]
+    for quitacao in quitacoes:
+        achados = [da_divida[p] for p in quitacao.pagamentos if p in da_divida]
         # Só a quitação que ainda vale: se uma dívida dela voltou a dever (um pagamento de antes
         # foi desfeito), o cartão diria "quitada" de quem não está.
         if not achados or any(divida.quitada_em is None for divida, _ in achados):
             continue
         valor = sum(p.valor_centavos for _, p in achados)
         return esquemas.QuitacaoDesfazivel(
-            journal_id=str(journal_id),
-            expira_em=expira,
+            journal_id=str(quitacao.journal_id),
+            expira_em=quitacao.expira_em,
             valor_formatado=dinheiro.formatar_reais(valor),
             dividas=[str(divida.identificador) for divida, _ in achados],
+            abertas_depois=quitacao.abertas_depois,
         )
     return None
 
@@ -700,7 +703,8 @@ async def quitar(
         sessao,
         usuario_id,
         journal.TipoDeAcao.QUITACAO,
-        {"pagamentos": criados},
+        # `52l` — o resultado da ação vai junto: quantas ela deixou em aberto.
+        {"pagamentos": criados, "abertas_depois": len(devedor.dividas_abertas()) - len(alvos)},
         relogio.agora(),
     )
 
