@@ -16,6 +16,7 @@ import 'package:medeve/dados/links.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/design/componentes/acompanhamento.dart';
+import 'package:medeve/design/componentes/botoes.dart' show BotaoMeDeve;
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/dados/sessao.dart';
@@ -1022,7 +1023,10 @@ void main() {
       await tester.pumpWidget(montar(api).arvore);
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
-      await tester.pumpAndSettle();
+      // Tempo contado, e não `pumpAndSettle`: o esqueleto pulsa, e o `pumpAndSettle` avançaria o
+      // relógio até qualquer teto disparar — um minuto de espera passaria igual.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 650));
       expect(find.text('Registrar pagamento'), findsOneWidget);
       expect(find.byType(LinhaDeAcompanhamento), findsNothing);
 
@@ -1062,6 +1066,39 @@ void main() {
       expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
       api.soltar(rota);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('o rodapé fica travado até o detalhe novo chegar — sem pagar duas vezes', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await abrirDetalhe(tester, api);
+      api.segurar('GET /devedores/dev-1');
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // O sheet fechou e o detalhe novo ainda não chegou: o segundo toque não abre outro.
+      await tester.tap(find.byType(BotaoMeDeve).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SheetDePagamento), findsNothing);
+
+      api.soltar('GET /devedores/dev-1');
+      await tester.pumpAndSettle();
+      expect(api.chamadas.where((c) => c == 'POST /devedores/dev-1/pagamentos'), hasLength(1));
+      expect(find.text('Desfazer'), findsOneWidget);
     });
 
     testWidgets('`47a` — uma falha passageira só da linha não apaga a linha certa', (tester) async {

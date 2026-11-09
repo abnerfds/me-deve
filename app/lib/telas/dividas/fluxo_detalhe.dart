@@ -136,14 +136,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   /// Apoia-se em [_comRetorno] para a trava de "uma ação por vez" morar num lugar só: dois
   /// toques rápidos em "Marcar como quitado" mandavam a segunda chamada bater em RN-055, e o
   /// toast de erro substituía o de sucesso — levando junto o "Desfazer" da quitação que deu certo.
+  ///
+  /// A recarga mora **dentro** da trava: fora dela, entre a escrita entrar e o detalhe novo
+  /// chegar, o rodapé voltava a aceitar toques sobre o saldo velho.
   Future<bool> _executar(Future<void> Function() acao) async {
     final feito = await _comRetorno<bool>(() async {
       await acao();
+      await _carregar();
       return true;
     });
-    if (feito != true) return false;
-    await _carregar();
-    return true;
+    return feito == true;
   }
 
   void _avisar(String mensagem, {String? journalId}) {
@@ -203,7 +205,13 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     );
     if (feito == null || !mounted) return;
 
-    await _carregar();
+    // Com a tela travada até o detalhe novo chegar: o sheet já fechou, e com o saldo velho e
+    // "Registrar pagamento" ativo, quem achava que não tinha dado certo pagava de novo — e o
+    // servidor aceitava os dois.
+    await _comRetorno<bool>(() async {
+      await _carregar();
+      return true;
+    });
     if (!mounted) return;
 
     await widget.aoRegistrarPagamento?.call(quitou: feito.resposta.quitou);
