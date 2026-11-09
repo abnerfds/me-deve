@@ -925,3 +925,49 @@ async def test_quitada_de_novo_por_pagamento_comum_nao_traz_a_quitacao_de_volta(
     assert not any(linha["quitacao"] for linha in _linhas(detalhe))
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     assert quitados["quitacoes_recentes"] == []
+
+
+async def test_quem_sai_e_volta_por_pagamento_nao_ganha_o_desfazer_da_quitacao(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """`52k` — entrou em Quitados pelo pagamento comum, não pela quitação de antes."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    for minuto, passo in enumerate(["divida", "pagamento"], start=1):
+        relogio = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=minuto))
+        aplicacao.dependency_overrides[obter_relogio] = lambda relogio=relogio: relogio
+        if passo == "divida":
+            await cliente.post("/dividas", json=LANCHE, headers=marina.cabecalho)
+        else:
+            await cliente.post(
+                f"/devedores/{carlos['id']}/pagamentos",
+                json={"valor_centavos": 3000, "pago_em": "2026-08-27"},
+                headers=marina.cabecalho,
+            )
+
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    assert [d["nome"] for d in quitados["devedores"]] == ["Carlos Silva"]
+    assert quitados["quitacoes_recentes"] == []
+
+
+async def test_reaberta_uma_das_duas_a_quitacao_inteira_deixa_de_valer(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """RN-201 — quitação de duas dívidas: basta uma ter sido quitada de novo por outro pagamento."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    lanche = (await _dividas(await _detalhe(cliente, marina, carlos)))["Lanche"]
+    await cliente.patch(
+        f"/dividas/{lanche['id']}", json={"valor_centavos": 5000}, headers=marina.cabecalho
+    )
+    depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=1))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: depois
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 2000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    assert quitados["quitacoes_recentes"] == []

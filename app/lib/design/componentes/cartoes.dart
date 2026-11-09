@@ -75,7 +75,9 @@ class Avatar extends StatelessWidget {
         this.fundo ??
         (atrasado
             ? context.cores.containerVermelho
-            : (verde ? context.cores.containerVerde : context.cores.divisor));
+            // `27a`/`27b`/`27e` — o disco verde é o `discoVerde` (#1F5A30 no escuro, não o
+            // container), como o `52d` registrou para o `16e`.
+            : (verde ? context.cores.discoVerde : context.cores.divisor));
     final tinta = atrasado
         ? context.cores.erro
         : (verde ? context.cores.acao : context.cores.texto);

@@ -1847,3 +1847,10 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN82 [BAIXA] O pagamento de quitação com a data editada mantém a marca "quitação" — ele segue
   sendo o que quitou. O endpoint de desfazer de uma quitação que já não vale (reaberta e quitada de
   novo) ainda aceita, se alguém o chamar por uma tela velha.
+- [x] AN83 [BAIXA] Quem saía de Quitados (dívida nova) e voltava por um pagamento comum ganhava o
+  "Desfazer quitação": o cartão agora exige que nenhum pagamento da pessoa seja posterior.
+- [x] AN84 [MÉDIA] Quitação de duas dívidas com só uma reaberta e quitada de novo: sem teste.
+- [x] AN55 O disco verde do avatar no escuro é o `discoVerde` (#1F5A30).
+- [ ] AN85 [desenho] Perguntado ao Claude Design: o toque na faixa fora do botão (hoje abre a
+  pessoa), o botão quebrado à esquerda ou à direita, o degradê sempre ou só quando há mais, e o
+  disco do ✓ sobre o realce no escuro (hoje `superficie`).

@@ -10,7 +10,7 @@ import unicodedata
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.exc import IntegrityError
@@ -20,7 +20,7 @@ from app.configuracoes import Configuracoes
 from app.dominio import dinheiro, modelos, ordenacao, rateio, validacoes
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.modelos import Devedor, StatusDivida
-from app.dominio.relogio import Relogio
+from app.dominio.relogio import INSTANTE_MINIMO, Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
 from app.servicos import acompanhamento, apresentacao, journal
@@ -190,9 +190,10 @@ async def _quitacoes_nos_quitados(
     cartoes: list[esquemas.QuitacaoNosQuitados] = []
     for devedor in quitados:
         recente = _quitacao_recente(devedor, quitacoes)
-        # Só a quitação que pôs a pessoa aqui: a que deixou alguma em aberto não pôs — quem
-        # entrou depois, por um pagamento comum, não ganha cartão de desfazer a quitação.
-        if recente is None or recente.abertas_depois:
+        # Só a quitação que pôs a pessoa aqui: a que deixou alguma em aberto não pôs, e nem a que
+        # veio antes de outro pagamento — quem saiu (dívida nova) e voltou por um pagamento
+        # comum entrou por ele, e não ganha cartão de desfazer a quitação.
+        if recente is None or recente.abertas_depois or not _foi_a_ultima(devedor, recente):
             continue
         cartoes.append(
             esquemas.QuitacaoNosQuitados(
@@ -202,6 +203,21 @@ async def _quitacoes_nos_quitados(
             )
         )
     return cartoes
+
+
+def _foi_a_ultima(devedor: Devedor, quitacao: esquemas.QuitacaoDesfazivel) -> bool:
+    """Nenhum pagamento da pessoa foi anotado depois dos desta quitação."""
+
+    def momentos(so_dela: bool) -> list[datetime]:
+        return [
+            p.criado_em or INSTANTE_MINIMO
+            for d in devedor.dividas
+            if not so_dela or str(d.identificador) in quitacao.dividas
+            for p in d.pagamentos
+            if p.vale
+        ]
+
+    return max(momentos(so_dela=False)) <= max(momentos(so_dela=True))
 
 
 def _quitacao_recente(
