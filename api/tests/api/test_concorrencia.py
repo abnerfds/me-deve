@@ -27,6 +27,7 @@ from app.dependencias import (
     obter_sessao,
     obter_verificador_do_play,
 )
+from app.dominio.erros import ForaDoPrazo
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, seguranca, tabelas
@@ -34,6 +35,7 @@ from app.infra.email import CorreioSilencioso
 from app.infra.play import CompraDoPlay
 from app.principal import criar_app
 from app.servicos import devedores as servico
+from app.servicos import journal
 from tests.api.conftest import SEGREDO_DE_TESTE, VerificadorRoteirizado
 from tests.dominio import cenario
 from tests.teo.roteiro import ProvedorRoteirizado, chamar, falar
@@ -186,6 +188,113 @@ async def test_dois_pagamentos_simultaneos_nao_ultrapassam_a_divida(
         devedor = await repositorio.carregar_devedor(sessao, usuario_id, uuid.UUID(devedor_id))
         assert devedor.total_pago == 10000
         assert devedor.total_aberto == 0
+    finally:
+        await _encerrar(duas_sessoes)
+        await _limpar(duas_sessoes, usuario_id)
+
+
+async def test_o_desfazer_espera_a_edicao_do_mesmo_pagamento(
+    clientes: tuple[AsyncClient, AsyncClient],
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> None:
+    """RN-200 — sem a trava do devedor, o desfazer conferia a entrada antes de a edição commitar
+    e passava depois dela: o pagamento editado saía desfeito, e o encerramento não valia nada."""
+    um, _ = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
+    primeira, segunda = duas_sessoes
+    try:
+        criada = (
+            await um.post(
+                "/dividas",
+                json={
+                    "nome": "Carlos Silva",
+                    "valor_centavos": 10000,
+                    "emprestado_em": "2026-06-02",
+                },
+                headers=cabecalho,
+            )
+        ).json()
+        registro = (
+            await um.post(
+                f"/devedores/{criada['id']}/pagamentos",
+                json={"valor_centavos": 3000, "pago_em": "2026-08-27"},
+                headers=cabecalho,
+            )
+        ).json()
+        pagamento_id = uuid.UUID(registro["devedor"]["dividas"][0]["pagamentos"][0]["id"])
+        journal_id = uuid.UUID(registro["desfazer"]["journal_id"])
+
+        # A edição entra e segura a transação aberta.
+        await servico.editar_pagamento(
+            primeira,
+            usuario_id,
+            pagamento_id,
+            esquemas.PedidoDeEdicaoDePagamento(valor_centavos=2500),
+            relogio,
+        )
+        desfazer = asyncio.create_task(
+            journal.desfazer(segunda, usuario_id, journal_id, relogio.agora(), configuracoes)
+        )
+        await asyncio.sleep(0.5)
+        assert not desfazer.done(), "o desfazer tinha de esperar a edição"
+
+        await primeira.commit()
+        with pytest.raises(ForaDoPrazo):
+            await desfazer
+    finally:
+        await _encerrar(duas_sessoes)
+        await _limpar(duas_sessoes, usuario_id)
+
+
+async def test_o_desfazer_trava_o_devedor_antes_da_entrada(
+    clientes: tuple[AsyncClient, AsyncClient],
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> None:
+    """RN-200 — a ordem das travas é a da edição: devedor, depois entrada.
+
+    O salvar de `11d` grava o pagamento e depois encerra a entrada; um desfazer que travasse a
+    entrada primeiro e esperasse o pagamento fecharia o ciclo, e o Postgres derrubaria um dos
+    dois com deadlock (500).
+    """
+    um, _ = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
+    primeira, segunda = duas_sessoes
+    try:
+        criada = (
+            await um.post(
+                "/dividas",
+                json={
+                    "nome": "Carlos Silva",
+                    "valor_centavos": 10000,
+                    "emprestado_em": "2026-06-02",
+                },
+                headers=cabecalho,
+            )
+        ).json()
+        registro = (
+            await um.post(
+                f"/devedores/{criada['id']}/pagamentos",
+                json={"valor_centavos": 3000, "pago_em": "2026-08-27"},
+                headers=cabecalho,
+            )
+        ).json()
+        journal_id = uuid.UUID(registro["desfazer"]["journal_id"])
+
+        await repositorio.buscar_linha_do_devedor(
+            primeira, usuario_id, uuid.UUID(criada["id"]), travar=True
+        )
+        desfazer = asyncio.create_task(
+            journal.desfazer(segunda, usuario_id, journal_id, relogio.agora(), configuracoes)
+        )
+        await asyncio.sleep(0.5)
+        assert not desfazer.done(), "o desfazer tinha de esperar o devedor"
+
+        await primeira.commit()
+        await desfazer
     finally:
         await _encerrar(duas_sessoes)
         await _limpar(duas_sessoes, usuario_id)

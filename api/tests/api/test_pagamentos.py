@@ -577,3 +577,16 @@ async def test_editar_um_pagamento_rateado_encerra_as_duas_linhas(
 
 async def _detalhe(cliente: AsyncClient, marina: Conta, carlos: Any) -> Any:
     return (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+
+
+async def test_remover_o_pagamento_recente_encerra_o_desfazer(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — sem o pagamento, o desfazer respondia 204 sem mudar nada."""
+    carlos, registro = await _pagar_cem(cliente, marina)
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    await cliente.delete(f"/pagamentos/{linha['id']}", headers=marina.cabecalho)
+
+    jid = registro["desfazer"]["journal_id"]
+    recusa = await cliente.post(f"/journal/{jid}/desfazer", headers=marina.cabecalho)
+    assert recusa.status_code == 410

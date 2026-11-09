@@ -118,6 +118,16 @@ async def desfazer(
     acao = (await sessao.scalars(consulta)).one_or_none()
     if acao is None:
         raise NaoEncontrado
+    tipo = TipoDeAcao(acao.tipo)
+    if tipo in (TipoDeAcao.PAGAMENTO, TipoDeAcao.QUITACAO):
+        # RN-200 — a mesma ordem de travas da edição: o devedor primeiro, depois a entrada.
+        # Sem isto, um desfazer e uma edição simultâneos passavam os dois (o pagamento editado
+        # saía desfeito, e o encerramento valia nada) ou se travavam um ao outro em deadlock.
+        await _travar_devedores(sessao, usuario_id, acao.payload_reversao)
+    # Relida travada: a entrada pode ter sido encerrada ou desfeita enquanto esperava.
+    acao = (
+        await sessao.scalars(consulta.with_for_update().execution_options(populate_existing=True))
+    ).one()
     if (
         acao.revertido_em is not None
         or acao.encerrado_em is not None
@@ -125,7 +135,6 @@ async def desfazer(
     ):
         raise ForaDoPrazo
 
-    tipo = TipoDeAcao(acao.tipo)
     if tipo in (TipoDeAcao.PAGAMENTO, TipoDeAcao.QUITACAO):
         await _reverter_pagamentos(sessao, acao.payload_reversao, agora)
     elif tipo is TipoDeAcao.VENCIMENTO:
@@ -136,6 +145,27 @@ async def desfazer(
     acao.revertido_em = agora
     await sessao.flush()
     return tipo
+
+
+async def _travar_devedores(
+    sessao: AsyncSession, usuario_id: uuid.UUID, payload: dict[str, Any]
+) -> None:
+    """Trava, em ordem de id, os devedores dos pagamentos da entrada (RN-082 pode ter dois)."""
+    identificadores = [uuid.UUID(i) for i in payload["pagamentos"]]
+    dos_pagamentos = (
+        select(tabelas.Divida.devedor_id)
+        .join(tabelas.Pagamento, tabelas.Pagamento.divida_id == tabelas.Divida.id)
+        .where(tabelas.Pagamento.id.in_(identificadores))
+    )
+    await sessao.execute(
+        select(tabelas.Devedor.id)
+        .where(
+            tabelas.Devedor.id.in_(dos_pagamentos),
+            tabelas.Devedor.usuario_id == usuario_id,
+        )
+        .order_by(tabelas.Devedor.id)
+        .with_for_update()
+    )
 
 
 async def _reverter_pagamentos(

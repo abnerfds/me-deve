@@ -447,6 +447,9 @@ async def apagar_pagamento(
     da_divida = await repositorio.buscar_linha_da_divida(sessao, usuario_id, linha.divida_id)
     await repositorio.buscar_linha_do_devedor(sessao, usuario_id, da_divida.devedor_id, travar=True)
 
+    # RN-200 — sem o pagamento, o desfazer dele não tem o que desfazer: respondia 204 sem mudar
+    # nada, e o app dizia "Pagamento desfeito".
+    await journal.encerrar_por_pagamento(sessao, usuario_id, linha.id, relogio.agora())
     await sessao.execute(delete(tabelas.Pagamento).where(tabelas.Pagamento.id == linha.id))
     await sessao.flush()
 
