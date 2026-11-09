@@ -94,12 +94,6 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
     _chaveDoResumo = UniqueKey();
   });
 
-  /// RN-120 — o "Desfazer" tocado no Início depois de sair do detalhe: as abas leem de novo.
-  void _aoMudarForaDoDetalhe() {
-    if (!mounted) return;
-    _recarregarAbas();
-  }
-
   Future<void> _abrir(Widget tela) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => tela));
     if (mounted) _recarregarAbas();
@@ -107,12 +101,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   Future<void> _abrirDevedor(String devedorId) {
     return _abrir(
-      FluxoDoDetalhe(
-        devedorId: devedorId,
-        hoje: _hoje,
-        aoRegistrarPagamento: _contarPagamento,
-        aoMudarDepoisDeFechar: _aoMudarForaDoDetalhe,
-      ),
+      FluxoDoDetalhe(devedorId: devedorId, hoje: _hoje, aoRegistrarPagamento: _contarPagamento),
     );
   }
 
@@ -154,6 +143,8 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   @override
   Widget build(BuildContext context) {
+    // RN-120 — um desfazer tocado depois de sair do detalhe: as abas leem de novo.
+    ref.listen<int>(dadosMudaramProvider, (_, _) => _recarregarAbas());
     // `12f` — a troca de aba é um fade de 150ms. A `ValueKey` é o que faz o `AnimatedSwitcher`
     // reconhecer a troca: sem ela, dois fluxos diferentes passariam por "o mesmo widget".
     return AnimatedSwitcher(

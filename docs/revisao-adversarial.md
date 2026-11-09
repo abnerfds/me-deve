@@ -1689,4 +1689,10 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN13 [BAIXA, antigo] `LinhaDeDivida` estoura na horizontal com fonte linear de 2,0× em 360.
 - [ ] AN14 [BAIXA] O botão do WhatsApp tem 54; o `47a` desenha 50 com borda de 1,5 fora da caixa
   (53 por fora). 1 dp, e o desenho é ambíguo sobre a intenção.
+- [x] AN05e [MÉDIA] Decidir pela tela quem relê depois do desfazer deixava sempre um caso de fora:
+  durante a animação de saída a tela ainda contava como aberta e o Início não relia; com a mesma
+  pessoa reaberta, o detalhe novo ficava com o saldo de antes. Agora o desfazer levanta um sinal
+  (`dadosMudaramProvider`), e quem está na tela relê pela trava.
+- [ ] AN15 [BAIXA, antigo] Com uma ação em voo, o menu `4e` continua abrindo, e o item escolhido é
+  descartado em silêncio pela trava (`_comRetorno` devolve nulo sem aviso).
 

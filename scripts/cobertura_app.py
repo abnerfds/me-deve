@@ -98,7 +98,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 244 → 246 → 244: os dois `if (!mounted) return;` de `_desfazerNaTela` saíram com ele — eram
 #: justamente as guardas que descartavam o desfazer quando a pessoa saía da tela no meio.
-TETO_DE_DISPENSAS = 244
+#:
+#: 244 → 243: o `if (!mounted) return;` de `_aoMudarForaDoDetalhe` saiu com ela — a casca passou a
+#: ouvir o sinal `dadosMudaramProvider` em vez de receber o aviso do detalhe.
+TETO_DE_DISPENSAS = 243
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

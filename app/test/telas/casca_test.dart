@@ -1345,11 +1345,57 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
 
+      // O Início já leu ao fechar o detalhe, antes de o journal responder: conta só o que vem
+      // depois da resposta.
+      final antesDaResposta = api.chamadas.length;
       desfazer.complete();
       await tester.pumpAndSettle();
       expect(find.text('Desfeito'), findsOneWidget);
+      expect(api.chamadas.sublist(antesDaResposta), contains('GET /devedores'));
+    });
+
+    testWidgets('RN-120 — com o desfazer no ar, o rodapé não aceita outra ação', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      final desfazer = api.segurar('POST /journal/j-1/desfazer');
+      await tester.tap(find.text('Desfazer'));
+      await tester.pump();
+      await tester.tap(find.byType(BotaoMeDeve).first, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(SheetDePagamento), findsNothing);
+
+      desfazer.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('RN-120 — o detalhe reaberto da mesma pessoa relê depois do desfazer', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
       final desfez = api.chamadas.indexOf('POST /journal/j-1/desfazer');
-      expect(api.chamadas.sublist(desfez), contains('GET /devedores'));
+      expect(api.chamadas.sublist(desfez), contains('GET /devedores/dev-1'));
     });
 
     testWidgets('RN-121 — sair da tela com o desfazer no ar ainda mostra a recusa', (tester) async {

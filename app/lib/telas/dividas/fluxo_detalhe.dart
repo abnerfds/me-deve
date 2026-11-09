@@ -29,7 +29,6 @@ class FluxoDoDetalhe extends ConsumerStatefulWidget {
     required this.devedorId,
     required this.hoje,
     this.aoRegistrarPagamento,
-    this.aoMudarDepoisDeFechar,
     super.key,
   });
 
@@ -38,10 +37,6 @@ class FluxoDoDetalhe extends ConsumerStatefulWidget {
 
   /// O Início conta os pagamentos para o intersticial de RN-151.
   final Future<void> Function({required bool quitou})? aoRegistrarPagamento;
-
-  /// O "Desfazer" tocado já fora desta tela mudou a pessoa: quem está atrás (o Início) precisa
-  /// ler de novo. Com a tela aberta não é preciso — quem a abriu recarrega quando ela fecha.
-  final VoidCallback? aoMudarDepoisDeFechar;
 
   @override
   ConsumerState<FluxoDoDetalhe> createState() => _FluxoDoDetalheState();
@@ -199,7 +194,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final api = ref.read(devedoresApiProvider);
     final avisos = ref.read(avisosProvider);
     final raiz = Overlay.of(context, rootOverlay: true);
-    final aoMudarDepoisDeFechar = widget.aoMudarDepoisDeFechar;
+    final mudou = ref.read(dadosMudaramProvider.notifier);
     return () => unawaited(() async {
       for (var emVoo = _emVoo; emVoo != null; emVoo = _emVoo) {
         await emVoo.future;
@@ -208,13 +203,10 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       try {
         await sessao.comRenovacao(() => api.desfazer(journalId), conta);
         avisos.mostrarNo(raiz, 'Desfeito');
-        // Aberta, a tela relê o saldo; fechada no meio do caminho, é o Início que relê —
-        // senão ele seguia mostrando o saldo de antes do desfazer.
-        if (mounted) {
-          await _carregar();
-        } else {
-          aoMudarDepoisDeFechar?.call();
-        }
+        // Esta tela, ainda aberta, relê dentro da trava; o sinal leva os outros (o Início, ou
+        // outro detalhe da mesma pessoa) a ler de novo — e esbarra na trava daqui, sem repetir.
+        if (mounted) await _carregar();
+        mudou.state++;
       } catch (bruto) {
         avisos.mostrarNo(raiz, FalhaNaTela.de(bruto).mensagem);
       } finally {
@@ -667,6 +659,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   @override
   Widget build(BuildContext context) {
+    // RN-120 — um desfazer de outro toast mudou dados: relê, pela trava, como qualquer ação.
+    ref.listen<int>(
+      dadosMudaramProvider,
+      (_, _) => unawaited(
+        _comRetorno<bool>(() async {
+          await _carregar();
+          return true;
+        }),
+      ),
+    );
     final devedor = _devedor;
     final falha = _falha;
 
