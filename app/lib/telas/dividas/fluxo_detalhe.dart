@@ -193,6 +193,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   /// O botão sai da linha: o desfazer saiu, ou o servidor disse que não dá mais (RN-121 — o
   /// relógio do aparelho atrasado, ou a volta de uma suspensão em que o timer não andou).
   void _tirarODesfazer(String journalId) {
+    // O toast pode ser de uma tela já fechada.
+    if (!mounted) return;
     setState(() {
       for (final d in _devedor?.dividas ?? const <DividaLida>[]) {
         for (final p in d.pagamentos) {
@@ -243,20 +245,22 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final mudou = ref.read(dadosMudaramProvider.notifier);
     final saidos = ref.read(desfazeresProvider);
     return () => unawaited(() async {
-      // Um desfazer por journal: o segundo toque (na pílula, ou no toast junto com a pílula)
-      // levava 410, e a pessoa lia que não tinha desfeito. Só uma falha devolve a vez.
-      if (!saidos.add(journalId)) {
-        // Já saiu (ou está no ar): uma faixa que voltou com uma leitura velha não fica muda na
-        // tela — sai, como sairia com o 410.
-        if (mounted) _tirarODesfazer(journalId);
+      // Um desfazer por journal: o segundo toque (na faixa, ou no toast junto com a faixa)
+      // levava 410, e a pessoa lia que não tinha desfeito. Uma falha devolve a vez.
+      if (saidos.feitos.contains(journalId)) {
+        // Já feito: uma faixa que voltou com uma leitura velha não fica muda na tela — sai,
+        // como sairia com o 410.
+        _tirarODesfazer(journalId);
         return;
       }
+      if (!saidos.noAr.add(journalId)) return;
       for (var emVoo = _emVoo; emVoo != null; emVoo = _emVoo) {
         await emVoo.future;
       }
       final trava = mounted ? _travar() : null;
       try {
         await sessao.comRenovacao(() => api.desfazer(journalId), conta);
+        saidos.feitos.add(journalId);
         avisos.mostrarNo(raiz, feito);
         // Esta tela, ainda aberta, relê dentro da trava; o sinal leva os outros (o Início, ou
         // outro detalhe da mesma pessoa) a ler de novo — e esbarra na trava daqui, sem repetir.
@@ -267,7 +271,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         }
         mudou.state++;
       } catch (bruto) {
-        saidos.remove(journalId);
         final falha = FalhaNaTela.de(bruto);
         avisos.mostrarNo(raiz, falha.mensagem);
         // 410 vem também de um desfazer feito em outro lugar (RN-122): o saldo daqui está velho.
@@ -276,6 +279,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           await _carregar();
         }
       } finally {
+        saidos.noAr.remove(journalId);
         if (trava != null) _soltar(trava);
       }
     }());

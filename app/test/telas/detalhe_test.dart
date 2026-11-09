@@ -258,6 +258,10 @@ String linhaDoPagamento(String data, String saldo) =>
 
 void main() {
   group('52c — o "Desfazer" na própria linha do pagamento', () {
+    // As medidas de `52e` dependem da fonte: com a de quadrados do teste, a decisão de quebrar
+    // passaria com qualquer limiar.
+    setUpAll(carregarFontes);
+
     final janela = AcaoDesfazivel(journalId: 'j-9', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
 
     testWidgets('o pagamento recente traz a faixa "Anotado agora · Desfazer"; todos, a data', (
@@ -309,7 +313,9 @@ void main() {
     });
 
     testWidgets('`52e` — sem lugar para os dois, o "Desfazer" desce, à direita', (tester) async {
-      usarFrameDoDesign(tester);
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       final devedor = carlosComUmaDivida;
       devedor.dividas.first.pagamentos.first.desfazer = janela;
       await tester.pumpWidget(
@@ -323,7 +329,8 @@ void main() {
       final botao = tester.getRect(find.byType(DesfazerDaFaixa));
       final bloco = tester.getRect(find.byType(LinhaDePagamento).first);
       expect(botao.top, greaterThanOrEqualTo(anotado.bottom));
-      expect(botao.right, closeTo(bloco.right - 14, 0.01));
+      // O texto fica no respiro de 14; o alvo avança 6 sobre ele (`margin-right:-6px`).
+      expect(botao.right, closeTo(bloco.right - 14 + 6, 0.01));
       expect(anotado.left, lessThan(botao.left));
     });
 
@@ -377,6 +384,36 @@ void main() {
         tester.getRect(find.byType(LinhaDePagamento).last).bottom,
         lessThanOrEqualTo(lista.bottom),
       );
+    });
+
+    testWidgets('`52e` — no aperto, o valor encolhe e o "sobrou" quebra nos espaços', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final devedor = construtoraHorizonte;
+      devedor.dividas.first.pagamentos = [
+        pagamento(id: 'p9', centavos: 99999999, pagoEm: hoje, saldoAposCentavos: 98265432)
+          ..desfazer = janela,
+      ];
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(320, 800), textScaler: TextScaler.linear(2.4)),
+          child: tela(devedor, aoDesfazerPagamento: (_) {}),
+        ),
+      );
+
+      final bloco = tester.getRect(find.byType(LinhaDePagamento));
+      // Cortado, o último dígito sumia sem aviso; encolhido, fica inteiro dentro do bloco.
+      final valor = find.descendant(
+        of: find.byType(LinhaDePagamento),
+        matching: find.text(r'R$ 999.999,99'),
+      );
+      expect(tester.getRect(valor).right, lessThanOrEqualTo(bloco.right - 14 + 0.01));
+      // Nem sozinho o "sobrou R$ 982.654,32" cabe: sem os espaços inseparáveis, a quebra cai
+      // entre as palavras, e não no meio do número.
+      expect(find.text(r'27/08 · sobrou R$ 982.654,32'), findsOneWidget);
     });
 
     testWidgets('sem quem desfaça, a linha não oferece o botão', (tester) async {

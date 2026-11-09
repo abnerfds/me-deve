@@ -103,7 +103,11 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: ouvir o sinal `dadosMudaramProvider` em vez de receber o aviso do detalhe.
 #:
 #: 243 → 244: o construtor `const` de `PilulaDeAcao` (`52c`), a forma dispensada.
-TETO_DE_DISPENSAS = 244
+#:
+#: 244 → 245: o `if (!mounted) return;` de `_tirarODesfazer` (`52c`): o toast de uma tela já
+#: fechada chama por ele, e esse caminho não tem como ser tocado pela tela (o "Pagamento desfeito"
+#: toma o lugar do toast).
+TETO_DE_DISPENSAS = 245
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

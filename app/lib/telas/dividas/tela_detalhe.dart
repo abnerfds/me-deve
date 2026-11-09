@@ -133,11 +133,9 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   }
 
   /// "09/11 · sobrou R$ 250,00" — a data real, mesmo recém-anotado (`52f`): "agora" fica só em
-  /// "Anotado agora", que é sobre quando foi anotado. O "sobrou R$ …" não se parte (`52e`).
-  String _detalheDoPagamento(PagamentoLido pagamento) {
-    final sobrou = 'sobrou ${pagamento.saldoAposFormatado}'.replaceAll(' ', '\u00A0');
-    return '${_diaEMes(pagamento.pagoEm)} · $sobrou';
-  }
+  /// "Anotado agora", que é sobre quando foi anotado.
+  String _detalheDoPagamento(PagamentoLido pagamento) =>
+      '${_diaEMes(pagamento.pagoEm)} · sobrou ${pagamento.saldoAposFormatado}';
 
   VoidCallback? _desfazerDe(PagamentoLido pagamento) {
     final (desfazer, aoDesfazer) = (pagamento.desfazer, widget.aoDesfazerPagamento);

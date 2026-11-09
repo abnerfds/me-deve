@@ -215,6 +215,13 @@ abstract final class Tipos {
   /// 12/400 — a linha de baixo de `47b`: "Por e-mail · ninguém aceitou ainda".
   static final apoioDoAcompanhamento = _base.copyWith(fontSize: 12, height: 14 / 12);
 
+  /// 11/800 — "PAGAMENTOS" dentro do cartão da dívida aberta (`52c`, a versão do `7b`).
+  static final rotuloNoCartao = _base.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.4,
+  );
+
   /// 12/600 — "Anotado agora", na faixa do pagamento recém-anotado (`52c`).
   static final anotadoAgora = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
 

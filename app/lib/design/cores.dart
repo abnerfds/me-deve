@@ -39,6 +39,8 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.divisor,
     required this.superficieApoio,
     required this.containerVerde,
+    required this.discoVerde,
+    required this.blocoNoCartao,
     required this.containerVermelho,
     required this.bordaDoAtrasado,
     required this.containerAviso,
@@ -105,6 +107,15 @@ class Paleta extends ThemeExtension<Paleta> {
   final Color superficieApoio;
 
   final Color containerVerde;
+
+  /// `16e`/`52d` — o disco verde de ícone: o ↓ do pagamento, o ✓ do quitado. No escuro é o mesmo
+  /// verde do [balaoDoUsuario]; o [containerVerde] fica para o realce (`52g`), e com ele no disco
+  /// o disco sumiria dentro do bloco realçado.
+  final Color discoVerde;
+
+  /// `52c`/`52d` — o bloco de pagamento dentro do cartão da dívida aberta (`7b`): o cartão já é
+  /// [superficie], e o bloco na mesma cor sumia.
+  final Color blocoNoCartao;
   final Color containerVermelho;
 
   /// A borda do card atrasado (`5b`) — o aviso que o card dá antes de alguém ler o valor.
@@ -183,6 +194,8 @@ const paletaClara = Paleta(
   divisor: Color(0xFFE8EAED),
   superficieApoio: Color(0xFFF1F3F4),
   containerVerde: Color(0xFFE6F4EA),
+  discoVerde: Color(0xFFE6F4EA),
+  blocoNoCartao: Color(0xFFF8F9FA),
   containerVermelho: Color(0xFFFCE8E6),
   bordaDoAtrasado: Color(0xFFFADAD7),
   containerAviso: Color(0xFFFFF8E1),
@@ -240,6 +253,8 @@ const paletaEscura = Paleta(
   superficieApoio: Color(0xFF24282B),
   // 9,2:1 com o texto `acaoEscura` por cima.
   containerVerde: Color(0xFF17331F),
+  discoVerde: Color(0xFF1F5A30),
+  blocoNoCartao: Color(0xFF24282B),
   containerVermelho: Color(0xFF3A1F1F),
   bordaDoAtrasado: Color(0xFF5A2E2A),
   containerAviso: Color(0xFF3A3020),

@@ -429,8 +429,13 @@ class LinhaDePagamento extends StatelessWidget {
     required this.detalhe,
     this.aoDesfazer,
     this.realce = false,
+    this.noCartao = false,
     super.key,
   });
+
+  /// `52c` — dentro do cartão da dívida aberta (`7b`), o bloco ganha a cor de [Paleta.blocoNoCartao]:
+  /// na cor do cartão ele sumia.
+  final bool noCartao;
 
   /// `52f` — o pagamento recém-anotado que não ficou em primeiro na lista (a data dele o pôs no
   /// meio do histórico): fundo verde-claro e contorno de 1,5 na cor de ação, pelos mesmos 5
@@ -451,13 +456,18 @@ class LinhaDePagamento extends StatelessWidget {
   /// cima da faixa e do de baixo do bloco, para o bloco não crescer por uma caixa que não aparece.
   static const _sobraDoAlvo = (Medidas.alvoMinimo - 44) / 2;
 
+  /// `padding:12px 14px` do bloco.
+  static const _respiro = 14.0;
+
   @override
   Widget build(BuildContext context) {
     final aoDesfazer = this.aoDesfazer;
+    final cores = context.cores;
     return Container(
-      padding: EdgeInsets.fromLTRB(14, 12, 14, aoDesfazer == null ? 12 : 12 - _sobraDoAlvo),
+      // O respiro lateral fica com cada filho: o "Desfazer" avança 6 sobre o da direita.
+      padding: EdgeInsets.only(top: 12, bottom: aoDesfazer == null ? 12 : 12 - _sobraDoAlvo),
       decoration: BoxDecoration(
-        color: realce ? context.cores.containerVerde : context.cores.superficie,
+        color: realce ? cores.containerVerde : (noCartao ? cores.blocoNoCartao : cores.superficie),
         // Como o `border` do CSS, a borda soma ao tamanho: o `Container` põe a largura dela no
         // respiro, e o conteúdo fica onde estava.
         border: realce
@@ -475,35 +485,37 @@ class LinhaDePagamento extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ExcludeSemantics(
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: context.cores.containerVerde,
-                      shape: BoxShape.circle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _respiro),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(color: cores.discoVerde, shape: BoxShape.circle),
+                      alignment: Alignment.center,
+                      child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
-                  ),
-                  const SizedBox(width: Medidas.espaco12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é
-                        // dinheiro entrando, e o sinal roubava largura de um valor que não pode
-                        // ser cortado (`52e`: o valor nunca se parte).
-                        Text(valorFormatado, style: Tipos.valorDoPagamento, softWrap: false),
-                        Text(
-                          detalhe,
-                          style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
-                        ),
-                      ],
+                    const SizedBox(width: Medidas.espaco12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é
+                          // dinheiro entrando, e o sinal roubava largura de um valor que não pode
+                          // ser cortado (`52e`: o valor nunca se parte).
+                          // Sem lugar, encolhe: cortado, sumia o último dígito sem aviso.
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(valorFormatado, style: Tipos.valorDoPagamento, maxLines: 1),
+                          ),
+                          _DataESaldo(detalhe),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             if (aoDesfazer != null)
@@ -514,6 +526,37 @@ class LinhaDePagamento extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "09/11 · sobrou R$ 250,00" — o "sobrou R$ …" não se parte (`52e`): quando ele cabe numa linha,
+/// desce inteiro; quando nem sozinho cabe, quebra nos espaços, que é melhor que no meio do número.
+class _DataESaldo extends StatelessWidget {
+  const _DataESaldo(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    final estilo = Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario);
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final corte = texto.lastIndexOf(' · ');
+        final saldo = corte < 0 ? texto : texto.substring(corte + 3);
+        final inteiro = saldo.replaceAll(' ', '\u00A0');
+        final medida = TextPainter(
+          text: TextSpan(text: inteiro, style: estilo),
+          textDirection: TextDirection.ltr,
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final cabe = medida.width <= limites.maxWidth;
+        medida.dispose();
+        final mostrado = cabe
+            ? texto.replaceRange(texto.length - saldo.length, null, inteiro)
+            : texto;
+        return Text(mostrado, style: estilo);
+      },
     );
   }
 }
@@ -539,32 +582,48 @@ class _FaixaDoDesfazer extends StatelessWidget {
       ),
     );
     final botao = DesfazerDaFaixa(rotuloSemantico: rotuloSemantico, aoTocar: aoTocar);
-    return Container(
-      margin: const EdgeInsets.only(top: Medidas.espaco8),
-      // `padding-top:2`, menos os 2 que o alvo de 48 avança sobre os 44 desenhados.
-      padding: const EdgeInsets.only(top: 2 - LinhaDePagamento._sobraDoAlvo),
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: cores.divisor)),
-      ),
-      child: LayoutBuilder(
-        builder: (context, limites) {
-          // `52e` — sem lugar para os dois, o "Desfazer" desce para uma linha própria, à
-          // direita; "Anotado agora" fica onde está.
-          if (_larguraDosDois(context) <= limites.maxWidth) {
-            return Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [anotado, botao],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Align(alignment: Alignment.centerLeft, child: anotado),
-              Align(alignment: Alignment.centerRight, child: botao),
-            ],
-          );
-        },
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // O fio vai de respiro a respiro; a linha de baixo, não: o "Desfazer" tem
+        // `margin-right:-6px` e avança sobre o respiro da direita — alvo e tinta inclusive.
+        Container(
+          margin: const EdgeInsets.fromLTRB(
+            LinhaDePagamento._respiro,
+            Medidas.espaco8,
+            LinhaDePagamento._respiro,
+            // `padding-top:2`, menos os 2 que o alvo de 48 avança sobre os 44 desenhados.
+            2 - LinhaDePagamento._sobraDoAlvo,
+          ),
+          height: 1,
+          color: cores.divisor,
+        ),
+        Padding(
+          padding: const EdgeInsets.only(
+            left: LinhaDePagamento._respiro,
+            right: LinhaDePagamento._respiro - DesfazerDaFaixa._depois,
+          ),
+          child: LayoutBuilder(
+            builder: (context, limites) {
+              // `52e` — sem lugar para os dois, o "Desfazer" desce para uma linha própria, à
+              // direita; "Anotado agora" fica onde está.
+              if (_larguraDosDois(context) <= limites.maxWidth) {
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [anotado, botao],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(alignment: Alignment.centerLeft, child: anotado),
+                  Align(alignment: Alignment.centerRight, child: botao),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 
@@ -599,11 +658,13 @@ class DesfazerDaFaixa extends StatelessWidget {
   final String rotuloSemantico;
   final VoidCallback aoTocar;
 
-  /// `padding:0 6px` com `margin-right:-6px`: 6 antes do ícone, o texto encostado na borda.
+  /// `padding:0 6px` com `margin-right:-6px`: 6 antes do ícone e 6 depois do texto, que avançam
+  /// sobre o respiro do bloco — o texto fica no alinhamento do resto.
   static const _antes = 6.0;
+  static const _depois = 6.0;
   static const _icone = 18.0;
   static const _entre = 6.0;
-  static const larguraSemTexto = _antes + _icone + _entre;
+  static const larguraSemTexto = _antes + _icone + _entre + _depois;
 
   @override
   Widget build(BuildContext context) {
@@ -625,7 +686,7 @@ class DesfazerDaFaixa extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
               child: Padding(
-                padding: const EdgeInsets.only(left: _antes),
+                padding: const EdgeInsets.only(left: _antes, right: _depois),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -769,7 +830,7 @@ class LinhaDeDivida extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (aberta) ..._pagamentosDaDivida(),
+                  if (aberta) ..._pagamentosDaDivida(context),
                 ],
               ),
             ),
@@ -780,24 +841,31 @@ class LinhaDeDivida extends StatelessWidget {
   }
 
   /// Os pagamentos da dívida aberta, logo abaixo da barra.
-  List<Widget> _pagamentosDaDivida() {
+  List<Widget> _pagamentosDaDivida(BuildContext context) {
     if (pagamentos.isEmpty) {
       return [
         const SizedBox(height: Medidas.espaco12),
         Text('Nenhum pagamento nesta dívida.', style: Tipos.minimo),
       ];
     }
+    // `52c` — "esta é a versão que vale" para o `7b`: o rótulo dentro do cartão, 8 entre os
+    // blocos e, depois do último, só o respiro do cartão.
     return [
       const SizedBox(height: Medidas.espaco12),
+      Text(
+        'PAGAMENTOS',
+        style: Tipos.rotuloNoCartao.copyWith(color: context.cores.textoSecundario),
+      ),
       for (final pagamento in pagamentos) ...[
+        const SizedBox(height: Medidas.espaco8),
         LinhaDePagamento(
           key: pagamento.chave,
           valorFormatado: pagamento.valor,
           detalhe: pagamento.detalhe,
           aoDesfazer: pagamento.aoDesfazer,
           realce: pagamento.realce,
+          noCartao: true,
         ),
-        const SizedBox(height: Medidas.espaco8),
       ],
     ];
   }

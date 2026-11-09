@@ -1768,3 +1768,26 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN45 [desenho] `52f`: falta dizer quais pagamentos ganham o realce verde-claro e a rolagem ao
   voltar do formulário, e qual é o realce no escuro. Perguntado ao Claude Design.
 
+- [x] AN46 [ALTA] Dentro da dívida aberta (`7b`) o bloco do pagamento era branco sobre o cartão
+  branco. Token novo `blocoNoCartao` (#F8F9FA / #24282B, do `52c`/`52d`). Com ele, o rótulo
+  "PAGAMENTOS" (11/800) dentro do cartão e o fim só com o respiro do cartão, sem os 8 a mais.
+- [x] AN47 [MÉDIA] O alvo e a tinta do "Desfazer" paravam no fim do texto; o desenho avança 6 sobre o
+  respiro (`margin-right:-6px`), e ali o toque fechava a dívida do `7b`.
+- [x] AN48 [MÉDIA] Disco do bloco no escuro: `#1F5A30` (`52d`), não o container verde. Token novo
+  `discoVerde`.
+- [x] AN49 [MÉDIA] Um segundo toque com o primeiro desfazer no ar tirava a faixa, e ela não voltava
+  se o primeiro falhasse. Agora "no ar" e "feito" são separados.
+- [x] AN50 [MÉDIA] O espaço inseparável do "sobrou R$ …" partia o número no meio quando nem ele
+  sozinho cabia, e o valor sem quebra perdia dígitos na borda. Agora o "sobrou" só fica inteiro
+  quando cabe, e o valor encolhe.
+- [x] AN51 [BAIXA] O teste do `52e` media com a fonte de quadrados.
+- [x] AN52 [MÉDIA] O desfazer não travava nada: com uma edição simultânea, passavam os dois ou dava
+  deadlock (`8fc36c0`). E remover o pagamento não encerrava o desfazer (204 sem efeito).
+- [ ] AN53 [BAIXA] O 410 de entrada encerrada pela edição (RN-200) também diz "O prazo para desfazer
+  já passou." (família de AN42).
+- [ ] AN54 [BAIXA, não confirmado] "Desfazer" 1px abaixo do desenho; suspeita da altura 1.3 herdada.
+- [ ] AN55 [conferir] O `52d` diz que o 27a, o 27b e o 27e usam o disco `#1F5A30` no escuro; ver se o
+  app usa o container verde neles.
+- [ ] AN56 [desenho] Perguntado ao Claude Design: a dívida quitada sai ou fica na lista do detalhe
+  (52i contra 52h); o texto do cartão para a pessoa com uma dívida só e para o 52k no singular;
+  o cabeçalho do cartão de dívida do 52c contra o do 7b; a borda transparente dos blocos do 52c.

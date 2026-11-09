@@ -1605,6 +1605,31 @@ void main() {
       expect(find.text('Pagamento desfeito'), findsOneWidget);
     });
 
+    testWidgets(
+      '`52c` — o segundo toque com o primeiro no ar não tira a faixa, que fica se ele falha',
+      (tester) async {
+        usarFrameDoDesign(tester);
+        final api = apiComInicio()
+          ..responder(
+            'GET /devedores/dev-1',
+            200,
+            comDesfazivel(daquiA(const Duration(minutes: 4))),
+          )
+          ..responder('POST /journal/j-1/desfazer', 500, {'mensagem': 'Falhou.'});
+
+        await abrirDetalhe(tester, api);
+        final desfazer = api.segurar('POST /journal/j-1/desfazer');
+        await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+        await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+        expect(find.byType(DesfazerDaFaixa), findsOneWidget);
+        desfazer.complete();
+        await tester.pumpAndSettle();
+
+        expect(api.chamadas.where((c) => c == 'POST /journal/j-1/desfazer'), hasLength(1));
+        expect(find.byType(DesfazerDaFaixa), findsOneWidget, reason: 'o caminho segue aberto');
+      },
+    );
+
     testWidgets('`52c` — a faixa que volta numa leitura velha sai no toque, sem mandar de novo', (
       tester,
     ) async {
