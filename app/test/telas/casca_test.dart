@@ -15,6 +15,7 @@ import 'package:medeve/dados/lembretes.dart';
 import 'package:medeve/dados/links.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
+import 'package:medeve/design/componentes/acompanhamento.dart';
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/dados/sessao.dart';
@@ -492,6 +493,45 @@ void main() {
       expect(find.text('Carlos Silva'), findsOneWidget);
       expect(find.text('Registrar pagamento'), findsOneWidget);
       expect(api.chamadas, contains('GET /devedores/dev-1'));
+    });
+
+    testWidgets('`47a` — o detalhe lê a linha de acompanhamento da pessoa', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(
+          'GET /devedores/dev-1/acompanhamento',
+          200,
+          acompanhamento(
+            estado: 'ativo',
+            nomeDaConta: 'Carlos Henrique Souza',
+            desde: '2026-11-09T13:30:00Z',
+          ),
+        );
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+      await tester.tap(find.text('Acompanhado por Carlos Henrique Souza'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('`47a` — sem a linha, o detalhe abre do mesmo jeito', (tester) async {
+      // Um servidor ainda sem a rota responde erro só nela: a pessoa continua acessível.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('GET /devedores/dev-1/acompanhamento'));
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(find.byType(LinhaDeAcompanhamento), findsNothing);
     });
 
     testWidgets('RN-163 — o detalhe carrega em esqueleto, nunca em spinner de tela cheia', (

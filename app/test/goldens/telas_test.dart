@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/acompanhamento.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
 import 'package:medeve/design/medidas.dart';
@@ -29,6 +30,7 @@ import 'package:medeve/telas/ajustes/sheet_exportar.dart';
 import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
+import '../apoio/fixtures.dart' show acompanhamento;
 import '../apoio/fontes.dart';
 
 import '../telas/ajustes_test.dart' show perfil;
@@ -241,6 +243,73 @@ void main() {
         aoQuitar: () {},
       ),
       '7b-detalhe-duas-dividas',
+    );
+  });
+
+  testWidgets('47a — detalhe com a linha de acompanhamento', (tester) async {
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: carlosComDuasDividas,
+        hoje: DateTime(2026, 8, 27),
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+        acompanhamento: EstadoDoAcompanhamento.fromJson(acompanhamento()),
+        aoTocarAcompanhamento: () {},
+      ),
+      '47a-detalhe-acompanhamento',
+    );
+  });
+
+  testWidgets('47b — a linha nos três estados, e depois de um vínculo', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: paletaClara.fundo,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                for (final (estado, titulo, apoio) in [
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'A pessoa passa a ver estas dívidas no app, sem mexer',
+                  ),
+                  (
+                    EstadoDaLinha.pendente,
+                    'Convite pendente · vale até 16/11',
+                    'Por e-mail · ninguém aceitou ainda',
+                  ),
+                  (
+                    EstadoDaLinha.ativo,
+                    'Acompanhado por Carlos Henrique Souza',
+                    'Conta no Me Deve · desde 09/11 · só vê',
+                  ),
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'Carlos Henrique Souza não acompanha mais desde 12/11',
+                  ),
+                ]) ...[
+                  LinhaDeAcompanhamento(
+                    estado: estado,
+                    titulo: titulo,
+                    apoio: apoio,
+                    aoTocar: () {},
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      '47b-linha-acompanhamento',
     );
   });
 

@@ -198,6 +198,15 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
+  /// 15/800 — "Convidar pra acompanhar", a linha de `47a` quando ninguém está vinculado.
+  static final tituloDeConvidar = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+
+  /// 14/700 — "Convite pendente · vale até 16/11" e "Acompanhado por …" (`47b`).
+  static final tituloDoAcompanhamento = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 12/400 — a linha de baixo de `47b`: "Por e-mail · ninguém aceitou ainda".
+  static final apoioDoAcompanhamento = _base.copyWith(fontSize: 12);
+
   /// 15/700 — "Conserto do carro" na lista de dívidas (`7b`).
   static final tituloDaDivida = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 

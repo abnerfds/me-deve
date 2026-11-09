@@ -45,3 +45,10 @@ String dataCurta(DateTime data, DateTime hoje) {
   final diaEMes = '${dois(data.day)}/${dois(data.month)}';
   return data.year == hoje.year ? diaEMes : '$diaEMes/${dois(data.year % 100)}';
 }
+
+/// O relógio de São Paulo para um instante que a API manda em UTC.
+///
+/// `toLocal()` dependeria do fuso do aparelho — e do fuso de quem roda o teste. O Brasil não tem
+/// horário de verão desde 2019, então o fuso é fixo em -3.
+// ponytail: fuso fixo em -3; se o horário de verão voltar, trocar por `package:timezone`.
+DateTime emSaoPaulo(DateTime instante) => instante.toUtc().subtract(const Duration(hours: 3));

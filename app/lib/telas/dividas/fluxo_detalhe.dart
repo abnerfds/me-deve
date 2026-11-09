@@ -44,6 +44,9 @@ class FluxoDoDetalhe extends ConsumerStatefulWidget {
 
 class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   DetalheDoDevedor? _devedor;
+
+  /// `47a` — nulo enquanto não chegou, ou quando não deu para ler: a linha some, o resto fica.
+  EstadoDoAcompanhamento? _acompanhamento;
   FalhaNaTela? _falha;
   int _falhasSeguidas = 0;
   bool _trabalhando = false;
@@ -68,6 +71,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         _devedor = detalhe;
         _falhasSeguidas = 0;
       });
+      unawaited(_carregarAcompanhamento());
     } catch (bruto) {
       if (!mounted) return;
       setState(() {
@@ -75,6 +79,21 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         _falhasSeguidas++;
       });
     }
+  }
+
+  /// `47a` — à parte do detalhe: um servidor sem a rota, ou uma falha só dela, não pode
+  /// derrubar a tela da pessoa. Sem o estado, a linha não aparece.
+  Future<void> _carregarAcompanhamento() async {
+    EstadoDoAcompanhamento? lido;
+    try {
+      lido = await chamarApi(
+        ref,
+        () => ref.read(acompanhamentoApiProvider).lerAcompanhamento(widget.devedorId),
+      );
+    } catch (_) {
+      lido = null;
+    }
+    if (mounted) setState(() => _acompanhamento = lido);
   }
 
   /// Como [_executar], mas devolvendo o que a chamada trouxe: as ações de `11d` redesenham a
@@ -612,6 +631,9 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           aoCobrarNoWhatsApp: () =>
               unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca)),
           aoQuitar: () => unawaited(_quitar(devedor)),
+          acompanhamento: _acompanhamento,
+          // As folhas de `47c`, `47e` e `47f` entram na próxima rodada.
+          aoTocarAcompanhamento: () {},
         ),
       ],
     );

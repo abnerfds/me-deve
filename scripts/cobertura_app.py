@@ -87,7 +87,9 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 240 → 241: a permissão passou a ser pedida antes de salvar, e o `if (!mounted) return;` de
 #: depois do diálogo ganhou um irmão: o que guarda `reagendarLembretes` depois da rede.
-TETO_DE_DISPENSAS = 241
+#:
+#: 241 → 242: o construtor `const` de `LinhaDeAcompanhamento` (`47b`), a forma dispensada.
+TETO_DE_DISPENSAS = 242
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
+import '../../dados/datas.dart';
 import '../../estado/avisos.dart';
+import '../../design/componentes/acompanhamento.dart';
 import '../../design/componentes/botoes.dart';
 import '../../design/componentes/cartoes.dart';
 import '../../design/componentes/detalhe.dart';
@@ -24,6 +26,8 @@ class TelaDetalhe extends StatefulWidget {
     required this.aoCobrarNoWhatsApp,
     required this.aoQuitar,
     this.carregando = false,
+    this.acompanhamento,
+    this.aoTocarAcompanhamento,
     super.key,
   });
 
@@ -39,6 +43,10 @@ class TelaDetalhe extends StatefulWidget {
   final VoidCallback aoQuitar;
 
   final bool carregando;
+
+  /// `47a` — a linha de acompanhamento. Nula enquanto não carregou: a tela não inventa estado.
+  final EstadoDoAcompanhamento? acompanhamento;
+  final VoidCallback? aoTocarAcompanhamento;
 
   @override
   State<TelaDetalhe> createState() => _TelaDetalheState();
@@ -87,6 +95,16 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                 child: ListView(
                   padding: EdgeInsets.zero,
                   children: [
+                    // `47a` — 14 abaixo do nome e 12 acima do cartão. Mora na lista que rola, e
+                    // não fixa acima dela: com a fonte grande, cada linha fixa a mais empurrava o
+                    // rodapé de ações para fora da tela.
+                    if ((widget.acompanhamento, widget.aoTocarAcompanhamento) case (
+                      final acompanhamento?,
+                      final aoTocar?,
+                    )) ...[
+                      _linhaDeAcompanhamento(acompanhamento, aoTocar),
+                      const SizedBox(height: Medidas.espaco12),
+                    ],
                     _cartaoDeSaldo(),
                     const SizedBox(height: Medidas.espaco12),
                     if (_umaDivida) ..._historico() else ..._listaDeDividas(),
@@ -101,6 +119,38 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         ),
       ),
     );
+  }
+
+  /// `47b` — o texto de cada estado. Só o vinculado traz um nome, e é o da **conta**.
+  Widget _linhaDeAcompanhamento(EstadoDoAcompanhamento acompanhamento, VoidCallback aoTocar) {
+    String dia(DateTime instante) => dataCurta(emSaoPaulo(instante), hoje);
+
+    final (estado, titulo, apoio) = switch (acompanhamento.estado) {
+      'ativo' => (
+        EstadoDaLinha.ativo,
+        'Acompanhado por ${acompanhamento.nomeDaConta}',
+        'Conta no Me Deve · desde ${dia(acompanhamento.desde!)} · só vê',
+      ),
+      'convidado' => (
+        EstadoDaLinha.pendente,
+        'Convite pendente · vale até ${dia(acompanhamento.conviteValeAte!)}',
+        '${acompanhamento.convitePor == 'email' ? 'Por e-mail' : 'Por link'} · '
+            'ninguém aceitou ainda',
+      ),
+      // `nenhum`, com a lembrança do que houve até o próximo convite.
+      _ => (
+        EstadoDaLinha.convidar,
+        'Convidar pra acompanhar',
+        switch (acompanhamento) {
+          EstadoDoAcompanhamento(:final encerradoNome?, :final encerradoEm?) =>
+            '$encerradoNome não acompanha mais desde ${dia(encerradoEm)}',
+          EstadoDoAcompanhamento(:final ultimoConviteExpirouEm?) =>
+            'O último convite expirou em ${dia(ultimoConviteExpirouEm)}',
+          _ => 'A pessoa passa a ver estas dívidas no app, sem mexer',
+        },
+      ),
+    };
+    return LinhaDeAcompanhamento(estado: estado, titulo: titulo, apoio: apoio, aoTocar: aoTocar);
   }
 
   /// "Atrasado · era pra 15/08" com uma dívida; "2 dívidas · 1 atrasada" com duas ou mais.

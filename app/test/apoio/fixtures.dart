@@ -30,6 +30,36 @@ Map<String, dynamic> perfil({
   'relatorios_no_mes': relatorios,
   'em_carencia': carencia,
   'assinatura_cancelada': cancelada,
+  'email_confirmado': false,
+};
+
+/// `47b` — a linha de acompanhamento como a API a devolve. Sem nada, é "ninguém vinculado".
+///
+/// Os instantes vão em UTC, como a API serializa: 16/11 às 13h30 em Z é 16/11 em São Paulo.
+Map<String, dynamic> acompanhamento({
+  String estado = 'nenhum',
+  String? nomeDaConta,
+  String? desde,
+  List<String> tambemAcompanha = const [],
+  String? convitePor,
+  String? conviteEnviadoEm,
+  String? conviteValeAte,
+  String? ultimoConviteExpirouEm,
+  String? encerradoNome,
+  String? encerradoEm,
+  bool esgotados = false,
+}) => {
+  'estado': estado,
+  'nome_da_conta': nomeDaConta,
+  'desde': desde,
+  'tambem_acompanha': tambemAcompanha,
+  'convite_por': convitePor,
+  'convite_enviado_em': conviteEnviadoEm,
+  'convite_vale_ate': conviteValeAte,
+  'ultimo_convite_expirou_em': ultimoConviteExpirouEm,
+  'encerrado_nome': encerradoNome,
+  'encerrado_em': encerradoEm,
+  'convites_por_email_esgotados': esgotados,
 };
 
 Map<String, dynamic> get carlosNaLista => {

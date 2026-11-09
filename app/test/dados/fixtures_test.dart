@@ -201,6 +201,28 @@ void main() {
       ContaCriada.fromJson,
       (m) => m.toJson().cast<String, dynamic>(),
     );
+    confereContrato<EstadoDoAcompanhamento>(
+      'acompanhamento ativo',
+      acompanhamento(
+        estado: 'ativo',
+        nomeDaConta: 'Carlos Henrique Souza',
+        desde: '2026-11-09T13:30:00Z',
+        tambemAcompanha: ['Carlinhos'],
+      ),
+      EstadoDoAcompanhamento.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
+    confereContrato<EstadoDoAcompanhamento>(
+      'convite pendente',
+      acompanhamento(
+        estado: 'convidado',
+        convitePor: 'email',
+        conviteEnviadoEm: '2026-11-09T13:30:00Z',
+        conviteValeAte: '2026-11-16T13:30:00Z',
+      ),
+      EstadoDoAcompanhamento.fromJson,
+      (m) => m.toJson().cast<String, dynamic>(),
+    );
     confereContrato<Sessao>(
       'sessão aberta',
       sessaoAberta,

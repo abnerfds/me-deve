@@ -118,6 +118,10 @@ final devedoresApiProvider = Provider<DevedoresApi>(
   (ref) => DevedoresApi(ref.watch(clienteProvider)),
 );
 
+final acompanhamentoApiProvider = Provider<AcompanhamentoApi>(
+  (ref) => AcompanhamentoApi(ref.watch(clienteProvider)),
+);
+
 /// Perfil de quem está logado (`1l`, `12b`). Nulo antes de entrar.
 final perfilProvider = StateProvider<Perfil?>((ref) => null);
 

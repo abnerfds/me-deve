@@ -63,6 +63,13 @@ abstract final class Icones {
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
   static const pessoas = Icone(Icons.groups_rounded, 'Devedores');
 
+  /// `47b` — a linha de acompanhamento do detalhe, nos três estados.
+  static const convidar = Icone(Icons.link_rounded, 'Convidar pra acompanhar');
+  static const convitePendente = Icone(Icons.schedule_rounded, 'Convite pendente');
+
+  /// O olho de "Mostrar senha" já tem dono: este é o outro desenho de olho do mesmo set.
+  static const acompanhado = Icone(Icons.remove_red_eye_rounded, 'Quem acompanha');
+
   /// A lista inteira, para o teste que confere a tabela de `12e` e para não deixar entrada órfã.
   static const todos = <Icone>[
     voltar,
@@ -95,5 +102,8 @@ abstract final class Icones {
     abatido,
     cobrancaFalhou,
     pessoas,
+    convidar,
+    convitePendente,
+    acompanhado,
   ];
 }

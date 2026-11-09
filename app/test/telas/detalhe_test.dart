@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/dinheiro.dart';
+import 'package:medeve/design/componentes/acompanhamento.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
@@ -11,6 +12,7 @@ import 'package:medeve/design/tema.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/fixtures.dart' show acompanhamento;
 import '../apoio/fontes.dart';
 
 final hoje = DateTime(2026, 8, 27);
@@ -202,6 +204,8 @@ Widget tela(
   VoidCallback? aoRegistrarPagamento,
   VoidCallback? aoCobrarNoWhatsApp,
   VoidCallback? aoQuitar,
+  EstadoDoAcompanhamento? acompanhamento,
+  VoidCallback? aoTocarAcompanhamento,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -213,6 +217,8 @@ Widget tela(
       aoRegistrarPagamento: aoRegistrarPagamento ?? () {},
       aoCobrarNoWhatsApp: aoCobrarNoWhatsApp ?? () {},
       aoQuitar: aoQuitar ?? () {},
+      acompanhamento: acompanhamento,
+      aoTocarAcompanhamento: aoTocarAcompanhamento,
     ),
   );
 }
@@ -239,7 +245,128 @@ void conferirValorInteiro(WidgetTester tester, String onde) {
   );
 }
 
+EstadoDoAcompanhamento estadoDe(Map<String, dynamic> json) =>
+    EstadoDoAcompanhamento.fromJson(json)!;
+
 void main() {
+  group('47b — a linha de acompanhamento', () {
+    Future<void> mostrar(
+      WidgetTester tester,
+      Map<String, dynamic> json, {
+      VoidCallback? aoTocar,
+    }) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        tela(
+          carlosComDuasDividas,
+          acompanhamento: estadoDe(json),
+          aoTocarAcompanhamento: aoTocar ?? () {},
+        ),
+      );
+    }
+
+    testWidgets('sem o estado carregado a linha não aparece — a tela não inventa', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosComDuasDividas));
+      expect(find.byType(LinhaDeAcompanhamento), findsNothing);
+
+      // Estado sem o toque também não desenha: uma linha que não abre nada não entra.
+      await tester.pumpWidget(
+        tela(carlosComDuasDividas, acompanhamento: estadoDe(acompanhamento())),
+      );
+      expect(find.byType(LinhaDeAcompanhamento), findsNothing);
+    });
+
+    testWidgets('ninguém vinculado é um botão, e o toque abre a folha', (tester) async {
+      var tocou = 0;
+      await mostrar(tester, acompanhamento(), aoTocar: () => tocou++);
+
+      expect(find.text('Convidar pra acompanhar'), findsOneWidget);
+      expect(find.text('A pessoa passa a ver estas dívidas no app, sem mexer'), findsOneWidget);
+      // O nome da lista não vira frase sobre a pessoa: não há conta ligada a ela.
+      expect(find.textContaining('ainda não acompanha'), findsNothing);
+
+      await tester.tap(find.byType(LinhaDeAcompanhamento));
+      expect(tocou, 1);
+    });
+
+    testWidgets('fica entre o nome e o cartão de saldo, 12 acima dele', (tester) async {
+      await mostrar(tester, acompanhamento());
+      final linha = tester.getRect(find.byType(LinhaDeAcompanhamento));
+      final cartao = tester.getRect(find.byType(CartaoDeSaldo));
+      expect(cartao.top - linha.bottom, 12);
+    });
+
+    testWidgets('convite pendente diz só o tipo e até quando vale', (tester) async {
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'email',
+          conviteValeAte: '2026-11-16T13:30:00Z',
+        ),
+      );
+      expect(find.text('Convite pendente · vale até 16/11'), findsOneWidget);
+      expect(find.text('Por e-mail · ninguém aceitou ainda'), findsOneWidget);
+
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'link',
+          conviteValeAte: '2026-11-16T13:30:00Z',
+        ),
+      );
+      expect(find.text('Por link · ninguém aceitou ainda'), findsOneWidget);
+    });
+
+    testWidgets('a data é a de São Paulo, não a do fuso de quem roda', (tester) async {
+      // 02h de 17/11 em UTC ainda é 16/11 em São Paulo.
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'link',
+          conviteValeAte: '2026-11-17T02:00:00Z',
+        ),
+      );
+      expect(find.text('Convite pendente · vale até 16/11'), findsOneWidget);
+    });
+
+    testWidgets('vinculado mostra o nome da conta, nunca o apelido da lista', (tester) async {
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'ativo',
+          nomeDaConta: 'Carlos Henrique Souza',
+          desde: '2026-11-09T13:30:00Z',
+        ),
+      );
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+      expect(find.text('Conta no Me Deve · desde 09/11 · só vê'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Acompanhado por Carlos Henrique Souza, Conta no Me Deve · desde 09/11 · só vê',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('depois de um vínculo, o botão volta lembrando quem saiu', (tester) async {
+      await mostrar(
+        tester,
+        acompanhamento(encerradoNome: 'Carlos Henrique Souza', encerradoEm: '2026-11-12T15:00:00Z'),
+      );
+      expect(find.text('Convidar pra acompanhar'), findsOneWidget);
+      expect(find.text('Carlos Henrique Souza não acompanha mais desde 12/11'), findsOneWidget);
+    });
+
+    testWidgets('convite que expirou deixa a lembrança até o próximo', (tester) async {
+      await mostrar(tester, acompanhamento(ultimoConviteExpirouEm: '2026-11-16T13:30:00Z'));
+      expect(find.text('O último convite expirou em 16/11'), findsOneWidget);
+    });
+  });
+
   group('27b — detalhe com uma dívida', () {
     testWidgets('cabeçalho traz nome, inicial e o resumo do atraso', (tester) async {
       usarFrameDoDesign(tester);
