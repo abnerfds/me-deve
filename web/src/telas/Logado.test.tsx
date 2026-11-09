@@ -97,8 +97,9 @@ describe('App logado', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Rafa Moura/ }));
     expect(screen.queryByRole('button', { name: 'Nova dívida' })).toBeNull();
+    vi.spyOn(dados, 'listarQuitados').mockResolvedValue({ devedores: [], quantidade_de_dividas: 0, total_pago_centavos: 0, total_pago_formatado: 'R$ 0,00' });
     await userEvent.click(screen.getByRole('button', { name: 'Quitados · 5 →' }));
-    expect(screen.getByText('Tela “quitados” ainda não implementada.')).toBeInTheDocument();
+    expect(await screen.findByText('Nada quitado ainda.')).toBeInTheDocument();
   });
 
   it('sem internet, o aviso aparece e some quando a conexão volta', async () => {
@@ -465,5 +466,47 @@ describe('App logado', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     expect(await screen.findByText('Salvo — a dívida foi pra Quitados')).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('Quitados: carrega, abre o histórico, leva ao que está em aberto; erro tem "Tentar de novo"', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const quitados = { devedores: [devedor({ id: 'Rafa Moura', nome: 'Rafa Moura', data_de_referencia: '2026-10-30' })], quantidade_de_dividas: 1, total_pago_centavos: 0, total_pago_formatado: 'R$ 80,00' };
+    vi.spyOn(dados, 'listarQuitados').mockRejectedValueOnce(new Error('fora')).mockResolvedValue(quitados);
+    vi.spyOn(dados, 'detalharDevedor')
+      .mockRejectedValueOnce(new Error('Não encontrado'))
+      .mockResolvedValue(detalhe([divida({ quitada_em: '2026-10-30' }), divida({ id: 'aberta' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitados · 5 →' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    expect(await screen.findByText('Não encontrado')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /ainda te deve/ }));
+    expect(screen.getByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary')).toBeInTheDocument();
+  });
+
+  it('Histórico: compartilhar baixa o PDF (Pro) ou diz por que não; nova dívida já com o nome', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'listarQuitados').mockResolvedValue({ devedores: [devedor({ id: 'Zé', nome: 'Zé Quitado', data_de_referencia: '2026-10-30' })], quantidade_de_dividas: 1, total_pago_centavos: 0, total_pago_formatado: 'R$ 80,00' });
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida({ quitada_em: '2026-10-30' })], { id: 'Zé', nome: 'Zé Quitado' }));
+    const pdf = vi.spyOn(dados, 'historicoEmPdf').mockRejectedValueOnce(new Error('Isso faz parte do Me Deve Pro.')).mockResolvedValue({ conteudo_base64: '', nome: 'a.pdf', tipo: 'application/pdf', resumo: '' });
+    const baixar = vi.spyOn(await import('../baixar'), 'baixar').mockImplementation(() => undefined);
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitados · 5 →' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Zé Quitado/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Compartilhar histórico/ }));
+    expect(await screen.findByText('Isso faz parte do Me Deve Pro.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Compartilhar histórico/ }));
+    await vi.waitFor(() => expect(baixar).toHaveBeenCalled());
+    expect(pdf).toHaveBeenCalledWith('Zé');
+    await userEvent.click(screen.getByRole('button', { name: 'Emprestou de novo? Anotar nova dívida' }));
+    expect(screen.getByLabelText('Quem pegou emprestado?')).toHaveValue('Zé Quitado');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
+    await userEvent.click(screen.getByRole('button', { name: /Zé Quitado/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

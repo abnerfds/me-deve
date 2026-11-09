@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { apagarDivida, apagarPagamento, criarDivida, editarDivida, editarPagamento, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
+import { historicoEmPdf, listarQuitados, apagarDivida, apagarPagamento, criarDivida, editarDivida, editarPagamento, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
 
 const pagina = (ids: string[], cursor: string | null) =>
   new Response(JSON.stringify({ devedores: ids.map((id) => ({ id })), proximo_cursor: cursor, quantidade_quitados: 2 }), { status: 200 });
@@ -42,6 +42,8 @@ describe('dados', () => {
     await editarDivida('d 1', { limpar_vencimento: true });
     await editarPagamento('g 1', { valor_centavos: 1, pago_em: '2026-11-09' });
     await apagarPagamento('g 1');
+    await listarQuitados();
+    await historicoEmPdf('p 1');
     expect(espiao.mock.calls.map(([c, o]) => `${o?.method} ${c}`)).toEqual([
       'POST /devedores/p%201/pagamentos',
       'POST /devedores/p%201/quitar',
@@ -52,6 +54,8 @@ describe('dados', () => {
       'PATCH /dividas/d%201',
       'PATCH /pagamentos/g%201',
       'DELETE /pagamentos/g%201',
+      'GET /devedores/quitados',
+      'GET /exportacoes/p%201.pdf',
     ]);
   });
 });

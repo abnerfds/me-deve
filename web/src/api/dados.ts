@@ -84,3 +84,16 @@ export function editarPagamento(id: string, pedido: { valor_centavos: number; pa
 export function apagarPagamento(id: string): Promise<Detalhe> {
   return chamar<Detalhe>(`/pagamentos/${encodeURIComponent(id)}`, 'DELETE');
 }
+
+export type ListaDeQuitados = components['schemas']['ListaDeQuitados'];
+export type Arquivo = components['schemas']['ArquivoExportado'];
+
+/** `11c`/`27e` — quem quitou, do mais recente para o mais antigo. */
+export function listarQuitados(): Promise<ListaDeQuitados> {
+  return chamar<ListaDeQuitados>('/devedores/quitados');
+}
+
+/** `11f` — o PDF do histórico de uma pessoa. Recurso Pro (RN-145): 402 para quem não é. */
+export function historicoEmPdf(id: string): Promise<Arquivo> {
+  return chamar<Arquivo>(`/exportacoes/${encodeURIComponent(id)}.pdf`);
+}

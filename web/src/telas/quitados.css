@@ -1,0 +1,69 @@
+/* Quitados — `data-screen-label="Quitados"` em design/Me Deve Web v2.dc.html. */
+.quitados { display: flex; flex-direction: column; gap: 24px; max-width: 880px; padding-top: 8px; }
+.quitados__sub { font: 600 14px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.quitados__grupo { display: flex; flex-direction: column; gap: 10px; }
+.quitados__mes { font: 800 12px/1.2 var(--fonte-ui); letter-spacing: 0.4px; color: var(--cor-texto-secundario); }
+.quitados__grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.quitados__cartao {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; border-radius: 18px;
+  background: var(--cor-superficie); border: 1px solid var(--cor-divisor); color: inherit; text-align: left;
+  cursor: pointer; font: inherit;
+}
+.quitados__cartao:hover { box-shadow: var(--sombra-card-hover); border-color: var(--cor-contorno); }
+.quitados__selo {
+  width: 36px; height: 36px; border-radius: 50%; background: var(--cor-container-verde); color: var(--cor-acao-escura);
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.quitados__selo .icone { font-size: 20px; }
+.quitados__textos { flex: 1; min-width: 0; }
+.quitados__textos > span { display: block; }
+.quitados__textos > span:first-child { font: 600 16px/1.3 var(--fonte-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.quitados__textos > span:last-child { font: 600 13px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); margin-top: 2px; }
+.quitados__valor { font: 600 18px/1.3 var(--fonte-ui); letter-spacing: -0.4px; white-space: nowrap; color: var(--cor-acao); }
+.quitados__valor span { font-size: .67em; }
+
+/* Histórico de quem quitou — `data-screen-label="Histórico de quem quitou"`. */
+.historico { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.historico__cabeca { display: flex; align-items: center; gap: 12px; }
+.historico__selo {
+  width: 44px; height: 44px; border-radius: 50%; background: var(--cor-container-verde); color: var(--cor-acao-escura);
+  display: flex; align-items: center; justify-content: center; flex: none;
+}
+.historico__selo .icone { font-size: 22px; }
+.historico__quem { flex: 1; min-width: 0; }
+.historico__quem > span { display: block; }
+.historico__quem > span:first-child { font: 800 20px/1.2 var(--fonte-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.historico__quem > span:last-child { font: 600 13px/1.3 var(--fonte-ui); color: var(--cor-acao); margin-top: 3px; }
+.historico__lista { display: flex; flex-direction: column; }
+.historico__titulo { font: 800 12px/1.2 var(--fonte-ui); letter-spacing: 0.4px; color: var(--cor-texto-secundario); padding-bottom: 6px; }
+.historico__divida { padding: 12px 0; border-bottom: 1px solid var(--cor-divisor-da-lista); display: flex; flex-direction: column; gap: 6px; }
+.historico__linha { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.historico__linha > span:first-child { font: 700 15px/1.3 var(--fonte-ui); }
+.historico__valor { font: 600 16px/1.3 var(--fonte-ui); color: var(--cor-acao); white-space: nowrap; }
+.historico__valor span { font-size: .67em; }
+.historico__sub { font: 600 12px/1.4 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.historico__pago {
+  display: flex; justify-content: space-between; gap: 12px; font: 600 13px/1.4 var(--fonte-ui);
+  color: var(--cor-texto-de-apoio); padding-left: 12px; border-left: 2px solid var(--cor-divisor);
+}
+.historico__pago span:last-child { color: var(--cor-texto-secundario); }
+.historico__aberto {
+  display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--cor-divisor);
+  border-radius: 14px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.historico__aberto:hover { background: var(--cor-hover-superficie); }
+.historico__aberto > span:first-child { flex: 1; font: 600 14px/1.45 var(--fonte-ui); }
+.historico__aberto .icone { font-size: 20px; color: var(--cor-texto-secundario); }
+.historico__acoes { display: flex; flex-direction: column; gap: 10px; }
+.historico__compartilhar {
+  height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 16px;
+  background: var(--cor-acao); color: var(--cor-sobre-acao); font: 800 17px/1 var(--fonte-ui); cursor: pointer;
+}
+.historico__compartilhar:hover { background: var(--cor-acao-hover); }
+.historico__compartilhar .icone { font-size: 22px; }
+.historico__nota { font: 600 12px/1.4 var(--fonte-ui); color: var(--cor-texto-secundario); text-align: center; }
+.historico__nova {
+  height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--cor-acao);
+  font: 700 15px/1 var(--fonte-ui); cursor: pointer;
+}
+.historico__nova:hover { background: var(--cor-hover-verde); }
