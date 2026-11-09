@@ -296,11 +296,16 @@ async def editar_divida(
     linha.descricao = descricao
 
     if linha_do_pagamento is not None and pedido.pagamento is not None:
+        antes = (linha_do_pagamento.valor_centavos, linha_do_pagamento.pago_em)
         if pedido.pagamento.valor_centavos is not None:
             linha_do_pagamento.valor_centavos = pedido.pagamento.valor_centavos
         if pedido.pagamento.pago_em is not None:
             validacoes.exigir_data_de_pagamento(pedido.pagamento.pago_em, atual, hoje)
             linha_do_pagamento.pago_em = pedido.pagamento.pago_em
+        if antes != (linha_do_pagamento.valor_centavos, linha_do_pagamento.pago_em):
+            await journal.encerrar_por_pagamento(
+                sessao, usuario_id, linha_do_pagamento.id, relogio.agora()
+            )
 
     await sessao.flush()
 
@@ -420,6 +425,8 @@ async def editar_pagamento(
     validacoes.exigir_novo_valor_do_pagamento(divida, linha.id, valor)
     validacoes.exigir_data_de_pagamento(pago_em, divida, hoje)
 
+    if (valor, pago_em) != (linha.valor_centavos, linha.pago_em):
+        await journal.encerrar_por_pagamento(sessao, usuario_id, linha.id, relogio.agora())
     linha.valor_centavos = valor
     linha.pago_em = pago_em
     await sessao.flush()

@@ -481,3 +481,99 @@ async def test_o_desfazer_da_linha_de_outra_conta_nao_aparece(
     meu = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
     (minha,) = _linhas(meu)
     assert linha["desfazer"]["journal_id"] != minha["desfazer"]["journal_id"]
+
+
+async def _pagar_cem(cliente: AsyncClient, marina: Conta) -> tuple[Any, Any]:
+    carlos = await _carlos(cliente, marina)
+    registro = (
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    return carlos, registro
+
+
+async def test_editar_o_pagamento_recente_encerra_o_desfazer(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — a edição já é a correção: a linha perde o desfazer, e o toast leva 410."""
+    carlos, registro = await _pagar_cem(cliente, marina)
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    resposta = await cliente.patch(
+        f"/pagamentos/{linha['id']}", json={"valor_centavos": 9000}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    (editada,) = _linhas(await _detalhe(cliente, marina, carlos))
+    assert editada["desfazer"] is None
+
+    jid = registro["desfazer"]["journal_id"]
+    recusa = await cliente.post(f"/journal/{jid}/desfazer", headers=marina.cabecalho)
+    assert recusa.status_code == 410
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    assert linha["valor_centavos"] == 9000
+
+
+async def test_salvar_o_pagamento_sem_mudar_nada_mantem_o_desfazer(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — só uma mudança de valor ou data encerra."""
+    carlos, _ = await _pagar_cem(cliente, marina)
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    resposta = await cliente.patch(
+        f"/pagamentos/{linha['id']}", json={"valor_centavos": 10000}, headers=marina.cabecalho
+    )
+    assert resposta.status_code == 200
+    (mantida,) = _linhas(await _detalhe(cliente, marina, carlos))
+    assert mantida["desfazer"] is not None
+
+
+async def test_editar_o_pagamento_junto_com_a_divida_tambem_encerra(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — `11d` salva a dívida e a linha do pagamento num ponto só; vale igual."""
+    carlos, _ = await _pagar_cem(cliente, marina)
+    detalhe = await _detalhe(cliente, marina, carlos)
+    divida = detalhe["dividas"][0]
+    (linha,) = _linhas(detalhe)
+
+    # Sem mudar o pagamento, o desfazer fica.
+    await cliente.patch(
+        f"/dividas/{divida['id']}",
+        json={"descricao": "Conserto", "pagamento": {"id": linha["id"], "valor_centavos": 10000}},
+        headers=marina.cabecalho,
+    )
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    assert linha["desfazer"] is not None
+
+    await cliente.patch(
+        f"/dividas/{divida['id']}",
+        json={"pagamento": {"id": linha["id"], "pago_em": "2026-08-20"}},
+        headers=marina.cabecalho,
+    )
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    assert linha["desfazer"] is None
+
+
+async def test_editar_um_pagamento_rateado_encerra_as_duas_linhas(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 e RN-082 — o pagamento rateado não se desfaz pela metade."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 61000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    primeira, _ = _linhas(await _detalhe(cliente, marina, carlos))
+    await cliente.patch(
+        f"/pagamentos/{primeira['id']}", json={"pago_em": "2026-08-26"}, headers=marina.cabecalho
+    )
+    assert all(
+        linha["desfazer"] is None for linha in _linhas(await _detalhe(cliente, marina, carlos))
+    )
+
+
+async def _detalhe(cliente: AsyncClient, marina: Conta, carlos: Any) -> Any:
+    return (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()

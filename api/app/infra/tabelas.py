@@ -195,6 +195,9 @@ class JournalAcao(Base):
     payload_reversao: Mapped[dict[str, object]] = mapped_column(postgresql.JSONB, nullable=False)
     criado_em: Mapped[datetime] = _criado_em()
     revertido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: RN-200 — editar um pagamento recém-anotado encerra o desfazer dele: a edição já é a
+    #: correção, e "desfazer" ficaria ambíguo (a edição ou o pagamento?).
+    encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Sessao(Base):

@@ -335,6 +335,11 @@ Desfazer depois de 5 minutos responde `410`.
 
 **RN-122** — desfazer é idempotente: a segunda chamada sobre a mesma entrada responde `410`.
 
+**RN-200** — editar o valor ou a data de um pagamento ainda desfazível **encerra** o desfazer dele
+(`52f`): a edição já é a correção, e "desfazer" ficaria ambíguo — a edição ou o pagamento? Encerra a
+entrada inteira (um pagamento rateado entre duas dívidas, ou a quitação, não se desfaz pela metade),
+e o desfazer dela passa a responder `410`. Salvar sem mudar nada não encerra.
+
 **RN-123** — apagar dívida e excluir conta **não** são desfazíveis; exigem a confirmação destrutiva
 que nomeia a perda (`4c`, `9c`).
 

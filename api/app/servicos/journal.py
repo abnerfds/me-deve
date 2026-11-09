@@ -67,6 +67,7 @@ async def desfaziveis_por_pagamento(
             tabelas.JournalAcao.usuario_id == usuario_id,
             tabelas.JournalAcao.tipo.in_([TipoDeAcao.PAGAMENTO.value, TipoDeAcao.QUITACAO.value]),
             tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.encerrado_em.is_(None),
             tabelas.JournalAcao.criado_em >= agora - janela,
         )
     )
@@ -76,6 +77,26 @@ async def desfaziveis_por_pagamento(
         for pagamento in pagamentos:
             desfaziveis[str(pagamento)] = (acao.id, expira_em(acao, configuracoes))
     return desfaziveis
+
+
+async def encerrar_por_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, pagamento_id: uuid.UUID, agora: datetime
+) -> None:
+    """RN-200 — o pagamento foi editado: o desfazer do registro dele (ou da quitação) acaba.
+
+    Encerra o journal inteiro: um pagamento rateado (RN-082) não se desfaz pela metade.
+    """
+    await sessao.execute(
+        update(tabelas.JournalAcao)
+        .where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo.in_([TipoDeAcao.PAGAMENTO.value, TipoDeAcao.QUITACAO.value]),
+            tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.encerrado_em.is_(None),
+            tabelas.JournalAcao.payload_reversao["pagamentos"].contains([str(pagamento_id)]),
+        )
+        .values(encerrado_em=agora)
+    )
 
 
 async def desfazer(
@@ -97,7 +118,11 @@ async def desfazer(
     acao = (await sessao.scalars(consulta)).one_or_none()
     if acao is None:
         raise NaoEncontrado
-    if acao.revertido_em is not None or agora > expira_em(acao, configuracoes):
+    if (
+        acao.revertido_em is not None
+        or acao.encerrado_em is not None
+        or agora > expira_em(acao, configuracoes)
+    ):
         raise ForaDoPrazo
 
     tipo = TipoDeAcao(acao.tipo)
