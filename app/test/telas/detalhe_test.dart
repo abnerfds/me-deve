@@ -424,6 +424,35 @@ void main() {
       expect([for (final l in linhas) l.realce], [false, true]);
     });
 
+    testWidgets('`52f` — com dois retroativos seguidos, a rolagem vai ao novo', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      DetalheDoDevedor com(Map<String, AcaoDesfazivel> desfaziveis) {
+        final devedor = carlosComUmaDivida;
+        devedor.dividas.first.pagamentos = [
+          for (var i = 0; i < 10; i++)
+            pagamento(
+              id: 'p$i',
+              centavos: 100,
+              pagoEm: DateTime(2026, 8, 20 - i),
+              saldoAposCentavos: 45000 + i * 100,
+            )..desfazer = desfaziveis['p$i'],
+        ];
+        return devedor;
+      }
+
+      await tester.pumpWidget(tela(com({}), aoDesfazerPagamento: (_) {}));
+      await tester.pumpWidget(tela(com({'p2': janela}), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(tela(com({'p2': janela, 'p8': janela}), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+
+      final lista = tester.getRect(find.byType(ListView));
+      final novo = tester.getRect(find.byType(LinhaDePagamento).at(8));
+      expect(novo.bottom, lessThanOrEqualTo(lista.bottom));
+    });
+
     testWidgets('`52f` — de volta do formulário, a tela rola até o pagamento realçado', (
       tester,
     ) async {

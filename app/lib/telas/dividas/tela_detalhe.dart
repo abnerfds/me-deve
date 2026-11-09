@@ -92,9 +92,13 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     }
   }
 
-  /// `52f` — o bloco realçado, para a rolagem achar. Um por tela: num rateio (RN-082) os dois
-  /// blocos são do mesmo pagamento, e a rolagem vai ao primeiro.
+  /// `52f` — o bloco do pagamento que acabou de chegar, para a rolagem achar. Um por tela: num
+  /// rateio (RN-082) os dois blocos são do mesmo pagamento, e a rolagem vai ao primeiro.
   final _chaveDoRealce = GlobalKey();
+
+  /// O pagamento novo da última leitura — é até ele que a tela rola, e não ao primeiro realçado:
+  /// com dois retroativos seguidos, a rolagem ia ao de antes e o novo ficava fora da tela.
+  String? _novo;
 
   /// `52f` — realce e rolagem são de quem é novo e **não** ficou em primeiro na dívida: pela
   /// posição, não pela data. Anotado hoje com a data de ontem, mas ainda o mais novo, fica no
@@ -103,19 +107,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       pagamento.desfazer != null && daDivida.first.id != pagamento.id;
 
   Key? _chaveDe(PagamentoLido pagamento, List<PagamentoLido> daDivida) {
-    if (!_realcado(pagamento, daDivida) || _realceComChave != pagamento.id) return null;
+    if (!_realcado(pagamento, daDivida) || _novo != pagamento.id) return null;
     return _chaveDoRealce;
-  }
-
-  /// O pagamento que leva a [_chaveDoRealce]: o primeiro realçado da tela.
-  String? get _realceComChave {
-    for (final divida in widget.devedor.dividas) {
-      final visiveis = divida.pagamentos.where((p) => !p.desfeito).toList();
-      for (final p in visiveis) {
-        if (_realcado(p, visiveis)) return p.id;
-      }
-    }
-    return null;
   }
 
   /// Os pagamentos desfazíveis que esta tela já mostrou. Comparar com o detalhe de antes não
@@ -129,7 +122,10 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     String? nova;
     for (final divida in widget.devedor.dividas) {
       for (final p in divida.pagamentos) {
-        if (p.desfazer != null && _jaVistos.add(p.id)) nova ??= divida.id;
+        if (p.desfazer != null && _jaVistos.add(p.id) && nova == null) {
+          nova = divida.id;
+          _novo = p.id;
+        }
       }
     }
     if (nova != null) _aberta = nova;
@@ -291,11 +287,6 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     );
   }
 
-  /// `47b` — o texto de cada estado. Só o vinculado traz um nome, e é o da **conta**.
-  ///
-  /// Nula sem o estado ou sem o toque, e quando a resposta não fecha: estado que o app não
-  /// conhece, ou faltando o que o estado exige. Desenhar "Convidar" no lugar seria pior que não
-  /// desenhar — o toque abriria um convite novo, que derruba o que estiver aberto (RN-188).
   /// `52h`/`52i`/`52l` — o cartão da quitação que ainda pode ser desfeita, com o texto do caso.
   Widget? _cartaoDaQuitacao() {
     final (quitacao, aoDesfazer) = (devedor.quitacaoRecente, widget.aoDesfazerQuitacao);
@@ -333,6 +324,11 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   String _tituloDe(DividaLida divida) =>
       divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação';
 
+  /// `47b` — o texto de cada estado. Só o vinculado traz um nome, e é o da **conta**.
+  ///
+  /// Nula sem o estado ou sem o toque, e quando a resposta não fecha: estado que o app não
+  /// conhece, ou faltando o que o estado exige. Desenhar "Convidar" no lugar seria pior que não
+  /// desenhar — o toque abriria um convite novo, que derruba o que estiver aberto (RN-188).
   Widget? _linhaDeAcompanhamento() {
     final (acompanhamento, aoTocar) = (widget.acompanhamento, widget.aoTocarAcompanhamento);
     if (acompanhamento == null || aoTocar == null) return null;

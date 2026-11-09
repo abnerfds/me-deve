@@ -527,7 +527,6 @@ class LinhaDePagamento extends StatelessWidget {
                 rotuloSemantico: 'Desfazer o pagamento de $valorFormatado',
                 aoTocar: aoDesfazer,
                 respiroLateral: _respiro,
-                respiroAcima: 2,
               ),
           ],
         ),
@@ -570,9 +569,8 @@ class _DataESaldo extends StatelessWidget {
 /// `52c`/`52h` — "Anotado agora" (ou "Quitado agora") à esquerda e o "Desfazer" à direita, numa
 /// linha própria embaixo do bloco ou do cartão: assim a ação não disputa largura com o valor.
 ///
-/// Desenhada com 44 de altura; o alvo de 48 avança 2 para cima e 2 para baixo. Quando não há
-/// respiro acima da linha (o cartão da quitação), os 2 de cima passam por cima do fio — e os
-/// de baixo vêm sempre do respiro de baixo de quem a usa, que desconta 2 do dele.
+/// Desenhada com 44 de altura, colada no fio; o alvo de 48 avança 2 para cima, por cima do fio,
+/// e 2 para baixo, sobre o respiro de baixo de quem a usa, que desconta 2 do dele.
 class FaixaDoDesfazer extends StatelessWidget {
   const FaixaDoDesfazer({
     required this.rotulo,
@@ -580,7 +578,6 @@ class FaixaDoDesfazer extends StatelessWidget {
     required this.rotuloSemantico,
     required this.aoTocar,
     required this.respiroLateral,
-    this.respiroAcima = 0,
     super.key,
   });
 
@@ -589,9 +586,6 @@ class FaixaDoDesfazer extends StatelessWidget {
   final String rotuloSemantico;
   final VoidCallback aoTocar;
   final double respiroLateral;
-
-  /// Entre o fio e a linha: `padding-top:2` no bloco do pagamento, nada no cartão.
-  final double respiroAcima;
 
   /// Os 2 que o alvo de 48 passa dos 44 desenhados, de cada lado.
   static const sobraDoAlvo = (Medidas.alvoMinimo - 44) / 2;
@@ -625,9 +619,9 @@ class FaixaDoDesfazer extends StatelessWidget {
                 padding: EdgeInsets.symmetric(horizontal: respiroLateral),
                 child: fio,
               ),
-              SizedBox(height: respiroAcima),
               Padding(
-                padding: EdgeInsets.fromLTRB(respiroLateral, 12, respiroLateral, 12),
+                // Os 2 de baixo vão para o alvo do botão, que avança sobre esta linha.
+                padding: EdgeInsets.fromLTRB(respiroLateral, 12, respiroLateral, 12 - sobraDoAlvo),
                 child: Align(alignment: Alignment.centerLeft, child: texto),
               ),
               Padding(
@@ -638,7 +632,7 @@ class FaixaDoDesfazer extends StatelessWidget {
           );
         }
         const acimaDoFio = Medidas.espaco8;
-        final topoDoAlvo = acimaDoFio + 1 + respiroAcima - sobraDoAlvo;
+        final topoDoAlvo = acimaDoFio + 1 - sobraDoAlvo;
         return SizedBox(
           height: topoDoAlvo + Medidas.alvoMinimo,
           child: Stack(

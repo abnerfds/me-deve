@@ -220,10 +220,15 @@ abstract final class Tipos {
     fontSize: 11,
     fontWeight: FontWeight.w800,
     letterSpacing: 0.4,
+    height: 13 / 11,
   );
 
   /// 15/800 — "Você marcou as 2 dívidas como quitadas" (`52h`).
-  static final tituloDaQuitacao = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+  static final tituloDaQuitacao = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    height: 18 / 15,
+  );
 
   /// 13/400, entrelinha 1,45 — "Os R$ 430,00 que faltavam viraram…" (`52h`).
   static final textoDaQuitacao = _base.copyWith(fontSize: 13, height: 1.45);

@@ -274,9 +274,9 @@ void main() {
       ),
       '52c-desfazer-na-linha',
     );
-    // `52c` — o bloco de sempre (57) mais a faixa: 8 + fio de 1 + 2 + 44. O alvo de 48 não
+    // `52c` — o bloco de sempre (57) mais a faixa: 8 + fio de 1 + 44. O alvo de 48 não
     // empurra nada. Medido aqui porque só o golden tem as fontes de verdade.
-    expect(tester.getSize(find.byType(LinhaDePagamento).first).height, 57 + 8 + 1 + 2 + 44);
+    expect(tester.getSize(find.byType(LinhaDePagamento).first).height, 57 + 8 + 1 + 44);
   });
 
   testWidgets('52c — em `7b`, a dívida do pagamento novo abre sozinha com o "Desfazer"', (
@@ -316,6 +316,21 @@ void main() {
 
   AcaoDesfazivel janela() =>
       AcaoDesfazivel(journalId: 'j-1', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
+
+  testWidgets('52d — no escuro, dentro da dívida aberta de `7b`', (tester) async {
+    final devedor = carlosComDuasDividas;
+    devedor.dividas.first.pagamentos = [
+      pagamento(id: 'p9', centavos: 15000, pagoEm: hoje, saldoAposCentavos: 45000)
+        ..desfazer = janela(),
+      pagamento(id: 'p1', centavos: 5000, pagoEm: DateTime(2026, 7, 10), saldoAposCentavos: 60000),
+    ];
+    await retratar(
+      tester,
+      comFaixa(devedor),
+      '52d-desfazer-na-divida-aberta-escuro',
+      paleta: paletaEscura,
+    );
+  });
 
   testWidgets('52d — a faixa do "Desfazer" no escuro', (tester) async {
     final devedor = carlosComUmaDivida;

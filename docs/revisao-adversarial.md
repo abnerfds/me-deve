@@ -1813,3 +1813,11 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   quitar e editar trazem os padrões. Nenhum consumidor desenha a partir delas hoje.
 - [ ] AN67 [BAIXA] `pagamentos_de_quitacao` lê todas as quitações da conta a cada detalhe; cresce com
   o histórico. Um movimento de dívida (Trocar) também tira a marca "quitação" do pagamento movido.
+- [x] AN68 [MÉDIA] Medidas da v9 do desenho: a faixa do pagamento colada no fio (o bloco com faixa
+  mede 110, não 112); entrelinhas de 18/15 no título da quitação e de 13/11 no "PAGAMENTOS"; na
+  faixa quebrada em duas linhas, o alvo avança 2 sobre o texto. Golden do `7b` no escuro.
+- [x] AN69 [MÉDIA] Com dois retroativos seguidos, a rolagem do `52f` ia ao primeiro realçado, e o
+  novo ficava fora da tela. Agora vai ao que acabou de chegar.
+- [ ] AN70 [desenho] Perguntado ao Claude Design: a linha da dívida quitada e o cabeçalho do
+  52h/52i/52j (valor quitado e "quitada em", "Quitado em 09/11 · 2 dívidas"), o 52e desenhado no
+  7b, e a dívida recém-quitada abrindo sozinha.
