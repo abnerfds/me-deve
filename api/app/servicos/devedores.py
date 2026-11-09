@@ -10,7 +10,7 @@ import unicodedata
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
@@ -160,7 +160,40 @@ async def detalhar(
     desfaziveis = await journal.desfaziveis_por_pagamento(
         sessao, usuario_id, relogio.agora(), configuracoes
     )
-    return apresentacao.detalhe_do_devedor(devedor, relogio.hoje(), desfaziveis)
+    quitacoes = await journal.quitacoes_desfaziveis(
+        sessao, usuario_id, relogio.agora(), configuracoes
+    )
+    return apresentacao.detalhe_do_devedor(
+        devedor,
+        relogio.hoje(),
+        desfaziveis,
+        _quitacao_recente(devedor, quitacoes),
+        await journal.pagamentos_de_quitacao(sessao, usuario_id),
+    )
+
+
+def _quitacao_recente(
+    devedor: Devedor, quitacoes: Sequence[tuple[uuid.UUID, datetime, list[str]]]
+) -> esquemas.QuitacaoDesfazivel | None:
+    """`52h` — a quitação mais nova desta pessoa que ainda pode ser desfeita."""
+    da_divida = {
+        str(p.identificador): (divida, p)
+        for divida in devedor.dividas
+        for p in divida.pagamentos
+        if p.vale
+    }
+    for journal_id, expira, pagamentos in quitacoes:
+        achados = [da_divida[p] for p in pagamentos if p in da_divida]
+        if not achados:
+            continue
+        valor = sum(p.valor_centavos for _, p in achados)
+        return esquemas.QuitacaoDesfazivel(
+            journal_id=str(journal_id),
+            expira_em=expira,
+            valor_formatado=dinheiro.formatar_reais(valor),
+            dividas=[str(divida.identificador) for divida, _ in achados],
+        )
+    return None
 
 
 async def criar_divida(

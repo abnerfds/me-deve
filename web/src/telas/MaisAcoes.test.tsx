@@ -5,7 +5,7 @@ import * as dados from '../api/dados';
 import { detalhe, divida } from '../teste/fabrica';
 import { Apagar, Menu, Renomear } from './MaisAcoes';
 
-const PAGO = { id: 'p', origem: 'manual', desfeito: false, pago_em: '2026-11-01', saldo_apos_centavos: 0, saldo_apos_formatado: '', valor_centavos: 1, valor_formatado: 'R$ 0,01' };
+const PAGO = { id: 'p', origem: 'manual', quitacao: false, desfeito: false, pago_em: '2026-11-01', saldo_apos_centavos: 0, saldo_apos_formatado: '', valor_centavos: 1, valor_formatado: 'R$ 0,01' };
 
 describe('Mais ações (4e)', () => {
   it('uma dívida: editar, quitar, renomear e apagar (em vermelho)', async () => {

@@ -7,7 +7,7 @@ import { detalhe, devedor, diaDaApi, divida } from '../teste/fabrica';
 import { Editar } from './Editar';
 
 const PAGO = (id: string, centavos: number, dias: number) => ({
-  id, origem: 'manual', desfeito: false, pago_em: diaDaApi(dias), saldo_apos_centavos: 0, saldo_apos_formatado: '',
+  id, origem: 'manual', quitacao: false, desfeito: false, pago_em: diaDaApi(dias), saldo_apos_centavos: 0, saldo_apos_formatado: '',
   valor_centavos: centavos, valor_formatado: '',
 });
 const DIVIDA = divida({

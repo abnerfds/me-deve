@@ -18,6 +18,7 @@ class PagamentoLido {
     required this.id,
     this.origem = 'manual',
     required this.pagoEm,
+    this.quitacao = false,
     required this.saldoAposCentavos,
     required this.saldoAposFormatado,
     required this.valorCentavos,
@@ -34,6 +35,8 @@ class PagamentoLido {
 
   DateTime pagoEm;
 
+  bool quitacao;
+
   int saldoAposCentavos;
 
   String saldoAposFormatado;
@@ -49,6 +52,7 @@ class PagamentoLido {
     other.id == id &&
     other.origem == origem &&
     other.pagoEm == pagoEm &&
+    other.quitacao == quitacao &&
     other.saldoAposCentavos == saldoAposCentavos &&
     other.saldoAposFormatado == saldoAposFormatado &&
     other.valorCentavos == valorCentavos &&
@@ -62,13 +66,14 @@ class PagamentoLido {
     (id.hashCode) +
     (origem.hashCode) +
     (pagoEm.hashCode) +
+    (quitacao.hashCode) +
     (saldoAposCentavos.hashCode) +
     (saldoAposFormatado.hashCode) +
     (valorCentavos.hashCode) +
     (valorFormatado.hashCode);
 
   @override
-  String toString() => 'PagamentoLido[desfazer=$desfazer, desfeito=$desfeito, id=$id, origem=$origem, pagoEm=$pagoEm, saldoAposCentavos=$saldoAposCentavos, saldoAposFormatado=$saldoAposFormatado, valorCentavos=$valorCentavos, valorFormatado=$valorFormatado]';
+  String toString() => 'PagamentoLido[desfazer=$desfazer, desfeito=$desfeito, id=$id, origem=$origem, pagoEm=$pagoEm, quitacao=$quitacao, saldoAposCentavos=$saldoAposCentavos, saldoAposFormatado=$saldoAposFormatado, valorCentavos=$valorCentavos, valorFormatado=$valorFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -81,6 +86,7 @@ class PagamentoLido {
       json[r'id'] = this.id;
       json[r'origem'] = this.origem;
       json[r'pago_em'] = _dateFormatter.format(this.pagoEm);
+      json[r'quitacao'] = this.quitacao;
       json[r'saldo_apos_centavos'] = this.saldoAposCentavos;
       json[r'saldo_apos_formatado'] = this.saldoAposFormatado;
       json[r'valor_centavos'] = this.valorCentavos;
@@ -122,6 +128,7 @@ class PagamentoLido {
         id: mapValueOfType<String>(json, r'id')!,
         origem: mapValueOfType<String>(json, r'origem') ?? 'manual',
         pagoEm: mapDateTime(json, r'pago_em', r'')!,
+        quitacao: mapValueOfType<bool>(json, r'quitacao') ?? false,
         saldoAposCentavos: mapValueOfType<int>(json, r'saldo_apos_centavos')!,
         saldoAposFormatado: mapValueOfType<String>(json, r'saldo_apos_formatado')!,
         valorCentavos: mapValueOfType<int>(json, r'valor_centavos')!,

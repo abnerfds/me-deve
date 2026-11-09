@@ -58,14 +58,15 @@ async def desfaziveis_por_pagamento(
 ) -> dict[str, tuple[uuid.UUID, datetime]]:
     """`52c` — cada pagamento que ainda pode ser desfeito, com o journal e o fim da janela.
 
-    Pagamento e quitação; um pagamento rateado entre duas dívidas (RN-082) aparece nas duas
-    linhas com o mesmo journal, e desfazer por qualquer uma desfaz o pagamento inteiro.
+    Só pagamento: a quitação se desfaz inteira pelo cartão do detalhe (RN-201). Um pagamento
+    rateado entre duas dívidas (RN-082) aparece nas duas linhas com o mesmo journal, e desfazer
+    por qualquer uma desfaz o pagamento inteiro.
     """
     janela = timedelta(minutes=configuracoes.minutos_para_desfazer)
     acoes = await sessao.scalars(
         select(tabelas.JournalAcao).where(
             tabelas.JournalAcao.usuario_id == usuario_id,
-            tabelas.JournalAcao.tipo.in_([TipoDeAcao.PAGAMENTO.value, TipoDeAcao.QUITACAO.value]),
+            tabelas.JournalAcao.tipo == TipoDeAcao.PAGAMENTO.value,
             tabelas.JournalAcao.revertido_em.is_(None),
             tabelas.JournalAcao.encerrado_em.is_(None),
             tabelas.JournalAcao.criado_em >= agora - janela,
@@ -77,6 +78,51 @@ async def desfaziveis_por_pagamento(
         for pagamento in pagamentos:
             desfaziveis[str(pagamento)] = (acao.id, expira_em(acao, configuracoes))
     return desfaziveis
+
+
+async def quitacoes_desfaziveis(
+    sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime, configuracoes: Configuracoes
+) -> list[tuple[uuid.UUID, datetime, list[str]]]:
+    """`52h` — as quitações que ainda podem ser desfeitas: journal, fim da janela e pagamentos.
+
+    Da mais nova para a mais antiga.
+    """
+    janela = timedelta(minutes=configuracoes.minutos_para_desfazer)
+    acoes = await sessao.scalars(
+        select(tabelas.JournalAcao)
+        .where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo == TipoDeAcao.QUITACAO.value,
+            tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.encerrado_em.is_(None),
+            tabelas.JournalAcao.criado_em >= agora - janela,
+        )
+        .order_by(tabelas.JournalAcao.criado_em.desc())
+    )
+    desfaziveis: list[tuple[uuid.UUID, datetime, list[str]]] = []
+    for acao in acoes:
+        pagamentos: list[str] = acao.payload_reversao["pagamentos"]  # type: ignore[assignment]
+        desfaziveis.append((acao.id, expira_em(acao, configuracoes), pagamentos))
+    return desfaziveis
+
+
+async def pagamentos_de_quitacao(sessao: AsyncSession, usuario_id: uuid.UUID) -> frozenset[str]:
+    """RN-201 — os pagamentos que uma quitação criou: "09/11 · quitação" no histórico.
+
+    Lidos do journal, que guarda os ids e nunca é apagado: vale também para as quitações de
+    antes desta marca existir, sem migração que reescreva dado.
+    """
+    payloads = await sessao.scalars(
+        select(tabelas.JournalAcao.payload_reversao).where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo == TipoDeAcao.QUITACAO.value,
+        )
+    )
+    ids: set[str] = set()
+    for payload in payloads:
+        pagamentos: list[str] = payload["pagamentos"]  # type: ignore[assignment]
+        ids.update(pagamentos)
+    return frozenset(ids)
 
 
 async def encerrar_por_pagamento(

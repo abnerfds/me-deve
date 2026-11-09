@@ -48,7 +48,9 @@ Desfaziveis = dict[str, tuple[uuid.UUID, datetime]]
 
 
 def pagamentos_da_divida(
-    divida: Divida, desfaziveis: Desfaziveis | None = None
+    divida: Divida,
+    desfaziveis: Desfaziveis | None = None,
+    de_quitacao: frozenset[str] = frozenset(),
 ) -> list[esquemas.PagamentoLido]:
     """Histórico de `1h`, do mais recente para o mais antigo, com o saldo que restou em cada um."""
     validos = [p for p in divida.pagamentos if p.vale]
@@ -72,6 +74,7 @@ def pagamentos_da_divida(
             saldo_apos_formatado=dinheiro.formatar_reais(saldo_apos[str(p.identificador)]),
             desfeito=False,
             origem=p.origem,
+            quitacao=str(p.identificador) in de_quitacao,
             desfazer=_desfazer(str(p.identificador), desfaziveis),
         )
         for p in ordenados
@@ -88,7 +91,10 @@ def _desfazer(pagamento_id: str, desfaziveis: Desfaziveis | None) -> esquemas.Ac
 
 
 def divida_lida(
-    divida: Divida, hoje: date, desfaziveis: Desfaziveis | None = None
+    divida: Divida,
+    hoje: date,
+    desfaziveis: Desfaziveis | None = None,
+    de_quitacao: frozenset[str] = frozenset(),
 ) -> esquemas.DividaLida:
     return esquemas.DividaLida(
         id=str(divida.identificador),
@@ -105,7 +111,7 @@ def divida_lida(
         quitada_em=divida.quitada_em,
         status=divida.status(hoje).value,
         dias_de_atraso=divida.dias_de_atraso(hoje),
-        pagamentos=pagamentos_da_divida(divida, desfaziveis),
+        pagamentos=pagamentos_da_divida(divida, desfaziveis, de_quitacao),
     )
 
 
@@ -202,7 +208,11 @@ def mensagem_de_cobranca(devedor: Devedor) -> str:
 
 
 def detalhe_do_devedor(
-    devedor: Devedor, hoje: date, desfaziveis: Desfaziveis | None = None
+    devedor: Devedor,
+    hoje: date,
+    desfaziveis: Desfaziveis | None = None,
+    quitacao_recente: esquemas.QuitacaoDesfazivel | None = None,
+    de_quitacao: frozenset[str] = frozenset(),
 ) -> esquemas.DetalheDoDevedor:
     return esquemas.DetalheDoDevedor(
         id=str(devedor.identificador),
@@ -218,8 +228,13 @@ def detalhe_do_devedor(
         total_emprestado_formatado=dinheiro.formatar_reais(devedor.total_emprestado),
         percentual_pago=devedor.percentual_pago if devedor.total_emprestado else 0,
         dividas=[
-            divida_lida(d, hoje, desfaziveis)
-            for d in sorted(devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador)))
+            divida_lida(d, hoje, desfaziveis, de_quitacao)
+            # `52i` — as quitadas ficam na lista, depois das que estão em aberto.
+            for d in sorted(
+                devedor.dividas,
+                key=lambda d: (d.quitada_em is not None, d.emprestado_em, str(d.identificador)),
+            )
         ],
         mensagem_de_cobranca=mensagem_de_cobranca(devedor),
+        quitacao_recente=quitacao_recente,
     )

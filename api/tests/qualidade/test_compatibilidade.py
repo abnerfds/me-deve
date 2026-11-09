@@ -36,6 +36,9 @@ OBRIGATORIOS_POR_ESQUEMA: dict[str, set[str]] = {
     "ArquivoExportado": {"conteudo_base64", "nome", "resumo", "tipo"},
     # Esquema novo do `t25`: nasce com estes quatro, e nenhuma versão instalada o recebe hoje.
     "PreviaDaExportacao": {"dividas", "pagamentos", "pessoas", "titulo"},
+    # Esquema novo do `52h`: só vem dentro de `quitacao_recente`, que é opcional; nenhuma versão
+    # instalada o recebe hoje.
+    "QuitacaoDesfazivel": {"dividas", "expira_em", "journal_id", "valor_formatado"},
     "BlocoDaConversa": {"tipo"},
     "CampoDaProposta": {"rotulo", "valor"},
     "ConfiguracoesAtualizadas": {"perfil"},

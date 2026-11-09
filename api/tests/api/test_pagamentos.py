@@ -445,18 +445,79 @@ async def test_pagamento_rateado_leva_o_mesmo_desfazer_nas_duas_linhas(
     }
 
 
-async def test_quitacao_tambem_leva_o_desfazer_na_linha(
+async def test_a_quitacao_se_desfaz_pelo_cartao_e_nao_pela_linha(
     cliente: AsyncClient, marina: Conta
 ) -> None:
-    """RN-120 — "Marcar como quitado" é reversível pelos mesmos 5 minutos."""
-    carlos = await _carlos(cliente, marina)
+    """RN-201 — o bloco de quitação não leva desfazer; o detalhe leva um só, da ação inteira."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
     quitado = (
         await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
     ).json()
 
-    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    detalhe = await _detalhe(cliente, marina, carlos)
+    linhas = _linhas(detalhe)
+    assert len(linhas) == 2
+    assert all(linha["quitacao"] and linha["desfazer"] is None for linha in linhas)
+    recente = detalhe["quitacao_recente"]
+    assert recente["journal_id"] == quitado["desfazer"]["journal_id"]
+    assert recente["valor_formatado"] == quitado["quitado_formatado"]
+    assert sorted(recente["dividas"]) == sorted(d["id"] for d in detalhe["dividas"])
+
+    await cliente.post(f"/journal/{recente['journal_id']}/desfazer", headers=marina.cabecalho)
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
+
+
+async def test_quitar_uma_divida_so_e_ela_vai_para_o_fim_da_lista(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-201 — o cartão diz qual dívida foi; na lista, a quitada vem depois das em aberto."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    primeira = carlos["dividas"][0]
+    await cliente.post(f"/dividas/{primeira['id']}/quitar", headers=marina.cabecalho)
+
+    detalhe = await _detalhe(cliente, marina, carlos)
+    assert detalhe["quitacao_recente"]["dividas"] == [primeira["id"]]
+    assert detalhe["dividas"][-1]["id"] == primeira["id"]
+
+
+async def test_a_quitacao_de_outra_pessoa_nao_aparece_no_detalhe(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-201 — o cartão é da pessoa cujas dívidas a quitação acertou."""
+    carlos = await _carlos(cliente, marina)
+    bia = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Bia", "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    await cliente.post(f"/devedores/{bia['id']}/quitar", headers=marina.cabecalho)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    await cliente.post(
+        f"/journal/{(await _detalhe(cliente, marina, carlos))['quitacao_recente']['journal_id']}"
+        "/desfazer",
+        headers=marina.cabecalho,
+    )
+
+    # A de Bia é a única recente, e não é de Carlos.
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
+    assert (await _detalhe(cliente, marina, bia))["quitacao_recente"] is not None
+
+
+async def test_a_quitacao_some_do_detalhe_depois_de_cinco_minutos(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """RN-121 — passada a janela, o cartão some; o bloco segue marcado como de quitação."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    tarde = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=6))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: tarde
+
+    detalhe = await _detalhe(cliente, marina, carlos)
+    assert detalhe["quitacao_recente"] is None
     (linha,) = _linhas(detalhe)
-    assert linha["desfazer"]["journal_id"] == quitado["desfazer"]["journal_id"]
+    assert linha["quitacao"]
 
 
 async def test_o_desfazer_da_linha_de_outra_conta_nao_aparece(
@@ -566,7 +627,10 @@ async def test_editar_um_pagamento_rateado_encerra_as_duas_linhas(
         json={"valor_centavos": 61000, "pago_em": "2026-08-27"},
         headers=marina.cabecalho,
     )
-    primeira, _ = _linhas(await _detalhe(cliente, marina, carlos))
+    # A do conserto, que é de antes de 26/08 (a lista põe a quitada no fim, RN-201).
+    primeira = max(
+        _linhas(await _detalhe(cliente, marina, carlos)), key=lambda linha: linha["valor_centavos"]
+    )
     await cliente.patch(
         f"/pagamentos/{primeira['id']}", json={"pago_em": "2026-08-26"}, headers=marina.cabecalho
     )

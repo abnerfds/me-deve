@@ -444,6 +444,16 @@
             "title": "Percentual Pago",
             "type": "integer"
           },
+          "quitacao_recente": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuitacaoDesfazivel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -1455,6 +1465,11 @@
             "title": "Pago Em",
             "type": "string"
           },
+          "quitacao": {
+            "default": false,
+            "title": "Quitacao",
+            "type": "boolean"
+          },
           "saldo_apos_centavos": {
             "title": "Saldo Apos Centavos",
             "type": "integer"
@@ -2388,6 +2403,39 @@
           "dividas"
         ],
         "title": "QuemEmprestou",
+        "type": "object"
+      },
+      "QuitacaoDesfazivel": {
+        "description": "`52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, por um cartão só (RN-201).",
+        "properties": {
+          "dividas": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dividas",
+            "type": "array"
+          },
+          "expira_em": {
+            "format": "date-time",
+            "title": "Expira Em",
+            "type": "string"
+          },
+          "journal_id": {
+            "title": "Journal Id",
+            "type": "string"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "journal_id",
+          "expira_em",
+          "valor_formatado",
+          "dividas"
+        ],
+        "title": "QuitacaoDesfazivel",
         "type": "object"
       },
       "RespostaDoTeo": {

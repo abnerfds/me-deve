@@ -41,6 +41,10 @@ class PagamentoLido(BaseModel):
     #: antigo. Foi assim que o detalhe do devedor parou de abrir no aparelho.
     origem: str = "manual"
 
+    #: `52h` — criado por "Marcar como quitado": "09/11 · quitação", sem faixa de desfazer
+    #: (RN-201). Com padrão, pelo mesmo motivo de [origem].
+    quitacao: bool = False
+
     #: `52c` — o pagamento que ainda pode ser desfeito (RN-120): "agora · Desfazer" na própria
     #: linha, por quem perdeu o toast. Nulo fora da janela, já desfeito, ou em respostas que não
     #: são a leitura do detalhe.
@@ -162,6 +166,17 @@ class ListaDeQuitados(BaseModel):
     desde: date | None = None
 
 
+class QuitacaoDesfazivel(BaseModel):
+    """`52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, por um cartão só (RN-201)."""
+
+    journal_id: str
+    expira_em: datetime
+    #: O que faltava no momento da quitação: "Os R$ 430,00 que faltavam…".
+    valor_formatado: str
+    #: As dívidas quitadas por ela; o app diz qual foi, ou quantas, e se sobrou alguma em aberto.
+    dividas: list[str]
+
+
 class DetalheDoDevedor(BaseModel):
     """`1h` com uma dívida, `7b` com duas ou mais."""
 
@@ -179,6 +194,8 @@ class DetalheDoDevedor(BaseModel):
     percentual_pago: int
     dividas: list[DividaLida]
     mensagem_de_cobranca: str = Field(description="Texto pronto do WhatsApp, editável no app")
+    #: `52h` — nula fora dos 5 minutos, ou nas respostas que não leem o journal.
+    quitacao_recente: QuitacaoDesfazivel | None = None
 
 
 class PedidoDeDivida(BaseModel):

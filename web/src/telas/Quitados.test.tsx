@@ -7,7 +7,7 @@ import { Historico } from './Historico';
 import { Quitados } from './Quitados';
 
 const lista = (devedores: ReturnType<typeof devedor>[]): ListaDeQuitados => ({ devedores, quantidade_de_dividas: 3, total_pago_centavos: 0, total_pago_formatado: 'R$ 2.700,00' });
-const PAGO = (id: string, dias: number, valor: string) => ({ id, origem: 'manual', desfeito: false, pago_em: diaDaApi(dias), saldo_apos_centavos: 0, saldo_apos_formatado: '', valor_centavos: 1, valor_formatado: valor });
+const PAGO = (id: string, dias: number, valor: string) => ({ id, origem: 'manual', quitacao: false, desfeito: false, pago_em: diaDaApi(dias), saldo_apos_centavos: 0, saldo_apos_formatado: '', valor_centavos: 1, valor_formatado: valor });
 
 describe('Quitados (11c, 27e)', () => {
   it('agrupa pelo mês da quitação, com "Pagou tudo" ou "Quitada"', async () => {

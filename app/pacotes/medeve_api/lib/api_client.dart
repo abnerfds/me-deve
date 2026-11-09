@@ -295,6 +295,8 @@ class ApiClient {
           return PreviaDoConvite.fromJson(value);
         case 'QuemEmprestou':
           return QuemEmprestou.fromJson(value);
+        case 'QuitacaoDesfazivel':
+          return QuitacaoDesfazivel.fromJson(value);
         case 'RespostaDoTeo':
           return RespostaDoTeo.fromJson(value);
         case 'Resumo':

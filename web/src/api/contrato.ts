@@ -1201,6 +1201,7 @@ export interface components {
             nome: string;
             /** Percentual Pago */
             percentual_pago: number;
+            quitacao_recente?: components["schemas"]["QuitacaoDesfazivel"] | null;
             /** Status */
             status: string;
             /** Total Aberto Centavos */
@@ -1622,6 +1623,11 @@ export interface components {
              * Format: date
              */
             pago_em: string;
+            /**
+             * Quitacao
+             * @default false
+             */
+            quitacao: boolean;
             /** Saldo Apos Centavos */
             saldo_apos_centavos: number;
             /** Saldo Apos Formatado */
@@ -2043,6 +2049,23 @@ export interface components {
             total_pago_centavos: number;
             /** Total Pago Formatado */
             total_pago_formatado: string;
+        };
+        /**
+         * QuitacaoDesfazivel
+         * @description `52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, por um cartão só (RN-201).
+         */
+        QuitacaoDesfazivel: {
+            /** Dividas */
+            dividas: string[];
+            /**
+             * Expira Em
+             * Format: date-time
+             */
+            expira_em: string;
+            /** Journal Id */
+            journal_id: string;
+            /** Valor Formatado */
+            valor_formatado: string;
         };
         /**
          * RespostaDoTeo

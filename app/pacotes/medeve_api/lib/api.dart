@@ -90,6 +90,7 @@ part 'model/perfil.dart';
 part 'model/previa_da_exportacao.dart';
 part 'model/previa_do_convite.dart';
 part 'model/quem_emprestou.dart';
+part 'model/quitacao_desfazivel.dart';
 part 'model/resposta_do_teo.dart';
 part 'model/resumo.dart';
 part 'model/sessao.dart';

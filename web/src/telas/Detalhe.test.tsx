@@ -16,7 +16,7 @@ function montar(dados: Dados) {
   return props;
 }
 
-const PAGO = { id: 'p1', origem: 'manual', desfeito: false, pago_em: diaDaApi(-2), saldo_apos_centavos: 0, saldo_apos_formatado: '', valor_centavos: 30000, valor_formatado: 'R$ 300,00' };
+const PAGO = { id: 'p1', origem: 'manual', quitacao: false, desfeito: false, pago_em: diaDaApi(-2), saldo_apos_centavos: 0, saldo_apos_formatado: '', valor_centavos: 30000, valor_formatado: 'R$ 300,00' };
 
 describe('Detalhe (1h, 7b)', () => {
   it('uma dívida: status pelo prazo, metas, observação e pagamentos sem o desfeito (RN-032)', () => {
