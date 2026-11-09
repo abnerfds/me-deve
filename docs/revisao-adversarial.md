@@ -1679,4 +1679,14 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN11 [MÉDIA, desenho] O intersticial de RN-151 cobre o toast do pagamento, e o tempo do
   toast corre por baixo: fechado o anúncio, o "Desfazer" muitas vezes já sumiu. Mandado ao Claude
   Design como problema em 2026-11-09.
+- [x] AN05d [MÉDIA] A versão com a fila (`61b462e`) perdia o desfazer quando a pessoa saía da tela
+  antes de ele terminar: as guardas de `mounted` voltavam sem chamar. Agora a chamada sai sempre,
+  com o que foi tomado na criação do toast; a tela só entra para travar o rodapé e reler o saldo,
+  e o fim decide quem relê (a tela ou o Início).
+- [ ] AN12 [BAIXA] O rodapé do detalhe estima a própria altura por dp fixos; o "Marcar…" é só
+  altura mínima de 48 e cresce com a fonte linear de 2,0× (268 contra 208), e em 320×497 a área
+  que rola chega a 0. Na escala não linear do Android 14 pode nem acontecer; medir no aparelho.
+- [ ] AN13 [BAIXA, antigo] `LinhaDeDivida` estoura na horizontal com fonte linear de 2,0× em 360.
+- [ ] AN14 [BAIXA] O botão do WhatsApp tem 54; o `47a` desenha 50 com borda de 1,5 fora da caixa
+  (53 por fora). 1 dp, e o desenho é ambíguo sobre a intenção.
 

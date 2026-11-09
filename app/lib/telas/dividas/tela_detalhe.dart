@@ -71,7 +71,11 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   /// A altura do rodapé de ações: os três botões têm altura fixa em dp (`47j` — "as alturas dos
   /// botões não mudam" com a fonte grande), mais os espaços e o padding de `47a`.
   // ponytail: estimativa pelos dp fixos dos botões; se algum passar a crescer com o texto, medir.
-  static const _alturaDoRodape = 12.0 + 58 + 10 + Medidas.alturaBotaoWhatsApp + 10 + 48 + 16;
+  static const _alturaDoRodape =
+      13.0 + _alturaDoPrimario + 10 + Medidas.alturaBotaoWhatsApp + 10 + 48 + 16;
+
+  /// `47a`/`47j` — o "Registrar pagamento" do rodapé. Era 58 no `1h`; os turnos novos desenham 54.
+  static const _alturaDoPrimario = 54.0;
 
   bool _medirRolagem(ScrollMetricsNotification aviso) {
     final mais = aviso.metrics.extentAfter > 0;
@@ -89,7 +93,9 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         border: Border(top: BorderSide(color: cores.divisor)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        // 12 livres abaixo do fio: a borda do `DecoratedBox` não empurra o filho para dentro, e
+        // o fio de 1 come o primeiro ponto do padding.
+        padding: const EdgeInsets.fromLTRB(20, 13, 20, 16),
         // O aviso de "Desfazer" sobe acima destes botões, em vez de cobrir o de quitar.
         child: ReservaDoAviso(child: _acoes()),
       ),
@@ -121,7 +127,6 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                     aoAbrirMenu: widget.aoAbrirMenu,
                   ),
                 ),
-                const SizedBox(height: 14),
                 // A linha de acompanhamento, o cartão de saldo e a lista moram na **mesma** área
                 // rolável (`47j`). Com a fonte grande, cada bloco fixo a mais empurrava o rodapé
                 // de ações para fora da tela, sem rolagem que o alcançasse.
@@ -134,7 +139,10 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                           padding: EdgeInsets.zero,
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                              // `47j` — os 14 abaixo do nome são o topo da área que rola: rolando,
+                              // o conteúdo some logo abaixo do nome, e não 14 abaixo dele. No fim,
+                              // nada: o último item encosta no fio, como no artboard.
+                              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -384,7 +392,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
           rotuloForte: true,
           rotulo: 'Registrar pagamento',
           carregando: carregando,
-          altura: 58,
+          altura: _alturaDoPrimario,
           aoTocar: tudoQuitado ? null : widget.aoRegistrarPagamento,
         ),
         const SizedBox(height: 10),
