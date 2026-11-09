@@ -187,4 +187,59 @@ describe('App logado', () => {
     await vi.waitFor(() => expect(screen.getByRole('button', { name: /Dona Lúcia/ })).toHaveAttribute('aria-current', 'false'));
     expect(screen.queryByRole('complementary')).toBeNull();
   });
+
+  it('Nova dívida: anota, avisa, relê a lista e abre o painel da pessoa na larga', async () => {
+    largura(1440);
+    const listar = vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'criarDivida').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova dívida' }));
+    await userEvent.type(screen.getByLabelText('Quem pegou emprestado?'), 'Rafa Moura');
+    await userEvent.type(screen.getByLabelText('Quanto?'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar às dívidas de Rafa' }));
+
+    expect(await screen.findByText('Dívida de Rafa Moura anotada')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await screen.findByRole('complementary')).toBeInTheDocument();
+    await vi.waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+  });
+
+  it('Nova dívida de pessoa nova, fora da larga, não abre painel; a releitura que falha mantém a lista', async () => {
+    largura(900);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValueOnce(LISTA).mockRejectedValueOnce(new Error('fora'));
+    vi.spyOn(dados, 'criarDivida').mockResolvedValue(detalhe([divida()], { id: 'ze', nome: 'Zé' }));
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Nova dívida' }));
+    await userEvent.type(screen.getByLabelText('Quem pegou emprestado?'), 'Zé');
+    await userEvent.type(screen.getByLabelText('Quanto?'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Anotar dívida' }));
+    expect(await screen.findByText('Dívida de Zé anotada')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.getByText('Dona Lúcia')).toBeInTheDocument();
+  });
+
+  it('sem internet, Nova dívida não abre e avisa', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    render(<Logado perfil={PERFIL} />);
+    await screen.findByText('Dona Lúcia');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    act(() => void window.dispatchEvent(new Event('offline')));
+    await userEvent.click(screen.getByRole('button', { name: 'Nova dívida' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Sem internet. Tente de novo quando a conexão voltar.')).toBeInTheDocument();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+  });
+
+  it('Esc com o modal aberto fecha só o modal, não o painel', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await screen.findByRole('complementary');
+    await userEvent.click(screen.getByRole('button', { name: 'Nova dívida' }));
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+  });
 });

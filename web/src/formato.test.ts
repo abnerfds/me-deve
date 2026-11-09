@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataDaApi, ddmm, diasAte, emDias, normalizar, partes, plural, prazo } from './formato';
+import { ddmmaa, iso, paraCentavos, primeiro, reais, dataDaApi, ddmm, diasAte, emDias, normalizar, partes, plural, prazo } from './formato';
 
 const QUARTA = new Date(2026, 10, 4); // 04/11/2026
 
@@ -44,5 +44,23 @@ describe('formato', () => {
     expect(plural(1, 'dívida', 'dívidas')).toBe('1 dívida');
     expect(plural(2, 'dívida', 'dívidas')).toBe('2 dívidas');
     expect(normalizar('  Ângela MÜLLER ')).toBe('angela muller');
+  });
+
+  it('dinheiro digitado vira centavos inteiros (RN-020), e volta escrito como a API', () => {
+    expect(paraCentavos('1.234,56')).toBe(123456);
+    expect(paraCentavos('R$ 50')).toBe(5000);
+    expect(paraCentavos('0,5')).toBe(50);
+    expect(paraCentavos('abc')).toBe(0);
+    expect(reais(123456)).toBe('R$ 1.234,56');
+  });
+
+  it('datas no formato da API e no do desenho', () => {
+    expect(iso(QUARTA)).toBe('2026-11-04');
+    expect(ddmmaa('2026-11-04')).toBe('04/11/2026');
+  });
+
+  it('o primeiro nome, menos de "Dona", "Tia", "Tio" e "Seu"', () => {
+    expect(primeiro('Rafa Moura')).toBe('Rafa');
+    expect(primeiro('Dona Lúcia')).toBe('Dona Lúcia');
   });
 });

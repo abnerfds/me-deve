@@ -5,6 +5,8 @@ import { Casca, type Aba } from '../componentes/Casca';
 import { useFaixa } from '../componentes/useFaixa';
 import { Detalhe } from './Detalhe';
 import { Carregando, ErroDoServidor } from './Estados';
+import { SEM_INTERNET } from '../api/sessao';
+import { NovaDivida } from './NovaDivida';
 import { Toast } from './Toast';
 import { Busca, Inicio, type Filtro } from './Inicio';
 
@@ -22,9 +24,13 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [semInternet, setSemInternet] = useState(!navigator.onLine);
+  /** O modal aberto; `null` com nenhum. */
+  const [modal, setModal] = useState<'nova' | null>(null);
   const [detalhe, setDetalhe] = useState<DadosDoDetalhe | null>(null);
   const [toast, setToast] = useState('');
   const sumir = useCallback(() => setToast(''), []);
+  /** Sobe a cada escrita: a lista e o painel leem de novo, sem o esqueleto piscar. */
+  const [versao, setVersao] = useState(0);
 
   useEffect(() => {
     if (!selecionado) return setDetalhe(null);
@@ -34,14 +40,14 @@ export function Logado({ perfil }: { perfil: Perfil }) {
       // A pessoa sumiu (apagada em outro aparelho) ou a nuvem caiu: o painel não abre.
       .catch(() => vivo && setSelecionado(null));
     return () => void (vivo = false);
-  }, [selecionado]);
+  }, [selecionado, versao]);
 
-  // Esc fecha o painel, como no desenho.
+  // Esc fecha o que está por cima: o modal (ele mesmo cuida disso) ou, sem modal, o painel.
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setSelecionado(null);
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && !modal && setSelecionado(null);
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, []);
+  }, [modal]);
 
   const carregar = useCallback(() => {
     setEstado('carregando');
@@ -51,6 +57,12 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   }, []);
 
   useEffect(carregar, [carregar]);
+
+  useEffect(() => {
+    if (!versao) return;
+    // ponytail: falhou a releitura, fica a lista de antes; a próxima escrita tenta de novo.
+    listarDevedores().then(setDados, () => undefined);
+  }, [versao]);
 
   useEffect(() => {
     const mudar = () => setSemInternet(!navigator.onLine);
@@ -77,8 +89,8 @@ export function Logado({ perfil }: { perfil: Perfil }) {
         }
       : null;
   const comDetalhe = !!selecionado;
-  // ponytail: Nova dívida e Téo entram nas próximas telas.
-  const abrirNova = () => undefined;
+  // Sem internet dá pra consultar, não dá pra anotar (desenho, "Sem internet").
+  const abrirNova = () => (semInternet ? setToast(SEM_INTERNET) : setModal('nova'));
 
   let conteudo;
   if (estado === 'carregando') conteudo = <Carregando />;
@@ -145,6 +157,20 @@ export function Logado({ perfil }: { perfil: Perfil }) {
     >
       {conteudo}
     </Casca>
+    {modal === 'nova' && dados && (
+      <NovaDivida
+        pessoas={dados.devedores}
+        fechar={() => setModal(null)}
+        aoAnotar={(d, jaDevia) => {
+          setModal(null);
+          setAba('inicio');
+          setFiltro('todos');
+          setSelecionado(larga || jaDevia ? d.id : null);
+          setVersao((v) => v + 1);
+          setToast(`Dívida de ${d.nome} anotada`);
+        }}
+      />
+    )}
     {toast && <Toast mensagem={toast} aoSumir={sumir} />}
     </>
   );

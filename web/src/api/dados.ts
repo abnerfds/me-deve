@@ -27,3 +27,10 @@ export async function listarDevedores(): Promise<PaginaDeDevedores> {
 export function detalharDevedor(id: string): Promise<Detalhe> {
   return chamar<Detalhe>(`/devedores/${encodeURIComponent(id)}`);
 }
+
+export type PedidoDeDivida = components['schemas']['PedidoDeDivida'];
+
+/** `1d`/`7a` — anota a dívida; o nome igual a um que já existe entra na lista dele (RN-010). */
+export function criarDivida(pedido: PedidoDeDivida): Promise<Detalhe> {
+  return chamar<Detalhe>('/dividas', 'POST', pedido);
+}

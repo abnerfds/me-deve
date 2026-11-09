@@ -60,3 +60,26 @@ export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1
 /** Sem acento e sem caixa — a busca acha "Tia Joelma" com "joelma" (como a API, `27a`). */
 export const normalizar = (texto: string) =>
   texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+/** "1.234,56", "1234.56" ou "50" → centavos inteiros (RN-020). Nada legível vira 0. */
+export function paraCentavos(texto: string): number {
+  const limpo = texto.replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const n = parseFloat(limpo);
+  return isNaN(n) ? 0 : Math.round(n * 100);
+}
+
+/** Centavos → "R$ 1.234,56", como a API escreve. */
+export const reais = (centavos: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(centavos / 100).replace(/ /g, ' ');
+
+/** Data local → "AAAA-MM-DD", o formato da API e do <input type="date">. */
+export const iso = (d: Date) => `${d.getFullYear()}-${pd(d.getMonth() + 1)}-${pd(d.getDate())}`;
+
+/** "AAAA-MM-DD" → "27/10/2026". */
+export const ddmmaa = (texto: string) => texto.split('-').reverse().join('/');
+
+/** Como o desenho chama a pessoa: o primeiro nome, ou o nome todo de "Dona Lúcia". */
+export function primeiro(nome: string): string {
+  const partes = nome.split(' ');
+  return ['Dona', 'Tia', 'Tio', 'Seu'].includes(partes[0]) ? nome : partes[0];
+}

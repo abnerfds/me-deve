@@ -1,0 +1,44 @@
+/* Nova dívida — `data-screen-label="Nova dívida"` em design/Me Deve Web v2.dc.html. */
+.nova { padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.nova__grupo { display: flex; flex-direction: column; gap: 8px; }
+.nova__sugestoes { display: flex; flex-direction: column; gap: 2px; }
+.nova__sugestoes > span { font: 700 12px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); padding: 2px 0; }
+.nova__sugestoes button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 10px; border: 0;
+  border-radius: 12px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.nova__sugestoes button:hover { background: var(--cor-hover-superficie); }
+.nova__inicial {
+  width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid var(--cor-contorno); box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; font: 700 13px/1 var(--fonte-ui);
+  color: var(--cor-texto-de-apoio); flex: none;
+}
+.nova__nome { flex: 1; min-width: 0; font: 600 15px/1.3 var(--fonte-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nova__deve { font: 600 13px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); white-space: nowrap; }
+.nova__existente {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px;
+  background: var(--cor-container-aviso); font: 600 14px/1.45 var(--fonte-ui); text-wrap: pretty;
+}
+.nova__existente .icone { font-size: 20px; color: var(--cor-aviso-escura); flex: none; }
+.nova__valor {
+  height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 14px;
+  border: 1.5px solid var(--cor-borda); background: var(--cor-superficie); box-sizing: border-box;
+}
+.nova__valor[data-erro='true'] { border-color: var(--cor-erro); }
+.nova__valor > span { font: 800 26px/1 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.nova__valor input {
+  flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--cor-texto);
+  font: 800 26px/1.2 var(--fonte-ui); letter-spacing: -0.5px;
+}
+.nova__chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.nova__chips .chip { height: 44px; }
+.nova__data { font-size: 16px; color-scheme: var(--esquema); }
+.nova__obs { font-weight: 600; font-size: 16px; }
+.nova__opcional { font-weight: 600; color: var(--cor-texto-secundario); }
+.nova__resumo {
+  padding: 14px 16px; border-radius: 14px; background: var(--cor-superficie-apoio); display: flex;
+  flex-direction: column; gap: 4px;
+}
+.nova__resumo span:first-child { font: 800 11px/1.2 var(--fonte-ui); letter-spacing: 0.5px; color: var(--cor-texto-secundario); }
+.nova__resumo span:last-child { font: 600 15px/1.45 var(--fonte-ui); text-wrap: pretty; }
+.nova__salvar { line-height: 1; }
