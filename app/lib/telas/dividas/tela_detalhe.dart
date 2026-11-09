@@ -90,10 +90,11 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     if (nova != null) _aberta = nova;
   }
 
-  /// "agora · sobrou R$ 350,00" enquanto o pagamento pode ser desfeito; depois, a data.
+  /// "09/11 · sobrou R$ 250,00" — a data real, mesmo recém-anotado (`52f`): "agora" fica só em
+  /// "Anotado agora", que é sobre quando foi anotado. O "sobrou R$ …" não se parte (`52e`).
   String _detalheDoPagamento(PagamentoLido pagamento) {
-    final quando = pagamento.desfazer == null ? _diaEMes(pagamento.pagoEm) : 'agora';
-    return '$quando · sobrou ${pagamento.saldoAposFormatado}';
+    final sobrou = 'sobrou ${pagamento.saldoAposFormatado}'.replaceAll(' ', '\u00A0');
+    return '${_diaEMes(pagamento.pagoEm)} · $sobrou';
   }
 
   VoidCallback? _desfazerDe(PagamentoLido pagamento) {

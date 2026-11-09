@@ -215,8 +215,11 @@ abstract final class Tipos {
   /// 12/400 — a linha de baixo de `47b`: "Por e-mail · ninguém aceitou ainda".
   static final apoioDoAcompanhamento = _base.copyWith(fontSize: 12, height: 14 / 12);
 
-  /// 13/800 — o "Desfazer" da linha do pagamento (`52c`).
-  static final rotuloDaPilula = _base.copyWith(fontSize: 13, fontWeight: FontWeight.w800);
+  /// 12/600 — "Anotado agora", na faixa do pagamento recém-anotado (`52c`).
+  static final anotadoAgora = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 14/800 — o botão de texto "Desfazer" da mesma faixa (`52c`).
+  static final desfazerDaFaixa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
 
   /// 15/700 — "Conserto do carro" na lista de dívidas (`7b`).
   static final tituloDaDivida = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);

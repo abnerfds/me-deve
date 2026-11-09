@@ -245,7 +245,12 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     return () => unawaited(() async {
       // Um desfazer por journal: o segundo toque (na pílula, ou no toast junto com a pílula)
       // levava 410, e a pessoa lia que não tinha desfeito. Só uma falha devolve a vez.
-      if (!saidos.add(journalId)) return;
+      if (!saidos.add(journalId)) {
+        // Já saiu (ou está no ar): uma faixa que voltou com uma leitura velha não fica muda na
+        // tela — sai, como sairia com o 410.
+        if (mounted) _tirarODesfazer(journalId);
+        return;
+      }
       for (var emVoo = _emVoo; emVoo != null; emVoo = _emVoo) {
         await emVoo.future;
       }

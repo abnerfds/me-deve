@@ -35,7 +35,8 @@ import '../apoio/fixtures.dart' show acompanhamento;
 import '../apoio/fontes.dart';
 
 import '../telas/ajustes_test.dart' show perfil;
-import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
+import '../telas/detalhe_test.dart'
+    show carlosComDuasDividas, carlosComUmaDivida, construtoraHorizonte;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/resumo_test.dart' as resumo show retrato;
 import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje, pagamento;
@@ -55,8 +56,10 @@ Future<void> retratar(
   bool animado = false,
   Future<void> Function(WidgetTester)? antes,
   Paleta paleta = paletaClara,
+  Size tamanho = const Size(412, 880),
+  double escala = 1,
 }) async {
-  tester.view.physicalSize = const Size(412, 880);
+  tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
     tester.view.resetPhysicalSize();
@@ -68,6 +71,10 @@ Future<void> retratar(
       theme: construirTema(paleta: paleta),
       // A faixa de "debug" não faz parte do desenho.
       debugShowCheckedModeBanner: false,
+      builder: (context, filho) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(escala)),
+        child: filho!,
+      ),
       home: tela,
     ),
   );
@@ -267,9 +274,9 @@ void main() {
       ),
       '52c-desfazer-na-linha',
     );
-    // `52c` — a maior entre pílula (35) e texto, mais 12 em cima e embaixo: o alvo de 48 não
-    // empurra a linha. Medido aqui porque só o golden tem as fontes de verdade.
-    expect(tester.getSize(find.byType(LinhaDePagamento).first).height, 59);
+    // `52c` — o bloco de sempre (57) mais a faixa: 8 + fio de 1 + 2 + 44. O alvo de 48 não
+    // empurra nada. Medido aqui porque só o golden tem as fontes de verdade.
+    expect(tester.getSize(find.byType(LinhaDePagamento).first).height, 57 + 8 + 1 + 2 + 44);
   });
 
   testWidgets('52c — em `7b`, a dívida do pagamento novo abre sozinha com o "Desfazer"', (
@@ -293,6 +300,46 @@ void main() {
         aoDesfazerPagamento: (_) {},
       ),
       '52c-desfazer-na-divida-aberta',
+    );
+  });
+
+  TelaDetalhe comFaixa(DetalheDoDevedor devedor) => TelaDetalhe(
+    devedor: devedor,
+    hoje: hoje,
+    aoVoltar: () {},
+    aoAbrirMenu: () {},
+    aoRegistrarPagamento: () {},
+    aoCobrarNoWhatsApp: () {},
+    aoQuitar: () {},
+    aoDesfazerPagamento: (_) {},
+  );
+
+  AcaoDesfazivel janela() =>
+      AcaoDesfazivel(journalId: 'j-1', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
+
+  testWidgets('52d — a faixa do "Desfazer" no escuro', (tester) async {
+    final devedor = carlosComUmaDivida;
+    devedor.dividas.first.pagamentos.first.desfazer = janela();
+    await retratar(tester, comFaixa(devedor), '52d-desfazer-escuro', paleta: paletaEscura);
+  });
+
+  testWidgets('52e — 360 de largura, fonte 1,3× e R\$ 999.999,99', (tester) async {
+    final devedor = construtoraHorizonte;
+    devedor.dividas.first.pagamentos = [
+      pagamento(id: 'p9', centavos: 99999999, pagoEm: hoje, saldoAposCentavos: 99999999)
+        ..desfazer = janela(),
+    ];
+    await retratar(
+      tester,
+      comFaixa(devedor),
+      '52e-desfazer-estreito',
+      tamanho: const Size(360, 880),
+      escala: 1.3,
+      // O artboard mostra o bloco inteiro: a faixa fica abaixo da dobra, então rola até o fim.
+      antes: (t) async {
+        await t.pumpAndSettle();
+        await t.drag(find.byType(ListView), const Offset(0, -600));
+      },
     );
   });
 

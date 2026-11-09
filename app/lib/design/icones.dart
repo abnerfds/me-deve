@@ -60,6 +60,7 @@ abstract final class Icones {
   /// de blocos que já têm nome próprio (`1m`, `1t`, `12b`).
   static const confirmado = Icone(Icons.check_rounded, 'Pronto');
   static const abatido = Icone(Icons.arrow_downward_rounded, 'Abatido');
+  static const desfazer = Icone(Icons.undo_rounded, 'Desfazer');
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
   static const pessoas = Icone(Icons.groups_rounded, 'Devedores');
 

@@ -1720,11 +1720,11 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   cada pagamento tem seu timer, que tira o botão da memória sem reler; e um 410 tira na hora.
 - [x] AN24 [MÉDIA] Dois toques na pílula mandavam dois POSTs; o segundo levava 410 e o aviso de erro
   tomava o lugar de "Pagamento desfeito". Agora é um desfazer no ar por journal.
-- [ ] AN25 [MÉDIA, desenho] Em 360 a pílula toma ~85 da coluna: com R$ 999.999,99 o valor quebra em
+- [x] AN25 [MÉDIA, desenho] Em 360 a pílula toma ~85 da coluna: com R$ 999.999,99 o valor quebra em
   2 ou 3 linhas na fonte de 1,3×, e "agora · sobrou …" em 2 já na 1,0×. Perguntar ao Claude Design.
-- [ ] AN26 [BAIXA, desenho] No escuro a borda da pílula (`borda` #3C4144) mede 1,57:1 contra o card;
+- [x] AN26 [BAIXA, desenho] No escuro a borda da pílula (`borda` #3C4144) mede 1,57:1 contra o card;
   o `52c` não tem versão escura. Perguntar ao Claude Design.
-- [ ] AN27 [BAIXA, desenho] "agora" num pagamento anotado agora com data retroativa (ou editado em
+- [x] AN27 [BAIXA, desenho] "agora" num pagamento anotado agora com data retroativa (ou editado em
   `11d` para outra data) esconde a data dele, e a linha fica no meio do histórico. Perguntar ao
   Claude Design o que a linha diz nesse caso.
 - [ ] AN28 [BAIXA] O toast recomeça os 6 s inteiros na volta ao app mesmo depois de a janela de 5
@@ -1739,7 +1739,7 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   Agora é um `InkWell` sem tinta, com `Material` próprio.
 - [x] AN32 [MÉDIA] O quadro do TalkBack da dívida tinha encolhido para o cabeçalho (AN21). Agora o nó
   volta a ser o cartão, sem `excludeSemantics`; só o cabeçalho fica de fora.
-- [ ] AN33 [BAIXA, desenho] O `52c` desenha o pagamento dentro da dívida aberta numa linha própria
+- [x] AN33 [BAIXA, desenho] O `52c` desenha o pagamento dentro da dívida aberta numa linha própria
   (fio em cima, "+R$" verde, sem círculo nem fundo); o app usa a linha do `1h`, como o `7b` já fazia.
   Perguntar ao Claude Design qual vale.
 - [x] AN34 [MÉDIA] Desfeito com a releitura falhando, o botão ficava; o segundo toque levava 410. Agora
@@ -1759,3 +1759,12 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   pagamento de R$ X" com o mesmo journal, e o toque desfaz a quitação inteira.
 - [ ] AN41 [BAIXA] O `_emVoo` do Téo (`fluxo_teo.dart`) é outro controle para os mesmos journals.
 - [ ] AN42 [BAIXA] O 410 de um desfazer já feito (RN-122) diz "O prazo para desfazer já passou.".
+- Resolvidos pelo desenho novo do `52c` a `52f` (2026-11-09): o "Desfazer" saiu da linha do valor e
+  virou a faixa "Anotado agora · Desfazer" embaixo do bloco de sempre (AN25, AN33); botão de texto
+  na cor de ação, sem contorno (AN26); a segunda linha mostra sempre a data (AN27).
+- [x] AN43 [MÉDIA] "Só uma falha devolve a vez" não tinha teste que ficasse vermelho.
+- [x] AN44 [BAIXA] Uma faixa de journal já desfeito, trazida de volta por uma leitura velha, virava
+  botão mudo. Agora o toque a tira, sem mandar de novo.
+- [ ] AN45 [desenho] `52f`: falta dizer quais pagamentos ganham o realce verde-claro e a rolagem ao
+  voltar do formulário, e qual é o realce no escuro. Perguntado ao Claude Design.
+

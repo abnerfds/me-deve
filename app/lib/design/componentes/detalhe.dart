@@ -431,71 +431,202 @@ class LinhaDePagamento extends StatelessWidget {
     super.key,
   });
 
-  /// `52c` — o pagamento recém-anotado traz o "Desfazer" na própria linha por 5 minutos: quem
-  /// perdeu o toast (anúncio, tela bloqueada, distração) ainda o acha aqui.
+  /// `52c` — o pagamento recém-anotado ganha, por 5 minutos, a faixa "Anotado agora · Desfazer"
+  /// embaixo do bloco: quem perdeu o toast (anúncio, tela bloqueada, distração) ainda o acha aqui.
   final VoidCallback? aoDesfazer;
 
-  /// "+ R$ 100,00".
+  /// "R$ 100,00".
   final String valorFormatado;
 
-  /// "05/05 · sobrou R$ 982.654,32".
+  /// "05/05 · sobrou R$ 982.654,32" — sempre a data do pagamento, nunca "agora" (`52f`).
   final String detalhe;
+
+  /// O alvo de 48 do "Desfazer" passa 2 dos 44 desenhados em cima e embaixo. Sai do respiro de
+  /// cima da faixa e do de baixo do bloco, para o bloco não crescer por uma caixa que não aparece.
+  static const _sobraDoAlvo = (Medidas.alvoMinimo - 44) / 2;
 
   @override
   Widget build(BuildContext context) {
     final aoDesfazer = this.aoDesfazer;
-    // O alvo de 48 da pílula passa dos 35 desenhados; sem descontar a sobra do respiro, a linha
-    // crescia 15 por uma caixa que não aparece. Devolvida ao texto, a linha segue a regra da que
-    // não tem pílula: a maior entre o que ela traz e o texto, mais 12 em cima e embaixo.
-    final sobra = aoDesfazer == null ? 0.0 : (Medidas.alvoMinimo - PilulaDeAcao.altura) / 2;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12 - sobra),
+      padding: EdgeInsets.fromLTRB(14, 12, 14, aoDesfazer == null ? 12 : 12 - _sobraDoAlvo),
       decoration: BoxDecoration(
         color: context.cores.superficie,
         borderRadius: Medidas.raioBlocoBorda,
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
-            alignment: Alignment.center,
-            child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
-          ),
-          const SizedBox(width: Medidas.espaco12),
-          Expanded(
-            child: Semantics(
-              container: true,
-              label: 'Pagamento de $valorFormatado, $detalhe',
-              excludeSemantics: true,
-              child: Padding(
-                padding: EdgeInsets.symmetric(vertical: sobra),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é dinheiro
-                    // entrando, e o sinal roubava largura de um valor que não pode ser cortado.
-                    Text(valorFormatado, style: Tipos.valorDoPagamento),
-                    Text(
-                      detalhe,
-                      style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
+      child: Semantics(
+        container: true,
+        label: [
+          'Pagamento de $valorFormatado, $detalhe',
+          if (aoDesfazer != null) 'anotado agora',
+        ].join(', '),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: context.cores.containerVerde,
+                      shape: BoxShape.circle,
                     ),
+                    alignment: Alignment.center,
+                    child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
+                  ),
+                  const SizedBox(width: Medidas.espaco12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é
+                        // dinheiro entrando, e o sinal roubava largura de um valor que não pode
+                        // ser cortado (`52e`: o valor nunca se parte).
+                        Text(valorFormatado, style: Tipos.valorDoPagamento, softWrap: false),
+                        Text(
+                          detalhe,
+                          style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (aoDesfazer != null)
+              _FaixaDoDesfazer(
+                rotuloSemantico: 'Desfazer o pagamento de $valorFormatado',
+                aoTocar: aoDesfazer,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `52c` — "Anotado agora" à esquerda e o "Desfazer" à direita, numa linha própria embaixo do
+/// bloco: assim a ação não disputa largura com o valor.
+class _FaixaDoDesfazer extends StatelessWidget {
+  const _FaixaDoDesfazer({required this.rotuloSemantico, required this.aoTocar});
+
+  final String rotuloSemantico;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = context.cores;
+    final anotado = ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Text(
+          'Anotado agora',
+          style: Tipos.anotadoAgora.copyWith(color: cores.textoSecundario),
+        ),
+      ),
+    );
+    final botao = DesfazerDaFaixa(rotuloSemantico: rotuloSemantico, aoTocar: aoTocar);
+    return Container(
+      margin: const EdgeInsets.only(top: Medidas.espaco8),
+      // `padding-top:2`, menos os 2 que o alvo de 48 avança sobre os 44 desenhados.
+      padding: const EdgeInsets.only(top: 2 - LinhaDePagamento._sobraDoAlvo),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: cores.divisor)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, limites) {
+          // `52e` — sem lugar para os dois, o "Desfazer" desce para uma linha própria, à
+          // direita; "Anotado agora" fica onde está.
+          if (_larguraDosDois(context) <= limites.maxWidth) {
+            return Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [anotado, botao],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(alignment: Alignment.centerLeft, child: anotado),
+              Align(alignment: Alignment.centerRight, child: botao),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  double _larguraDosDois(BuildContext context) {
+    final escala = MediaQuery.textScalerOf(context);
+    double largura(String texto, TextStyle estilo) {
+      final medida = TextPainter(
+        text: TextSpan(text: texto, style: estilo),
+        textDirection: TextDirection.ltr,
+        textScaler: escala,
+      )..layout();
+      final resultado = medida.width;
+      medida.dispose();
+      return resultado;
+    }
+
+    return largura('Anotado agora', Tipos.anotadoAgora) +
+        12 +
+        DesfazerDaFaixa.larguraSemTexto +
+        largura('Desfazer', Tipos.desfazerDaFaixa);
+  }
+}
+
+/// `52c` — o botão de texto "Desfazer" da faixa: ícone e texto na cor de ação, sem contorno.
+///
+/// 44 desenhados e 48 de alvo (`12d`). O `Material` próprio faz a tinta do toque aparecer sobre
+/// o bloco, e não por baixo dele; e, sendo um `InkWell`, avisa o `InkWell` do cartão de `7b` de
+/// que o toque é dele — senão a dívida inteira acendia.
+class DesfazerDaFaixa extends StatelessWidget {
+  const DesfazerDaFaixa({required this.rotuloSemantico, required this.aoTocar, super.key});
+
+  final String rotuloSemantico;
+  final VoidCallback aoTocar;
+
+  /// `padding:0 6px` com `margin-right:-6px`: 6 antes do ícone, o texto encostado na borda.
+  static const _antes = 6.0;
+  static const _icone = 18.0;
+  static const _entre = 6.0;
+  static const larguraSemTexto = _antes + _icone + _entre;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = context.cores.acao;
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotuloSemantico,
+      excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho.
+      onTap: aoTocar,
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.espaco8,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: aoTocar,
+            borderRadius: BorderRadius.circular(Medidas.espaco8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+              child: Padding(
+                padding: const EdgeInsets.only(left: _antes),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icones.desfazer.desenho, size: _icone, color: cor),
+                    const SizedBox(width: _entre),
+                    Text('Desfazer', style: Tipos.desfazerDaFaixa.copyWith(color: cor)),
                   ],
                 ),
               ),
             ),
           ),
-          if (aoDesfazer != null) ...[
-            // `52c` — `gap:10px`.
-            const SizedBox(width: 10),
-            PilulaDeAcao(
-              rotulo: 'Desfazer',
-              rotuloSemantico: 'Desfazer o pagamento de $valorFormatado',
-              aoTocar: aoDesfazer,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

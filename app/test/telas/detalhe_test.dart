@@ -3,7 +3,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/dinheiro.dart';
 import 'package:medeve/design/componentes/acompanhamento.dart';
-import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
@@ -253,11 +252,15 @@ void conferirValorInteiro(WidgetTester tester, String onde) {
 EstadoDoAcompanhamento estadoDe(Map<String, dynamic> json) =>
     EstadoDoAcompanhamento.fromJson(json)!;
 
+/// "10/07 · sobrou R$ 450,00", com o "sobrou R$ …" inteiro, sem quebra (`52e`).
+String linhaDoPagamento(String data, String saldo) =>
+    '$data · ${'sobrou $saldo'.replaceAll(' ', '\u00A0')}';
+
 void main() {
   group('52c — o "Desfazer" na própria linha do pagamento', () {
     final janela = AcaoDesfazivel(journalId: 'j-9', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
 
-    testWidgets('o pagamento recente diz "agora" e traz o Desfazer; os outros, a data', (
+    testWidgets('o pagamento recente traz a faixa "Anotado agora · Desfazer"; todos, a data', (
       tester,
     ) async {
       usarFrameDoDesign(tester);
@@ -280,9 +283,11 @@ void main() {
         ),
       );
 
-      expect(find.text(r'agora · sobrou R$ 450,00'), findsOneWidget);
-      expect(find.text(r'20/06 · sobrou R$ 550,00'), findsOneWidget);
-      expect(find.byType(PilulaDeAcao), findsOneWidget);
+      // `52f` — a data real, nunca "agora"; o "agora" é só da faixa, sobre quando foi anotado.
+      expect(find.text(linhaDoPagamento('10/07', r'R$ 450,00')), findsOneWidget);
+      expect(find.text(linhaDoPagamento('20/06', r'R$ 550,00')), findsOneWidget);
+      expect(find.text('Anotado agora'), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
 
       await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
       expect(desfeitos, ['j-9']);
@@ -297,10 +302,29 @@ void main() {
 
       // `12d` — o desenho tem 35; o toque, 48. Medir a caixa não basta: o que conta é onde o
       // dedo cai.
-      final centro = tester.getCenter(find.byType(PilulaDeAcao));
+      final centro = tester.getCenter(find.byType(DesfazerDaFaixa));
       await tester.tapAt(centro + const Offset(0, 22));
       await tester.tapAt(centro - const Offset(0, 22));
       expect(desfeitos, ['j-9', 'j-9']);
+    });
+
+    testWidgets('`52e` — sem lugar para os dois, o "Desfazer" desce, à direita', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
+          child: tela(devedor, aoDesfazerPagamento: (_) {}),
+        ),
+      );
+
+      final anotado = tester.getRect(find.text('Anotado agora'));
+      final botao = tester.getRect(find.byType(DesfazerDaFaixa));
+      final bloco = tester.getRect(find.byType(LinhaDePagamento).first);
+      expect(botao.top, greaterThanOrEqualTo(anotado.bottom));
+      expect(botao.right, closeTo(bloco.right - 14, 0.01));
+      expect(anotado.left, lessThan(botao.left));
     });
 
     testWidgets('sem quem desfaça, a linha não oferece o botão', (tester) async {
@@ -308,7 +332,7 @@ void main() {
       final devedor = carlosComUmaDivida;
       devedor.dividas.first.pagamentos.first.desfazer = janela;
       await tester.pumpWidget(tela(devedor));
-      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
     });
 
     testWidgets('em `7b`, a dívida que recebeu o pagamento abre sozinha', (tester) async {
@@ -324,8 +348,8 @@ void main() {
       ];
       await tester.pumpWidget(tela(depois, aoDesfazerPagamento: (_) {}));
       await tester.pumpAndSettle();
-      expect(find.text(r'agora · sobrou R$ 20,00'), findsOneWidget);
-      expect(find.byType(PilulaDeAcao), findsOneWidget);
+      expect(find.text(linhaDoPagamento('27/08', r'R$ 20,00')), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
     });
 
     DetalheDoDevedor comPagamentoNovoNaSegunda() {
@@ -351,10 +375,10 @@ void main() {
       await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 10,00');
       expect(desfeitos, ['j-9']);
       // Logo abaixo do desenho ainda é a pílula — não a dívida, que fechava e levava o botão.
-      await tester.tapAt(tester.getCenter(find.byType(PilulaDeAcao)) + const Offset(0, 22));
+      await tester.tapAt(tester.getCenter(find.byType(DesfazerDaFaixa)) + const Offset(0, 22));
       await tester.pumpAndSettle();
       expect(desfeitos, ['j-9', 'j-9']);
-      expect(find.byType(PilulaDeAcao), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
     });
 
     testWidgets('em `7b`, o dedo na faixa em volta da pílula não acende a dívida', (tester) async {
@@ -367,7 +391,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final dedo = await tester.startGesture(
-        tester.getCenter(find.byType(PilulaDeAcao)) + const Offset(0, 20),
+        tester.getCenter(find.byType(DesfazerDaFaixa)) + const Offset(0, 20),
       );
       await tester.pump(const Duration(milliseconds: 250));
       // ignore: avoid_dynamic_calls
@@ -768,7 +792,7 @@ void main() {
       expect(find.text(r'R$ 100,00'), findsOneWidget);
       expect(find.text(r'R$ 50,00'), findsOneWidget);
       // "sobrou", e com o centavo — o valor de uma pessoa nunca é arredondado (RN-179).
-      expect(find.text(r'10/07 · sobrou R$ 450,00'), findsOneWidget);
+      expect(find.text(linhaDoPagamento('10/07', r'R$ 450,00')), findsOneWidget);
 
       // A ordem é a promessa do teste, então é ela que se verifica: o de 10/07 fica **acima** do
       // de 20/06. Só achar os dois na tela passaria com a lista invertida.
@@ -1008,7 +1032,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Conserto do carro,')));
       await tester.pumpAndSettle();
 
-      expect(find.text(r'10/07 · sobrou R$ 450,00'), findsOneWidget);
+      expect(find.text(linhaDoPagamento('10/07', r'R$ 450,00')), findsOneWidget);
     });
 
     testWidgets('dívida sem observação aparece como "Sem observação"', (tester) async {

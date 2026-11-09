@@ -16,7 +16,7 @@ import 'package:medeve/dados/links.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/design/componentes/acompanhamento.dart';
-import 'package:medeve/design/componentes/botoes.dart' show BotaoMeDeve, PilulaDeAcao;
+import 'package:medeve/design/componentes/botoes.dart' show BotaoMeDeve;
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/dados/sessao.dart';
@@ -1476,12 +1476,12 @@ void main() {
         ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 1))));
 
       await abrirDetalhe(tester, api);
-      expect(find.byType(PilulaDeAcao), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
       final leituras = api.chamadas.where((c) => c == 'GET /devedores/dev-1').length;
       await tester.pump(const Duration(seconds: 61));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
       expect(find.textContaining('agora'), findsNothing);
       expect(api.chamadas.where((c) => c == 'GET /devedores/dev-1').length, leituras);
     });
@@ -1510,13 +1510,13 @@ void main() {
         );
 
       await abrirDetalhe(tester, api);
-      expect(find.byType(PilulaDeAcao), findsNWidgets(3));
+      expect(find.byType(DesfazerDaFaixa), findsNWidgets(3));
       await tester.pump(const Duration(seconds: 61));
-      expect(find.byType(PilulaDeAcao), findsNWidgets(2));
+      expect(find.byType(DesfazerDaFaixa), findsNWidgets(2));
       await tester.pump(const Duration(seconds: 60));
-      expect(find.byType(PilulaDeAcao), findsNWidgets(1));
+      expect(find.byType(DesfazerDaFaixa), findsNWidgets(1));
       await tester.pump(const Duration(seconds: 60));
-      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
     });
 
     testWidgets('`52c` — já vencido para o relógio do aparelho, o botão não fica', (tester) async {
@@ -1530,7 +1530,7 @@ void main() {
 
       await abrirDetalhe(tester, api);
       await tester.pumpAndSettle();
-      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
     });
 
     testWidgets('`52c` — dois toques na pílula mandam um desfazer só', (tester) async {
@@ -1566,7 +1566,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
-      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
       // O 410 vem também de um desfazer feito em outro lugar (RN-122): o saldo daqui está velho.
       final recusa = api.chamadas.indexOf('POST /journal/j-1/desfazer');
       expect(api.chamadas.sublist(recusa), contains('GET /devedores/dev-1'));
@@ -1584,7 +1584,72 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pagamento desfeito'), findsOneWidget);
-      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
+    });
+
+    testWidgets('`52c` — uma falha devolve a vez: o segundo toque manda de novo', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responder('POST /journal/j-1/desfazer', 500, {'mensagem': 'Falhou.'})
+        ..responderVazio('POST /journal/j-1/desfazer', 204)
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 45000));
+
+      await abrirDetalhe(tester, api);
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c == 'POST /journal/j-1/desfazer'), hasLength(2));
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
+    });
+
+    testWidgets('`52c` — a faixa que volta numa leitura velha sai no toque, sem mandar de novo', (
+      tester,
+    ) async {
+      // A leitura velha: o servidor ainda mandando o desfazer de um journal já desfeito (a
+      // corrida de AN16/AN17). O toque não pode ficar mudo.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget, reason: 'a releitura velha a trouxe');
+
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
+      expect(api.chamadas.where((c) => c == 'POST /journal/j-1/desfazer'), hasLength(1));
+    });
+
+    testWidgets('RN-120 — o toast de uma tela fechada, com o desfazer já no ar, não manda outro', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      final desfazer = api.segurar('POST /journal/j-1/desfazer');
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(ToastDoTeo), matching: find.text('Desfazer')),
+      );
+      await tester.pump();
+      desfazer.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c == 'POST /journal/j-1/desfazer'), hasLength(1));
     });
 
     testWidgets('RN-120 — o toast da tela velha e a pílula da reaberta mandam um desfazer só', (
