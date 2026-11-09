@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import FastAPI
@@ -367,3 +367,117 @@ async def test_desfazer_expira_em_cinco_minutos(
     )
     assert resposta.status_code == 410
     assert resposta.json()["regra"] == "RN-121"
+
+
+# ---------------------------------------------------------------------------
+# `52c` — o "Desfazer" na própria linha do pagamento
+# ---------------------------------------------------------------------------
+
+
+def _linhas(detalhe: Any) -> list[Any]:
+    return [p for d in detalhe["dividas"] for p in d["pagamentos"]]
+
+
+async def test_pagamento_recente_traz_o_desfazer_na_propria_linha(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-120 — por 5 minutos, a linha do pagamento leva o mesmo journal do toast (`52c`)."""
+    carlos = await _carlos(cliente, marina)
+    registro = (
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    (linha,) = _linhas(detalhe)
+    assert linha["desfazer"]["journal_id"] == registro["desfazer"]["journal_id"]
+    # O mesmo instante: lido do banco ele vem em UTC, e o do toast no fuso de São Paulo.
+    assert datetime.fromisoformat(linha["desfazer"]["expira_em"]) == datetime.fromisoformat(
+        registro["desfazer"]["expira_em"]
+    )
+
+    # Desfeito, a linha sai do histórico e não há mais o que desfazer.
+    jid = registro["desfazer"]["journal_id"]
+    await cliente.post(f"/journal/{jid}/desfazer", headers=marina.cabecalho)
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    assert _linhas(detalhe) == []
+
+
+async def test_o_desfazer_da_linha_some_depois_de_cinco_minutos(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """RN-121 — passada a janela, a linha volta a ser só a data."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    tarde = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=6))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: tarde
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    (linha,) = _linhas(detalhe)
+    assert linha["desfazer"] is None
+
+
+async def test_pagamento_rateado_leva_o_mesmo_desfazer_nas_duas_linhas(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-082 e `52c` — abatido de duas dívidas, o desfazer de qualquer linha desfaz o todo."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    registro = (
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 61000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    linhas = _linhas(detalhe)
+    assert len(linhas) == 2
+    assert {linha["desfazer"]["journal_id"] for linha in linhas} == {
+        registro["desfazer"]["journal_id"]
+    }
+
+
+async def test_quitacao_tambem_leva_o_desfazer_na_linha(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-120 — "Marcar como quitado" é reversível pelos mesmos 5 minutos."""
+    carlos = await _carlos(cliente, marina)
+    quitado = (
+        await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    ).json()
+
+    detalhe = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    (linha,) = _linhas(detalhe)
+    assert linha["desfazer"]["journal_id"] == quitado["desfazer"]["journal_id"]
+
+
+async def test_o_desfazer_da_linha_de_outra_conta_nao_aparece(
+    cliente: AsyncClient, marina: Conta, bob: Conta
+) -> None:
+    """RN-090 — o journal de Bob não pinta o "Desfazer" nas linhas de Marina, nem o contrário."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(
+        f"/devedores/{carlos['id']}/pagamentos",
+        json={"valor_centavos": 10000, "pago_em": "2026-08-27"},
+        headers=marina.cabecalho,
+    )
+    outro = (await cliente.post("/dividas", json=CONSERTO, headers=bob.cabecalho)).json()
+    await cliente.post(
+        f"/devedores/{outro['id']}/pagamentos",
+        json={"valor_centavos": 5000, "pago_em": "2026-08-27"},
+        headers=bob.cabecalho,
+    )
+
+    detalhe = (await cliente.get(f"/devedores/{outro['id']}", headers=bob.cabecalho)).json()
+    (linha,) = _linhas(detalhe)
+    meu = (await cliente.get(f"/devedores/{carlos['id']}", headers=marina.cabecalho)).json()
+    (minha,) = _linhas(meu)
+    assert linha["desfazer"]["journal_id"] != minha["desfazer"]["journal_id"]

@@ -6,7 +6,8 @@ cobrança. O app desenha; não recalcula regra.
 
 from __future__ import annotations
 
-from datetime import date
+import uuid
+from datetime import date, datetime
 
 from app.dominio import dinheiro
 from app.dominio.modelos import Devedor, Divida, StatusDivida
@@ -42,7 +43,13 @@ def _divida_de_referencia(devedor: Devedor) -> Divida | None:
     )
 
 
-def pagamentos_da_divida(divida: Divida) -> list[esquemas.PagamentoLido]:
+#: `52c` — pagamento → (journal, fim da janela) dos que ainda podem ser desfeitos.
+Desfaziveis = dict[str, tuple[uuid.UUID, datetime]]
+
+
+def pagamentos_da_divida(
+    divida: Divida, desfaziveis: Desfaziveis | None = None
+) -> list[esquemas.PagamentoLido]:
     """Histórico de `1h`, do mais recente para o mais antigo, com o saldo que restou em cada um."""
     validos = [p for p in divida.pagamentos if p.vale]
     ordenados = sorted(validos, key=lambda p: (p.pago_em, str(p.identificador)))
@@ -65,13 +72,24 @@ def pagamentos_da_divida(divida: Divida) -> list[esquemas.PagamentoLido]:
             saldo_apos_formatado=dinheiro.formatar_reais(saldo_apos[str(p.identificador)]),
             desfeito=False,
             origem=p.origem,
+            desfazer=_desfazer(str(p.identificador), desfaziveis),
         )
         for p in ordenados
     ]
     return list(reversed(linhas))
 
 
-def divida_lida(divida: Divida, hoje: date) -> esquemas.DividaLida:
+def _desfazer(pagamento_id: str, desfaziveis: Desfaziveis | None) -> esquemas.AcaoDesfazivel | None:
+    achado = (desfaziveis or {}).get(pagamento_id)
+    if achado is None:
+        return None
+    journal_id, expira_em = achado
+    return esquemas.AcaoDesfazivel(journal_id=str(journal_id), expira_em=expira_em)
+
+
+def divida_lida(
+    divida: Divida, hoje: date, desfaziveis: Desfaziveis | None = None
+) -> esquemas.DividaLida:
     return esquemas.DividaLida(
         id=str(divida.identificador),
         valor_centavos=divida.valor_centavos,
@@ -87,7 +105,7 @@ def divida_lida(divida: Divida, hoje: date) -> esquemas.DividaLida:
         quitada_em=divida.quitada_em,
         status=divida.status(hoje).value,
         dias_de_atraso=divida.dias_de_atraso(hoje),
-        pagamentos=pagamentos_da_divida(divida),
+        pagamentos=pagamentos_da_divida(divida, desfaziveis),
     )
 
 
@@ -183,7 +201,9 @@ def mensagem_de_cobranca(devedor: Devedor) -> str:
     )
 
 
-def detalhe_do_devedor(devedor: Devedor, hoje: date) -> esquemas.DetalheDoDevedor:
+def detalhe_do_devedor(
+    devedor: Devedor, hoje: date, desfaziveis: Desfaziveis | None = None
+) -> esquemas.DetalheDoDevedor:
     return esquemas.DetalheDoDevedor(
         id=str(devedor.identificador),
         nome=devedor.nome,
@@ -198,7 +218,7 @@ def detalhe_do_devedor(devedor: Devedor, hoje: date) -> esquemas.DetalheDoDevedo
         total_emprestado_formatado=dinheiro.formatar_reais(devedor.total_emprestado),
         percentual_pago=devedor.percentual_pago if devedor.total_emprestado else 0,
         dividas=[
-            divida_lida(d, hoje)
+            divida_lida(d, hoje, desfaziveis)
             for d in sorted(devedor.dividas, key=lambda d: (d.emprestado_em, str(d.identificador)))
         ],
         mensagem_de_cobranca=mensagem_de_cobranca(devedor),

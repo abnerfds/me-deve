@@ -45,10 +45,10 @@ async def listar_quitados(
 
 @rotas.get("/devedores/{devedor_id}")
 async def detalhar(
-    devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora
+    devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora, cfg: Config
 ) -> esquemas.DetalheDoDevedor:
     """`1h` e `7b`."""
-    return await servico.detalhar(sessao, usuario.id, devedor_id, relogio.hoje())
+    return await servico.detalhar(sessao, usuario.id, devedor_id, relogio, cfg)
 
 
 @rotas.patch("/devedores/{devedor_id}")

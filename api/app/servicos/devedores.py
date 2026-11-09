@@ -149,11 +149,18 @@ async def listar_quitados(
 
 
 async def detalhar(
-    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID, hoje: date
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    devedor_id: uuid.UUID,
+    relogio: Relogio,
+    configuracoes: Configuracoes,
 ) -> esquemas.DetalheDoDevedor:
-    """`1h` com uma dívida, `7b` com duas ou mais."""
+    """`1h` com uma dívida, `7b` com duas ou mais — e o "Desfazer" de cada linha (`52c`)."""
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
-    return apresentacao.detalhe_do_devedor(devedor, hoje)
+    desfaziveis = await journal.desfaziveis_por_pagamento(
+        sessao, usuario_id, relogio.agora(), configuracoes
+    )
+    return apresentacao.detalhe_do_devedor(devedor, relogio.hoje(), desfaziveis)
 
 
 async def criar_divida(

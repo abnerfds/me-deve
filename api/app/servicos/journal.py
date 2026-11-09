@@ -53,6 +53,31 @@ def expira_em(acao: tabelas.JournalAcao, configuracoes: Configuracoes) -> dateti
     return acao.criado_em + timedelta(minutes=configuracoes.minutos_para_desfazer)
 
 
+async def desfaziveis_por_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime, configuracoes: Configuracoes
+) -> dict[str, tuple[uuid.UUID, datetime]]:
+    """`52c` — cada pagamento que ainda pode ser desfeito, com o journal e o fim da janela.
+
+    Pagamento e quitação; um pagamento rateado entre duas dívidas (RN-082) aparece nas duas
+    linhas com o mesmo journal, e desfazer por qualquer uma desfaz o pagamento inteiro.
+    """
+    janela = timedelta(minutes=configuracoes.minutos_para_desfazer)
+    acoes = await sessao.scalars(
+        select(tabelas.JournalAcao).where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo.in_([TipoDeAcao.PAGAMENTO.value, TipoDeAcao.QUITACAO.value]),
+            tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.criado_em >= agora - janela,
+        )
+    )
+    desfaziveis: dict[str, tuple[uuid.UUID, datetime]] = {}
+    for acao in acoes:
+        pagamentos: list[str] = acao.payload_reversao["pagamentos"]  # type: ignore[assignment]
+        for pagamento in pagamentos:
+            desfaziveis[str(pagamento)] = (acao.id, expira_em(acao, configuracoes))
+    return desfaziveis
+
+
 async def desfazer(
     sessao: AsyncSession,
     usuario_id: uuid.UUID,

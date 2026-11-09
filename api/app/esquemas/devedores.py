@@ -14,6 +14,18 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 
+class AcaoDesfazivel(BaseModel):
+    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120).
+
+    O instante é completo, com fuso: a janela é de **cinco minutos** (RN-121), e uma data seria
+    precisão de menos para dizer quando o botão morre — "hoje" não ajuda ninguém a decidir se
+    ainda dá tempo.
+    """
+
+    journal_id: str
+    expira_em: datetime
+
+
 class PagamentoLido(BaseModel):
     """Uma linha do histórico de `1h`: "+ R$ 100,00 · 10/07 · ficou faltando R$ 450"."""
 
@@ -28,6 +40,11 @@ class PagamentoLido(BaseModel):
     #: chega sem valor não pode derrubar a tela de quem ainda roda contra um servidor mais
     #: antigo. Foi assim que o detalhe do devedor parou de abrir no aparelho.
     origem: str = "manual"
+
+    #: `52c` — o pagamento que ainda pode ser desfeito (RN-120): "agora · Desfazer" na própria
+    #: linha, por quem perdeu o toast. Nulo fora da janela, já desfeito, ou em respostas que não
+    #: são a leitura do detalhe.
+    desfazer: AcaoDesfazivel | None = None
 
 
 class DividaLida(BaseModel):
@@ -220,18 +237,6 @@ class PedidoDePagamento(BaseModel):
     valor_centavos: int
     pago_em: date
     divida_id: str | None = None
-
-
-class AcaoDesfazivel(BaseModel):
-    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120).
-
-    O instante é completo, com fuso: a janela é de **cinco minutos** (RN-121), e uma data seria
-    precisão de menos para dizer quando o botão morre — "hoje" não ajuda ninguém a decidir se
-    ainda dá tempo.
-    """
-
-    journal_id: str
-    expira_em: datetime
 
 
 class DividaEditada(BaseModel):

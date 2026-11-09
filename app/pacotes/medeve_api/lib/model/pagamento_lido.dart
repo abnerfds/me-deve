@@ -13,6 +13,7 @@ part of medeve_api;
 class PagamentoLido {
   /// Returns a new [PagamentoLido] instance.
   PagamentoLido({
+    this.desfazer,
     required this.desfeito,
     required this.id,
     this.origem = 'manual',
@@ -22,6 +23,8 @@ class PagamentoLido {
     required this.valorCentavos,
     required this.valorFormatado,
   });
+
+  AcaoDesfazivel? desfazer;
 
   bool desfeito;
 
@@ -41,6 +44,7 @@ class PagamentoLido {
 
   @override
   bool operator ==(Object other) => identical(this, other) || other is PagamentoLido &&
+    other.desfazer == desfazer &&
     other.desfeito == desfeito &&
     other.id == id &&
     other.origem == origem &&
@@ -53,6 +57,7 @@ class PagamentoLido {
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
+    (desfazer == null ? 0 : desfazer!.hashCode) +
     (desfeito.hashCode) +
     (id.hashCode) +
     (origem.hashCode) +
@@ -63,10 +68,15 @@ class PagamentoLido {
     (valorFormatado.hashCode);
 
   @override
-  String toString() => 'PagamentoLido[desfeito=$desfeito, id=$id, origem=$origem, pagoEm=$pagoEm, saldoAposCentavos=$saldoAposCentavos, saldoAposFormatado=$saldoAposFormatado, valorCentavos=$valorCentavos, valorFormatado=$valorFormatado]';
+  String toString() => 'PagamentoLido[desfazer=$desfazer, desfeito=$desfeito, id=$id, origem=$origem, pagoEm=$pagoEm, saldoAposCentavos=$saldoAposCentavos, saldoAposFormatado=$saldoAposFormatado, valorCentavos=$valorCentavos, valorFormatado=$valorFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
+    if (this.desfazer != null) {
+      json[r'desfazer'] = this.desfazer;
+    } else {
+      json[r'desfazer'] = null;
+    }
       json[r'desfeito'] = this.desfeito;
       json[r'id'] = this.id;
       json[r'origem'] = this.origem;
@@ -107,6 +117,7 @@ class PagamentoLido {
       }());
 
       return PagamentoLido(
+        desfazer: AcaoDesfazivel.fromJson(json[r'desfazer']),
         desfeito: mapValueOfType<bool>(json, r'desfeito')!,
         id: mapValueOfType<String>(json, r'id')!,
         origem: mapValueOfType<String>(json, r'origem') ?? 'manual',

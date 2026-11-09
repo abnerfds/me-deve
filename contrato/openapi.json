@@ -1427,6 +1427,16 @@
       "PagamentoLido": {
         "description": "Uma linha do histórico de `1h`: \"+ R$ 100,00 · 10/07 · ficou faltando R$ 450\".",
         "properties": {
+          "desfazer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcaoDesfazivel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "desfeito": {
             "title": "Desfeito",
             "type": "boolean"

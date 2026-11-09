@@ -1607,6 +1607,7 @@ export interface components {
          * @description Uma linha do histórico de `1h`: "+ R$ 100,00 · 10/07 · ficou faltando R$ 450".
          */
         PagamentoLido: {
+            desfazer?: components["schemas"]["AcaoDesfazivel"] | null;
             /** Desfeito */
             desfeito: boolean;
             /** Id */
