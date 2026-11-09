@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/acompanhamento.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/detalhe.dart' show LinhaDePagamento;
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/componentes/erro.dart';
 import 'package:medeve/design/componentes/sheet.dart';
@@ -37,7 +38,7 @@ import '../telas/ajustes_test.dart' show perfil;
 import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/resumo_test.dart' as resumo show retrato;
-import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje;
+import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje, pagamento;
 import '../telas/editar_divida_test.dart' show conserto;
 import '../telas/quitados_test.dart' show bianca, rafael;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
@@ -265,6 +266,33 @@ void main() {
         aoDesfazerPagamento: (_) {},
       ),
       '52c-desfazer-na-linha',
+    );
+    // `52c` — a maior entre pílula (35) e texto, mais 12 em cima e embaixo: o alvo de 48 não
+    // empurra a linha. Medido aqui porque só o golden tem as fontes de verdade.
+    expect(tester.getSize(find.byType(LinhaDePagamento).first).height, 59);
+  });
+
+  testWidgets('52c — em `7b`, a dívida do pagamento novo abre sozinha com o "Desfazer"', (
+    tester,
+  ) async {
+    final devedor = carlosComDuasDividas;
+    devedor.dividas.first.pagamentos = [
+      pagamento(id: 'p9', centavos: 15000, pagoEm: hoje, saldoAposCentavos: 45000)
+        ..desfazer = AcaoDesfazivel(journalId: 'j-1', expiraEm: DateTime.utc(2026, 8, 27, 13, 35)),
+    ];
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: devedor,
+        hoje: hoje,
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+        aoDesfazerPagamento: (_) {},
+      ),
+      '52c-desfazer-na-divida-aberta',
     );
   });
 

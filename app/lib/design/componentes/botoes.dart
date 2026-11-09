@@ -639,8 +639,10 @@ class AcaoDeLinha extends StatelessWidget {
 
 /// `52c` — a pílula de contorno de uma ação dentro de uma linha: o "Desfazer" do pagamento.
 ///
-/// 32 de altura desenhada, e 48 de alvo de verdade (`12d`): o desenho pode ser menor; a área,
-/// não.
+/// [altura] desenhada, e 48 de alvo de verdade (`12d`): o desenho pode ser menor; a área, não.
+/// Os 48 recebem toque — não só o `Semantics` — porque o `GestureDetector` opaco cobre a caixa
+/// inteira; antes o dedo só acertava os 32 do `InkWell`, e no `7b` o toque logo abaixo caía na
+/// dívida e a fechava.
 class PilulaDeAcao extends StatelessWidget {
   const PilulaDeAcao({
     required this.rotulo,
@@ -655,6 +657,9 @@ class PilulaDeAcao extends StatelessWidget {
   final String rotuloSemantico;
   final VoidCallback aoTocar;
 
+  /// `52c` — `height:32` com a borda de 1,5 por fora (o artboard é `content-box`): 35.
+  static const altura = 32 + 2 * Medidas.bordaCampoRepouso;
+
   @override
   Widget build(BuildContext context) {
     final cores = context.cores;
@@ -665,27 +670,37 @@ class PilulaDeAcao extends StatelessWidget {
       excludeSemantics: true,
       // O toque vive no nó: `excludeSemantics` apaga a ação do filho.
       onTap: aoTocar,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-        child: Center(
-          widthFactor: 1,
-          child: AnelDeFoco.aoRedorDe(
-            raio: Medidas.raioPill,
-            child: Material(
-              color: Colors.transparent,
-              shape: StadiumBorder(
-                side: BorderSide(color: cores.borda, width: Medidas.bordaCampoRepouso),
-              ),
-              child: InkWell(
-                onTap: aoTocar,
-                customBorder: const StadiumBorder(),
-                child: SizedBox(
-                  height: 32,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Center(
-                      widthFactor: 1,
-                      child: Text(rotulo, style: Tipos.rotuloDaPilula.copyWith(color: cores.texto)),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: aoTocar,
+        excludeFromSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+          child: Center(
+            widthFactor: 1,
+            child: AnelDeFoco.aoRedorDe(
+              raio: Medidas.raioPill,
+              child: Material(
+                color: Colors.transparent,
+                shape: StadiumBorder(
+                  side: BorderSide(color: cores.borda, width: Medidas.bordaCampoRepouso),
+                ),
+                child: InkWell(
+                  onTap: aoTocar,
+                  customBorder: const StadiumBorder(),
+                  child: SizedBox(
+                    height: altura,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12 + Medidas.bordaCampoRepouso,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          rotulo,
+                          style: Tipos.rotuloDaPilula.copyWith(color: cores.texto),
+                        ),
+                      ),
                     ),
                   ),
                 ),

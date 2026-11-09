@@ -81,7 +81,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         _falhasSeguidas = 0;
       });
       if (lido == null) unawaited(_aplicarQuandoChegar(acompanhamento));
-      if (detalhe != null) _vigiarAJanelaDoDesfazer(detalhe);
+      _vigiarAJanelaDoDesfazer();
     } catch (bruto) {
       if (!mounted) return;
       setState(() {
@@ -165,33 +165,53 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     return feito == true;
   }
 
-  /// `52c` — o "Desfazer" da linha some quando a janela de 5 minutos fecha: relê o detalhe na
-  /// hora em que o primeiro vence, e o servidor já o devolve sem desfazer.
-  Timer? _janela;
+  /// `52c` — o "Desfazer" da linha some quando a janela de 5 minutos fecha.
+  ///
+  /// Some aqui mesmo, sem reler: a releitura esbarrava na trava (um desfazer no ar no
+  /// vencimento), falhava calada sem rede, e com o relógio do aparelho adiantado não saía nunca
+  /// — o botão ficava para sempre, respondendo "O prazo para desfazer já passou.". Já vencido
+  /// para o aparelho, o timer dispara de imediato.
+  final _janelas = <Timer>[];
 
-  void _vigiarAJanelaDoDesfazer(DetalheDoDevedor detalhe) {
-    _janela?.cancel();
-    final vencimentos = [
-      for (final d in detalhe.dividas)
-        for (final p in d.pagamentos)
-          if (p.desfazer case final desfazer?) desfazer.expiraEm.difference(DateTime.now()),
-    ]..removeWhere((falta) => falta <= Duration.zero);
-    if (vencimentos.isEmpty) return;
-    vencimentos.sort();
-    _janela = Timer(
-      vencimentos.first,
-      () => unawaited(
-        _comRetorno<bool>(() async {
-          await _carregar();
-          return true;
-        }),
-      ),
-    );
+  void _vigiarAJanelaDoDesfazer() {
+    for (final janela in _janelas) {
+      janela.cancel();
+    }
+    _janelas
+      ..clear()
+      ..addAll([
+        for (final d in _devedor?.dividas ?? const <DividaLida>[])
+          for (final p in d.pagamentos)
+            if (p.desfazer case final desfazer?)
+              Timer(
+                desfazer.expiraEm.difference(DateTime.now()),
+                () => setState(() => p.desfazer = null),
+              ),
+      ]);
   }
+
+  /// RN-121 — o servidor disse que a janela fechou (relógio do aparelho atrasado, ou o app
+  /// voltou de uma suspensão em que o timer não andou): o botão sai da linha.
+  void _tirarODesfazer(String journalId) {
+    setState(() {
+      for (final d in _devedor?.dividas ?? const <DividaLida>[]) {
+        for (final p in d.pagamentos) {
+          if (p.desfazer?.journalId == journalId) p.desfazer = null;
+        }
+      }
+    });
+  }
+
+  /// Os journals com um desfazer no ar: o segundo toque na pílula (ou o do toast junto com o da
+  /// pílula) mandava outro POST, levava 410, e o aviso de erro tomava o lugar de "Pagamento
+  /// desfeito" — a pessoa entendia que não tinha desfeito.
+  final _desfazendo = <String>{};
 
   @override
   void dispose() {
-    _janela?.cancel();
+    for (final janela in _janelas) {
+      janela.cancel();
+    }
     super.dispose();
   }
 
@@ -227,6 +247,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final raiz = Overlay.of(context, rootOverlay: true);
     final mudou = ref.read(dadosMudaramProvider.notifier);
     return () => unawaited(() async {
+      if (!_desfazendo.add(journalId)) return;
       for (var emVoo = _emVoo; emVoo != null; emVoo = _emVoo) {
         await emVoo.future;
       }
@@ -239,8 +260,11 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         if (mounted) await _carregar();
         mudou.state++;
       } catch (bruto) {
-        avisos.mostrarNo(raiz, FalhaNaTela.de(bruto).mensagem);
+        final falha = FalhaNaTela.de(bruto);
+        avisos.mostrarNo(raiz, falha.mensagem);
+        if (falha.foraDoPrazo && mounted) _tirarODesfazer(journalId);
       } finally {
+        _desfazendo.remove(journalId);
         if (trava != null) _soltar(trava);
       }
     }());

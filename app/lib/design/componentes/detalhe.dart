@@ -444,8 +444,12 @@ class LinhaDePagamento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final aoDesfazer = this.aoDesfazer;
+    // O alvo de 48 da pílula passa dos 35 desenhados; sem descontar a sobra do respiro, a linha
+    // crescia 15 por uma caixa que não aparece. Devolvida ao texto, a linha fica onde o artboard
+    // põe: a maior entre pílula e texto, mais 12 em cima e embaixo.
+    final sobra = aoDesfazer == null ? 0.0 : (Medidas.alvoMinimo - PilulaDeAcao.altura) / 2;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12 - sobra),
       decoration: BoxDecoration(
         color: context.cores.superficie,
         borderRadius: Medidas.raioBlocoBorda,
@@ -465,22 +469,26 @@ class LinhaDePagamento extends StatelessWidget {
               container: true,
               label: 'Pagamento de $valorFormatado, $detalhe',
               excludeSemantics: true,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é dinheiro
-                  // entrando, e o sinal roubava largura de um valor que não pode ser cortado.
-                  Text(valorFormatado, style: Tipos.valorDoPagamento),
-                  Text(
-                    detalhe,
-                    style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
-                  ),
-                ],
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: sobra),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Sem o "+" de `1h`: a seta verde do círculo ao lado já diz que é dinheiro
+                    // entrando, e o sinal roubava largura de um valor que não pode ser cortado.
+                    Text(valorFormatado, style: Tipos.valorDoPagamento),
+                    Text(
+                      detalhe,
+                      style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           if (aoDesfazer != null) ...[
-            const SizedBox(width: Medidas.espaco8),
+            // `52c` — `gap:10px`.
+            const SizedBox(width: 10),
             PilulaDeAcao(
               rotulo: 'Desfazer',
               rotuloSemantico: 'Desfazer o pagamento de $valorFormatado',
@@ -530,79 +538,88 @@ class LinhaDeDivida extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      label: '$titulo, $valorFormatado, $textoDeStatus',
-      excludeSemantics: true,
-      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-      // anuncia o botão e o duplo-toque não chama nada.
-      onTap: aoTocar,
-      child: Material(
-        color: context.cores.superficie,
-        borderRadius: Medidas.raioCampoBorda,
-        // `12d` — o anel de foco vale para todo componente que recebe foco.
-        child: AnelDeFoco.aoRedorDe(
-          raio: Medidas.raioCampo,
-          child: InkWell(
-            onTap: aoTocar,
-            borderRadius: Medidas.raioCampoBorda,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+    return Material(
+      color: context.cores.superficie,
+      borderRadius: Medidas.raioCampoBorda,
+      // `12d` — o anel de foco vale para todo componente que recebe foco.
+      child: AnelDeFoco.aoRedorDe(
+        raio: Medidas.raioCampo,
+        child: InkWell(
+          onTap: aoTocar,
+          borderRadius: Medidas.raioCampoBorda,
+          excludeFromSemantics: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // O nó da dívida cobre só o cabeçalho: sobre o cartão inteiro, o
+                // `excludeSemantics` apagava também os pagamentos abertos — e o "Desfazer" de
+                // `52c` sumia para o TalkBack.
+                Semantics(
+                  container: true,
+                  button: true,
+                  label: '$titulo, $valorFormatado, $textoDeStatus',
+                  excludeSemantics: true,
+                  // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o
+                  // TalkBack anuncia o botão e o duplo-toque não chama nada.
+                  onTap: aoTocar,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          titulo,
-                          style: Tipos.tituloDaDivida,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              titulo,
+                              style: Tipos.tituloDaDivida,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: Medidas.espaco8),
+                          Text(
+                            valorFormatado,
+                            style: Tipos.valorDaDivida.copyWith(
+                              color: status == StatusVisual.emDia
+                                  ? context.cores.texto
+                                  : corDoStatus(context, status),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: Medidas.espaco8),
-                      Text(
-                        valorFormatado,
-                        style: Tipos.valorDaDivida.copyWith(
-                          color: status == StatusVisual.emDia
-                              ? context.cores.texto
-                              : corDoStatus(context, status),
-                        ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              datas,
+                              style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: Medidas.espaco8),
+                          Text(
+                            textoDeStatus,
+                            style: Tipos.statusDoCard.copyWith(color: corDoStatus(context, status)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      BarraDeProgresso(
+                        percentual: percentual,
+                        status: status,
+                        altura: 7,
+                        rotulo: '$titulo: pago $percentual por cento',
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          datas,
-                          style: Tipos.minimo.copyWith(color: context.cores.textoSecundario),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: Medidas.espaco8),
-                      Text(
-                        textoDeStatus,
-                        style: Tipos.statusDoCard.copyWith(color: corDoStatus(context, status)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  BarraDeProgresso(
-                    percentual: percentual,
-                    status: status,
-                    altura: 7,
-                    rotulo: '$titulo: pago $percentual por cento',
-                  ),
-                  if (aberta) ..._pagamentosDaDivida(),
-                ],
-              ),
+                ),
+                if (aberta) ..._pagamentosDaDivida(),
+              ],
             ),
           ),
         ),

@@ -16,7 +16,7 @@ import 'package:medeve/dados/links.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:medeve/dados/loja.dart';
 import 'package:medeve/design/componentes/acompanhamento.dart';
-import 'package:medeve/design/componentes/botoes.dart' show BotaoMeDeve;
+import 'package:medeve/design/componentes/botoes.dart' show BotaoMeDeve, PilulaDeAcao;
 import 'package:medeve/design/componentes/inicio.dart';
 import 'package:medeve/design/componentes/teo.dart';
 import 'package:medeve/dados/sessao.dart';
@@ -1427,8 +1427,8 @@ void main() {
       expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
     });
 
-    Map<String, dynamic> pagamentoDesfazivel(DateTime expiraEm) => {
-      'id': 'p-1',
+    Map<String, dynamic> pagamentoDesfazivel(DateTime expiraEm, {String id = 'p-1'}) => {
+      'id': id,
       'valor_centavos': 10000,
       'valor_formatado': r'R$ 100,00',
       'pago_em': '2026-08-27',
@@ -1436,25 +1436,26 @@ void main() {
       'saldo_apos_formatado': r'R$ 350,00',
       'desfeito': false,
       'origem': 'manual',
-      'desfazer': {'journal_id': 'j-1', 'expira_em': expiraEm.toUtc().toIso8601String()},
+      'desfazer': {
+        'journal_id': id == 'p-1' ? 'j-1' : 'j-$id',
+        'expira_em': expiraEm.toUtc().toIso8601String(),
+      },
     };
+
+    /// O detalhe de um devedor com um pagamento ainda desfazível até [expiraEm].
+    Map<String, dynamic> comDesfazivel(DateTime expiraEm) => detalhe(
+      saldo: 35000,
+      dividas: [
+        divida(saldo: 35000, pagamentos: [pagamentoDesfazivel(expiraEm)]),
+      ],
+    );
+
+    DateTime daquiA(Duration falta) => DateTime.now().add(falta);
 
     testWidgets('`52c` — o "Desfazer" da linha chama o journal e avisa', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
-        ..responder(
-          'GET /devedores/dev-1',
-          200,
-          detalhe(
-            saldo: 35000,
-            dividas: [
-              divida(
-                saldo: 35000,
-                pagamentos: [pagamentoDesfazivel(DateTime.utc(2026, 8, 27, 13, 35))],
-              ),
-            ],
-          ),
-        )
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
         ..responderVazio('POST /journal/j-1/desfazer', 204);
 
       await abrirDetalhe(tester, api);
@@ -1465,11 +1466,30 @@ void main() {
       expect(find.text('Pagamento desfeito'), findsOneWidget);
     });
 
-    testWidgets('`52c` — fechada a janela de 5 minutos, a linha relê e perde o botão', (
+    testWidgets('`52c` — fechada a janela de 5 minutos, o botão sai da linha sem reler', (
+      tester,
+    ) async {
+      // Sem reler: a releitura esbarrava na trava, falhava sem rede, e com o relógio adiantado
+      // nem saía — o botão ficava para sempre.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 1))));
+
+      await abrirDetalhe(tester, api);
+      expect(find.byType(PilulaDeAcao), findsOneWidget);
+      final leituras = api.chamadas.where((c) => c == 'GET /devedores/dev-1').length;
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PilulaDeAcao), findsNothing);
+      expect(find.textContaining('agora'), findsNothing);
+      expect(api.chamadas.where((c) => c == 'GET /devedores/dev-1').length, leituras);
+    });
+
+    testWidgets('`52c` — cada "Desfazer" sai na hora da sua janela, não na da primeira', (
       tester,
     ) async {
       usarFrameDoDesign(tester);
-      final daqui = DateTime.now().add(const Duration(minutes: 1));
       final api = apiComInicio()
         ..responder(
           'GET /devedores/dev-1',
@@ -1477,20 +1497,75 @@ void main() {
           detalhe(
             saldo: 35000,
             dividas: [
-              divida(saldo: 35000, pagamentos: [pagamentoDesfazivel(daqui)]),
+              divida(
+                saldo: 35000,
+                pagamentos: [
+                  pagamentoDesfazivel(daquiA(const Duration(minutes: 3)), id: 'p-3'),
+                  pagamentoDesfazivel(daquiA(const Duration(minutes: 1)), id: 'p-1'),
+                  pagamentoDesfazivel(daquiA(const Duration(minutes: 2)), id: 'p-2'),
+                ],
+              ),
             ],
           ),
         );
 
       await abrirDetalhe(tester, api);
-      final leituras = api.chamadas.where((c) => c == 'GET /devedores/dev-1').length;
+      expect(find.byType(PilulaDeAcao), findsNWidgets(3));
       await tester.pump(const Duration(seconds: 61));
+      expect(find.byType(PilulaDeAcao), findsNWidgets(2));
+      await tester.pump(const Duration(seconds: 60));
+      expect(find.byType(PilulaDeAcao), findsNWidgets(1));
+      await tester.pump(const Duration(seconds: 60));
+      expect(find.byType(PilulaDeAcao), findsNothing);
+    });
+
+    testWidgets('`52c` — já vencido para o relógio do aparelho, o botão não fica', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /devedores/dev-1',
+          200,
+          comDesfazivel(daquiA(const Duration(seconds: -30))),
+        );
+
+      await abrirDetalhe(tester, api);
       await tester.pumpAndSettle();
-      expect(
-        api.chamadas.where((c) => c == 'GET /devedores/dev-1').length,
-        leituras + 1,
-        reason: 'a tela relê quando a janela fecha',
-      );
+      expect(find.byType(PilulaDeAcao), findsNothing);
+    });
+
+    testWidgets('`52c` — dois toques na pílula mandam um desfazer só', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      final desfazer = api.segurar('POST /journal/j-1/desfazer');
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      desfazer.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c == 'POST /journal/j-1/desfazer'), hasLength(1));
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
+    });
+
+    testWidgets('`52c` — o servidor diz que a janela fechou: o botão sai da linha', (tester) async {
+      // O relógio do aparelho atrasado, ou a volta de uma suspensão em que o timer não andou.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responder('POST /journal/j-1/desfazer', 410, {
+          'mensagem': 'O prazo para desfazer já passou.',
+          'regra': 'RN-121',
+        });
+
+      await abrirDetalhe(tester, api);
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+
+      expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
+      expect(find.byType(PilulaDeAcao), findsNothing);
     });
 
     testWidgets('RN-121 — "Desfazer" fora do prazo, já no Início, também avisa', (tester) async {

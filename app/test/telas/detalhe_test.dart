@@ -283,11 +283,24 @@ void main() {
       expect(find.text(r'agora · sobrou R$ 450,00'), findsOneWidget);
       expect(find.text(r'20/06 · sobrou R$ 550,00'), findsOneWidget);
       expect(find.byType(PilulaDeAcao), findsOneWidget);
-      // O alvo tem 48 de altura, mesmo com a pílula desenhada em 32 (`12d`).
-      expect(tester.getSize(find.byType(PilulaDeAcao)).height, greaterThanOrEqualTo(48));
 
       await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
       expect(desfeitos, ['j-9']);
+    });
+
+    testWidgets('o dedo acerta os 48 do alvo, não só os 35 do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      final desfeitos = <String>[];
+      await tester.pumpWidget(tela(devedor, aoDesfazerPagamento: desfeitos.add));
+
+      // `12d` — o desenho tem 35; o toque, 48. Medir a caixa não basta: o que conta é onde o
+      // dedo cai.
+      final centro = tester.getCenter(find.byType(PilulaDeAcao));
+      await tester.tapAt(centro + const Offset(0, 22));
+      await tester.tapAt(centro - const Offset(0, 22));
+      expect(desfeitos, ['j-9', 'j-9']);
     });
 
     testWidgets('sem quem desfaça, a linha não oferece o botão', (tester) async {
@@ -313,6 +326,50 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(r'agora · sobrou R$ 20,00'), findsOneWidget);
       expect(find.byType(PilulaDeAcao), findsOneWidget);
+    });
+
+    DetalheDoDevedor comPagamentoNovoNaSegunda() {
+      final devedor = carlosComDuasDividas;
+      devedor.dividas.last.pagamentos = [
+        pagamento(id: 'p9', centavos: 1000, pagoEm: hoje, saldoAposCentavos: 2000)
+          ..desfazer = janela,
+      ];
+      return devedor;
+    }
+
+    testWidgets('em `7b`, o TalkBack e o dedo alcançam o Desfazer dentro da dívida aberta', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final desfeitos = <String>[];
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: desfeitos.add));
+      await tester.pumpWidget(
+        tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: desfeitos.add),
+      );
+      await tester.pumpAndSettle();
+
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 10,00');
+      expect(desfeitos, ['j-9']);
+      // Logo abaixo do desenho ainda é a pílula — não a dívida, que fechava e levava o botão.
+      await tester.tapAt(tester.getCenter(find.byType(PilulaDeAcao)) + const Offset(0, 22));
+      await tester.pumpAndSettle();
+      expect(desfeitos, ['j-9', 'j-9']);
+      expect(find.byType(PilulaDeAcao), findsOneWidget);
+    });
+
+    testWidgets('em `7b`, uma releitura não reabre a dívida que a pessoa fechou', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: (_) {}));
+      await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getTopLeft(find.byType(LinhaDeDivida).last) + const Offset(30, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinhaDePagamento), findsNothing);
+
+      // O mesmo pagamento, ainda desfazível, numa leitura nova: não é novidade.
+      await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinhaDePagamento), findsNothing);
     });
   });
 

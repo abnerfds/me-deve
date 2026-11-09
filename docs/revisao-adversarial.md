@@ -1707,3 +1707,29 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN19 [BAIXA] Quitados não ouve o sinal e segue mostrando quem deixou de estar quitado.
 - [ ] AN20 [BAIXA] Uma leitura a mais do Início depois de um desfazer feito no próprio detalhe.
 
+- [x] AN21 [ALTA] No `7b`, o TalkBack não alcançava o "Desfazer" da linha: o `excludeSemantics` da
+  `LinhaDeDivida` cobria o cartão inteiro, pagamentos abertos junto. Agora o nó da dívida cobre só
+  o cabeçalho.
+- [x] AN22 [MÉDIA] A pílula só aceitava o dedo nos 32 desenhados; o alvo de 48 existia só para o
+  TalkBack, e no `7b` o toque logo abaixo fechava a dívida. Agora um `GestureDetector` opaco cobre
+  os 48, e a linha desconta a sobra do respiro para não crescer (59, como o artboard). A pílula
+  passou a 35 por fora (`content-box` do `52c`) e o espaço antes dela, a 10.
+- [x] AN23 [MÉDIA] O "Desfazer" da linha podia não sumir nunca: a releitura do vencimento esbarrava
+  na trava, falhava calada sem rede e, com o relógio do aparelho adiantado, nem era agendada. Agora
+  cada pagamento tem seu timer, que tira o botão da memória sem reler; e um 410 tira na hora.
+- [x] AN24 [MÉDIA] Dois toques na pílula mandavam dois POSTs; o segundo levava 410 e o aviso de erro
+  tomava o lugar de "Pagamento desfeito". Agora é um desfazer no ar por journal.
+- [ ] AN25 [MÉDIA, desenho] Em 360 a pílula toma ~85 da coluna: com R$ 999.999,99 o valor quebra em
+  2 ou 3 linhas na fonte de 1,3×, e "agora · sobrou …" em 2 já na 1,0×. Perguntar ao Claude Design.
+- [ ] AN26 [BAIXA, desenho] No escuro a borda da pílula (`borda` #3C4144) mede 1,57:1 contra o card;
+  o `52c` não tem versão escura. Perguntar ao Claude Design.
+- [ ] AN27 [BAIXA, desenho] "agora" num pagamento anotado agora com data retroativa (ou editado em
+  `11d` para outra data) esconde a data dele, e a linha fica no meio do histórico. Perguntar ao
+  Claude Design o que a linha diz nesse caso.
+- [ ] AN28 [BAIXA] O toast recomeça os 6 s inteiros na volta ao app mesmo depois de a janela de 5
+  minutos fechar (o toque dá 410); e um toast que nasce com o app já escondido conta escondido.
+- [ ] AN29 [BAIXA, suspeita] `FlutterInterstitialAd.show()` volta sem callback quando a activity é
+  nula; o `await` do fechar não termina e somem o toast, o `_comemorar` e o `_absorver` de `11d`.
+  Sem cenário de aparelho que reproduza.
+- [ ] AN30 [BAIXA] `test_o_desfazer_da_linha_de_outra_conta_nao_aparece` não fica vermelho sem o
+  `where usuario_id` de `journal.py`: ids de pagamento são únicos, o filtro não muda a saída.
