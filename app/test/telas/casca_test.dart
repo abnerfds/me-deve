@@ -4154,6 +4154,32 @@ void main() {
       expect(find.text('Desfazer'), findsOneWidget);
     });
 
+    testWidgets('o rodapé segue travado enquanto o detalhe novo não chega', (tester) async {
+      // A escrita entrou, a recarga está no ar: o saldo na tela ainda é o velho, e um segundo
+      // toque em "Marcar como quitado" não pode virar outra chamada.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/quitar', 201, pagamentoRegistrado(quitou: true))
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 0));
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      api.segurar('GET /devedores/dev-1');
+      await tester.tap(find.text('Marcar como quitado'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Marcar como quitado'), warnIfMissed: false);
+      await tester.pump();
+
+      api.soltar('GET /devedores/dev-1');
+      await tester.pumpAndSettle();
+      expect(api.chamadas.where((c) => c.endsWith('/quitar')), hasLength(1));
+    });
+
     testWidgets('com uma ação em voo, o menu não dispara outra', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()

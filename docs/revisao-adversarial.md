@@ -1633,3 +1633,34 @@ por mensagem, contra ~US$ 0,019 do Opus, medindo 1.962 tokens de entrada por cha
   Claude tinha de manter uma chave inútil. O compose liga `TEO_EXIGIR_CHAVE`, e a API recusa subir
   sem a chave **do provedor escolhido**. E a política de privacidade, que dizia "Google (Gemini)"
   fixo, passa a nomear quem `TEO_PROVEDOR` escolhe.
+
+## AN. Vigésima quarta rodada — o acompanhamento pelos dois lados (API e 47a/47b)
+
+API (`b5809bc`): o aceite e o teto diário de e-mails não eram serializados (dois aceites davam
+"aceito" às duas contas; quatro convites simultâneos estouravam o teto), o código de confirmação
+não tinha teto diário, e "Trocar" a última dívida apagava a pessoa sem a faixa de `50g`. Corrigidos
+com trava e teste de corrida, provados vermelhos.
+
+App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no-desenho`:
+
+- [x] AN01 [MÉDIA] Altura de linha 1,3 e borda verde por dentro do padding na linha de `47b`.
+- [x] AN02 [MÉDIA] Campo nulo, ou estado que o app não conhece, derrubava o detalhe ou desenhava
+  "Convidar" por cima de um vínculo. A linha some.
+- [x] AN03 [ALTA] Esperar a rota nova a cada recarga deixava o saldo velho na tela depois do
+  pagamento. Só a primeira abertura espera, até 600 ms.
+- [x] AN04 [MÉDIA, antigo] Entre o pagamento entrar e o detalhe novo chegar, "Registrar pagamento"
+  ficava ativo, e dava para pagar duas vezes. A recarga roda dentro da trava, no pagamento e em
+  `_executar`.
+- [ ] AN05 [MÉDIA, antigo] "Desfazer" tocado enquanto outra ação está em voo some sem desfazer:
+  `_comRetorno` devolve nulo com `_trabalhando` de pé, e o aviso já se escondeu
+  (`fluxo_detalhe.dart` `_desfazer`, `estado/avisos.dart`). A trava mais longa de AN04 alargou a
+  janela.
+- [ ] AN06 [MÉDIA, antigo] "Desfazer" tocado no Início, depois de sair do detalhe, chama
+  `setState` num estado já descartado: o journal não é chamado e nada avisa.
+- [ ] AN07 [BAIXA] O app não tem timeout HTTP (`http.Client()` puro): uma leitura pendurada deixa o
+  rodapé travado até sair da tela.
+- [ ] AN08 [BAIXA] O timer do `timeout` de 600 ms da primeira abertura sobrevive a quem sai da tela
+  antes dele; em produção esbarra no `if (!mounted) return;`, mas um teste que saia nesse
+  intervalo acusa timer pendente.
+- [ ] AN09 [BAIXA] Sem número de geração, uma leitura antiga da linha pode chegar depois da nova.
+  Hoje não faz estrago (nada nesta tela muda o estado); entra com `47e`/`47f`.
