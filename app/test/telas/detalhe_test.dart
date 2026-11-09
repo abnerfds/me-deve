@@ -194,11 +194,6 @@ DetalheDoDevedor carlosQuitado({required Set<String> quitadas}) {
       else
         d,
   ];
-  // Como a API manda (RN-201): as quitadas depois das em aberto.
-  devedor.dividas = [
-    ...devedor.dividas.where((d) => d.status != 'quitada'),
-    ...devedor.dividas.where((d) => d.status == 'quitada'),
-  ];
   final aberto = devedor.dividas.fold<int>(0, (soma, d) => soma + d.saldoCentavos);
   devedor
     ..totalAbertoCentavos = aberto
@@ -624,7 +619,10 @@ void main() {
 
       expect(find.text('Você marcou as 2 dívidas como quitadas'), findsOneWidget);
       expect(
-        find.text(r'Os R$ 480,00 que faltavam viraram um pagamento de quitação em cada dívida.'),
+        find.text(
+          r'Os R$ 480,00 que faltavam viraram um pagamento de quitação em cada uma. '
+          'Carlos Silva não te deve mais nada.',
+        ),
         findsOneWidget,
       );
       expect(find.text('Quitado agora'), findsOneWidget);
@@ -642,23 +640,46 @@ void main() {
       expect(
         find.text(
           r'Os R$ 450,00 que faltavam viraram um pagamento de quitação nessa dívida. '
-          'As outras continuam em aberto.',
+          '1 dívida continua em aberto.',
         ),
         findsOneWidget,
       );
     });
 
-    testWidgets('`52l` — a pessoa com uma dívida só: o singular, sem o nome', (tester) async {
+    testWidgets('`52l` — não sobrou nenhuma, e esta quitou uma: diz qual, e que acabou', (
+      tester,
+    ) async {
       usarFrameDoDesign(tester);
       final devedor = carlosQuitado(quitadas: {'d1'});
-      devedor.dividas = [devedor.dividas.last];
+      devedor.dividas = [devedor.dividas.first];
       await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
 
-      expect(find.text('Você marcou a dívida como quitada'), findsOneWidget);
+      expect(find.text("Você marcou 'Conserto do carro' como quitada"), findsOneWidget);
       expect(
-        find.text(r'Os R$ 450,00 que faltavam viraram um pagamento de quitação.'),
+        find.text(
+          r'Os R$ 450,00 que faltavam viraram um pagamento de quitação. '
+          'Carlos Silva não te deve mais nada.',
+        ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('`52l` — sem observação, o valor e a data; com duas em aberto, o plural', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'});
+      devedor.dividas = [
+        for (final d in devedor.dividas) d..descricao = d.id == 'd1' ? null : d.descricao,
+        divida(id: 'd3', descricao: 'Uber', centavos: 2000, emprestadoEm: hoje),
+      ];
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(
+        find.text(r'Você marcou a dívida de R$ 600,00, de 02/06 como quitada'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('2 dívidas continuam em aberto.'), findsOneWidget);
     });
 
     testWidgets('sem quitação recente, ou sem quem desfaça, não há cartão', (tester) async {
@@ -674,7 +695,7 @@ void main() {
     testWidgets('o bloco de quitação diz "quitação" e não ganha a faixa', (tester) async {
       usarFrameDoDesign(tester);
       final devedor = carlosQuitado(quitadas: {'d1'});
-      devedor.dividas = [devedor.dividas.last];
+      devedor.dividas = [devedor.dividas.first];
       await tester.pumpWidget(
         tela(devedor, aoDesfazerQuitacao: (_) {}, aoDesfazerPagamento: (_) {}),
       );

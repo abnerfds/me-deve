@@ -1821,3 +1821,7 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN70 [desenho] Perguntado ao Claude Design: a linha da dívida quitada e o cabeçalho do
   52h/52i/52j (valor quitado e "quitada em", "Quitado em 09/11 · 2 dívidas"), o 52e desenhado no
   7b, e a dívida recém-quitada abrindo sozinha.
+- [x] AN71 `52k`/`52l`: os textos do cartão saem do resultado da ação (quantas quitou, se sobrou
+  dívida em aberto); sem observação, a dívida é dita pelo valor e pela data. Quitados traz o
+  cartão de quem a quitação acabou de pôr lá, com o desfazer, a janela e o mesmo controle de um
+  desfazer por journal. A ordem do detalhe voltou a ser só pela data do empréstimo.

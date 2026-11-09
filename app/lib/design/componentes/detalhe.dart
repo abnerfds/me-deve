@@ -675,6 +675,19 @@ class FaixaDoDesfazer extends StatelessWidget {
   }
 }
 
+/// `52l` — como o cartão nomeia uma dívida: a observação entre aspas ou, sem ela, o valor
+/// emprestado e a data — nunca "Sem observação".
+String dividaNoCartao({
+  required String? descricao,
+  required String valorFormatado,
+  required DateTime emprestadoEm,
+}) {
+  if (descricao != null && descricao.isNotEmpty) return "'$descricao'";
+  final dia = emprestadoEm.day.toString().padLeft(2, '0');
+  final mes = emprestadoEm.month.toString().padLeft(2, '0');
+  return 'a dívida de $valorFormatado, de $dia/$mes';
+}
+
 /// `52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, no topo do detalhe: diz o que
 /// foi feito e oferece "Desfazer quitação" pelos mesmos 5 minutos (RN-201).
 class CartaoDaQuitacao extends StatelessWidget {

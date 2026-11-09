@@ -3,6 +3,7 @@ import 'package:medeve_api/api.dart';
 
 import '../../dados/datas.dart';
 import '../../design/componentes/cartoes.dart';
+import '../../design/componentes/detalhe.dart' show CartaoDaQuitacao, dividaNoCartao;
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/formulario.dart';
 import '../../design/componentes/inicio.dart';
@@ -33,8 +34,16 @@ class TelaQuitados extends StatelessWidget {
     this.semInternet = false,
     this.falhasSeguidas = 0,
     this.aoFalarComSuporte,
+    this.quitacoes = const [],
+    this.aoDesfazerQuitacao,
     super.key,
   });
+
+  /// `52k` — a quitação de quem acabou de entrar aqui, que ainda pode ser desfeita.
+  final List<QuitacaoNosQuitados> quitacoes;
+
+  /// Recebe o journal.
+  final ValueChanged<String>? aoDesfazerQuitacao;
 
   final EstadoDoInicio estado;
   final List<DevedorNaLista> quitados;
@@ -149,7 +158,38 @@ class TelaQuitados extends StatelessWidget {
       );
     }
 
-    return ListView(padding: EdgeInsets.zero, children: _porMes());
+    return ListView(padding: EdgeInsets.zero, children: [..._cartoes(), ..._porMes()]);
+  }
+
+  /// `52k` — os cartões no topo da lista, o mais novo em cima: 6 entre eles e 14 até o mês.
+  List<Widget> _cartoes() {
+    final aoDesfazer = aoDesfazerQuitacao;
+    if (aoDesfazer == null || quitacoes.isEmpty) return const [];
+    return [
+      for (final quitacao in quitacoes) ...[
+        CartaoDaQuitacao(
+          titulo: _tituloDoCartao(quitacao),
+          texto: '${quitacao.nome} não te deve mais nada e acabou de entrar aqui.',
+          aoDesfazer: () => aoDesfazer(quitacao.journalId),
+        ),
+        const SizedBox(height: 6),
+      ],
+      const SizedBox(height: 14),
+    ];
+  }
+
+  /// `52l` — com o nome da pessoa, porque aqui a lista mistura todo mundo.
+  String _tituloDoCartao(QuitacaoNosQuitados quitacao) {
+    final divida = quitacao.divida;
+    if (quitacao.quantidade == 1 && divida != null) {
+      final qual = dividaNoCartao(
+        descricao: divida.descricao,
+        valorFormatado: divida.valorFormatado,
+        emprestadoEm: divida.emprestadoEm,
+      );
+      return 'Você marcou $qual, de ${quitacao.nome}, como quitada';
+    }
+    return 'Você marcou as ${quitacao.quantidade} dívidas de ${quitacao.nome} como quitadas';
   }
 
   /// A lista agrupada por mês, na ordem em que a API já mandou — do mais recente ao mais antigo.

@@ -28,6 +28,9 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
   bool _semInternet = false;
   int _falhasSeguidas = 0;
 
+  /// `52k` — um timer por cartão: some quando a janela de 5 minutos fecha.
+  final _janelas = <Timer>[];
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +47,7 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
         _falhasSeguidas = 0;
         _estado = EstadoDoInicio.comDados;
       });
+      _vigiarAsJanelas();
     } catch (bruto) {
       if (!mounted) return;
       final falha = FalhaNaTela.de(bruto);
@@ -53,6 +57,68 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
         _estado = EstadoDoInicio.erro;
       });
     }
+  }
+
+  void _vigiarAsJanelas() {
+    for (final janela in _janelas) {
+      janela.cancel();
+    }
+    _janelas
+      ..clear()
+      ..addAll([
+        for (final quitacao in _lista?.quitacoesRecentes ?? const <QuitacaoNosQuitados>[])
+          Timer(quitacao.expiraEm.difference(DateTime.now()), () => _tirar(quitacao.journalId)),
+      ]);
+  }
+
+  void _tirar(String journalId) {
+    if (!mounted) return;
+    // Lista nova, e não `removeWhere`: sem o campo (servidor antigo), o padrão é `const []`.
+    // Só há cartão com a lista lida.
+    final lista = _lista!;
+    setState(
+      () => lista.quitacoesRecentes = [
+        for (final q in lista.quitacoesRecentes)
+          if (q.journalId != journalId) q,
+      ],
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final janela in _janelas) {
+      janela.cancel();
+    }
+    super.dispose();
+  }
+
+  /// `52k` — "Desfazer quitação": a pessoa sai daqui e volta à lista principal.
+  ///
+  /// O mesmo controle do detalhe (`desfazeresProvider`): o toast da quitação e este cartão
+  /// são do mesmo journal, e o segundo toque levaria 410.
+  Future<void> _desfazer(String journalId) async {
+    final saidos = ref.read(desfazeresProvider);
+    if (saidos.feitos.contains(journalId)) {
+      _tirar(journalId);
+      return;
+    }
+    if (!saidos.noAr.add(journalId)) return;
+    final avisos = ref.read(avisosProvider);
+    final raiz = Overlay.of(context, rootOverlay: true);
+    final mudou = ref.read(dadosMudaramProvider.notifier);
+    try {
+      await chamarApi(ref, () => ref.read(devedoresApiProvider).desfazer(journalId));
+      saidos.feitos.add(journalId);
+      avisos.mostrarNo(raiz, 'Desfeito');
+      mudou.state++;
+    } catch (bruto) {
+      avisos.mostrarNo(raiz, FalhaNaTela.de(bruto).mensagem);
+    } finally {
+      saidos.noAr.remove(journalId);
+    }
+    _tirar(journalId);
+    if (!mounted) return;
+    await _carregar();
   }
 
   @override
@@ -72,6 +138,8 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
       aoVoltar: () => Navigator.of(context).maybePop(),
       aoTentarDeNovo: () => unawaited(_carregar()),
       aoFalarComSuporte: () => abrirSuporte(ref),
+      quitacoes: lista?.quitacoesRecentes ?? const [],
+      aoDesfazerQuitacao: (journalId) => unawaited(_desfazer(journalId)),
     );
   }
 }

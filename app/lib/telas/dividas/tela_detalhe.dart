@@ -296,23 +296,23 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         if (quitacao.dividas.contains(d.id)) d,
     ];
     if (quitadas.isEmpty) return null;
-    final restaAberta = devedor.dividas.any((d) => statusDoTexto(d.status) != StatusVisual.quitada);
+    // `52l` — o caso sai do resultado da ação: quantas ela quitou, e se sobrou dívida em aberto.
+    final abertas = devedor.dividas
+        .where((d) => statusDoTexto(d.status) != StatusVisual.quitada)
+        .length;
     final valor = quitacao.valorFormatado;
-    final (titulo, texto) = switch (quitadas) {
-      [final so] when restaAberta => (
-        "Você marcou '${_tituloDe(so)}' como quitada",
-        'Os $valor que faltavam viraram um pagamento de quitação nessa dívida. '
-            'As outras continuam em aberto.',
-      ),
-      [_] => (
-        'Você marcou a dívida como quitada',
-        'Os $valor que faltavam viraram um pagamento de quitação.',
-      ),
-      _ => (
-        'Você marcou as ${quitadas.length} dívidas como quitadas',
-        'Os $valor que faltavam viraram um pagamento de quitação em cada dívida.',
-      ),
+    final titulo = switch (quitadas) {
+      [final so] =>
+        'Você marcou ${dividaNoCartao(descricao: so.descricao, valorFormatado: so.valorFormatado, emprestadoEm: so.emprestadoEm)} como quitada',
+      _ => 'Você marcou as ${quitadas.length} dívidas como quitadas',
     };
+    final onde = quitadas.length == 1 ? (abertas > 0 ? ' nessa dívida' : '') : ' em cada uma';
+    final depois = switch (abertas) {
+      0 => '${devedor.nome} não te deve mais nada.',
+      1 => '1 dívida continua em aberto.',
+      _ => '$abertas dívidas continuam em aberto.',
+    };
+    final texto = 'Os $valor que faltavam viraram um pagamento de quitação$onde. $depois';
     return CartaoDaQuitacao(
       titulo: titulo,
       texto: texto,

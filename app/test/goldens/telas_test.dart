@@ -372,6 +372,35 @@ void main() {
     });
   }
 
+  testWidgets('52k — Quitados, com o cartão de quem acabou de entrar', (tester) async {
+    await retratar(
+      tester,
+      TelaQuitados(
+        estado: EstadoDoInicio.comDados,
+        hoje: hoje,
+        quitados: [bianca, rafael],
+        totalPagoFormatado: r'R$ 1.400,00',
+        totalPagoCentavos: 140000,
+        quantidadeDeDividas: 2,
+        desde: DateTime(2026, 8, 20),
+        aoAbrirDevedor: (_) {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        quitacoes: [
+          QuitacaoNosQuitados(
+            journalId: 'j-q',
+            expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+            devedorId: 'b',
+            nome: 'Bianca Andrade',
+            quantidade: 2,
+          ),
+        ],
+        aoDesfazerQuitacao: (_) {},
+      ),
+      '52k-desfazer-quitacao-nos-quitados',
+    );
+  });
+
   testWidgets('52e — 360 de largura, fonte 1,3× e R\$ 999.999,99', (tester) async {
     final devedor = construtoraHorizonte;
     devedor.dividas.first.pagamentos = [

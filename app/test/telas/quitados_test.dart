@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/detalhe.dart' show CartaoDaQuitacao;
 import 'package:medeve/design/componentes/quitados.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
@@ -76,6 +77,8 @@ Widget tela({
   ValueChanged<DevedorNaLista>? aoAbrirDevedor,
   VoidCallback? aoVoltar,
   VoidCallback? aoTentarDeNovo,
+  List<QuitacaoNosQuitados> quitacoes = const [],
+  ValueChanged<String>? aoDesfazerQuitacao,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -92,9 +95,25 @@ Widget tela({
       aoAbrirDevedor: aoAbrirDevedor ?? (_) {},
       aoVoltar: aoVoltar ?? () {},
       aoTentarDeNovo: aoTentarDeNovo ?? () {},
+      quitacoes: quitacoes,
+      aoDesfazerQuitacao: aoDesfazerQuitacao,
     ),
   );
 }
+
+/// `52k` — a quitação de [nome] que ainda pode ser desfeita.
+QuitacaoNosQuitados quitacao({
+  String nome = 'Carlos do bar',
+  int quantidade = 2,
+  DividaQuitada? divida,
+}) => QuitacaoNosQuitados(
+  journalId: 'j-$nome',
+  expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+  devedorId: 'dev-$nome',
+  nome: nome,
+  quantidade: quantidade,
+  divida: divida,
+);
 
 void main() {
   // Sem as fontes reais toda medida de largura vira ficção: quem afirma que algo cabe mede com
@@ -536,6 +555,53 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('52k — o cartão de quem acabou de entrar aqui', () {
+    testWidgets('os textos do 52l, com o nome da pessoa, e o toque desfaz a dela', (tester) async {
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        tela(
+          quitacoes: [
+            quitacao(),
+            quitacao(
+              nome: 'Bia',
+              quantidade: 1,
+              divida: DividaQuitada(
+                descricao: 'Conserto do carro',
+                valorFormatado: r'R$ 450,00',
+                emprestadoEm: DateTime(2026, 6, 2),
+              ),
+            ),
+            quitacao(
+              nome: 'Rafa',
+              quantidade: 1,
+              divida: DividaQuitada(
+                descricao: null,
+                valorFormatado: r'R$ 180,00',
+                emprestadoEm: DateTime(2026, 10, 27),
+              ),
+            ),
+          ],
+          aoDesfazerQuitacao: desfeitos.add,
+        ),
+      );
+
+      expect(find.text('Você marcou as 2 dívidas de Carlos do bar como quitadas'), findsOneWidget);
+      expect(find.text("Você marcou 'Conserto do carro', de Bia, como quitada"), findsOneWidget);
+      expect(
+        find.text(r'Você marcou a dívida de R$ 180,00, de 27/10, de Rafa, como quitada'),
+        findsOneWidget,
+      );
+      expect(find.text('Bia não te deve mais nada e acabou de entrar aqui.'), findsOneWidget);
+      await tester.tap(find.text('Desfazer quitação').first);
+      expect(desfeitos, ['j-Carlos do bar']);
+    });
+
+    testWidgets('sem quem desfaça, não há cartão', (tester) async {
+      await tester.pumpWidget(tela(quitacoes: [quitacao()]));
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
     });
   });
 }

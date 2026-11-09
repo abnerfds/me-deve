@@ -110,7 +110,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 245 → 247: os construtores `const` de `FaixaDoDesfazer` (agora pública, usada também pelo cartão)
 #: e de `CartaoDaQuitacao` (`52h`).
-TETO_DE_DISPENSAS = 247
+#:
+#: 247 → 249: os dois `if (!mounted) return;` do desfazer da quitação em Quitados (`52k`): a
+#: releitura depois do desfazer, e o cartão que some quando a janela fecha.
+TETO_DE_DISPENSAS = 249
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
