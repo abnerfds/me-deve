@@ -1,7 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as dados from './api/dados';
 import * as sessao from './api/sessao';
+import { pagina } from './teste/fabrica';
 import { App } from './App';
 
 function aparelhoEscuro(escuro: boolean) {
@@ -9,6 +11,21 @@ function aparelhoEscuro(escuro: boolean) {
 }
 
 describe('App', () => {
+  beforeEach(() => void vi.spyOn(dados, 'listarDevedores').mockResolvedValue(pagina([])));
+
+  it('sessão perdida no meio do uso (senha trocada em outro aparelho) volta para Entrar', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockResolvedValue({ tema: 'sistema' } as sessao.Perfil);
+    let perder!: () => void;
+    vi.spyOn(sessao, 'quandoPerderSessao').mockImplementation((f) => void (perder = f));
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Quem me deve' });
+
+    act(() => perder());
+
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+  });
+
   it('sem sessão viva, abre em "Entrar" com o tema do aparelho (RN-149)', async () => {
     aparelhoEscuro(true);
     vi.spyOn(sessao, 'retomar').mockResolvedValue(null);
@@ -34,7 +51,7 @@ describe('App', () => {
 
     render(<App />);
 
-    expect(await screen.findByText(/Tela “app”/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
@@ -128,7 +145,7 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
 
-    expect(await screen.findByText(/Tela “app”/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
   });
 
   it('o tema escuro da conta vale mesmo com o aparelho claro', async () => {
@@ -137,7 +154,7 @@ describe('App', () => {
 
     render(<App />);
 
-    await screen.findByText(/Tela “app”/);
+    await screen.findByRole('heading', { name: 'Quem me deve' });
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 });

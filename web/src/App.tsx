@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { retomar, type Perfil } from './api/sessao';
+import { quandoPerderSessao, retomar, type Perfil } from './api/sessao';
 import { Cadastro } from './telas/Cadastro';
 import { Entrar } from './telas/Entrar';
 import { Esqueci } from './telas/Esqueci';
 import { ExcluirConta } from './telas/ExcluirConta';
+import { Logado } from './telas/Logado';
 import { Toast } from './telas/Toast';
 
 type Tela = 'abrindo' | 'login' | 'cadastro' | 'esqueci' | 'app';
@@ -35,6 +36,9 @@ export function App() {
   }, []);
 
   useEffect(() => aplicarTema(perfil?.tema ?? 'sistema'), [perfil]);
+
+  // Sessão revogada no meio do uso (senha trocada no celular, "sair" em outra aba): volta a Entrar.
+  useEffect(() => quandoPerderSessao(() => (setPerfil(null), setTela('login'))), []);
 
   function entrou(p: Perfil) {
     setPerfil(p);
@@ -89,7 +93,6 @@ export function App() {
       />
     );
   }
-  // ponytail: provisório — cada tela abaixo entra no lugar deste aviso quando for implementada.
-  if (tela === 'abrindo') return null;
-  return <p style={{ color: '#FFFFFF', padding: 24 }}>Tela “{tela}” ainda não implementada.</p>;
+  if (tela === 'abrindo' || !perfil) return null;
+  return <Logado perfil={perfil} />;
 }

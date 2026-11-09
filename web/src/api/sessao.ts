@@ -98,6 +98,32 @@ async function renovar(): Promise<void> {
   });
 }
 
+let aoPerderSessao: () => void = () => undefined;
+
+/** Quem chamar quando a sessão morreu de vez (revogada, senha trocada): volta para "Entrar". */
+export function quandoPerderSessao(chamada: () => void): void {
+  aoPerderSessao = chamada;
+}
+
+/**
+ * Chamada autenticada. O acesso dura 15 minutos (RN-100): no 401, renova pelo cookie e tenta
+ * uma vez de novo (RN-102). Se nem a renovação passa, a sessão acabou.
+ */
+export async function chamar<T>(caminho: string, metodo = 'GET', corpo?: unknown): Promise<T> {
+  try {
+    return await pedir<T>(caminho, metodo, corpo);
+  } catch (erro) {
+    if ((erro as ErroDaApi).status !== 401) throw erro;
+  }
+  try {
+    await renovar();
+  } catch (erro) {
+    if ((erro as ErroDaApi).status === 401) aoPerderSessao();
+    throw erro;
+  }
+  return pedir<T>(caminho, metodo, corpo);
+}
+
 /**
  * A aba recarregada volta logada pelo cookie. Sem sessão viva (401), devolve `null`; rede caída e
  * nuvem fora do ar sobem como erro, para a tela dizer qual — a pessoa continua logada.

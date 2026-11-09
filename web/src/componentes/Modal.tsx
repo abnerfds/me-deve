@@ -27,7 +27,7 @@ export function CabecaDoModal({ titulo, fechar }: { titulo: string; fechar: () =
     <div className="modal__cabeca">
       <h2 className="modal__titulo">{titulo}</h2>
       <button type="button" className="modal__fechar" aria-label="Fechar" onClick={fechar}>
-        <span className="icone">close</span>
+        <span aria-hidden="true" className="icone">close</span>
       </button>
     </div>
   );

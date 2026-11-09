@@ -1,0 +1,22 @@
+import type { components } from './contrato';
+import { chamar } from './sessao';
+
+export type Devedor = components['schemas']['DevedorNaLista'];
+export type PaginaDeDevedores = components['schemas']['PaginaDeDevedores'];
+
+/**
+ * `5a` — a lista inteira, de página em página (30 por vez). Os chips e a busca filtram aqui,
+ * na hora, como o desenho; os totais e as contagens vêm da primeira página, que já são do todo.
+ */
+// ponytail: carrega tudo de uma vez; com milhares de pessoas, paginar na rolagem.
+export async function listarDevedores(): Promise<PaginaDeDevedores> {
+  const primeira = await chamar<PaginaDeDevedores>('/devedores');
+  const devedores = [...primeira.devedores];
+  let cursor = primeira.proximo_cursor;
+  while (cursor) {
+    const pagina = await chamar<PaginaDeDevedores>(`/devedores?cursor=${encodeURIComponent(cursor)}`);
+    devedores.push(...pagina.devedores);
+    cursor = pagina.proximo_cursor;
+  }
+  return { ...primeira, devedores, proximo_cursor: null };
+}

@@ -59,7 +59,7 @@ export function Esqueci({ emailInicial, voltar }: Props) {
         {enviado ? (
           <div className="de-fora__cartao" role="status">
             <span className="selo-redondo">
-              <span className="icone">mark_email_read</span>
+              <span aria-hidden="true" className="icone">mark_email_read</span>
             </span>
             <div className="de-fora__cabeca">
               <h1 className="de-fora__titulo">Link enviado</h1>
@@ -70,7 +70,7 @@ export function Esqueci({ emailInicial, voltar }: Props) {
             </div>
             {webmail && (
               <a className="botao-principal" href={webmail[0]} target="_blank" rel="noopener">
-                <span className="icone">open_in_new</span>
+                <span aria-hidden="true" className="icone">open_in_new</span>
                 {webmail[1]}
               </a>
             )}
@@ -97,7 +97,7 @@ export function Esqueci({ emailInicial, voltar }: Props) {
                 aria-label="Voltar pra entrar"
                 onClick={() => voltar(email)}
               >
-                <span className="icone">arrow_back</span>
+                <span aria-hidden="true" className="icone">arrow_back</span>
               </button>
               <h1 className="de-fora__titulo">Esqueceu a senha?</h1>
               <p className="de-fora__texto">

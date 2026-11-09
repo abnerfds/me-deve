@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cadastrar, entrar, ErroDaApi, esquecerSenha, excluirConta, retomar, SEM_INTERNET } from './sessao';
+import { cadastrar, chamar, entrar, ErroDaApi, esquecerSenha, excluirConta, quandoPerderSessao, retomar, SEM_INTERNET } from './sessao';
 
 const PERFIL = { id: '1', nome: 'Marina', email: 'marina@gmail.com', tema: 'sistema' };
 
@@ -13,6 +13,11 @@ const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
 
 describe('sessão da web (RN-106)', () => {
+  it('sem ninguém cuidando da sessão, perder a sessão só sobe o erro', async () => {
+    responder(json({ mensagem: 'x', campo: null, regra: null }, 401), json({ mensagem: 'x', campo: null, regra: 'RN-101' }, 401));
+    await expect(chamar('/devedores')).rejects.toMatchObject({ status: 401 });
+  });
+
   it('entra pela rota da web e devolve o perfil', async () => {
     const espiao = responder(json({ sessao: { token_de_acesso: 'a1', expira_em: 'x' }, perfil: PERFIL }));
 
@@ -106,6 +111,40 @@ describe('sessão da web (RN-106)', () => {
     await entrar('marina@gmail.com', 'senha-boa');
 
     expect((espiao.mock.calls[0][1]?.headers as Record<string, string>).Authorization).toBe('Bearer de-outra-aba');
+  });
+
+  it('chamada autenticada renova no 401 e tenta de novo uma vez (RN-102)', async () => {
+    const espiao = responder(
+      json({ mensagem: 'expirou', campo: null, regra: null }, 401),
+      json({ token_de_acesso: 'novo', expira_em: 'x' }),
+      json({ ok: 1 }),
+    );
+
+    await expect(chamar('/devedores')).resolves.toEqual({ ok: 1 });
+
+    expect(espiao.mock.calls.map(([c]) => c)).toEqual(['/devedores', '/auth/web/renovar', '/devedores']);
+    expect((espiao.mock.calls[2][1]?.headers as Record<string, string>).Authorization).toBe('Bearer novo');
+  });
+
+  it('se nem a renovação passa, a sessão acabou e quem cuida dela é avisado', async () => {
+    const perdeu = vi.fn();
+    quandoPerderSessao(perdeu);
+    responder(json({ mensagem: 'x', campo: null, regra: null }, 401), json({ mensagem: 'x', campo: null, regra: 'RN-101' }, 401));
+
+    await expect(chamar('/devedores')).rejects.toMatchObject({ status: 401 });
+    expect(perdeu).toHaveBeenCalledOnce();
+  });
+
+  it('rede caída na renovação não derruba a sessão; outros erros passam direto', async () => {
+    const perdeu = vi.fn();
+    quandoPerderSessao(perdeu);
+    responder(json({ mensagem: 'x', campo: null, regra: null }, 401));
+    vi.mocked(globalThis.fetch).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(chamar('/devedores')).rejects.toMatchObject({ status: 0 });
+
+    responder(json({ mensagem: 'Não encontrado', campo: null, regra: 'RN-091' }, 404));
+    await expect(chamar('/devedores/x')).rejects.toMatchObject({ status: 404 });
+    expect(perdeu).not.toHaveBeenCalled();
   });
 
   it('o erro da API chega com a mensagem pronta (RN-101)', async () => {

@@ -1,0 +1,159 @@
+/* A moldura do app logado — `noApp` em design/Me Deve Web v2.dc.html. */
+.casca { display: flex; height: 100%; }
+.casca__coluna { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.casca__marca { display: flex; align-items: center; gap: 10px; }
+.casca__selo {
+  width: 34px; height: 34px; border-radius: 9px; background: #FFFFFF; display: flex;
+  align-items: center; justify-content: center; position: relative; flex: none;
+}
+.casca__md { font: 800 17px/1 var(--fonte-ui); color: #197A34; letter-spacing: -1px; margin-left: -2px; }
+.casca__ponto { position: absolute; right: 6px; bottom: 9px; width: 4px; height: 4px; border-radius: 50%; background: #6FCB80; }
+.casca__nome-do-app { font: 800 19px/1 var(--fonte-ui); letter-spacing: -0.5px; color: #FFFFFF; }
+
+.casca__rotulo { font: 600 13px/1.15 var(--fonte-ui); color: #E6F4EA; }
+.casca__rotulo--estreita { margin-top: 26px; }
+.casca__total {
+  font: 800 40px/1.05 var(--fonte-ui); letter-spacing: -1.4px; margin-top: 6px; white-space: nowrap;
+  color: #FFFFFF;
+}
+.casca__total span { font-size: .67em; letter-spacing: -.5px; }
+.casca__grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; color: #FFFFFF; }
+.casca__faixa-estreita .casca__grade { gap: 16px; }
+.casca__rotulo-pequeno { font: 600 12px/1.3 var(--fonte-ui); color: #E6F4EA; }
+.casca__valor-pequeno { font: 700 15px/1.3 var(--fonte-ui); margin-top: 3px; white-space: nowrap; }
+.casca__atraso {
+  margin: -6px -8px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent;
+  color: #FFFFFF; text-align: left; cursor: pointer; font: inherit;
+}
+.casca__atraso:hover, .casca__item:hover, .casca__usuario:hover, .casca__pilula:hover, .casca__lupa:hover {
+  background: #15662D;
+}
+.casca__faixa-estreita .casca__atraso:hover { background: transparent; }
+
+.casca__esqueleto span { display: block; border-radius: 8px; background: rgba(255, 255, 255, .14); }
+.casca__esqueleto[data-pulsando='true'] span { animation: mdPulse 1.2s ease-in-out infinite; }
+.casca__esqueleto span:first-child { border-radius: 10px; background: rgba(255, 255, 255, .18); }
+.casca__esqueleto--larga, .casca__esqueleto--estreita {
+  display: grid; grid-template-columns: 110px 110px; column-gap: 12px; margin-top: 8px;
+}
+.casca__esqueleto--larga span:first-child, .casca__esqueleto--estreita span:first-child {
+  grid-column: 1 / -1; width: 200px; height: 38px; margin-bottom: 22px;
+}
+.casca__esqueleto--estreita { column-gap: 16px; }
+.casca__esqueleto--estreita span:first-child { height: 40px; }
+.casca__esqueleto--larga span + span, .casca__esqueleto--estreita span + span { height: 32px; }
+.casca__esqueleto--media { display: flex; align-items: flex-end; gap: 40px; margin-top: 24px; }
+.casca__esqueleto--media span:first-child { width: 220px; height: 58px; }
+.casca__esqueleto--media span:nth-child(2) { width: 110px; height: 34px; }
+.casca__esqueleto--media span:nth-child(3) { display: none; }
+
+/* Larga: barra lateral. */
+.casca__lateral {
+  flex: none; width: 300px; display: flex; flex-direction: column; padding: 28px 20px 20px;
+  box-sizing: border-box; color: #FFFFFF; overflow-y: auto;
+}
+.casca__lateral .casca__marca { padding: 0 8px; }
+.casca__topo-lateral { margin-top: 40px; padding: 0 8px; }
+.casca__itens { display: flex; flex-direction: column; gap: 4px; margin-top: 40px; }
+.casca__item {
+  height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 14px; border: 0;
+  border-radius: 14px; background: transparent; color: #FFFFFF; font: 600 16px/1 var(--fonte-ui);
+  cursor: pointer; text-align: left;
+}
+.casca__item .icone { font-size: 22px; }
+.casca__item[aria-current='page'], .casca__pilula[aria-current='page'] { background: #145C28; font-weight: 800; }
+.casca__vao { flex: 1; min-height: 24px; }
+.casca__usuario {
+  display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; border-radius: 14px;
+  background: transparent; color: #FFFFFF; cursor: pointer; text-align: left; font: inherit;
+}
+.casca__inicial {
+  width: 40px; height: 40px; border-radius: 50%; background: #E6F4EA; color: #145C28; display: flex;
+  align-items: center; justify-content: center; font: 800 16px/1 var(--fonte-ui); flex: none;
+}
+.casca__quem { flex: 1; min-width: 0; }
+.casca__quem span { display: block; }
+.casca__quem span:first-child {
+  font: 700 15px/1.3 var(--fonte-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.casca__quem span:last-child { font: 600 13px/1.3 var(--fonte-ui); color: #E6F4EA; }
+
+/* Média: faixa de cima com as pílulas. */
+.casca__faixa-media { flex: none; padding: 16px 28px 22px; color: #FFFFFF; }
+.casca__linha-media { display: flex; align-items: center; gap: 16px; }
+.casca__linha-media .casca__marca { margin-right: auto; }
+.casca__pilulas { display: flex; gap: 4px; }
+.casca__pilula {
+  height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0;
+  border-radius: 999px; background: transparent; color: #FFFFFF; font: 600 15px/1 var(--fonte-ui); cursor: pointer;
+}
+.casca__pilula .icone { font-size: 20px; }
+.casca__valores-media { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; margin-top: 24px; }
+
+/* Estreita: faixa com a lupa e barra de baixo. */
+.casca__faixa-estreita { flex: none; padding: 20px 20px 26px; color: #FFFFFF; }
+.casca__linha-estreita { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.casca__lupa {
+  width: 48px; height: 48px; margin-right: -12px; border: 0; border-radius: 50%; background: transparent;
+  color: #E6F4EA; display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.casca__lupa .icone { font-size: 22px; }
+.casca__barra {
+  flex: none; height: 76px; display: flex; align-items: center; background: var(--cor-superficie);
+  border-top: 1px solid var(--cor-divisor);
+}
+.casca__aba {
+  flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; border: 0; background: transparent; color: var(--cor-texto-secundario); cursor: pointer;
+  font: 600 12px/1.3 var(--fonte-ui); padding: 0;
+}
+.casca__aba .icone { font-size: 24px; }
+.casca__aba[aria-current='page'] { color: var(--cor-acao); font-weight: 700; }
+.casca__fab {
+  position: absolute; right: 20px; bottom: 96px; z-index: 20; width: 60px; height: 60px; border: 0;
+  border-radius: 20px; background: var(--cor-acao); color: var(--cor-sobre-acao); box-shadow: var(--sombra-fab);
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.casca__fab .icone { font-size: 30px; }
+
+/* A folha branca e o cabeçalho dela. */
+.casca__folha { flex: 1; min-height: 0; display: flex; background: var(--cor-folha); overflow: hidden; }
+.casca__principal { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.casca__sem-internet {
+  flex: none; display: flex; align-items: flex-start; gap: 12px; margin: 16px clamp(20px, 3vw, 36px) 0;
+  padding: 12px 16px; border-radius: 16px; background: var(--cor-container-aviso); color: var(--cor-texto);
+  font: 600 14px/1.45 var(--fonte-ui); text-wrap: pretty;
+}
+.casca__sem-internet .icone { font-size: 22px; color: var(--cor-aviso-escura); flex: none; }
+.casca__cabeca {
+  flex: none; display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+  padding: 20px clamp(20px, 3vw, 36px) 8px;
+}
+.casca__titulo {
+  margin: 0 auto 0 0; font: 800 22px/1.23 var(--fonte-ui); letter-spacing: -0.5px; white-space: nowrap;
+  flex: none; color: var(--cor-texto);
+}
+.casca__voltar {
+  width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--cor-texto); display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.casca__voltar:hover { background: var(--cor-hover-superficie); }
+.casca__voltar .icone { font-size: 22px; }
+.casca__nova {
+  height: 48px; flex: none; display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 0 13px; border: 0; border-radius: 14px; background: var(--cor-acao); color: var(--cor-sobre-acao);
+  font: 800 15px/1 var(--fonte-ui); white-space: nowrap; cursor: pointer; transition: background-color 120ms;
+}
+.casca__nova[data-com-texto='true'] { padding: 0 18px 0 14px; }
+.casca__nova:hover { background: var(--cor-acao-hover); }
+.casca__nova .icone { font-size: 22px; }
+.casca__teo {
+  width: 56px; height: 56px; flex: none; margin-right: -6px; border: 0; border-radius: 50%;
+  background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.casca__teo:hover { background: var(--cor-hover-superficie); }
+.casca__rolagem { flex: 1; min-height: 0; overflow-y: auto; }
+.casca__conteudo { padding: 8px clamp(20px, 3vw, 36px) 112px; box-sizing: border-box; color: var(--cor-texto); }
+.casca__titulo-no-conteudo { display: flex; align-items: center; gap: 8px; padding: 16px 0 12px; }
+.casca__titulo-no-conteudo .casca__titulo { margin: 0; }
