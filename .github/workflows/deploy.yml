@@ -74,7 +74,9 @@ jobs:
       - name: Construir e publicar
         uses: docker/build-push-action@v7
         with:
-          context: api
+          # A raiz: a imagem compila também a web (`web/`), que a API serve em `/app`.
+          context: .
+          file: api/Dockerfile
           platforms: linux/arm64
           push: true
           tags: ${{ env.IMAGEM }}:${{ github.sha }}

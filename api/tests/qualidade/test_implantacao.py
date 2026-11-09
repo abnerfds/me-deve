@@ -1170,7 +1170,7 @@ def test_a_ferramenta_de_mao_chega_ao_container() -> None:
     `ModuleNotFoundError` — e o jeito de descobrir era precisar dele.
     """
     dockerfile = (RAIZ / "api" / "Dockerfile").read_text()
-    assert "COPY ferramentas ./ferramentas" in dockerfile
+    assert "COPY api/ferramentas ./ferramentas" in dockerfile
 
     documentado = (RAIZ / "api" / "ferramentas" / "semear.py").read_text()
     assert "docker compose exec -T api python -m ferramentas.semear" in documentado

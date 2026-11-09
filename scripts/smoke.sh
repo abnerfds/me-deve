@@ -37,6 +37,11 @@ else
   [[ "$codigo" == "404" ]] || { echo "/openapi.json respondeu $codigo — a documentação está aberta" >&2; exit 1; }
 fi
 
+# 2b. A web está na imagem e abre. Sem a pasta compilada, a API sobe calada e `/app` some
+#     (`_pasta_da_web` em `api/app/principal.py`) — é aqui que isso reprova.
+web=$(curl -sS --max-time 10 "$BASE/app/")
+grep -q '<div id="raiz">' <<<"$web" || { echo "a web não abriu em /app/" >&2; exit 1; }
+
 # 3. O banco responde: um login com credencial inválida precisa consultar o usuário para
 #    devolver 401. Um 500 aqui é banco fora, e é o que este passo existe para pegar.
 codigo=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' \

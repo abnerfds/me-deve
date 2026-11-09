@@ -11,6 +11,7 @@ import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request, Response, status
@@ -18,6 +19,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 
 from app.configuracoes import obter_configuracoes
 from app.dominio.erros import (
@@ -74,6 +76,19 @@ CABECALHOS_DE_SEGURANCA = {
         "geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()"
     ),
 }
+
+#: A web (`web/`) pede o microfone para o Téo: só em `/app`, e só para a própria origem. O resto
+#: (páginas, JSON) continua sem ele.
+_PERMISSOES_DA_WEB = "geolocation=(), microphone=(self), camera=(), payment=(), interest-cohort=()"
+
+
+def _pasta_da_web() -> Path:
+    """A web compilada, que o `Dockerfile` põe na imagem. Fora dela não existe, e `/app` não monta.
+
+    O smoke (`scripts/smoke.sh`) exige `/app/` no ar: uma imagem sem a web não passa do deploy.
+    """
+    return Path(os.environ.get("MEDEVE_WEB", "/app/web"))
+
 
 #: A documentação interativa (só com `MEDEVE_DOCS=1`, nunca em produção) carrega o Swagger e o
 #: ReDoc de CDN, com script inline: sob a CSP acima, abria em branco.
@@ -331,6 +346,17 @@ def criar_app() -> FastAPI:
         resposta.headers.update(CABECALHOS_DE_SEGURANCA)
         if pedido.url.path in _DOCUMENTACAO:
             del resposta.headers["Content-Security-Policy"]
+        if pedido.url.path.startswith("/app/"):
+            resposta.headers["Permissions-Policy"] = _PERMISSOES_DA_WEB
+            # Os arquivos de `assets/` têm o hash no nome: mudou, é outro arquivo. O `index.html`
+            # sempre pergunta, para uma versão nova chegar no próximo carregamento. Erro não
+            # entra em cache nenhum — um 404 "imutável" ficaria preso no navegador.
+            if resposta.status_code == 200:
+                resposta.headers["Cache-Control"] = (
+                    "public, max-age=31536000, immutable"
+                    if pedido.url.path.startswith("/app/assets/")
+                    else "no-cache"
+                )
         return resposta
 
     @app.exception_handler(RequestValidationError)
@@ -434,6 +460,9 @@ def criar_app() -> FastAPI:
     app.include_router(pagina.rotas)
     # E as quatro que o app abre no navegador: termos, privacidade, suporte e exclusão pela web.
     app.include_router(paginas.rotas)
+    # A web (RN-106), na mesma origem da API: o cookie da sessão é preso a ela.
+    if _pasta_da_web().is_dir():
+        app.mount("/app", StaticFiles(directory=_pasta_da_web(), html=True), name="web")
 
     def openapi() -> dict[str, Any]:
         if not app.openapi_schema:

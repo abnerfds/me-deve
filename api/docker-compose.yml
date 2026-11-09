@@ -25,7 +25,10 @@ services:
       - dados-do-banco:/var/lib/postgresql
 
   api:
-    build: .
+    # A raiz é o contexto: a imagem também compila a web (`web/`), servida em `/app`.
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
     depends_on:
       banco:
         condition: service_healthy

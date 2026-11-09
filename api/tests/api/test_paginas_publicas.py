@@ -360,7 +360,12 @@ def test_html_so_nasce_nos_modulos_de_pagina() -> None:
         for arquivo in app.rglob("*.py")
         if re.search(servir_html, arquivo.read_text(encoding="utf-8"))
     }
-    assert com_html == {"rotas/pagina.py", "rotas/paginas.py"}, com_html
+    # `principal.py` monta a web em `/app`: a saída do Vite a partir de `web/index.html`, que
+    # `test_web.py` audita com a mesma régua. Só o import e a montagem — HTML escrito ali, não.
+    assert com_html == {"principal.py", "rotas/pagina.py", "rotas/paginas.py"}, com_html
+    principal = (app / "principal.py").read_text(encoding="utf-8")
+    assert re.findall(servir_html, principal) == ["StaticFiles", "StaticFiles"]
+    com_html.remove("principal.py")
     # E nenhum `.html` solto para ser servido do disco: o HTML mora dentro dos dois módulos.
     assert not [*app.rglob("*.htm*")], [*app.rglob("*.htm*")]
 
