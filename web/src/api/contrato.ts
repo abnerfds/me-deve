@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/acompanhando": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar Acompanhamentos
+         * @description "Eu devo" — `50a`, `50b`, `50f`, `50g` e `50i`.
+         */
+        get: operations["listar_acompanhamentos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acompanhando/avisos/{aviso_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Dispensar Aviso
+         * @description O ✕ da faixa de `50g`.
+         */
+        delete: operations["dispensar_aviso"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/acompanhando/{quem_emprestou_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Parar De Acompanhar
+         * @description `50c` — encerra todos os vínculos com quem emprestou (RN-199).
+         */
+        delete: operations["parar_de_acompanhar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/assinatura/validar": {
         parameters: {
             query?: never;
@@ -288,6 +348,106 @@ export interface paths {
         patch: operations["atualizar_configuracoes"];
         trace?: never;
     };
+    "/conta/email/codigo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pedir Codigo
+         * @description `48c` → `48d` — manda o código de 6 números (RN-190).
+         */
+        post: operations["pedir_codigo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conta/email/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar Email
+         * @description `48d` — o código certo prova o e-mail (RN-190).
+         */
+        post: operations["confirmar_email"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convites/aceitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Aceitar Convite
+         * @description `49a` — "Aceitar e ver as dívidas".
+         */
+        post: operations["aceitar_convite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convites/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ver Convite
+         * @description `49a` — só depois do login, e sem valor nenhum (RN-189).
+         */
+        post: operations["ver_convite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/convites/recusar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recusar Convite
+         * @description `49a` — "Recusar". Quem emprestou nunca fica sabendo (RN-187).
+         */
+        post: operations["recusar_convite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devedores": {
         parameters: {
             query?: never;
@@ -356,6 +516,74 @@ export interface paths {
          * @description `4e` — "Renomear pessoa" (RN-112).
          */
         patch: operations["renomear_devedor"];
+        trace?: never;
+    };
+    "/devedores/{devedor_id}/acompanhamento": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler Acompanhamento
+         * @description `47a`/`47b` — a linha de acompanhamento no detalhe da pessoa.
+         */
+        get: operations["ler_acompanhamento"];
+        put?: never;
+        post?: never;
+        /**
+         * Parar De Compartilhar
+         * @description `47g` — "Parar de compartilhar" (RN-195).
+         */
+        delete: operations["parar_de_compartilhar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devedores/{devedor_id}/convite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Convidar
+         * @description `47c` → `47d` — por e-mail ou por link (RN-186).
+         */
+        post: operations["convidar"];
+        /**
+         * Cancelar Convite
+         * @description `47e` — "Cancelar convite".
+         */
+        delete: operations["cancelar_convite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devedores/{devedor_id}/convite/reenviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reenviar Convite
+         * @description `47e` — link novo, mesma validade; o anterior para de valer (RN-188).
+         */
+        post: operations["reenviar_convite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/devedores/{devedor_id}/pagamentos": {
@@ -608,6 +836,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notificacoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ler Notificacoes
+         * @description `48b`, `48c` e `48e`, e o ponto do sino de `48a`.
+         */
+        get: operations["ler_notificacoes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notificacoes/vistas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marcar Notificacoes Vistas
+         * @description `48a` — o ponto do sino some quando Notificações abre.
+         */
+        post: operations["marcar_notificacoes_vistas"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/pagamentos/{pagamento_id}": {
         parameters: {
             query?: never;
@@ -758,6 +1026,16 @@ export interface components {
             journal_id: string;
         };
         /**
+         * Acompanhamentos
+         * @description "Eu devo" inteiro: `50a`, `50b`, `50f`, `50g` e `50i` saem daqui.
+         */
+        Acompanhamentos: {
+            /** Avisos */
+            avisos: components["schemas"]["AvisoDeFimLido"][];
+            /** Quem Emprestou */
+            quem_emprestou: components["schemas"]["QuemEmprestou"][];
+        };
+        /**
          * ArquivoExportado
          * @description `11f` — o histórico pronto para ser compartilhado.
          *
@@ -780,6 +1058,16 @@ export interface components {
              * @description `application/pdf` ou `text/csv`
              */
             tipo: string;
+        };
+        /**
+         * AvisoDeFimLido
+         * @description A faixa de `50g`, uma por quem parou de compartilhar.
+         */
+        AvisoDeFimLido: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
         };
         /**
          * BlocoDaConversa
@@ -841,6 +1129,55 @@ export interface components {
         ContaNaWeb: {
             perfil: components["schemas"]["Perfil"];
             sessao: components["schemas"]["SessaoDaWeb"];
+        };
+        /**
+         * ConviteAceito
+         * @description Leva direto ao detalhe de quem emprestou em "Eu devo" (`50b`).
+         */
+        ConviteAceito: {
+            /** Nome */
+            nome: string;
+            /** Quem Emprestou Id */
+            quem_emprestou_id: string;
+        };
+        /**
+         * ConviteCriado
+         * @description `47d` e a folha de compartilhar. O link só volta no convite por link.
+         */
+        ConviteCriado: {
+            /** Link */
+            link?: string | null;
+            /** Por */
+            por: string;
+            /**
+             * Vale Ate
+             * Format: date-time
+             */
+            vale_ate: string;
+        };
+        /**
+         * ConviteRecebido
+         * @description Um cartão de `48b`: só quem convidou, sem valor nem quantidade.
+         */
+        ConviteRecebido: {
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Estado */
+            estado: string;
+            /** Id */
+            id: string;
+            /** Quem Convidou */
+            quem_convidou: string;
+            /** Resolvido Em */
+            resolvido_em?: string | null;
+            /**
+             * Vale Ate
+             * Format: date-time
+             */
+            vale_ate: string;
         };
         /**
          * DetalheDoDevedor
@@ -956,6 +1293,43 @@ export interface components {
             total_pago_formatado: string;
         };
         /**
+         * DividaAcompanhada
+         * @description Uma dívida em `50b`. Sem observação (RN-192).
+         */
+        DividaAcompanhada: {
+            /** Dias De Atraso */
+            dias_de_atraso: number;
+            /**
+             * Emprestado Em
+             * Format: date
+             */
+            emprestado_em: string;
+            /** Id */
+            id: string;
+            /** Pagamentos */
+            pagamentos: components["schemas"]["PagamentoAcompanhado"][];
+            /** Percentual Pago */
+            percentual_pago: number;
+            /** Quitada Em */
+            quitada_em: string | null;
+            /** Saldo Centavos */
+            saldo_centavos: number;
+            /** Saldo Formatado */
+            saldo_formatado: string;
+            /** Status */
+            status: string;
+            /** Total Pago Centavos */
+            total_pago_centavos: number;
+            /** Total Pago Formatado */
+            total_pago_formatado: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Valor Formatado */
+            valor_formatado: string;
+            /** Vence Em */
+            vence_em: string | null;
+        };
+        /**
          * DividaEditada
          * @description `11d` — mudar o vencimento é reversível por 5 minutos (RN-120).
          */
@@ -1022,6 +1396,40 @@ export interface components {
              * @default null
              */
             regra: string | null;
+        };
+        /**
+         * EstadoDoAcompanhamento
+         * @description A linha de `47a` nos estados de `47b`, e o que `47e` e `47f` abrem a partir dela.
+         */
+        EstadoDoAcompanhamento: {
+            /** Convite Enviado Em */
+            convite_enviado_em?: string | null;
+            /** Convite Por */
+            convite_por?: string | null;
+            /** Convite Vale Ate */
+            convite_vale_ate?: string | null;
+            /**
+             * Convites Por Email Esgotados
+             * @default false
+             */
+            convites_por_email_esgotados: boolean;
+            /** Desde */
+            desde?: string | null;
+            /** Encerrado Em */
+            encerrado_em?: string | null;
+            /** Encerrado Nome */
+            encerrado_nome?: string | null;
+            /** Estado */
+            estado: string;
+            /** Nome Da Conta */
+            nome_da_conta?: string | null;
+            /**
+             * Tambem Acompanha
+             * @default []
+             */
+            tambem_acompanha: string[];
+            /** Ultimo Convite Expirou Em */
+            ultimo_convite_expirou_em?: string | null;
         };
         /**
          * Extrato
@@ -1171,6 +1579,30 @@ export interface components {
             vence_em?: string | null;
         };
         /**
+         * Notificacoes
+         * @description `48b`, `48c` e `48e`. Sem o e-mail confirmado, a lista vem vazia (RN-190).
+         */
+        Notificacoes: {
+            /** Convites */
+            convites: components["schemas"]["ConviteRecebido"][];
+            /** Email Confirmado */
+            email_confirmado: boolean;
+            /** Novas */
+            novas: number;
+        };
+        /** PagamentoAcompanhado */
+        PagamentoAcompanhado: {
+            /**
+             * Pago Em
+             * Format: date
+             */
+            pago_em: string;
+            /** Valor Centavos */
+            valor_centavos: number;
+            /** Valor Formatado */
+            valor_formatado: string;
+        };
+        /**
          * PagamentoLido
          * @description Uma linha do histórico de `1h`: "+ R$ 100,00 · 10/07 · ficou faltando R$ 450".
          */
@@ -1313,6 +1745,22 @@ export interface components {
             lembrete_diario?: boolean | null;
             /** Tema */
             tema?: string | null;
+        };
+        /**
+         * PedidoDeConfirmacao
+         * @description `48d` — os 6 números do e-mail.
+         */
+        PedidoDeConfirmacao: {
+            /** Codigo */
+            codigo: string;
+        };
+        /**
+         * PedidoDeConvite
+         * @description `47c` — com e-mail, o convite vai por e-mail; sem, é um link para compartilhar.
+         */
+        PedidoDeConvite: {
+            /** Email */
+            email?: string | null;
         };
         /**
          * PedidoDeDivida
@@ -1469,6 +1917,16 @@ export interface components {
             senha_atual: string;
         };
         /**
+         * PedidoSobreConvite
+         * @description O convite que a pessoa abriu: pelo link (token) ou pela notificação (id).
+         */
+        PedidoSobreConvite: {
+            /** Convite Id */
+            convite_id?: string | null;
+            /** Token */
+            token?: string | null;
+        };
+        /**
          * Perfil
          * @description O card de conta em `1l`: "Marina · marina@gmail.com · dados na nuvem".
          */
@@ -1484,6 +1942,11 @@ export interface components {
             em_carencia: boolean;
             /** Email */
             email: string;
+            /**
+             * Email Confirmado
+             * @default false
+             */
+            email_confirmado: boolean;
             /** Id */
             id: string;
             /** Lembrete Atraso */
@@ -1524,6 +1987,61 @@ export interface components {
             pessoas: number;
             /** Titulo */
             titulo: string;
+        };
+        /**
+         * PreviaDoConvite
+         * @description `49a` — quem convidou e quantas dívidas. Nenhum valor (RN-189).
+         */
+        PreviaDoConvite: {
+            /** Ja Acompanha */
+            ja_acompanha: boolean;
+            /** Quantidade De Dividas */
+            quantidade_de_dividas: number;
+            /** Quem Convidou */
+            quem_convidou: string;
+            /**
+             * Vale Ate
+             * Format: date-time
+             */
+            vale_ate: string;
+        };
+        /**
+         * QuemEmprestou
+         * @description Uma linha de `50a`: quem emprestou, pelo nome da conta, com as dívidas juntas (RN-199).
+         */
+        QuemEmprestou: {
+            /** Dias De Atraso */
+            dias_de_atraso: number;
+            /** Dias Para Vencer */
+            dias_para_vencer: number | null;
+            /** Dividas */
+            dividas: components["schemas"]["DividaAcompanhada"][];
+            /** Id */
+            id: string;
+            /** Inicial */
+            inicial: string;
+            /** Nome */
+            nome: string;
+            /** Percentual Pago */
+            percentual_pago: number;
+            /** Quantidade Atrasadas */
+            quantidade_atrasadas: number;
+            /** Quantidade De Dividas */
+            quantidade_de_dividas: number;
+            /** Status */
+            status: string;
+            /** Total Aberto Centavos */
+            total_aberto_centavos: number;
+            /** Total Aberto Formatado */
+            total_aberto_formatado: string;
+            /** Total Emprestado Centavos */
+            total_emprestado_centavos: number;
+            /** Total Emprestado Formatado */
+            total_emprestado_formatado: string;
+            /** Total Pago Centavos */
+            total_pago_centavos: number;
+            /** Total Pago Formatado */
+            total_pago_formatado: string;
         };
         /**
          * RespostaDoTeo
@@ -1615,6 +2133,99 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listar_acompanhamentos: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Acompanhamentos"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    dispensar_aviso: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                aviso_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    parar_de_acompanhar: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                quem_emprestou_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
     validar_assinatura: {
         parameters: {
             query?: never;
@@ -2100,6 +2711,171 @@ export interface operations {
             };
         };
     };
+    pedir_codigo: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    confirmar_email: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeConfirmacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    aceitar_convite: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoSobreConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteAceito"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    ver_convite: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoSobreConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviaDoConvite"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    recusar_convite: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoSobreConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
     listar: {
         parameters: {
             query?: {
@@ -2254,6 +3030,171 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DetalheDoDevedor"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    ler_acompanhamento: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                devedor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstadoDoAcompanhamento"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    parar_de_compartilhar: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                devedor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    convidar: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                devedor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDeConvite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteCriado"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    cancelar_convite: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                devedor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    reenviar_convite: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                devedor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConviteCriado"];
                 };
             };
             /** @description Validation Error */
@@ -2690,6 +3631,66 @@ export interface operations {
             path: {
                 journal_id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    ler_notificacoes: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Notificacoes"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroDaApi"];
+                };
+            };
+        };
+    };
+    marcar_notificacoes_vistas: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;

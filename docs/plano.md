@@ -281,10 +281,11 @@ O v2 substitui o `Me Deve Web.dc.html`, que o dono descartou. Decisões do dono 
       ganha um sentido, a receber ou a pagar), os totais do Início e do Resumo, o Téo ("peguei
       50 com o João"), os lembretes, o CSV e o PDF. As telas novas saem do Claude Design antes
       do código
-- [ ] **Acompanhamento pelos dois lados — estudar, sem data.** Quem emprestou e quem pegou
-      emprestado acompanham os mesmos pagamentos, cada um na sua conta. Perguntas em aberto: como
-      o outro lado entra (convite, conta obrigatória?), quem pode registrar um pagamento e o que
-      acontece quando os dois discordam, e o que o outro lado vê dos dados de quem anotou (LGPD)
+- [ ] **Acompanhamento pelos dois lados — regras fechadas em 2026-11-09.** Quem emprestou e quem
+      pegou emprestado acompanham os mesmos pagamentos, cada um na sua conta. Decidido (seção 16
+      de `regras-de-negocio.md`, RN-185 a RN-198): convite por e-mail ou link, com aceite; só quem
+      emprestou escreve; quem deve não vê apelido nem observação. Falta: telas no Claude Design, API,
+      deep link e app
 - [ ] **Horário do lembrete.** Hoje é fixo às 9h e só sai com alguém já atrasado (RN-147). O dono
       quer escolher o horário. A data seria a do prazo da dívida; se não for ela, os termos ficam
       para estudar

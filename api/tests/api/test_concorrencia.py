@@ -463,3 +463,78 @@ async def test_o_mesmo_token_de_compra_nao_da_pro_a_duas_contas(
         await _encerrar(duas_sessoes)
         await _limpar(duas_sessoes, dono)
         await _limpar(duas_sessoes, intruso)
+
+
+async def test_dois_aceites_do_mesmo_convite_ligam_uma_conta_so(
+    clientes: tuple[AsyncClient, AsyncClient],
+    sessao: AsyncSession,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+) -> None:
+    """RN-185 e RN-188 — uso único de verdade: sem a trava, as duas contas recebiam "aceito"."""
+    um, outro = clientes
+    dono_id, dono, _ = await _conta(um)
+    a_id, conta_a, _ = await _conta(um)
+    b_id, conta_b, _ = await _conta(outro)
+    try:
+        devedor = (
+            await um.post(
+                "/dividas",
+                json={"nome": "Carlos", "valor_centavos": 10000, "emprestado_em": "2026-06-02"},
+                headers=dono,
+            )
+        ).json()
+        link = (await um.post(f"/devedores/{devedor['id']}/convite", json={}, headers=dono)).json()
+        token = link["link"].split("#", 1)[1]
+
+        respostas = await asyncio.gather(
+            um.post("/convites/aceitar", json={"token": token}, headers=conta_a),
+            outro.post("/convites/aceitar", json={"token": token}, headers=conta_b),
+        )
+        assert sorted(_regra(r) for r in respostas) == ["RN-191", "ok"]
+
+        linha = await sessao.get(tabelas.Devedor, uuid.UUID(devedor["id"]), populate_existing=True)
+        assert linha is not None
+        vencedora = a_id if respostas[0].status_code == 200 else b_id
+        assert linha.acompanhante_id == vencedora
+    finally:
+        await _encerrar(duas_sessoes)
+        for conta_id in (dono_id, a_id, b_id):
+            await _limpar(duas_sessoes, conta_id)
+
+
+async def test_convites_por_email_em_paralelo_nao_passam_do_teto(
+    clientes: tuple[AsyncClient, AsyncClient],
+    correio: CorreioSilencioso,
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+) -> None:
+    """RN-191 — com quatro no dia, dois ao mesmo tempo para pessoas diferentes: só um sai."""
+    um, outro = clientes
+    dono_id, dono, _ = await _conta(um)
+    try:
+        ids = []
+        for numero in range(6):
+            criada = await um.post(
+                "/dividas",
+                json={
+                    "nome": f"Pessoa {numero}",
+                    "valor_centavos": 10000,
+                    "emprestado_em": "2026-06-02",
+                },
+                headers=dono,
+            )
+            ids.append(criada.json()["id"])
+        for devedor_id in ids[:4]:
+            enviado = await um.post(
+                f"/devedores/{devedor_id}/convite", json={"email": "x@gmail.com"}, headers=dono
+            )
+            assert enviado.status_code == 201
+
+        respostas = await asyncio.gather(
+            um.post(f"/devedores/{ids[4]}/convite", json={"email": "y@gmail.com"}, headers=dono),
+            outro.post(f"/devedores/{ids[5]}/convite", json={"email": "z@gmail.com"}, headers=dono),
+        )
+        assert sorted(_regra(r) for r in respostas) == ["RN-191", "ok"]
+        assert len(correio.convites) == 5
+    finally:
+        await _encerrar(duas_sessoes)
+        await _limpar(duas_sessoes, dono_id)

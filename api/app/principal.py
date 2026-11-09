@@ -32,7 +32,7 @@ from app.dominio.erros import (
 from app.esquemas.erros import ErroDaApi
 from app.infra.limite import Limitador, Teto
 from app.infra.observabilidade import gritar, registrar
-from app.rotas import autenticacao, devedores, pagina, paginas, play, teo
+from app.rotas import acompanhamento, autenticacao, devedores, pagina, paginas, play, teo
 
 #: RN-165 — quanta tentativa cabe em cada porta de entrada, por origem.
 #:
@@ -51,6 +51,13 @@ _TETOS = {
     # ainda serve de oráculo — 409 para e-mail que já tem conta, 201 para o que não tem, o que
     # anula o cuidado de RN-101 e RN-103 em não revelar quem é cliente.
     "/auth/cadastro": Teto(tentativas=10, janela_em_segundos=300),
+    # RN-191 — prévia e aceite de convite contam como porta de entrada: ninguém adivinha token
+    # no chute, mas também não ganha chutes à vontade. O código de `48d` já morre em 5 erros.
+    "/convites/previa": Teto(tentativas=10, janela_em_segundos=60),
+    "/convites/aceitar": Teto(tentativas=10, janela_em_segundos=60),
+    "/conta/email/confirmar": Teto(tentativas=10, janela_em_segundos=300),
+    # RN-190 — e o pedido do código, por origem, além do teto diário por conta.
+    "/conta/email/codigo": Teto(tentativas=5, janela_em_segundos=300),
 }
 
 #: RN-106 — a porta da web conta no mesmo balde da do app. Com balde próprio, quem força a senha
@@ -454,6 +461,7 @@ def criar_app() -> FastAPI:
 
     app.include_router(autenticacao.rotas)
     app.include_router(devedores.rotas)
+    app.include_router(acompanhamento.rotas)
     app.include_router(teo.rotas)
     app.include_router(play.rotas)
     # A página de `11e`, servida pela própria API: é o destino do link do e-mail.

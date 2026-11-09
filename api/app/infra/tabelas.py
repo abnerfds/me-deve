@@ -57,6 +57,11 @@ class Usuario(Base):
     #: celular e entra no tablet não escolhe de novo, e reinstalar não devolve o tema anterior.
     tema: Mapped[str] = mapped_column(String(8), nullable=False, default="sistema")
     pro_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: RN-190 — o cadastro não confere o e-mail. Convite por e-mail só aparece nas notificações
+    #: depois que a conta provou que o endereço é dela.
+    email_confirmado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: `48a` — o ponto do sino some quando a pessoa abre Notificações, mesmo sem decidir.
+    notificacoes_vistas_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     criado_em: Mapped[datetime] = _criado_em()
 
@@ -67,7 +72,10 @@ class Usuario(Base):
     #: pagamentos só para resolver o portador do token. Quem lê a lista passa pelo repositório,
     #: que carrega o que precisa de uma vez.
     devedores: Mapped[list[Devedor]] = relationship(
-        back_populates="usuario", cascade="all, delete-orphan", lazy="raise"
+        back_populates="usuario",
+        cascade="all, delete-orphan",
+        lazy="raise",
+        foreign_keys="Devedor.usuario_id",
     )
 
     __table_args__ = (
@@ -92,9 +100,19 @@ class Devedor(Base):
     #: não tem `casefold`, e é ele que o índice único usa.
     nome_normalizado: Mapped[str] = mapped_column(String(120), nullable=False)
 
+    #: RN-185 — a conta que acompanha esta pessoa, só leitura. Uma por devedor.
+    acompanhante_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="SET NULL"), index=True
+    )
+    acompanhado_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: RN-193 — "Carlos Henrique Souza não acompanha mais desde 12/11". Copiado aqui porque a
+    #: conta que acompanhava pode ter sido excluída.
+    ultimo_acompanhante_nome: Mapped[str | None] = mapped_column(String(60))
+    acompanhamento_encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
     criado_em: Mapped[datetime] = _criado_em()
 
-    usuario: Mapped[Usuario] = relationship(back_populates="devedores")
+    usuario: Mapped[Usuario] = relationship(back_populates="devedores", foreign_keys=[usuario_id])
     dividas: Mapped[list[Divida]] = relationship(
         back_populates="devedor", cascade="all, delete-orphan", lazy="selectin"
     )
@@ -206,6 +224,76 @@ class TokenDeRedefinicao(Base):
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = _criado_em()
+
+
+class Convite(Base):
+    """Convite para acompanhar uma pessoa da lista (RN-186 a RN-188).
+
+    Do token só fica o hash: por isso reenviar gera outro, e o anterior para de valer. As linhas
+    resolvidas ficam, porque são o histórico de "Antes" em Notificações (`48b`).
+    """
+
+    __tablename__ = "convites"
+
+    id: Mapped[uuid.UUID] = _id()
+    devedor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.devedores.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    #: Nulo quando o convite é por link. Normalizado como o e-mail da conta (RN-003).
+    email_destino: Mapped[str | None] = mapped_column(String(320), index=True)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: Trocado por outro, cancelado por quem emprestou ou desfeito com o vínculo.
+    cancelado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    #: RN-187 — recusado por quem recebeu. Quem emprestou não fica sabendo.
+    recusado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = _criado_em()
+
+    __table_args__ = (
+        CheckConstraint(
+            "email_destino is null or email_destino = lower(email_destino)",
+            name="ck_convites_email_minusculo",
+        ),
+    )
+
+
+class CodigoDeConfirmacao(Base):
+    """O código de 6 números que prova o e-mail da conta (RN-190)."""
+
+    __tablename__ = "codigos_de_confirmacao"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    codigo_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    erros: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+    criado_em: Mapped[datetime] = _criado_em()
+
+
+class AvisoDeFim(Base):
+    """A faixa de `50g`: o acompanhamento acabou do outro lado (RN-196).
+
+    Nome copiado porque a conta de quem emprestou pode não existir mais. Sai quando quem deve
+    fecha a faixa.
+    """
+
+    __tablename__ = "avisos_de_fim"
+
+    id: Mapped[uuid.UUID] = _id()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    #: Para a faixa sair quando quem deve volta a acompanhar a mesma pessoa. Nulo quando a conta
+    #: de quem emprestou foi excluída — aí não há como voltar.
+    quem_emprestou_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(f"{SCHEMA}.usuarios.id", ondelete="SET NULL")
+    )
+    nome_quem_emprestou: Mapped[str] = mapped_column(String(60), nullable=False)
     criado_em: Mapped[datetime] = _criado_em()
 
 

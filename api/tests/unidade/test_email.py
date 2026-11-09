@@ -109,3 +109,62 @@ async def test_sem_chave_configurada_o_correio_e_silencioso() -> None:
 
 def test_com_chave_configurada_usa_o_resend() -> None:
     assert isinstance(email.obter_correio(_cfg()), email.CorreioDoResend)
+
+
+@respx.mock
+async def test_o_convite_sai_sem_o_nome_no_assunto_e_com_o_link() -> None:
+    """RN-186 e RN-189 — o nome de quem convidou é texto livre: fica fora do assunto."""
+    rota = respx.post(email.URL_DO_RESEND).mock(return_value=httpx.Response(200, json={}))
+    correio = email.CorreioDoResend(_cfg())
+
+    await correio.enviar_convite(
+        "carlos.h@gmail.com",
+        "https://medeve.atoslogos.com/convite#abc",
+        nome_quem_convidou="Marina Alves",
+        vale_ate="16/11",
+        empresa=None,
+    )
+
+    corpo = rota.calls.last.request.read().decode("utf-8")
+    assert '"subject":"Você recebeu um convite no Me Deve"' in corpo.replace(": ", ":")
+    assert "https://medeve.atoslogos.com/convite#abc" in corpo
+    assert "Marina Alves" in corpo
+    assert "16/11" in corpo
+    assert "[[" not in corpo
+
+
+@respx.mock
+async def test_o_codigo_sai_no_assunto_e_no_corpo() -> None:
+    """RN-190 — os 6 números, no assunto e no quadro do e-mail."""
+    rota = respx.post(email.URL_DO_RESEND).mock(return_value=httpx.Response(200, json={}))
+    correio = email.CorreioDoResend(_cfg())
+
+    await correio.enviar_codigo("carlos.h@gmail.com", "481920", empresa=None)
+
+    corpo = rota.calls.last.request.read().decode("utf-8")
+    assert "Seu código do Me Deve: 481920" in corpo
+    assert corpo.count("481920") >= 3
+    assert "[[" not in corpo
+
+
+def test_nome_de_quem_convida_nao_vira_link_nem_html() -> None:
+    """RN-189 — "Banco: acesse banco.com.br" não pode virar link clicável assinado pelo Me Deve."""
+    desarmado = email.desarmar_nome('Banco:\nacesse <a href="x">banco.com.br</a> @suporte')
+
+    assert "<a" not in desarmado
+    assert "\n" not in desarmado
+    assert "banco.&#8203;com.&#8203;br" in desarmado
+    assert "Banco:&#8203;" in desarmado
+    assert "@&#8203;suporte" in desarmado
+
+    corpo = email.montar_convite(
+        "Banco: banco.com.br", "carlos.h@gmail.com", "https://x/convite#t", "16/11", None
+    )
+    assert "banco.&#8203;com.&#8203;br" in corpo
+    assert "[[" not in corpo
+
+
+def test_o_codigo_leva_o_rodape_da_empresa() -> None:
+    empresa = Empresa(razao_social="Sousa Apps", cnpj="62.385.918/0001-53", endereco=None)
+    corpo = email.montar_codigo("carlos.h@gmail.com", "481920", empresa)
+    assert "Sousa Apps · CNPJ 62.385.918/0001-53" in corpo

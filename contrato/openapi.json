@@ -21,6 +21,31 @@
         "title": "AcaoDesfazivel",
         "type": "object"
       },
+      "Acompanhamentos": {
+        "description": "\"Eu devo\" inteiro: `50a`, `50b`, `50f`, `50g` e `50i` saem daqui.",
+        "properties": {
+          "avisos": {
+            "items": {
+              "$ref": "#/components/schemas/AvisoDeFimLido"
+            },
+            "title": "Avisos",
+            "type": "array"
+          },
+          "quem_emprestou": {
+            "items": {
+              "$ref": "#/components/schemas/QuemEmprestou"
+            },
+            "title": "Quem Emprestou",
+            "type": "array"
+          }
+        },
+        "required": [
+          "quem_emprestou",
+          "avisos"
+        ],
+        "title": "Acompanhamentos",
+        "type": "object"
+      },
       "ArquivoExportado": {
         "description": "`11f` — o histórico pronto para ser compartilhado.\n\nO conteúdo vai em base64 dentro do JSON, e não como corpo binário, porque o client Dart é\ngerado do OpenAPI: uma resposta binária vira `void` no client e os bytes se perdem no meio\ndo caminho — o app mostrava \"arquivo gerado\" sem arquivo nenhum.",
         "properties": {
@@ -50,6 +75,25 @@
           "resumo"
         ],
         "title": "ArquivoExportado",
+        "type": "object"
+      },
+      "AvisoDeFimLido": {
+        "description": "A faixa de `50g`, uma por quem parou de compartilhar.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome"
+        ],
+        "title": "AvisoDeFimLido",
         "type": "object"
       },
       "BlocoDaConversa": {
@@ -265,6 +309,104 @@
           "perfil"
         ],
         "title": "ContaNaWeb",
+        "type": "object"
+      },
+      "ConviteAceito": {
+        "description": "Leva direto ao detalhe de quem emprestou em \"Eu devo\" (`50b`).",
+        "properties": {
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "quem_emprestou_id": {
+            "title": "Quem Emprestou Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quem_emprestou_id",
+          "nome"
+        ],
+        "title": "ConviteAceito",
+        "type": "object"
+      },
+      "ConviteCriado": {
+        "description": "`47d` e a folha de compartilhar. O link só volta no convite por link.",
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "por": {
+            "title": "Por",
+            "type": "string"
+          },
+          "vale_ate": {
+            "format": "date-time",
+            "title": "Vale Ate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "por",
+          "vale_ate"
+        ],
+        "title": "ConviteCriado",
+        "type": "object"
+      },
+      "ConviteRecebido": {
+        "description": "Um cartão de `48b`: só quem convidou, sem valor nem quantidade.",
+        "properties": {
+          "criado_em": {
+            "format": "date-time",
+            "title": "Criado Em",
+            "type": "string"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "quem_convidou": {
+            "title": "Quem Convidou",
+            "type": "string"
+          },
+          "resolvido_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvido Em"
+          },
+          "vale_ate": {
+            "format": "date-time",
+            "title": "Vale Ate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "quem_convidou",
+          "criado_em",
+          "vale_ate",
+          "estado"
+        ],
+        "title": "ConviteRecebido",
         "type": "object"
       },
       "DetalheDoDevedor": {
@@ -505,6 +647,105 @@
         "title": "DevedorNaLista",
         "type": "object"
       },
+      "DividaAcompanhada": {
+        "description": "Uma dívida em `50b`. Sem observação (RN-192).",
+        "properties": {
+          "dias_de_atraso": {
+            "title": "Dias De Atraso",
+            "type": "integer"
+          },
+          "emprestado_em": {
+            "format": "date",
+            "title": "Emprestado Em",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pagamentos": {
+            "items": {
+              "$ref": "#/components/schemas/PagamentoAcompanhado"
+            },
+            "title": "Pagamentos",
+            "type": "array"
+          },
+          "percentual_pago": {
+            "title": "Percentual Pago",
+            "type": "integer"
+          },
+          "quitada_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quitada Em"
+          },
+          "saldo_centavos": {
+            "title": "Saldo Centavos",
+            "type": "integer"
+          },
+          "saldo_formatado": {
+            "title": "Saldo Formatado",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_pago_centavos": {
+            "title": "Total Pago Centavos",
+            "type": "integer"
+          },
+          "total_pago_formatado": {
+            "title": "Total Pago Formatado",
+            "type": "string"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          },
+          "vence_em": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence Em"
+          }
+        },
+        "required": [
+          "id",
+          "valor_centavos",
+          "valor_formatado",
+          "saldo_centavos",
+          "saldo_formatado",
+          "total_pago_centavos",
+          "total_pago_formatado",
+          "percentual_pago",
+          "emprestado_em",
+          "vence_em",
+          "quitada_em",
+          "status",
+          "dias_de_atraso",
+          "pagamentos"
+        ],
+        "title": "DividaAcompanhada",
+        "type": "object"
+      },
       "DividaEditada": {
         "description": "`11d` — mudar o vencimento é reversível por 5 minutos (RN-120).",
         "properties": {
@@ -678,6 +919,126 @@
           "mensagem"
         ],
         "title": "ErroDaApi",
+        "type": "object"
+      },
+      "EstadoDoAcompanhamento": {
+        "description": "A linha de `47a` nos estados de `47b`, e o que `47e` e `47f` abrem a partir dela.",
+        "properties": {
+          "convite_enviado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convite Enviado Em"
+          },
+          "convite_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convite Por"
+          },
+          "convite_vale_ate": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convite Vale Ate"
+          },
+          "convites_por_email_esgotados": {
+            "default": false,
+            "title": "Convites Por Email Esgotados",
+            "type": "boolean"
+          },
+          "desde": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desde"
+          },
+          "encerrado_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encerrado Em"
+          },
+          "encerrado_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encerrado Nome"
+          },
+          "estado": {
+            "title": "Estado",
+            "type": "string"
+          },
+          "nome_da_conta": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome Da Conta"
+          },
+          "tambem_acompanha": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Tambem Acompanha",
+            "type": "array"
+          },
+          "ultimo_convite_expirou_em": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Convite Expirou Em"
+          }
+        },
+        "required": [
+          "estado"
+        ],
+        "title": "EstadoDoAcompanhamento",
         "type": "object"
       },
       "Extrato": {
@@ -1012,6 +1373,57 @@
         "title": "MovimentoDoExtrato",
         "type": "object"
       },
+      "Notificacoes": {
+        "description": "`48b`, `48c` e `48e`. Sem o e-mail confirmado, a lista vem vazia (RN-190).",
+        "properties": {
+          "convites": {
+            "items": {
+              "$ref": "#/components/schemas/ConviteRecebido"
+            },
+            "title": "Convites",
+            "type": "array"
+          },
+          "email_confirmado": {
+            "title": "Email Confirmado",
+            "type": "boolean"
+          },
+          "novas": {
+            "title": "Novas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "email_confirmado",
+          "novas",
+          "convites"
+        ],
+        "title": "Notificacoes",
+        "type": "object"
+      },
+      "PagamentoAcompanhado": {
+        "properties": {
+          "pago_em": {
+            "format": "date",
+            "title": "Pago Em",
+            "type": "string"
+          },
+          "valor_centavos": {
+            "title": "Valor Centavos",
+            "type": "integer"
+          },
+          "valor_formatado": {
+            "title": "Valor Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "valor_centavos",
+          "valor_formatado",
+          "pago_em"
+        ],
+        "title": "PagamentoAcompanhado",
+        "type": "object"
+      },
       "PagamentoLido": {
         "description": "Uma linha do histórico de `1h`: \"+ R$ 100,00 · 10/07 · ficou faltando R$ 450\".",
         "properties": {
@@ -1301,6 +1713,38 @@
           }
         },
         "title": "PedidoDeConfiguracoes",
+        "type": "object"
+      },
+      "PedidoDeConfirmacao": {
+        "description": "`48d` — os 6 números do e-mail.",
+        "properties": {
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "codigo"
+        ],
+        "title": "PedidoDeConfirmacao",
+        "type": "object"
+      },
+      "PedidoDeConvite": {
+        "description": "`47c` — com e-mail, o convite vai por e-mail; sem, é um link para compartilhar.",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "title": "PedidoDeConvite",
         "type": "object"
       },
       "PedidoDeDivida": {
@@ -1659,6 +2103,36 @@
         "title": "PedidoDeTrocaDeSenha",
         "type": "object"
       },
+      "PedidoSobreConvite": {
+        "description": "O convite que a pessoa abriu: pelo link (token) ou pela notificação (id).",
+        "properties": {
+          "convite_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Convite Id"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "title": "PedidoSobreConvite",
+        "type": "object"
+      },
       "Perfil": {
         "description": "O card de conta em `1l`: \"Marina · marina@gmail.com · dados na nuvem\".",
         "properties": {
@@ -1686,6 +2160,11 @@
           "email": {
             "title": "Email",
             "type": "string"
+          },
+          "email_confirmado": {
+            "default": false,
+            "title": "Email Confirmado",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -1770,6 +2249,135 @@
           "titulo"
         ],
         "title": "PreviaDaExportacao",
+        "type": "object"
+      },
+      "PreviaDoConvite": {
+        "description": "`49a` — quem convidou e quantas dívidas. Nenhum valor (RN-189).",
+        "properties": {
+          "ja_acompanha": {
+            "title": "Ja Acompanha",
+            "type": "boolean"
+          },
+          "quantidade_de_dividas": {
+            "title": "Quantidade De Dividas",
+            "type": "integer"
+          },
+          "quem_convidou": {
+            "title": "Quem Convidou",
+            "type": "string"
+          },
+          "vale_ate": {
+            "format": "date-time",
+            "title": "Vale Ate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "quem_convidou",
+          "quantidade_de_dividas",
+          "ja_acompanha",
+          "vale_ate"
+        ],
+        "title": "PreviaDoConvite",
+        "type": "object"
+      },
+      "QuemEmprestou": {
+        "description": "Uma linha de `50a`: quem emprestou, pelo nome da conta, com as dívidas juntas (RN-199).",
+        "properties": {
+          "dias_de_atraso": {
+            "title": "Dias De Atraso",
+            "type": "integer"
+          },
+          "dias_para_vencer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Para Vencer"
+          },
+          "dividas": {
+            "items": {
+              "$ref": "#/components/schemas/DividaAcompanhada"
+            },
+            "title": "Dividas",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "inicial": {
+            "title": "Inicial",
+            "type": "string"
+          },
+          "nome": {
+            "title": "Nome",
+            "type": "string"
+          },
+          "percentual_pago": {
+            "title": "Percentual Pago",
+            "type": "integer"
+          },
+          "quantidade_atrasadas": {
+            "title": "Quantidade Atrasadas",
+            "type": "integer"
+          },
+          "quantidade_de_dividas": {
+            "title": "Quantidade De Dividas",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_aberto_centavos": {
+            "title": "Total Aberto Centavos",
+            "type": "integer"
+          },
+          "total_aberto_formatado": {
+            "title": "Total Aberto Formatado",
+            "type": "string"
+          },
+          "total_emprestado_centavos": {
+            "title": "Total Emprestado Centavos",
+            "type": "integer"
+          },
+          "total_emprestado_formatado": {
+            "title": "Total Emprestado Formatado",
+            "type": "string"
+          },
+          "total_pago_centavos": {
+            "title": "Total Pago Centavos",
+            "type": "integer"
+          },
+          "total_pago_formatado": {
+            "title": "Total Pago Formatado",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "inicial",
+          "status",
+          "dias_de_atraso",
+          "dias_para_vencer",
+          "total_aberto_centavos",
+          "total_aberto_formatado",
+          "total_pago_centavos",
+          "total_pago_formatado",
+          "total_emprestado_centavos",
+          "total_emprestado_formatado",
+          "percentual_pago",
+          "quantidade_de_dividas",
+          "quantidade_atrasadas",
+          "dividas"
+        ],
+        "title": "QuemEmprestou",
         "type": "object"
       },
       "RespostaDoTeo": {
@@ -1969,6 +2577,162 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/acompanhando": {
+      "get": {
+        "description": "\"Eu devo\" — `50a`, `50b`, `50f`, `50g` e `50i`.",
+        "operationId": "listar_acompanhamentos",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Acompanhamentos"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listar Acompanhamentos",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/acompanhando/avisos/{aviso_id}": {
+      "delete": {
+        "description": "O ✕ da faixa de `50g`.",
+        "operationId": "dispensar_aviso",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "aviso_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Aviso Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dispensar Aviso",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/acompanhando/{quem_emprestou_id}": {
+      "delete": {
+        "description": "`50c` — encerra todos os vínculos com quem emprestou (RN-199).",
+        "operationId": "parar_de_acompanhar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "quem_emprestou_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Quem Emprestou Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parar De Acompanhar",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
     "/assinatura/validar": {
       "post": {
         "description": "RN-140 — o token da compra é conferido no Google, nunca no aparelho.",
@@ -2666,6 +3430,275 @@
         ]
       }
     },
+    "/conta/email/codigo": {
+      "post": {
+        "description": "`48c` → `48d` — manda o código de 6 números (RN-190).",
+        "operationId": "pedir_codigo",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pedir Codigo",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/conta/email/confirmar": {
+      "post": {
+        "description": "`48d` — o código certo prova o e-mail (RN-190).",
+        "operationId": "confirmar_email",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConfirmacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmar Email",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/convites/aceitar": {
+      "post": {
+        "description": "`49a` — \"Aceitar e ver as dívidas\".",
+        "operationId": "aceitar_convite",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoSobreConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteAceito"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Aceitar Convite",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/convites/previa": {
+      "post": {
+        "description": "`49a` — só depois do login, e sem valor nenhum (RN-189).",
+        "operationId": "ver_convite",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoSobreConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviaDoConvite"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Convite",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/convites/recusar": {
+      "post": {
+        "description": "`49a` — \"Recusar\". Quem emprestou nunca fica sabendo (RN-187).",
+        "operationId": "recusar_convite",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoSobreConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recusar Convite",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
     "/devedores": {
       "get": {
         "description": "`5a` — Início. `1f` é esta rota devolvendo lista vazia.\n\n`27a` acrescentou a busca do topo e os dois chips que filtram (`atrasados`, `em_dia`).",
@@ -2978,6 +4011,298 @@
         "summary": "Renomear Devedor",
         "tags": [
           "devedores"
+        ]
+      }
+    },
+    "/devedores/{devedor_id}/acompanhamento": {
+      "delete": {
+        "description": "`47g` — \"Parar de compartilhar\" (RN-195).",
+        "operationId": "parar_de_compartilhar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parar De Compartilhar",
+        "tags": [
+          "acompanhamento"
+        ]
+      },
+      "get": {
+        "description": "`47a`/`47b` — a linha de acompanhamento no detalhe da pessoa.",
+        "operationId": "ler_acompanhamento",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoDoAcompanhamento"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ler Acompanhamento",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/devedores/{devedor_id}/convite": {
+      "delete": {
+        "description": "`47e` — \"Cancelar convite\".",
+        "operationId": "cancelar_convite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancelar Convite",
+        "tags": [
+          "acompanhamento"
+        ]
+      },
+      "post": {
+        "description": "`47c` → `47d` — por e-mail ou por link (RN-186).",
+        "operationId": "convidar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeConvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteCriado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Convidar",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/devedores/{devedor_id}/convite/reenviar": {
+      "post": {
+        "description": "`47e` — link novo, mesma validade; o anterior para de valer (RN-188).",
+        "operationId": "reenviar_convite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devedor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devedor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConviteCriado"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reenviar Convite",
+        "tags": [
+          "acompanhamento"
         ]
       }
     },
@@ -3932,6 +5257,99 @@
         "summary": "Desfazer",
         "tags": [
           "devedores"
+        ]
+      }
+    },
+    "/notificacoes": {
+      "get": {
+        "description": "`48b`, `48c` e `48e`, e o ponto do sino de `48a`.",
+        "operationId": "ler_notificacoes",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notificacoes"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ler Notificacoes",
+        "tags": [
+          "acompanhamento"
+        ]
+      }
+    },
+    "/notificacoes/vistas": {
+      "post": {
+        "description": "`48a` — o ponto do sino some quando Notificações abre.",
+        "operationId": "marcar_notificacoes_vistas",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroDaApi"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Marcar Notificacoes Vistas",
+        "tags": [
+          "acompanhamento"
         ]
       }
     },

@@ -23,7 +23,7 @@ from app.esquemas import autenticacao as esquemas
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, FalhaAoEnviar
 from app.infra.play import CompraEncerrada, CompraInvalida, VerificadorDePlay, rotulo_do_token
-from app.servicos import exportacao, journal
+from app.servicos import acompanhamento, exportacao, journal
 
 _log = logging.getLogger(__name__)
 
@@ -92,6 +92,7 @@ def montar_perfil(
         em_carencia=pro and em_carencia,
         assinatura_cancelada=pro and cancelada,
         relatorios_no_mes=relatorios_no_mes,
+        email_confirmado=usuario.email_confirmado_em is not None,
     )
 
 
@@ -425,6 +426,8 @@ async def excluir_conta(
     )
     for viva in vivas:
         await _cancelar_renovacao(viva, verificador)
+    # RN-196 — o acompanhamento acaba dos dois lados, com o aviso e a lembrança de cada um.
+    await acompanhamento.antes_de_excluir_conta(sessao, usuario, agora)
     await sessao.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario.id))
     await sessao.flush()
 

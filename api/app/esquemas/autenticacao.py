@@ -88,6 +88,9 @@ class Perfil(BaseModel):
 
     em_carencia: bool
 
+    #: RN-190 — o e-mail da conta já foi provado (`48c` some, e os convites aparecem).
+    email_confirmado: bool = False
+
     #: RN-142 — cancelada no Play: o Pro vale até `pro_ate` e não renova. `12b` troca a
     #: "próxima cobrança" pelo fim do Pro.
     assinatura_cancelada: bool = False

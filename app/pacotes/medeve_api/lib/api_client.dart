@@ -185,8 +185,12 @@ class ApiClient {
           return value is DateTime ? value : DateTime.tryParse(value);
         case 'AcaoDesfazivel':
           return AcaoDesfazivel.fromJson(value);
+        case 'Acompanhamentos':
+          return Acompanhamentos.fromJson(value);
         case 'ArquivoExportado':
           return ArquivoExportado.fromJson(value);
+        case 'AvisoDeFimLido':
+          return AvisoDeFimLido.fromJson(value);
         case 'BlocoDaConversa':
           return BlocoDaConversa.fromJson(value);
         case 'CampoDaProposta':
@@ -197,18 +201,28 @@ class ApiClient {
           return ContaCriada.fromJson(value);
         case 'ContaNaWeb':
           return ContaNaWeb.fromJson(value);
+        case 'ConviteAceito':
+          return ConviteAceito.fromJson(value);
+        case 'ConviteCriado':
+          return ConviteCriado.fromJson(value);
+        case 'ConviteRecebido':
+          return ConviteRecebido.fromJson(value);
         case 'DetalheDoDevedor':
           return DetalheDoDevedor.fromJson(value);
         case 'DevedorAtrasado':
           return DevedorAtrasado.fromJson(value);
         case 'DevedorNaLista':
           return DevedorNaLista.fromJson(value);
+        case 'DividaAcompanhada':
+          return DividaAcompanhada.fromJson(value);
         case 'DividaEditada':
           return DividaEditada.fromJson(value);
         case 'DividaLida':
           return DividaLida.fromJson(value);
         case 'ErroDaApi':
           return ErroDaApi.fromJson(value);
+        case 'EstadoDoAcompanhamento':
+          return EstadoDoAcompanhamento.fromJson(value);
         case 'Extrato':
           return Extrato.fromJson(value);
         case 'HistoricoDoTeo':
@@ -225,6 +239,10 @@ class ApiClient {
           return MesExportado.fromJson(value);
         case 'MovimentoDoExtrato':
           return MovimentoDoExtrato.fromJson(value);
+        case 'Notificacoes':
+          return Notificacoes.fromJson(value);
+        case 'PagamentoAcompanhado':
+          return PagamentoAcompanhado.fromJson(value);
         case 'PagamentoLido':
           return PagamentoLido.fromJson(value);
         case 'PagamentoRegistrado':
@@ -237,6 +255,10 @@ class ApiClient {
           return PedidoDeCompra.fromJson(value);
         case 'PedidoDeConfiguracoes':
           return PedidoDeConfiguracoes.fromJson(value);
+        case 'PedidoDeConfirmacao':
+          return PedidoDeConfirmacao.fromJson(value);
+        case 'PedidoDeConvite':
+          return PedidoDeConvite.fromJson(value);
         case 'PedidoDeDivida':
           return PedidoDeDivida.fromJson(value);
         case 'PedidoDeEdicaoDeDivida':
@@ -263,10 +285,16 @@ class ApiClient {
           return PedidoDeRenovacao.fromJson(value);
         case 'PedidoDeTrocaDeSenha':
           return PedidoDeTrocaDeSenha.fromJson(value);
+        case 'PedidoSobreConvite':
+          return PedidoSobreConvite.fromJson(value);
         case 'Perfil':
           return Perfil.fromJson(value);
         case 'PreviaDaExportacao':
           return PreviaDaExportacao.fromJson(value);
+        case 'PreviaDoConvite':
+          return PreviaDoConvite.fromJson(value);
+        case 'QuemEmprestou':
+          return QuemEmprestou.fromJson(value);
         case 'RespostaDoTeo':
           return RespostaDoTeo.fromJson(value);
         case 'Resumo':

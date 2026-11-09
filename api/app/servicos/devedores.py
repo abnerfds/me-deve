@@ -23,7 +23,7 @@ from app.dominio.modelos import Devedor, StatusDivida
 from app.dominio.relogio import Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
-from app.servicos import apresentacao, journal
+from app.servicos import acompanhamento, apresentacao, journal
 
 
 @dataclass(frozen=True, slots=True)
@@ -322,6 +322,12 @@ async def editar_divida(
     if mudou_de_pessoa:
         origem = await repositorio.carregar_devedor(sessao, usuario_id, devedor_antes)
         if not origem.dividas:
+            # RN-196 — sair da lista assim também acaba o acompanhamento, com a faixa de `50g`.
+            await acompanhamento.antes_de_apagar_devedor(
+                sessao,
+                usuario_id,
+                await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_antes),
+            )
             await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == devedor_antes))
             await sessao.flush()
 
@@ -446,6 +452,8 @@ async def apagar_devedor(
 ) -> None:
     """Apaga a pessoa e tudo dela. RN-123."""
     linha = await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_id)
+    # RN-196 — quem acompanhava fica sabendo, se esta era a última pessoa ligada a ele.
+    await acompanhamento.antes_de_apagar_devedor(sessao, usuario_id, linha)
     await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == linha.id))
     await sessao.flush()
 
