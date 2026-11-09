@@ -89,7 +89,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: depois do diálogo ganhou um irmão: o que guarda `reagendarLembretes` depois da rede.
 #:
 #: 241 → 242: o construtor `const` de `LinhaDeAcompanhamento` (`47b`), a forma dispensada.
-TETO_DE_DISPENSAS = 242
+#:
+#: 242 → 243: o `if (!mounted) return;` de `_aplicarQuandoChegar` — a linha de `47a` chega depois
+#: do detalhe numa recarga, e a pessoa pode ter saído da tela nesse meio-tempo.
+TETO_DE_DISPENSAS = 243
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

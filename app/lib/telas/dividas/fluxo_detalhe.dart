@@ -61,22 +61,26 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   Future<void> _carregar() async {
     setState(() => _falha = null);
-    // `47a` — as duas leituras saem juntas e entram juntas na tela: com a linha chegando depois,
-    // a lista já desenhada descia uns 74dp, e o dedo que ia numa dívida caía em outra.
     final acompanhamento = _lerAcompanhamento();
     try {
       final detalhe = await chamarApi(
         ref,
         () => ref.read(devedoresApiProvider).detalhar(widget.devedorId),
       );
-      final lido = await acompanhamento;
+      // `47a` — na primeira abertura a linha tem um instante para entrar junto com o detalhe:
+      // chegando depois, a lista já desenhada descia uns 74dp, e o dedo que ia numa dívida caía
+      // em outra. Só ali, e com teto: numa recarga depois de um pagamento, esperar a rota nova
+      // deixava o saldo velho e "Registrar pagamento" na tela — e dava para pagar duas vezes.
+      final lido = _devedor == null
+          ? await acompanhamento.timeout(_esperaDaLinha, onTimeout: () => null)
+          : null;
       if (!mounted) return;
       setState(() {
         _devedor = detalhe;
-        // Uma falha passageira só da rota nova não apaga a linha que estava certa.
-        _acompanhamento = lido ?? _acompanhamento;
+        if (lido != null) _acompanhamento = lido;
         _falhasSeguidas = 0;
       });
+      if (lido == null) unawaited(_aplicarQuandoChegar(acompanhamento));
     } catch (bruto) {
       if (!mounted) return;
       setState(() {
@@ -84,6 +88,18 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         _falhasSeguidas++;
       });
     }
+  }
+
+  /// O que a primeira abertura espera pela linha antes de desenhar a pessoa sem ela.
+  static const _esperaDaLinha = Duration(milliseconds: 600);
+
+  /// A linha que chegou depois do detalhe. Uma falha passageira só da rota nova devolve nulo e
+  /// não apaga a linha que estava certa.
+  Future<void> _aplicarQuandoChegar(Future<EstadoDoAcompanhamento?> leitura) async {
+    final lido = await leitura;
+    if (lido == null) return;
+    if (!mounted) return;
+    setState(() => _acompanhamento = lido);
   }
 
   /// `47a` — à parte do detalhe: um servidor sem a rota, ou uma falha só dela, não pode

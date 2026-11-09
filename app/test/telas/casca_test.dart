@@ -982,6 +982,88 @@ void main() {
       expect(find.text('Desfazer'), findsOneWidget);
     });
 
+    Map<String, dynamic> carlosAtivo() => acompanhamento(
+      estado: 'ativo',
+      nomeDaConta: 'Carlos Henrique Souza',
+      desde: '2026-11-09T13:30:00Z',
+    );
+
+    testWidgets('`47a` — na primeira abertura a linha entra junto com o detalhe', (tester) async {
+      // Chegando depois, a lista já desenhada descia, e o dedo que ia numa dívida caía em outra.
+      usarFrameDoDesign(tester);
+      const rota = 'GET /devedores/dev-1/acompanhamento';
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(rota, 200, carlosAtivo());
+      api.segurar(rota);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Registrar pagamento'), findsNothing, reason: 'a pessoa sem a linha');
+
+      api.soltar(rota);
+      await tester.pump();
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('`47a` — a linha lenta não prende a pessoa no esqueleto', (tester) async {
+      usarFrameDoDesign(tester);
+      const rota = 'GET /devedores/dev-1/acompanhamento';
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(rota, 200, carlosAtivo());
+      api.segurar(rota);
+
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(find.byType(LinhaDeAcompanhamento), findsNothing);
+
+      // Quando ela chega, entra.
+      api.soltar(rota);
+      await tester.pumpAndSettle();
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+    });
+
+    testWidgets('`47a` — o pagamento não espera a linha: o saldo e o "Desfazer" vêm na hora', (
+      tester,
+    ) async {
+      // Esperando a rota nova, o saldo velho e "Registrar pagamento" ficavam na tela depois de o
+      // pagamento entrar — e o segundo toque registrava o mesmo pagamento de novo.
+      usarFrameDoDesign(tester);
+      const rota = 'GET /devedores/dev-1/acompanhamento';
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder(rota, 200, carlosAtivo())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000));
+
+      await abrirDetalhe(tester, api);
+      api.segurar(rota);
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Desfazer'), findsOneWidget);
+      expect(find.textContaining('350'), findsWidgets);
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+      api.soltar(rota);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('`47a` — uma falha passageira só da linha não apaga a linha certa', (tester) async {
       usarFrameDoDesign(tester);
       final ativo = acompanhamento(
