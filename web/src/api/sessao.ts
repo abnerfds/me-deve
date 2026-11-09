@@ -58,6 +58,21 @@ export function entrar(email: string, senha: string): Promise<Perfil> {
   return abrirSessao('/auth/web/login', { email, senha });
 }
 
+/** `9b` na web — derruba a sessão do cookie e esquece o acesso desta aba (RN-106). */
+export async function sair(): Promise<void> {
+  await pedir<void>('/auth/web/sair', 'POST');
+  acesso = null;
+}
+
+/**
+ * `9c` — RN-092: apaga a conta inteira, com a senha no mesmo pedido. Depois fecha a sessão: o
+ * cookie apontaria para uma sessão que a exclusão já apagou em cascata.
+ */
+export async function excluirConta(senha: string): Promise<void> {
+  await pedir<void>('/auth/conta/excluir', 'POST', { senha });
+  await sair();
+}
+
 /** RN-103 — a API responde 202 exista ou não a conta; a tela sempre vira "Link enviado". */
 export function esquecerSenha(email: string): Promise<void> {
   return pedir<void>('/auth/esqueci-senha', 'POST', { email });

@@ -1,0 +1,20 @@
+.excluir { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.excluir__perdas {
+  padding: 16px; border-radius: 16px; background: var(--cor-container-vermelho);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.excluir__aviso { font: 800 16px/1.3 var(--fonte-ui); }
+.excluir__perda { display: flex; gap: 8px; font: 600 14px/1.45 var(--fonte-ui); }
+.excluir__nota {
+  font: 400 14px/1.45 var(--fonte-ui); color: var(--cor-texto-secundario); text-wrap: pretty;
+}
+.botao-destrutivo {
+  height: 56px; border: 0; border-radius: 16px; background: var(--cor-destrutiva);
+  color: var(--cor-sobre-destrutiva); font: 800 17px/1 var(--fonte-ui); cursor: pointer;
+}
+.botao-destrutivo:hover { background: var(--cor-destrutiva-hover); }
+.excluir__cancelar {
+  height: 48px; margin-top: -6px; border: 0; border-radius: 12px; background: transparent;
+  color: var(--cor-texto); font: 700 15px/1 var(--fonte-ui); cursor: pointer;
+}
+.excluir__cancelar:hover { background: var(--cor-hover-superficie); }

@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { retomar, type Perfil } from './api/sessao';
 import { Cadastro } from './telas/Cadastro';
 import { Entrar } from './telas/Entrar';
 import { Esqueci } from './telas/Esqueci';
+import { ExcluirConta } from './telas/ExcluirConta';
+import { Toast } from './telas/Toast';
 
-type Tela = 'abrindo' | 'login' | 'cadastro' | 'esqueci' | 'excluir' | 'app';
+type Tela = 'abrindo' | 'login' | 'cadastro' | 'esqueci' | 'app';
 
 /** RN-149 — o tema da conta; antes de entrar, o do aparelho. */
 function aplicarTema(tema: string) {
@@ -18,6 +20,12 @@ export function App() {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [aviso, setAviso] = useState('');
   const [emailDoLogin, setEmailDoLogin] = useState('');
+  /** O e-mail com que "Excluir conta" foi aberto pela tela Entrar; `null` com o modal fechado. */
+  const [excluindo, setExcluindo] = useState<string | null>(null);
+  const [toast, setToast] = useState('');
+  const sumir = useCallback(() => setToast(''), []);
+  // Trocar a chave monta "Entrar" de novo, vazia: depois da exclusão não sobra nada digitado.
+  const [chaveDoLogin, setChaveDoLogin] = useState(0);
 
   useEffect(() => {
     retomar()
@@ -41,14 +49,31 @@ export function App() {
 
   if (tela === 'login') {
     return (
-      <Entrar
-        aviso={aviso}
-        emailInicial={emailDoLogin}
-        aoEntrar={entrou}
-        esqueci={(email) => (setEmailDoLogin(email), ir('esqueci'))}
-        irCadastro={() => ir('cadastro')}
-        excluirConta={() => ir('excluir')}
-      />
+      <>
+        <Entrar
+          key={chaveDoLogin}
+          aviso={aviso}
+          emailInicial={emailDoLogin}
+          aoEntrar={entrou}
+          esqueci={(email) => (setEmailDoLogin(email), ir('esqueci'))}
+          irCadastro={() => ir('cadastro')}
+          excluirConta={setExcluindo}
+        />
+        {excluindo !== null && (
+          <ExcluirConta
+            deFora
+            emailInicial={excluindo}
+            fechar={() => setExcluindo(null)}
+            aoExcluir={() => {
+              setExcluindo(null);
+              setEmailDoLogin('');
+              setChaveDoLogin((c) => c + 1);
+              setToast('Conta excluída. Seus dados foram apagados.');
+            }}
+          />
+        )}
+        {toast && <Toast mensagem={toast} aoSumir={sumir} />}
+      </>
     );
   }
   if (tela === 'esqueci') {

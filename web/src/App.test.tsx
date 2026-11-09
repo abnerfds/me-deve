@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import * as sessao from './api/sessao';
@@ -38,14 +38,31 @@ describe('App', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
-  it('"Excluir conta" leva à tela excluir', async () => {
+  it('"Excluir conta" abre o modal sobre Entrar; excluir avisa e limpa o e-mail', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     aparelhoEscuro(false);
     vi.spyOn(sessao, 'retomar').mockResolvedValue(null);
+    vi.spyOn(sessao, 'entrar').mockResolvedValue({} as sessao.Perfil);
+    vi.spyOn(sessao, 'excluirConta').mockResolvedValue();
     render(<App />);
+    await usuario.type(await screen.findByLabelText('E-mail'), 'marina@gmail.com');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Excluir conta' }));
+    await usuario.click(screen.getByRole('button', { name: 'Excluir conta' }));
+    expect(screen.getByLabelText('E-mail da conta')).toHaveValue('marina@gmail.com');
+    await usuario.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    expect(screen.getByText('Tela “excluir” ainda não implementada.')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Excluir conta' }));
+    await usuario.type(screen.getByLabelText('Digite sua senha pra confirmar'), 'senha-boa');
+    await usuario.click(screen.getByRole('button', { name: 'Excluir minha conta' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Conta excluída. Seus dados foram apagados.');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('E-mail')).toHaveValue('');
+
+    act(() => vi.advanceTimersByTime(5000));
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('"Esqueci minha senha" leva e traz o e-mail digitado', async () => {

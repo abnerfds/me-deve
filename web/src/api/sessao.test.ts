@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cadastrar, entrar, ErroDaApi, esquecerSenha, retomar, SEM_INTERNET } from './sessao';
+import { cadastrar, entrar, ErroDaApi, esquecerSenha, excluirConta, retomar, SEM_INTERNET } from './sessao';
 
 const PERFIL = { id: '1', nome: 'Marina', email: 'marina@gmail.com', tema: 'sistema' };
 
@@ -32,6 +32,19 @@ describe('sessão da web (RN-106)', () => {
     const [caminho, pedido] = espiao.mock.calls[0];
     expect(caminho).toBe('/auth/web/cadastro');
     expect(JSON.parse(pedido?.body as string)).toEqual({ nome: 'Marina', email: 'marina@gmail.com', senha: 'senha-boa' });
+  });
+
+  it('excluir a conta manda a senha e depois fecha a sessão do cookie (RN-092, RN-106)', async () => {
+    const espiao = responder(new Response(null, { status: 204 }), new Response(null, { status: 204 }));
+
+    await excluirConta('senha-boa');
+
+    expect(espiao.mock.calls.map(([c]) => c)).toEqual(['/auth/conta/excluir', '/auth/web/sair']);
+    expect(JSON.parse(espiao.mock.calls[0][1]?.body as string)).toEqual({ senha: 'senha-boa' });
+    // Sem sessão, o pedido seguinte não leva token nenhum.
+    responder(new Response(null, { status: 202 }));
+    await esquecerSenha('a@b.c');
+    expect((espiao.mock.calls[2][1]?.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 
   it('pede o link de redefinição e aceita o 202 sem corpo (RN-103)', async () => {
