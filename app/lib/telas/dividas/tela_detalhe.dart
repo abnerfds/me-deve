@@ -64,29 +64,30 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   @override
   void initState() {
     super.initState();
-    _abrirAComPagamentoNovo(null);
+    _abrirAComPagamentoNovo();
   }
 
   @override
   void didUpdateWidget(TelaDetalhe antes) {
     super.didUpdateWidget(antes);
-    _abrirAComPagamentoNovo(antes.devedor);
+    _abrirAComPagamentoNovo();
   }
+
+  /// Os pagamentos desfazíveis que esta tela já mostrou. Comparar com o detalhe de antes não
+  /// servia: o fim da janela tira o desfazer daquele mesmo objeto, e uma releitura que ainda o
+  /// trazia parecia pagamento novo — a dívida que a pessoa fechou abria de novo sob o dedo.
+  final _jaVistos = <String>{};
 
   /// `52c` — em `7b`, a dívida que acabou de receber um pagamento abre sozinha, para o "Desfazer"
   /// da linha estar à vista de quem perdeu o toast.
-  void _abrirAComPagamentoNovo(DetalheDoDevedor? antes) {
-    final jaDesfaziveis = {
-      for (final d in antes?.dividas ?? const <DividaLida>[])
-        for (final p in d.pagamentos)
-          if (p.desfazer != null) p.id,
-    };
+  void _abrirAComPagamentoNovo() {
+    String? nova;
     for (final divida in widget.devedor.dividas) {
-      if (divida.pagamentos.any((p) => p.desfazer != null && !jaDesfaziveis.contains(p.id))) {
-        _aberta = divida.id;
-        return;
+      for (final p in divida.pagamentos) {
+        if (p.desfazer != null && _jaVistos.add(p.id)) nova ??= divida.id;
       }
     }
+    if (nova != null) _aberta = nova;
   }
 
   /// "agora · sobrou R$ 350,00" enquanto o pagamento pode ser desfeito; depois, a data.

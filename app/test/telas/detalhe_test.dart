@@ -357,6 +357,43 @@ void main() {
       expect(find.byType(PilulaDeAcao), findsOneWidget);
     });
 
+    testWidgets('em `7b`, o dedo na faixa em volta da pílula não acende a dívida', (tester) async {
+      usarFrameDoDesign(tester);
+      final desfeitos = <String>[];
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: desfeitos.add));
+      await tester.pumpWidget(
+        tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: desfeitos.add),
+      );
+      await tester.pumpAndSettle();
+
+      final dedo = await tester.startGesture(
+        tester.getCenter(find.byType(PilulaDeAcao)) + const Offset(0, 20),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      // ignore: avoid_dynamic_calls
+      final tintas = (Material.of(tester.element(find.text('Lanche'))) as dynamic).debugInkFeatures;
+      expect(
+        tintas ?? const <Object>[],
+        isEmpty,
+        reason: 'o cartão acendia, e quem disparava era a pílula',
+      );
+      await dedo.up();
+      await tester.pumpAndSettle();
+      expect(desfeitos, ['j-9']);
+    });
+
+    testWidgets('a dívida é um nó só, do tamanho do cartão, e o TalkBack a abre', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+
+      final cartao = find.byType(LinhaDeDivida).first;
+      expect(tester.getSemantics(cartao).rect.size, tester.getSize(cartao));
+      await tocarPelaSemantica(tester, r'Conserto do carro, R$ 450,00, 12 dias de atraso');
+      await tester.pumpAndSettle();
+      expect(find.text('Nenhum pagamento nesta dívida.'), findsOneWidget);
+    });
+
     testWidgets('em `7b`, uma releitura não reabre a dívida que a pessoa fechou', (tester) async {
       usarFrameDoDesign(tester);
       await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: (_) {}));
@@ -366,7 +403,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LinhaDePagamento), findsNothing);
 
-      // O mesmo pagamento, ainda desfazível, numa leitura nova: não é novidade.
+      // O fim da janela tira o desfazer do objeto na tela; uma leitura que chega logo depois
+      // ainda o traz (o servidor respondeu um instante antes) — não é pagamento novo.
+      final vencido = comPagamentoNovoNaSegunda();
+      vencido.dividas.last.pagamentos.first.desfazer = null;
+      await tester.pumpWidget(tela(vencido, aoDesfazerPagamento: (_) {}));
       await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
       await tester.pumpAndSettle();
       expect(find.byType(LinhaDePagamento), findsNothing);

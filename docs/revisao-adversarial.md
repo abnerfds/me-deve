@@ -1712,7 +1712,8 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   o cabeçalho.
 - [x] AN22 [MÉDIA] A pílula só aceitava o dedo nos 32 desenhados; o alvo de 48 existia só para o
   TalkBack, e no `7b` o toque logo abaixo fechava a dívida. Agora um `GestureDetector` opaco cobre
-  os 48, e a linha desconta a sobra do respiro para não crescer (59, como o artboard). A pílula
+  os 48, e a linha desconta a sobra do respiro para não crescer (59: a pílula mais 24, a regra
+  da linha do `1h`). A pílula
   passou a 35 por fora (`content-box` do `52c`) e o espaço antes dela, a 10.
 - [x] AN23 [MÉDIA] O "Desfazer" da linha podia não sumir nunca: a releitura do vencimento esbarrava
   na trava, falhava calada sem rede e, com o relógio do aparelho adiantado, nem era agendada. Agora
@@ -1733,3 +1734,28 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   Sem cenário de aparelho que reproduza.
 - [ ] AN30 [BAIXA] `test_o_desfazer_da_linha_de_outra_conta_nao_aparece` não fica vermelho sem o
   `where usuario_id` de `journal.py`: ids de pagamento são únicos, o filtro não muda a saída.
+- [x] AN31 [MÉDIA] Segurar o dedo na faixa entre o desenho da pílula e os 48 acendia o cartão da
+  dívida, e quem disparava era o "Desfazer": um `GestureDetector` não avisa o `InkWell` de fora.
+  Agora é um `InkWell` sem tinta, com `Material` próprio.
+- [x] AN32 [MÉDIA] O quadro do TalkBack da dívida tinha encolhido para o cabeçalho (AN21). Agora o nó
+  volta a ser o cartão, sem `excludeSemantics`; só o cabeçalho fica de fora.
+- [ ] AN33 [BAIXA, desenho] O `52c` desenha o pagamento dentro da dívida aberta numa linha própria
+  (fio em cima, "+R$" verde, sem círculo nem fundo); o app usa a linha do `1h`, como o `7b` já fazia.
+  Perguntar ao Claude Design qual vale.
+- [x] AN34 [MÉDIA] Desfeito com a releitura falhando, o botão ficava; o segundo toque levava 410. Agora
+  o botão sai no sucesso, antes de reler.
+- [x] AN35 [MÉDIA] O controle de um desfazer por journal era de cada tela: o toast da tela velha e a
+  pílula da reaberta mandavam dois POSTs. Agora é do app (`desfazeresProvider`); só uma falha
+  devolve a vez.
+- [x] AN36 [MÉDIA] O 410 vem também de um desfazer feito em outro lugar (RN-122): tirar só o botão
+  escondia o saldo velho. Agora relê.
+- [x] AN37 [BAIXA] O timer da janela mudava o objeto que a tela usava como "antes", e uma releitura
+  logo depois reabria a dívida fechada no `7b`. Agora a tela lembra os pagamentos que já mostrou.
+- [x] AN38 [MÉDIA] O toque do TalkBack na dívida não tinha teste que ficasse vermelho.
+- [ ] AN39 [BAIXA, suspeita] O `Timer` não anda com o aparelho dormindo: na volta, a pílula pode durar
+  até 4 minutos além da janela (o toque leva 410 e relê). Com o relógio do aparelho adiantado, ela
+  sai antes do prazo do servidor — escolha de AN23.
+- [ ] AN40 [BAIXA] Depois de "Marcar como quitado" com duas dívidas, as duas linhas oferecem "Desfazer o
+  pagamento de R$ X" com o mesmo journal, e o toque desfaz a quitação inteira.
+- [ ] AN41 [BAIXA] O `_emVoo` do Téo (`fluxo_teo.dart`) é outro controle para os mesmos journals.
+- [ ] AN42 [BAIXA] O 410 de um desfazer já feito (RN-122) diz "O prazo para desfazer já passou.".

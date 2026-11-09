@@ -1555,6 +1555,7 @@ void main() {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
         ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
         ..responder('POST /journal/j-1/desfazer', 410, {
           'mensagem': 'O prazo para desfazer já passou.',
           'regra': 'RN-121',
@@ -1566,6 +1567,55 @@ void main() {
 
       expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
       expect(find.byType(PilulaDeAcao), findsNothing);
+      // O 410 vem também de um desfazer feito em outro lugar (RN-122): o saldo daqui está velho.
+      final recusa = api.chamadas.indexOf('POST /journal/j-1/desfazer');
+      expect(api.chamadas.sublist(recusa), contains('GET /devedores/dev-1'));
+    });
+
+    testWidgets('`52c` — desfeito, o botão sai mesmo que a releitura falhe', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responder('GET /devedores/dev-1', 500, {'mensagem': 'Falhou.'})
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
+      expect(find.byType(PilulaDeAcao), findsNothing);
+    });
+
+    testWidgets('RN-120 — o toast da tela velha e a pílula da reaberta mandam um desfazer só', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, comDesfazivel(daquiA(const Duration(minutes: 4))))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+      await tester.pumpAndSettle();
+
+      final desfazer = api.segurar('POST /journal/j-1/desfazer');
+      await tester.tap(
+        find.descendant(of: find.byType(ToastDoTeo), matching: find.text('Desfazer')),
+      );
+      await tester.pump();
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      desfazer.complete();
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c == 'POST /journal/j-1/desfazer'), hasLength(1));
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
+      expect(find.text('O prazo para desfazer já passou.'), findsNothing);
     });
 
     testWidgets('RN-121 — "Desfazer" fora do prazo, já no Início, também avisa', (tester) async {

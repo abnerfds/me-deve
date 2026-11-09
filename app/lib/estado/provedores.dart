@@ -129,6 +129,11 @@ final acompanhamentoApiProvider = Provider<AcompanhamentoApi>(
 /// relê deixava sempre um desses de fora, com o saldo de antes; com o sinal, quem está na tela relê.
 final dadosMudaramProvider = StateProvider<int>((ref) => 0);
 
+/// RN-120 — os journals cujo desfazer já saiu, de qualquer tela. O toast da tela velha e a pílula
+/// da tela reaberta são de telas diferentes: com um controle por tela, os dois mandavam o POST, o
+/// segundo levava 410, e o erro tomava o lugar de "Pagamento desfeito".
+final desfazeresProvider = Provider<Set<String>>((ref) => <String>{});
+
 /// Perfil de quem está logado (`1l`, `12b`). Nulo antes de entrar.
 final perfilProvider = StateProvider<Perfil?>((ref) => null);
 

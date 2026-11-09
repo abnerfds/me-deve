@@ -640,8 +640,8 @@ class AcaoDeLinha extends StatelessWidget {
 /// `52c` — a pílula de contorno de uma ação dentro de uma linha: o "Desfazer" do pagamento.
 ///
 /// [altura] desenhada, e 48 de alvo de verdade (`12d`): o desenho pode ser menor; a área, não.
-/// Os 48 recebem toque — não só o `Semantics` — porque o `GestureDetector` opaco cobre a caixa
-/// inteira; antes o dedo só acertava os 32 do `InkWell`, e no `7b` o toque logo abaixo caía na
+/// Os 48 recebem toque — não só o `Semantics` — porque um `InkWell` sem tinta cobre a caixa
+/// inteira; antes o dedo só acertava os 32 do desenho, e no `7b` o toque logo abaixo caía na
 /// dívida e a fechava.
 class PilulaDeAcao extends StatelessWidget {
   const PilulaDeAcao({
@@ -670,35 +670,45 @@ class PilulaDeAcao extends StatelessWidget {
       excludeSemantics: true,
       // O toque vive no nó: `excludeSemantics` apaga a ação do filho.
       onTap: aoTocar,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: aoTocar,
-        excludeFromSemantics: true,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
-          child: Center(
-            widthFactor: 1,
-            child: AnelDeFoco.aoRedorDe(
-              raio: Medidas.raioPill,
-              child: Material(
-                color: Colors.transparent,
-                shape: StadiumBorder(
-                  side: BorderSide(color: cores.borda, width: Medidas.bordaCampoRepouso),
-                ),
-                child: InkWell(
-                  onTap: aoTocar,
-                  customBorder: const StadiumBorder(),
-                  child: SizedBox(
-                    height: altura,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12 + Medidas.bordaCampoRepouso,
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        child: Text(
-                          rotulo,
-                          style: Tipos.rotuloDaPilula.copyWith(color: cores.texto),
+      // `Material` próprio: a tinta deste `InkWell` não cai no cartão de `7b`. E ele é um
+      // `InkWell`, não um `GestureDetector`, porque só um `InkWell` filho avisa o de fora que o
+      // toque é dele — senão, o dedo na faixa fora do desenho acendia a dívida inteira e quem
+      // disparava era o "Desfazer".
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: aoTocar,
+          excludeFromSemantics: true,
+          canRequestFocus: false,
+          splashFactory: NoSplash.splashFactory,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+            child: Center(
+              widthFactor: 1,
+              child: AnelDeFoco.aoRedorDe(
+                raio: Medidas.raioPill,
+                child: Material(
+                  color: Colors.transparent,
+                  shape: StadiumBorder(
+                    side: BorderSide(color: cores.borda, width: Medidas.bordaCampoRepouso),
+                  ),
+                  child: InkWell(
+                    onTap: aoTocar,
+                    customBorder: const StadiumBorder(),
+                    child: SizedBox(
+                      height: altura,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12 + Medidas.bordaCampoRepouso,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          child: Text(
+                            rotulo,
+                            style: Tipos.rotuloDaPilula.copyWith(color: cores.texto),
+                          ),
                         ),
                       ),
                     ),

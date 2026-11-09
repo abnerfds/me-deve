@@ -190,8 +190,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       ]);
   }
 
-  /// RN-121 — o servidor disse que a janela fechou (relógio do aparelho atrasado, ou o app
-  /// voltou de uma suspensão em que o timer não andou): o botão sai da linha.
+  /// O botão sai da linha: o desfazer saiu, ou o servidor disse que não dá mais (RN-121 — o
+  /// relógio do aparelho atrasado, ou a volta de uma suspensão em que o timer não andou).
   void _tirarODesfazer(String journalId) {
     setState(() {
       for (final d in _devedor?.dividas ?? const <DividaLida>[]) {
@@ -201,11 +201,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       }
     });
   }
-
-  /// Os journals com um desfazer no ar: o segundo toque na pílula (ou o do toast junto com o da
-  /// pílula) mandava outro POST, levava 410, e o aviso de erro tomava o lugar de "Pagamento
-  /// desfeito" — a pessoa entendia que não tinha desfeito.
-  final _desfazendo = <String>{};
 
   @override
   void dispose() {
@@ -246,8 +241,11 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final avisos = ref.read(avisosProvider);
     final raiz = Overlay.of(context, rootOverlay: true);
     final mudou = ref.read(dadosMudaramProvider.notifier);
+    final saidos = ref.read(desfazeresProvider);
     return () => unawaited(() async {
-      if (!_desfazendo.add(journalId)) return;
+      // Um desfazer por journal: o segundo toque (na pílula, ou no toast junto com a pílula)
+      // levava 410, e a pessoa lia que não tinha desfeito. Só uma falha devolve a vez.
+      if (!saidos.add(journalId)) return;
       for (var emVoo = _emVoo; emVoo != null; emVoo = _emVoo) {
         await emVoo.future;
       }
@@ -257,14 +255,22 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         avisos.mostrarNo(raiz, feito);
         // Esta tela, ainda aberta, relê dentro da trava; o sinal leva os outros (o Início, ou
         // outro detalhe da mesma pessoa) a ler de novo — e esbarra na trava daqui, sem repetir.
-        if (mounted) await _carregar();
+        // O botão sai já: se a releitura falhar, ele não pode ficar oferecendo o que foi feito.
+        if (mounted) {
+          _tirarODesfazer(journalId);
+          await _carregar();
+        }
         mudou.state++;
       } catch (bruto) {
+        saidos.remove(journalId);
         final falha = FalhaNaTela.de(bruto);
         avisos.mostrarNo(raiz, falha.mensagem);
-        if (falha.foraDoPrazo && mounted) _tirarODesfazer(journalId);
+        // 410 vem também de um desfazer feito em outro lugar (RN-122): o saldo daqui está velho.
+        if (falha.foraDoPrazo && mounted) {
+          _tirarODesfazer(journalId);
+          await _carregar();
+        }
       } finally {
-        _desfazendo.remove(journalId);
         if (trava != null) _soltar(trava);
       }
     }());
