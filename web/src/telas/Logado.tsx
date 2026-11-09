@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { desfazer, detalharDevedor, historicoEmPdf, listarDevedores, listarQuitados, type ListaDeQuitados, type PagamentoRegistrado, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
-import type { Perfil } from '../api/sessao';
+import { desfazer, detalharDevedor, listarDevedores, listarQuitados, type ListaDeQuitados, type PagamentoRegistrado, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
 import { Casca, type Aba } from '../componentes/Casca';
 import { useFaixa } from '../componentes/useFaixa';
 import { Detalhe } from './Detalhe';
 import { Carregando, ErroDoServidor } from './Estados';
-import { SEM_INTERNET } from '../api/sessao';
+import { esquecerSenha, sair, SEM_INTERNET, type Perfil } from '../api/sessao';
 import { plural, reais } from '../formato';
 import { NovaDivida } from './NovaDivida';
-import { baixar } from '../baixar';
+import { Ajustes } from './Ajustes';
+import { Assinar } from './Assinar';
 import { Editar } from './Editar';
+import { ExcluirConta } from './ExcluirConta';
+import { Exportar, type PessoaExportavel } from './Exportar';
 import { Historico } from './Historico';
 import { Quitados } from './Quitados';
 import { Apagar, Menu, Renomear } from './MaisAcoes';
@@ -21,7 +23,14 @@ import { Busca, Inicio, type Filtro } from './Inicio';
 type Estado = 'carregando' | 'erro' | 'pronto';
 
 /** O app depois de entrar: a casca, a aba aberta e os dados da lista. */
-export function Logado({ perfil }: { perfil: Perfil }) {
+type Props = {
+  perfil: Perfil;
+  aoMudarPerfil: (p: Perfil) => void;
+  /** Saiu ou excluiu a conta: volta para Entrar, com o aviso quando houver. */
+  aoSair: (aviso?: string) => void;
+};
+
+export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
   const { w, larga, media, estreita } = useFaixa();
   const [aba, setAba] = useState<Aba>('inicio');
   const [dados, setDados] = useState<PaginaDeDevedores | null>(null);
@@ -33,7 +42,9 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [semInternet, setSemInternet] = useState(!navigator.onLine);
   /** O modal aberto; `null` com nenhum. Em `quitar`, `'tudo'` ou o id da dívida. */
-  const [modal, setModal] = useState<'nova' | 'pagar' | 'menu' | 'renomear' | { quitar: string } | { apagar: string } | { editar: string } | null>(null);
+  const [modal, setModal] = useState<'nova' | 'pagar' | 'menu' | 'renomear' | 'assinar' | 'excluir' | { quitar: string } | { apagar: string } | { editar: string } | null>(null);
+  /** O Exportar aberto, com quem pode entrar e o que já vem escolhido. */
+  const [exportar, setExportar] = useState<{ pessoas: PessoaExportavel[]; inicial?: { formato: 'pdf'; pessoas: string[] } } | null>(null);
   /** `null` carregando, `'erro'` quando a nuvem não respondeu. */
   const [quitados, setQuitados] = useState<ListaDeQuitados | 'erro' | null>(null);
   /** O histórico aberto de quem quitou (`11f`). */
@@ -119,6 +130,12 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   // Sem internet dá pra consultar, não dá pra anotar (desenho, "Sem internet").
   const abrirNova = (nome = '') => (semInternet ? avisar(SEM_INTERNET) : (setNomeDaNova(nome), setModal('nova')));
 
+  // Sem internet dá pra consultar, não dá pra anotar.
+  const escrever =
+    <A extends unknown[]>(abrir: (...a: A) => void) =>
+    (...a: A) =>
+      semInternet ? avisar(SEM_INTERNET) : abrir(...a);
+
   let conteudo;
   if (estado === 'carregando') conteudo = <Carregando />;
   else if (estado === 'erro' || !dados) conteudo = <ErroDoServidor tentarDeNovo={carregar} falhas={falhas} />;
@@ -148,14 +165,24 @@ export function Logado({ perfil }: { perfil: Perfil }) {
     ) : (
       <Carregando />
     );
-  // ponytail: provisório — Resumo e Ajustes entram nas próximas telas.
+  else if (aba === 'ajustes')
+    conteudo = (
+      <Ajustes
+        perfil={perfil}
+        aoMudarPerfil={aoMudarPerfil}
+        avisar={avisar}
+        exportar={escrever(() => abrirExportar())}
+        assinar={() => setModal('assinar')}
+        excluir={escrever(() => setModal('excluir'))}
+        alterarSenha={escrever(() =>
+          esquecerSenha(perfil.email).then(() => avisar(`Mandamos um link pra ${perfil.email}`), (e: Error) => avisar(e.message)),
+        )}
+        sair={() => sair().then(() => aoSair(), (e: Error) => avisar(e.message))}
+      />
+    );
+  // ponytail: provisório — o Resumo entra na próxima tela.
   else conteudo = <p>Tela “{aba}” ainda não implementada.</p>;
 
-  // Sem internet dá pra consultar, não dá pra anotar.
-  const escrever =
-    <A extends unknown[]>(abrir: (...a: A) => void) =>
-    (...a: A) =>
-      semInternet ? avisar(SEM_INTERNET) : abrir(...a);
 
   /** Depois de pagar ou quitar: o painel já vem atualizado na resposta; a lista é lida de novo. */
   function depoisDeAbater(r: PagamentoRegistrado, mensagem: (aindaDeve: boolean) => string) {
@@ -165,6 +192,15 @@ export function Logado({ perfil }: { perfil: Perfil }) {
     else setSelecionado(null);
     setVersao((v) => v + 1);
     avisar(mensagem(aindaDeve), r.desfazer.journal_id);
+  }
+
+  /** Exportar lista quem deve e quem já quitou (`25b`); sem os quitados, segue com quem deve. */
+  async function abrirExportar(inicial?: { formato: 'pdf'; pessoas: string[] }) {
+    // Só abre com a lista carregada: Ajustes e Quitados aparecem depois dela.
+    const abertos = dados!.devedores.map((d) => ({ id: d.id, nome: d.nome, info: `deve ${d.saldo_formatado}` }));
+    const quitadas = await listarQuitados().then((l) => l.devedores, () => []);
+    const todas = [...abertos, ...quitadas.filter((q) => !abertos.some((a) => a.id === q.id)).map((q) => ({ id: q.id, nome: q.nome, info: 'quitou' }))];
+    setExportar({ pessoas: todas.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), inicial });
   }
 
   async function desfazerUltima() {
@@ -323,10 +359,25 @@ export function Logado({ perfil }: { perfil: Perfil }) {
         fechar={() => setHistorico(null)}
         verAberto={() => (setHistorico(null), irAba('inicio'), setSelecionado(historico.id))}
         novaDivida={() => (setHistorico(null), abrirNova(historico.nome))}
-        compartilhar={() =>
-          // ponytail: baixa o PDF do app (`11f`) direto; o Exportar com a pessoa escolhida entra depois.
-          historicoEmPdf(historico.id).then(baixar, (e: Error) => avisar(e.message))
-        }
+        compartilhar={() => (setHistorico(null), abrirExportar({ formato: 'pdf', pessoas: [historico.id] }))}
+      />
+    )}
+    {exportar && (
+      <Exportar
+        pessoas={exportar.pessoas}
+        inicial={exportar.inicial}
+        pro={perfil.pro}
+        assinar={() => (setExportar(null), setModal('assinar'))}
+        fechar={() => setExportar(null)}
+      />
+    )}
+    {modal === 'assinar' && <Assinar email={perfil.email} fechar={() => setModal(null)} />}
+    {modal === 'excluir' && (
+      <ExcluirConta
+        deFora={false}
+        ehPro={perfil.pro}
+        fechar={() => setModal(null)}
+        aoExcluir={() => aoSair('Conta excluída. Seus dados foram apagados.')}
       />
     )}
     {toast && <Toast mensagem={toast} aoSumir={sumir} desfazer={journal ? desfazerUltima : undefined} />}

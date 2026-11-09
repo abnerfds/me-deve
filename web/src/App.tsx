@@ -94,5 +94,11 @@ export function App() {
     );
   }
   if (tela === 'abrindo' || !perfil) return null;
-  return <Logado perfil={perfil} />;
+  return (
+    <Logado
+      perfil={perfil}
+      aoMudarPerfil={setPerfil}
+      aoSair={(mensagem) => (setPerfil(null), setEmailDoLogin(''), setTela('login'), mensagem && setToast(mensagem))}
+    />
+  );
 }

@@ -157,4 +157,35 @@ describe('App', () => {
     await screen.findByRole('heading', { name: 'Quem me deve' });
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
+
+  it('logado: mudar o tema na conta pinta a tela; sair volta para Entrar vazio, e excluir avisa', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockResolvedValue({ nome: 'Marina', email: 'm@g.com', tema: 'claro', lembrete_atraso: true } as sessao.Perfil);
+    vi.spyOn(dados, 'atualizarConfiguracoes').mockResolvedValue({ perfil: { nome: 'Marina', email: 'm@g.com', tema: 'escuro' } as sessao.Perfil, journal_id: null });
+    vi.spyOn(sessao, 'sair').mockResolvedValue();
+    vi.spyOn(sessao, 'excluirConta').mockResolvedValue();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Quem me deve' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Ajustes' })[0]);
+    await userEvent.click(screen.getByRole('radio', { name: 'Escuro' }));
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('excluir pelo Ajustes volta para Entrar com o aviso', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockResolvedValue({ nome: 'Marina', email: 'm@g.com', tema: 'claro' } as sessao.Perfil);
+    vi.spyOn(sessao, 'excluirConta').mockResolvedValue();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Quem me deve' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Ajustes' })[0]);
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
+    await userEvent.type(screen.getByLabelText('Digite sua senha pra confirmar'), 'senha-boa');
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir minha conta' }));
+    expect(await screen.findByText('Conta excluída. Seus dados foram apagados.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+  });
 });

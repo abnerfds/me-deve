@@ -14,6 +14,9 @@ Object.defineProperty(navigator, 'locks', {
   },
 });
 
+// O jsdom não tem matchMedia: o padrão é o aparelho claro; o teste que precisa troca com stubGlobal.
+window.matchMedia = (() => ({ matches: false })) as unknown as typeof window.matchMedia;
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

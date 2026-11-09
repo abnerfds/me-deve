@@ -3,11 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as dados from '../api/dados';
+import * as sessao from '../api/sessao';
 import type { Perfil } from '../api/sessao';
 import { detalhe, devedor, divida, largura, pagina } from '../teste/fabrica';
 import { Logado } from './Logado';
 
-const PERFIL = { nome: 'Marina Alves', pro: false } as Perfil;
+const PERFIL = { nome: 'Marina Alves', email: 'marina@gmail.com', pro: false, tema: 'claro', lembrete_atraso: true, lembrete_diario: false } as Perfil;
 const LISTA = pagina([devedor({ nome: 'Dona Lúcia', dias_de_atraso: 8 }), devedor({ nome: 'Rafa Moura' })]);
 
 describe('App logado', () => {
@@ -16,7 +17,7 @@ describe('App logado', () => {
   it('carrega a lista e mostra o Início com o topo', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     expect(screen.getByLabelText('Carregando')).toBeInTheDocument();
     expect(await screen.findByText('Dona Lúcia')).toBeInTheDocument();
     expect(screen.getByText('R$ 7.226')).toBeInTheDocument();
@@ -26,7 +27,7 @@ describe('App logado', () => {
   it('nuvem fora: "Tentar de novo", e da segunda falha em diante o suporte', async () => {
     largura(1440);
     const espiao = vi.spyOn(dados, 'listarDevedores').mockRejectedValue(new Error('fora'));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     expect(await screen.findByRole('heading', { name: 'Ops, algo deu errado' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Falar com o suporte' })).toBeNull();
 
@@ -41,7 +42,7 @@ describe('App logado', () => {
   it('"Atrasado" no topo filtra os atrasados; sem atrasados, mostra todos', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Atrasado · 1 pessoa/ }));
     expect(screen.getByRole('button', { name: 'Atrasados · 1' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByText('Rafa Moura')).toBeNull();
@@ -52,7 +53,7 @@ describe('App logado', () => {
   it('sem atrasados, "Atrasado" leva a todos', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(pagina([devedor()], { quantidade_atrasados: undefined, total_atrasado_formatado: undefined }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Atrasado R$ 0,00' }));
     expect(screen.getByText('R$ 0,00')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Todos · 1' })).toHaveAttribute('aria-pressed', 'true');
@@ -61,7 +62,7 @@ describe('App logado', () => {
   it('na larga, escolher uma pessoa marca a linha e a lista fica compacta abaixo de 1360', async () => {
     largura(1280);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     expect(await screen.findByText('PESSOA')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Rafa Moura/ }));
     expect(screen.queryByText('PESSOA')).toBeNull();
@@ -76,7 +77,7 @@ describe('App logado', () => {
   it('busca pelo cabeçalho na larga', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Buscar pessoa' }), 'rafa');
     expect(screen.queryByText('Dona Lúcia')).toBeNull();
   });
@@ -84,7 +85,7 @@ describe('App logado', () => {
   it('estreita: a lupa abre e fecha a busca, que limpa ao fechar; Quitados abre a aba', async () => {
     largura(390);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await screen.findByText('Dona Lúcia');
     expect(screen.getByRole('button', { name: 'Nova dívida' })).toBeInTheDocument();
 
@@ -105,7 +106,7 @@ describe('App logado', () => {
   it('sem internet, o aviso aparece e some quando a conexão volta', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await screen.findByText('Dona Lúcia');
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
     act(() => void window.dispatchEvent(new Event('offline')));
@@ -118,7 +119,7 @@ describe('App logado', () => {
   it('conta nova: os botões de Nova dívida ainda não abrem nada (próxima tela)', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(pagina([]));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Anotar primeira dívida' }));
     await userEvent.click(screen.getByRole('button', { name: 'Falar com o Téo' }));
     expect(screen.getByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
@@ -128,7 +129,7 @@ describe('App logado', () => {
     largura(900);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
 
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     expect(await screen.findByRole('complementary', { name: 'Detalhe da pessoa' })).toBeInTheDocument();
@@ -154,7 +155,7 @@ describe('App logado', () => {
     const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await usuario.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await screen.findByRole('complementary');
     expect(document.querySelector('.detalhe-veu')).toBeNull();
@@ -181,7 +182,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'detalharDevedor')
       .mockReturnValueOnce(new Promise((r) => (liberar = r)))
       .mockRejectedValueOnce(new Error('404'));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(screen.getByRole('button', { name: /Dona Lúcia/ }));
     liberar(detalhe([divida()], { id: 'Rafa Moura' }));
@@ -193,7 +194,7 @@ describe('App logado', () => {
     largura(1440);
     const listar = vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'criarDivida').mockResolvedValue(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Nova dívida' }));
     await userEvent.type(screen.getByLabelText('Quem pegou emprestado?'), 'Rafa Moura');
     await userEvent.type(screen.getByLabelText('Quanto?'), '10');
@@ -209,7 +210,7 @@ describe('App logado', () => {
     largura(900);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValueOnce(LISTA).mockRejectedValueOnce(new Error('fora'));
     vi.spyOn(dados, 'criarDivida').mockResolvedValue(detalhe([divida()], { id: 'ze', nome: 'Zé' }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Nova dívida' }));
     await userEvent.type(screen.getByLabelText('Quem pegou emprestado?'), 'Zé');
     await userEvent.type(screen.getByLabelText('Quanto?'), '10');
@@ -222,7 +223,7 @@ describe('App logado', () => {
   it('sem internet, Nova dívida não abre e avisa', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await screen.findByText('Dona Lúcia');
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
     act(() => void window.dispatchEvent(new Event('offline')));
@@ -235,7 +236,7 @@ describe('App logado', () => {
   it('Esc com o modal aberto fecha só o modal, não o painel', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await screen.findByRole('complementary');
     await userEvent.click(screen.getByRole('button', { name: 'Nova dívida' }));
@@ -251,7 +252,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'registrarPagamento').mockResolvedValue({ devedor: pago, desfazer: { journal_id: 'j1', expira_em: 'x' }, quitado_centavos: 0, quitado_formatado: '', quitou: false });
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValueOnce(detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' })).mockResolvedValue(pago);
     const desfazer = vi.spyOn(dados, 'desfazer').mockResolvedValueOnce().mockRejectedValueOnce(new Error('Passou o tempo de desfazer'));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
     await userEvent.type(screen.getByLabelText('Valor do pagamento'), '10');
@@ -276,7 +277,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     const quitado = detalhe([divida({ quitada_em: '2026-11-09' })], { id: 'Rafa Moura', nome: 'Rafa Moura' });
     vi.spyOn(dados, 'registrarPagamento').mockResolvedValue({ devedor: quitado, desfazer: { journal_id: 'j', expira_em: 'x' }, quitado_centavos: 0, quitado_formatado: '', quitou: true });
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
     await userEvent.click(screen.getByRole('button', { name: /^Tudo/ }));
@@ -293,7 +294,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'detalharDevedor')
       .mockResolvedValueOnce(detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }))
       .mockResolvedValue(detalhe([divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar tudo como quitado' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Marcar tudo como quitado' }).at(-1)!);
@@ -308,7 +309,7 @@ describe('App logado', () => {
   it('sem internet, pagar e quitar avisam em vez de abrir; os modais fecham pelo X', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar pagamento' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
@@ -331,7 +332,7 @@ describe('App logado', () => {
     const duas = detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' });
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(duas);
     vi.spyOn(dados, 'renomearDevedor').mockResolvedValue({ ...duas, nome: 'Rafael Moura' });
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: /Editar ou apagar uma dívida/ }));
@@ -353,7 +354,7 @@ describe('App logado', () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'apagarDivida').mockResolvedValue();
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: /Marcar como quitada/ }));
@@ -376,7 +377,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
     vi.spyOn(dados, 'apagarDivida').mockResolvedValue();
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     const [primeira] = await screen.findAllByRole('button', { expanded: false });
     await userEvent.click(primeira);
@@ -399,7 +400,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     const apagar = vi.spyOn(dados, 'apagarDivida');
     const renomear = vi.spyOn(dados, 'renomearDevedor');
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
@@ -418,7 +419,7 @@ describe('App logado', () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     const editar = vi.spyOn(dados, 'editarDivida').mockResolvedValue({ devedor: detalhe([divida()], { id: 'Dona Lúcia' }), desfazer: { journal_id: 'j', expira_em: 'x' } });
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: /Editar dívida/ }));
@@ -438,7 +439,7 @@ describe('App logado', () => {
     const duas = detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' });
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(duas);
     vi.spyOn(dados, 'editarDivida').mockResolvedValue({ devedor: detalhe([divida({ id: 'a', quitada_em: '2026-11-09' })]), desfazer: null });
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     const [primeira] = await screen.findAllByRole('button', { expanded: false });
     await userEvent.click(primeira);
@@ -459,7 +460,7 @@ describe('App logado', () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'editarDivida').mockResolvedValue({ devedor: detalhe([divida({ quitada_em: '2026-11-09' })]), desfazer: null });
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: /Editar dívida/ }));
@@ -476,7 +477,7 @@ describe('App logado', () => {
     vi.spyOn(dados, 'detalharDevedor')
       .mockRejectedValueOnce(new Error('Não encontrado'))
       .mockResolvedValue(detalhe([divida({ quitada_em: '2026-10-30' }), divida({ id: 'aberta' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
-    render(<Logado perfil={PERFIL} />);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Quitados · 5 →' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
     await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
@@ -487,26 +488,101 @@ describe('App logado', () => {
     expect(await screen.findByRole('complementary')).toBeInTheDocument();
   });
 
-  it('Histórico: compartilhar baixa o PDF (Pro) ou diz por que não; nova dívida já com o nome', async () => {
+  it('Histórico: compartilhar abre o Exportar já com a pessoa e o PDF; nova dívida já com o nome', async () => {
     largura(1440);
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
     vi.spyOn(dados, 'listarQuitados').mockResolvedValue({ devedores: [devedor({ id: 'Zé', nome: 'Zé Quitado', data_de_referencia: '2026-10-30' })], quantidade_de_dividas: 1, total_pago_centavos: 0, total_pago_formatado: 'R$ 80,00' });
     vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida({ quitada_em: '2026-10-30' })], { id: 'Zé', nome: 'Zé Quitado' }));
-    const pdf = vi.spyOn(dados, 'historicoEmPdf').mockRejectedValueOnce(new Error('Isso faz parte do Me Deve Pro.')).mockResolvedValue({ conteudo_base64: '', nome: 'a.pdf', tipo: 'application/pdf', resumo: '' });
-    const baixar = vi.spyOn(await import('../baixar'), 'baixar').mockImplementation(() => undefined);
-    render(<Logado perfil={PERFIL} />);
+    vi.spyOn(dados, 'previaDaExportacao').mockResolvedValue({ dividas: 1, pagamentos: 2, pessoas: 1, titulo: '' });
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Quitados · 5 →' }));
     await userEvent.click(await screen.findByRole('button', { name: /Zé Quitado/ }));
     await userEvent.click(await screen.findByRole('button', { name: /Compartilhar histórico/ }));
-    expect(await screen.findByText('Isso faz parte do Me Deve Pro.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /Compartilhar histórico/ }));
-    await vi.waitFor(() => expect(baixar).toHaveBeenCalled());
-    expect(pdf).toHaveBeenCalledWith('Zé');
-    await userEvent.click(screen.getByRole('button', { name: 'Emprestou de novo? Anotar nova dívida' }));
+    expect(await screen.findByRole('heading', { name: 'Exportar dados' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Relatório PDF/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('checkbox', { name: /Zé Quitado/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('Exportar é do Me Deve Pro')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
+
+    await userEvent.click(screen.getByRole('button', { name: /Zé Quitado/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Emprestou de novo? Anotar nova dívida' }));
     expect(screen.getByLabelText('Quem pegou emprestado?')).toHaveValue('Zé Quitado');
     await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
     await userEvent.click(screen.getByRole('button', { name: /Zé Quitado/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Fechar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+
+  it('Ajustes: alterar senha manda o link; sair e excluir voltam para Entrar; assinar e exportar abrem', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'listarQuitados').mockRejectedValue(new Error('fora'));
+    vi.spyOn(dados, 'previaDaExportacao').mockResolvedValue({ dividas: 1, pagamentos: 0, pessoas: 1, titulo: '' });
+    const esquecer = vi.spyOn(sessao, 'esquecerSenha').mockResolvedValueOnce().mockRejectedValueOnce(new Error('Muitas tentativas.'));
+    vi.spyOn(sessao, 'sair').mockRejectedValueOnce(new Error(sessao.SEM_INTERNET)).mockResolvedValueOnce();
+    vi.spyOn(sessao, 'excluirConta').mockResolvedValue();
+    const aoSair = vi.fn();
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={aoSair} />);
+    await screen.findByText('Dona Lúcia');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    expect(esquecer).toHaveBeenCalledWith('marina@gmail.com');
+    expect(await screen.findByText('Mandamos um link pra marina@gmail.com')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    expect(await screen.findByText('Muitas tentativas.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Exportar dados/ }));
+    expect(await screen.findByRole('heading', { name: 'Exportar dados' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Como assinar o Pro' }));
+    expect(screen.getByRole('heading', { name: 'Me Deve Pro' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Entendi' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Assinar pelo celular' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Entendi' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
+    expect(await screen.findByText(sessao.SEM_INTERNET)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
+    await vi.waitFor(() => expect(aoSair).toHaveBeenCalledWith());
+
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir conta' }));
+    await userEvent.type(screen.getByLabelText('Digite sua senha pra confirmar'), 'senha-boa');
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir minha conta' }));
+    await vi.waitFor(() => expect(aoSair).toHaveBeenCalledWith('Conta excluída. Seus dados foram apagados.'));
+  });
+
+  it('Exportar pelo Ajustes lista quem deve e quem quitou, em ordem; fecha', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'listarQuitados').mockResolvedValue({ devedores: [devedor({ id: 'Rafa Moura', nome: 'Rafa Moura' }), devedor({ id: 'ze', nome: 'Abel Quitado' })], quantidade_de_dividas: 2, total_pago_centavos: 0, total_pago_formatado: '' });
+    vi.spyOn(dados, 'previaDaExportacao').mockResolvedValue({ dividas: 1, pagamentos: 0, pessoas: 1, titulo: '' });
+    render(<Logado perfil={{ ...PERFIL, pro: true }} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
+    await screen.findByText('Dona Lúcia');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    await userEvent.click(screen.getByRole('button', { name: /Exportar dados/ }));
+    await userEvent.click(await screen.findByRole('radio', { name: 'Escolher pessoas' }));
+    expect(screen.getAllByRole('checkbox').map((c) => c.textContent)).toEqual([
+      'check_box_outline_blankAbel Quitadoquitou',
+      'check_box_outline_blankDona Lúciadeve R$ 2.076,93',
+      'check_box_outline_blankRafa Mouradeve R$ 2.076,93',
+    ]);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Ajustes sem internet: exportar, alterar senha e excluir avisam', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
+    await screen.findByText('Dona Lúcia');
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustes' }));
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    act(() => void window.dispatchEvent(new Event('offline')));
+    for (const nome of [/Exportar dados/, 'Alterar senha', 'Excluir conta']) await userEvent.click(screen.getByRole('button', { name: nome }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
   });
 });

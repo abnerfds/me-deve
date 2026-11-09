@@ -93,7 +93,29 @@ export function listarQuitados(): Promise<ListaDeQuitados> {
   return chamar<ListaDeQuitados>('/devedores/quitados');
 }
 
-/** `11f` — o PDF do histórico de uma pessoa. Recurso Pro (RN-145): 402 para quem não é. */
-export function historicoEmPdf(id: string): Promise<Arquivo> {
-  return chamar<Arquivo>(`/exportacoes/${encodeURIComponent(id)}.pdf`);
+export type Configuracoes = components['schemas']['ConfiguracoesAtualizadas'];
+
+/** `1l`/`16d` — aparência e os dois lembretes, que valem para o celular também. */
+export function atualizarConfiguracoes(pedido: components['schemas']['PedidoDeConfiguracoes']): Promise<Configuracoes> {
+  return chamar<Configuracoes>('/configuracoes', 'PATCH', pedido);
+}
+
+/** O recorte de `25b`: período e quem. Sem pessoas é todo mundo (RN-176). */
+export type Recorte = { periodo: 'tudo' | 'mes' | 'ano' | 'datas'; de?: string; ate?: string; pessoas: string[] };
+
+function consulta(r: Recorte): string {
+  const q = new URLSearchParams({ periodo: r.periodo });
+  if (r.periodo === 'datas') q.set('de', r.de ?? ''), q.set('ate', r.ate ?? '');
+  r.pessoas.forEach((p) => q.append('pessoas', p));
+  return q.toString();
+}
+
+/** `25b` — quantas dívidas, pagamentos e pessoas sairiam; não gera arquivo (RN-177). */
+export function previaDaExportacao(r: Recorte): Promise<components['schemas']['PreviaDaExportacao']> {
+  return chamar(`/exportacoes/previa?${consulta(r)}`);
+}
+
+/** `25b` — gera a planilha ou o relatório. Recurso Pro (RN-145). */
+export function exportarDados(formato: 'csv' | 'pdf', r: Recorte): Promise<Arquivo> {
+  return chamar<Arquivo>(`/exportacoes/dados.${formato}?${consulta(r)}`);
 }
