@@ -95,7 +95,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 243 → 244: o `if (!mounted) return;` de `_aoMudarForaDoDetalhe` na casca — o "Desfazer" do
 #: toast pode chegar depois de a pessoa sair da conta.
-TETO_DE_DISPENSAS = 244
+#:
+#: 244 → 246: os dois `if (!mounted) return;` de `_desfazerNaTela` — o desfazer espera a ação em voo
+#: terminar, e a pessoa pode sair da tela durante a espera ou durante a chamada.
+TETO_DE_DISPENSAS = 246
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

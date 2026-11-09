@@ -54,6 +54,9 @@ class Avisos {
     String? journalId,
     VoidCallback? aoDesfazer,
   }) {
+    // Saiu da conta com um desfazer no ar: o `MaterialApp` foi refeito, e o `Overlay` de antes
+    // já não existe. Não há onde avisar — inserir ali lançava dentro de um `unawaited`.
+    if (!overlay.mounted) return;
     esconder();
     final entrada = OverlayEntry(
       builder: (context) => ValueListenableBuilder<double>(

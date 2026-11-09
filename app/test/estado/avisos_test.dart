@@ -123,4 +123,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(Avisos.reserva.value, 100);
   });
+
+  testWidgets('aviso para um Overlay que já saiu da tela não lança', (tester) async {
+    // Sair da conta refaz o `MaterialApp`: o "Desfazer" que estava no ar avisava num `Overlay`
+    // descartado, e a exceção subia de dentro de um `unawaited`.
+    await tester.pumpWidget(const MaterialApp(home: _ComRodape()));
+    final overlay = tester.state<OverlayState>(find.byType(Overlay).first);
+    await tester.pumpWidget(const SizedBox());
+
+    const Avisos().mostrarNo(overlay, 'Desfeito');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    // E com o `Overlay` vivo, o aviso aparece.
+    await tester.pumpWidget(const MaterialApp(home: _ComRodape()));
+    const Avisos().mostrarNo(tester.state<OverlayState>(find.byType(Overlay).first), 'Desfeito');
+    await tester.pump();
+    expect(find.text('Desfeito'), findsOneWidget);
+    const Avisos().esconder();
+  });
 }

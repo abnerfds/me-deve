@@ -1667,3 +1667,16 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   intervalo acusa timer pendente.
 - [ ] AN09 [BAIXA] Sem número de geração, uma leitura antiga da linha pode chegar depois da nova.
   Hoje não faz estrago (nada nesta tela muda o estado); entra com `47e`/`47f`.
+- [x] AN05b [MÉDIA] A primeira correção de AN05 tirou o desfazer da trava: com a tela aberta, o
+  rodapé ficava ativo sobre o saldo velho durante o desfazer, e com uma quitação em voo as duas
+  cruzavam e o último aviso dizia "quitado" com dinheiro em aberto. Agora, com a tela aberta, o
+  desfazer espera a ação em voo terminar e roda dentro da trava; fechada, segue por fora.
+- [x] AN05c [BAIXA] Sair da conta com um desfazer no ar avisava num `Overlay` descartado e lançava
+  dentro do `unawaited`. `Avisos.mostrarNo` ignora o `Overlay` que já saiu.
+- [ ] AN10 [MÉDIA, antigo] "Desfazer" tocado dentro da edição `11d` atualiza o detalhe atrás, mas
+  a edição segue mostrando o pagamento desfeito: ela recebe o devedor uma vez só
+  (`_registrarDeDentroDaEdicao`), e o desfazer não tem como avisá-la.
+- [ ] AN11 [MÉDIA, desenho] O intersticial de RN-151 cobre o toast do pagamento, e o tempo do
+  toast corre por baixo: fechado o anúncio, o "Desfazer" muitas vezes já sumiu. Mandado ao Claude
+  Design como problema em 2026-11-09.
+

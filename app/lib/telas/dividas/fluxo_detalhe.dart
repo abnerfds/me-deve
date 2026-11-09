@@ -125,6 +125,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   Future<T?> _comRetorno<T>(Future<T?> Function() acao) async {
     if (_trabalhando) return null;
     setState(() => _trabalhando = true);
+    final emVoo = _emVoo = Completer<void>();
     try {
       return await chamarApi(ref, acao);
     } catch (bruto) {
@@ -132,9 +133,14 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       _avisar(FalhaNaTela.de(bruto).mensagem);
       return null;
     } finally {
+      _emVoo = null;
+      emVoo.complete();
       if (mounted) setState(() => _trabalhando = false);
     }
   }
+
+  /// A ação que segura a trava agora — o "Desfazer" espera por ela em vez de ser descartado.
+  Completer<void>? _emVoo;
 
   /// Executa uma escrita e recarrega o devedor. Devolve `false` quando falhou.
   ///
@@ -168,11 +174,11 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// O "Desfazer" do toast (RN-120), solto desta tela.
   ///
-  /// O toast mora no `Overlay` da raiz e sobrevive a ela. Passando pela trava e pelo `ref` daqui,
-  /// o toque se perdia em silêncio de dois jeitos: com outra ação em voo, a trava o descartava; e
-  /// depois de voltar ao Início, a tela já tinha sido descartada. Nos dois, a pessoa achava que
-  /// tinha desfeito o pagamento, e ele continuava lá. Por isso o que a chamada precisa é tomado
-  /// agora, enquanto a tela existe, e o aviso vai pelo `Overlay` da raiz.
+  /// O toast mora no `Overlay` da raiz e sobrevive a ela. Com a tela aberta, o desfazer espera a
+  /// vez na trava ([_desfazerNaTela]). Fechada, ele não pode depender dela: o toque chamava
+  /// `setState` numa tela descartada e morria ali, e a pessoa achava que tinha desfeito o
+  /// pagamento. Por isso o que a chamada precisa é tomado agora, enquanto a tela existe, e o
+  /// aviso vai pelo `Overlay` da raiz.
   VoidCallback _desfazedor(String journalId) {
     final sessao = ref.read(sessaoProvider);
     final conta = ref.read(contaApiProvider);
@@ -181,6 +187,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final raiz = Overlay.of(context, rootOverlay: true);
     final aoMudarDepoisDeFechar = widget.aoMudarDepoisDeFechar;
     return () => unawaited(() async {
+      if (mounted) return _desfazerNaTela(journalId);
       try {
         await sessao.comRenovacao(() => api.desfazer(journalId), conta);
       } catch (bruto) {
@@ -188,14 +195,25 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         return;
       }
       avisos.mostrarNo(raiz, 'Desfeito');
-      // Com a tela ainda aberta, o saldo dela volta ao de antes; fechada, é o Início que relê —
-      // senão ele seguia mostrando o saldo de antes do desfazer.
-      if (mounted) {
-        await _carregar();
-      } else {
-        aoMudarDepoisDeFechar?.call();
-      }
+      // Com a tela fechada, é o Início que relê — senão ele seguia mostrando o saldo de antes.
+      aoMudarDepoisDeFechar?.call();
     }());
+  }
+
+  /// O "Desfazer" com a tela aberta entra na fila da trava, e não por fora dela.
+  ///
+  /// Por fora, o rodapé ficava ativo sobre o saldo de antes enquanto o desfazer estava no ar; e
+  /// com uma quitação em voo, as duas cruzavam, e o último aviso dizia "quitado" com dinheiro em
+  /// aberto. Na fila, a ação que estava no ar termina, o desfazer roda depois, e a tela e o aviso
+  /// contam a mesma história.
+  Future<void> _desfazerNaTela(String journalId) async {
+    for (var emVoo = _emVoo; emVoo != null; emVoo = _emVoo) {
+      await emVoo.future;
+    }
+    if (!mounted) return;
+    final certo = await _executar(() => ref.read(devedoresApiProvider).desfazer(journalId));
+    if (!mounted) return;
+    if (certo) _avisar('Desfeito');
   }
 
   Future<DateTime?> _escolherData(DateTime atual, DateTime primeira, DateTime ultima) {

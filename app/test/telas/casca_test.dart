@@ -1223,6 +1223,9 @@ void main() {
 
       expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
       expect(find.text('Desfeito'), findsOneWidget);
+      // E o saldo volta: o detalhe é relido depois do journal.
+      final desfez = api.chamadas.indexOf('POST /journal/j-1/desfazer');
+      expect(api.chamadas.sublist(desfez), contains('GET /devedores/dev-1'));
     });
 
     Future<void> pagarCem(WidgetTester tester) async {
@@ -1257,9 +1260,17 @@ void main() {
       await tester.tap(find.text('Desfazer'));
       await tester.pump();
 
-      expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
+      // Na fila: o desfazer espera a quitação terminar, e não cruza com ela.
+      expect(api.chamadas, isNot(contains('POST /journal/j-1/desfazer')));
       quitar.complete();
       await tester.pumpAndSettle();
+
+      final quitou = api.chamadas.indexOf('POST /devedores/dev-1/quitar');
+      final desfez = api.chamadas.indexOf('POST /journal/j-1/desfazer');
+      expect(desfez, greaterThan(quitou));
+      // O último aviso conta o que aconteceu por último, e o detalhe é relido depois dele.
+      expect(find.text('Desfeito'), findsOneWidget);
+      expect(api.chamadas.sublist(desfez), contains('GET /devedores/dev-1'));
     });
 
     testWidgets('RN-120 — "Desfazer" tocado já no Início desfaz e avisa', (tester) async {
