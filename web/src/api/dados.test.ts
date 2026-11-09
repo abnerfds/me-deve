@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { criarDivida, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
+import { apagarDivida, criarDivida, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
 
 const pagina = (ids: string[], cursor: string | null) =>
   new Response(JSON.stringify({ devedores: ids.map((id) => ({ id })), proximo_cursor: cursor, quantidade_quitados: 2 }), { status: 200 });
@@ -37,11 +37,15 @@ describe('dados', () => {
     await quitar({ devedor: 'p 1' });
     await quitar({ divida: 'd 1' });
     await desfazer('j 1');
+    await renomearDevedor('p 1', 'Zé');
+    await apagarDivida('d 1');
     expect(espiao.mock.calls.map(([c, o]) => `${o?.method} ${c}`)).toEqual([
       'POST /devedores/p%201/pagamentos',
       'POST /devedores/p%201/quitar',
       'POST /dividas/d%201/quitar',
       'POST /journal/j%201/desfazer',
+      'PATCH /devedores/p%201',
+      'DELETE /dividas/d%201',
     ]);
   });
 });

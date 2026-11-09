@@ -58,3 +58,13 @@ export function quitar(alvo: { devedor: string } | { divida: string }): Promise<
 export function desfazer(journalId: string): Promise<void> {
   return chamar<void>(`/journal/${encodeURIComponent(journalId)}/desfazer`, 'POST');
 }
+
+/** `4e` — corrige o nome em todas as dívidas da pessoa, contando as quitadas. */
+export function renomearDevedor(id: string, nome: string): Promise<Detalhe> {
+  return chamar<Detalhe>(`/devedores/${encodeURIComponent(id)}`, 'PATCH', { nome });
+}
+
+/** `4c` — apagar não tem "Desfazer" (RN-123): por isso a confirmação diz o que se perde. */
+export function apagarDivida(id: string): Promise<void> {
+  return chamar<void>(`/dividas/${encodeURIComponent(id)}`, 'DELETE');
+}

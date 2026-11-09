@@ -6,8 +6,9 @@ import { useFaixa } from '../componentes/useFaixa';
 import { Detalhe } from './Detalhe';
 import { Carregando, ErroDoServidor } from './Estados';
 import { SEM_INTERNET } from '../api/sessao';
-import { reais } from '../formato';
+import { plural, reais } from '../formato';
 import { NovaDivida } from './NovaDivida';
+import { Apagar, Menu, Renomear } from './MaisAcoes';
 import { Pagamento } from './Pagamento';
 import { Quitar } from './Quitar';
 import { Toast } from './Toast';
@@ -28,7 +29,9 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [semInternet, setSemInternet] = useState(!navigator.onLine);
   /** O modal aberto; `null` com nenhum. Em `quitar`, `'tudo'` ou o id da dívida. */
-  const [modal, setModal] = useState<'nova' | 'pagar' | { quitar: string } | null>(null);
+  const [modal, setModal] = useState<'nova' | 'pagar' | 'menu' | 'renomear' | { quitar: string } | { apagar: string } | null>(null);
+  /** As dívidas abertas na lista do painel. */
+  const [abertas, setAbertas] = useState<Record<string, boolean>>({});
   const [detalhe, setDetalhe] = useState<DadosDoDetalhe | null>(null);
   const [toast, setToast] = useState('');
   /** O journal da última ação: o "Desfazer" do toast (RN-120). */
@@ -37,6 +40,8 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const avisar = (mensagem: string, desfazivel: string | null = null) => (setToast(mensagem), setJournal(desfazivel));
   /** Sobe a cada escrita: a lista e o painel leem de novo, sem o esqueleto piscar. */
   const [versao, setVersao] = useState(0);
+
+  useEffect(() => setAbertas({}), [selecionado]);
 
   useEffect(() => {
     if (!selecionado) return setDetalhe(null);
@@ -121,10 +126,13 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   // ponytail: provisório — Quitados, Resumo e Ajustes entram nas próximas telas.
   else conteudo = <p>Tela “{aba}” ainda não implementada.</p>;
 
-  // ponytail: o menu, editar e apagar entram nas próximas telas.
+  // ponytail: Editar dívida entra na próxima tela.
   const nada = () => undefined;
   // Sem internet dá pra consultar, não dá pra anotar.
-  const escrever = (abrir: () => void) => () => (semInternet ? avisar(SEM_INTERNET) : abrir());
+  const escrever =
+    <A extends unknown[]>(abrir: (...a: A) => void) =>
+    (...a: A) =>
+      semInternet ? avisar(SEM_INTERNET) : abrir(...a);
 
   /** Depois de pagar ou quitar: o painel já vem atualizado na resposta; a lista é lida de novo. */
   function depoisDeAbater(r: PagamentoRegistrado, mensagem: (aindaDeve: boolean) => string) {
@@ -151,15 +159,17 @@ export function Logado({ perfil }: { perfil: Perfil }) {
     detalhe && detalhe.id === selecionado && detalhe.dividas.some((d) => !d.quitada_em) ? (
       <Detalhe
         detalhe={detalhe}
+        abertas={abertas}
+        alternar={(id) => setAbertas((a) => ({ ...a, [id]: !a[id] }))}
         fechar={() => setSelecionado(null)}
-        abrirMenu={nada}
+        abrirMenu={() => setModal('menu')}
         registrarPagamento={escrever(() => setModal('pagar'))}
         quitar={escrever(() => {
           const abertas = detalhe.dividas.filter((d) => !d.quitada_em);
           setModal({ quitar: abertas.length > 1 ? 'tudo' : abertas[0].id });
         })}
         editar={nada}
-        apagar={nada}
+        apagar={escrever((d) => setModal({ apagar: d.id }))}
         cobrar={() => {
           // A mensagem vem pronta da API, a mesma do app: o envio é de quem cobra.
           window.open('https://wa.me/?text=' + encodeURIComponent(detalhe.mensagem_de_cobranca), '_blank', 'noopener');
@@ -213,7 +223,49 @@ export function Logado({ perfil }: { perfil: Perfil }) {
         }
       />
     )}
-    {modal && typeof modal === 'object' && detalhe && (
+    {modal === 'menu' && detalhe && (
+      <Menu
+        detalhe={detalhe}
+        fechar={() => setModal(null)}
+        escolher={(acao) => {
+          const abertasDaPessoa = detalhe.dividas.filter((d) => !d.quitada_em);
+          setModal(null);
+          if (semInternet && acao !== 'mostrar-dividas') return avisar(SEM_INTERNET);
+          if (acao === 'renomear') setModal('renomear');
+          else if (acao === 'quitar') setModal({ quitar: abertasDaPessoa.length > 1 ? 'tudo' : abertasDaPessoa[0].id });
+          else if (acao === 'apagar') setModal({ apagar: abertasDaPessoa[0].id });
+          else if (acao === 'mostrar-dividas') setAbertas({ [abertasDaPessoa[0].id]: true });
+        }}
+      />
+    )}
+    {modal === 'renomear' && detalhe && dados && (
+      <Renomear
+        detalhe={detalhe}
+        outrosNomes={dados.devedores.map((d) => d.nome)}
+        fechar={() => setModal(null)}
+        aoRenomear={(d) => {
+          setModal(null);
+          setDetalhe(d);
+          setVersao((v) => v + 1);
+          avisar(`Agora é ${d.nome} em ${plural(d.dividas.length, 'dívida', 'dívidas')}`);
+        }}
+      />
+    )}
+    {modal && typeof modal === 'object' && 'apagar' in modal && detalhe && (
+      <Apagar
+        divida={detalhe.dividas.find((d) => d.id === modal.apagar)!}
+        pessoa={detalhe.nome}
+        fechar={() => setModal(null)}
+        aoApagar={() => {
+          setModal(null);
+          // Era a última dívida em aberto: a pessoa sai da lista, e o painel fecha.
+          if (detalhe.dividas.filter((d) => !d.quitada_em).length === 1) setSelecionado(null);
+          setVersao((v) => v + 1);
+          avisar('Dívida apagada');
+        }}
+      />
+    )}
+    {modal && typeof modal === 'object' && 'quitar' in modal && detalhe && (
       <Quitar
         detalhe={detalhe}
         alvo={modal.quitar}

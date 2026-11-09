@@ -323,4 +323,92 @@ describe('App logado', () => {
     expect(screen.getByText('Sem internet. Tente de novo quando a conexão voltar.')).toBeInTheDocument();
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
   });
+
+  it('menu ⋯: renomear avisa com o nome novo; "Editar ou apagar uma dívida" abre a primeira', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const duas = detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' });
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(duas);
+    vi.spyOn(dados, 'renomearDevedor').mockResolvedValue({ ...duas, nome: 'Rafael Moura' });
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Editar ou apagar uma dívida/ }));
+    expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(1);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Renomear pessoa/ }));
+    await userEvent.clear(screen.getByLabelText('Novo nome'));
+    await userEvent.type(screen.getByLabelText('Novo nome'), 'Rafael Moura');
+    await userEvent.click(screen.getByRole('button', { name: 'Renomear' }));
+    expect(await screen.findByText('Agora é Rafael Moura em 2 dívidas')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /encerra as 2 dívidas/ }));
+    expect(screen.getByRole('heading', { name: 'Marcar tudo como quitado?' })).toBeInTheDocument();
+  });
+
+  it('menu ⋯ de uma dívida: apagar a última fecha o painel; quitar e editar', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'apagarDivida').mockResolvedValue();
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Marcar como quitada/ }));
+    expect(screen.getByRole('heading', { name: 'Marcar como quitado?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Editar dívida/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Apagar dívida/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar dívida' }));
+    expect(await screen.findByText('Dívida apagada')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
+
+  it('apagar uma entre várias mantém o painel; sem internet o menu avisa', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' }));
+    vi.spyOn(dados, 'apagarDivida').mockResolvedValue();
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    const [primeira] = await screen.findAllByRole('button', { expanded: false });
+    await userEvent.click(primeira);
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar dívida' }));
+    expect(await screen.findByText('Dívida apagada')).toBeInTheDocument();
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    act(() => void window.dispatchEvent(new Event('offline')));
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Renomear pessoa/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Sem internet. Tente de novo quando a conexão voltar.')).toBeInTheDocument();
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+  });
+
+  it('menu, renomear e apagar fecham sem fazer nada', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const apagar = vi.spyOn(dados, 'apagarDivida');
+    const renomear = vi.spyOn(dados, 'renomearDevedor');
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Renomear pessoa/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Apagar dívida/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(apagar).not.toHaveBeenCalled();
+    expect(renomear).not.toHaveBeenCalled();
+  });
 });

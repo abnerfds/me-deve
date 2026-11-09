@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,11 @@ import { Detalhe } from './Detalhe';
 
 function montar(dados: Dados) {
   const props = { fechar: vi.fn(), abrirMenu: vi.fn(), registrarPagamento: vi.fn(), quitar: vi.fn(), cobrar: vi.fn(), editar: vi.fn(), apagar: vi.fn() };
-  render(<Detalhe detalhe={dados} {...props} />);
+  function ComEstado() {
+    const [abertas, setAbertas] = useState<Record<string, boolean>>({});
+    return <Detalhe detalhe={dados} abertas={abertas} alternar={(id) => setAbertas((a) => ({ ...a, [id]: !a[id] }))} {...props} />;
+  }
+  render(<ComEstado />);
   return props;
 }
 

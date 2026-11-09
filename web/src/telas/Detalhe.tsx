@@ -1,10 +1,12 @@
-import { useState } from 'react';
 import type { Detalhe as DadosDoDetalhe, Divida } from '../api/dados';
 import { dataDaApi, ddmm, diasAte, partes, plural, prazo } from '../formato';
 import './detalhe.css';
 
 type Props = {
   detalhe: DadosDoDetalhe;
+  /** Quais dívidas estão abertas na lista do painel — o menu ⋯ também abre uma. */
+  abertas: Record<string, boolean>;
+  alternar: (id: string) => void;
   fechar: () => void;
   abrirMenu: () => void;
   registrarPagamento: () => void;
@@ -38,8 +40,7 @@ function Pagamentos({ divida, pequeno }: { divida: Divida; pequeno?: boolean }) 
 }
 
 /** Painel "Detalhe" de `design/Me Deve Web v2.dc.html` (`1h`, `7b`). */
-export function Detalhe({ detalhe, fechar, abrirMenu, registrarPagamento, quitar, cobrar, editar, apagar }: Props) {
-  const [abertas, setAbertas] = useState<Record<string, boolean>>({});
+export function Detalhe({ detalhe, abertas, alternar, fechar, abrirMenu, registrarPagamento, quitar, cobrar, editar, apagar }: Props) {
   const dividas = detalhe.dividas.filter((d) => !d.quitada_em).sort((a, b) => (a.emprestado_em < b.emprestado_em ? -1 : 1));
   const multi = dividas.length > 1;
   const d0 = dividas[0];
@@ -115,7 +116,7 @@ export function Detalhe({ detalhe, fechar, abrirMenu, registrarPagamento, quitar
             const vence = d.vence_em ? (p.atraso ? ' · era pra ' : ' · até ') + ddmm(dataDaApi(d.vence_em)) : '';
             return (
               <div key={d.id} className="detalhe__divida">
-                <button type="button" className="detalhe__alternar" aria-expanded={aberta} onClick={() => setAbertas((a) => ({ ...a, [d.id]: !a[d.id] }))}>
+                <button type="button" className="detalhe__alternar" aria-expanded={aberta} onClick={() => alternar(d.id)}>
                   <span className="detalhe__divida-textos">
                     <span className="detalhe__divida-titulo">{tituloDa(d)}</span>
                     <span className="detalhe__divida-sub">Emprestei {d.valor_formatado} em {ddmm(dataDaApi(d.emprestado_em))}{vence}</span>
