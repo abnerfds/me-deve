@@ -37,6 +37,7 @@ import 'package:medeve/estado/tema.dart';
 import 'package:medeve/telas/casca.dart';
 
 import '../apoio/fixtures.dart';
+import '../apoio/semantica.dart';
 import '../flutter_test_config.dart';
 import 'package:medeve/design/componentes/campos.dart';
 import 'package:medeve_api/api.dart' show Perfil;
@@ -138,6 +139,9 @@ class AnunciosDeTeste extends Anuncios {
   int descartes = 0;
   bool temIntersticial = true;
 
+  /// `52a` — segura o "fechar" do anúncio, para ver o que a tela faz enquanto ele cobre tudo.
+  Completer<void>? fechar;
+
   @override
   Future<void> preparar() async {
     preparos++;
@@ -153,6 +157,7 @@ class AnunciosDeTeste extends Anuncios {
   @override
   Future<bool> mostrarIntersticial() async {
     intersticiais++;
+    await fechar?.future;
     return temIntersticial;
   }
 
@@ -1222,7 +1227,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
-      expect(find.text('Desfeito'), findsOneWidget);
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
       // E o saldo volta: o detalhe é relido depois do journal.
       final desfez = api.chamadas.indexOf('POST /journal/j-1/desfazer');
       expect(api.chamadas.sublist(desfez), contains('GET /devedores/dev-1'));
@@ -1269,7 +1274,7 @@ void main() {
       final desfez = api.chamadas.indexOf('POST /journal/j-1/desfazer');
       expect(desfez, greaterThan(quitou));
       // O último aviso conta o que aconteceu por último, e o detalhe é relido depois dele.
-      expect(find.text('Desfeito'), findsOneWidget);
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
       expect(api.chamadas.sublist(desfez), contains('GET /devedores/dev-1'));
     });
 
@@ -1292,7 +1297,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
-      expect(find.text('Desfeito'), findsOneWidget);
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
       expect(tester.takeException(), isNull);
       // E o Início lê de novo: com o saldo de antes do desfazer na tela, ele mentia.
       final depois = api.chamadas.sublist(api.chamadas.indexOf('POST /journal/j-1/desfazer'));
@@ -1350,7 +1355,7 @@ void main() {
       final antesDaResposta = api.chamadas.length;
       desfazer.complete();
       await tester.pumpAndSettle();
-      expect(find.text('Desfeito'), findsOneWidget);
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
       expect(api.chamadas.sublist(antesDaResposta), contains('GET /devedores'));
     });
 
@@ -1422,6 +1427,72 @@ void main() {
       expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
     });
 
+    Map<String, dynamic> pagamentoDesfazivel(DateTime expiraEm) => {
+      'id': 'p-1',
+      'valor_centavos': 10000,
+      'valor_formatado': r'R$ 100,00',
+      'pago_em': '2026-08-27',
+      'saldo_apos_centavos': 35000,
+      'saldo_apos_formatado': r'R$ 350,00',
+      'desfeito': false,
+      'origem': 'manual',
+      'desfazer': {'journal_id': 'j-1', 'expira_em': expiraEm.toUtc().toIso8601String()},
+    };
+
+    testWidgets('`52c` — o "Desfazer" da linha chama o journal e avisa', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /devedores/dev-1',
+          200,
+          detalhe(
+            saldo: 35000,
+            dividas: [
+              divida(
+                saldo: 35000,
+                pagamentos: [pagamentoDesfazivel(DateTime.utc(2026, 8, 27, 13, 35))],
+              ),
+            ],
+          ),
+        )
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
+      expect(find.text('Pagamento desfeito'), findsOneWidget);
+    });
+
+    testWidgets('`52c` — fechada a janela de 5 minutos, a linha relê e perde o botão', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final daqui = DateTime.now().add(const Duration(minutes: 1));
+      final api = apiComInicio()
+        ..responder(
+          'GET /devedores/dev-1',
+          200,
+          detalhe(
+            saldo: 35000,
+            dividas: [
+              divida(saldo: 35000, pagamentos: [pagamentoDesfazivel(daqui)]),
+            ],
+          ),
+        );
+
+      await abrirDetalhe(tester, api);
+      final leituras = api.chamadas.where((c) => c == 'GET /devedores/dev-1').length;
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(
+        api.chamadas.where((c) => c == 'GET /devedores/dev-1').length,
+        leituras + 1,
+        reason: 'a tela relê quando a janela fecha',
+      );
+    });
+
     testWidgets('RN-121 — "Desfazer" fora do prazo, já no Início, também avisa', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
@@ -1441,7 +1512,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
-      expect(find.text('Desfeito'), findsNothing);
+      expect(find.text('Pagamento desfeito'), findsNothing);
     });
 
     testWidgets('RN-121 — "Desfazer" fora do prazo avisa, em vez de sumir', (tester) async {
@@ -3807,6 +3878,43 @@ void main() {
       // Só no terceiro, e depois da ação: o anúncio nunca é pedido antes de anotar.
       expect(anuncios.intersticiais, 1);
       expect(find.text('Registrar pagamento'), findsOneWidget);
+    });
+
+    testWidgets('`52a` — o toast do pagamento só aparece quando o anúncio fecha', (tester) async {
+      // Contando por baixo do anúncio, o "Desfazer" sumia antes de a pessoa vê-lo.
+      usarFrameDoDesign(tester);
+      final anuncios = AnunciosDeTeste()..fechar = Completer<void>();
+      final api = apiComInicio();
+      for (var i = 0; i < 3; i++) {
+        api
+          ..responder('GET /devedores/dev-1', 200, detalhe())
+          ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+          ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+          ..responder('GET /devedores', 200, lista);
+      }
+
+      await tester.pumpWidget(montar(api, anuncios: anuncios).arvore);
+      await tester.pumpAndSettle();
+      for (var i = 1; i <= 3; i++) {
+        await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Registrar pagamento'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).first, '1000');
+        await tester.pump();
+        await tester.tap(find.text('Confirmar pagamento'));
+        await tester.pumpAndSettle();
+        if (i < 3) {
+          await tester.tap(find.bySemanticsLabel('Voltar'));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      expect(anuncios.intersticiais, 1);
+      expect(find.text('Desfazer'), findsNothing, reason: 'o anúncio ainda cobre a tela');
+      anuncios.fechar!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Desfazer'), findsOneWidget);
     });
 
     testWidgets('RN-152 — assinante não carrega nem faixa nem intersticial', (tester) async {

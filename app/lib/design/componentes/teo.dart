@@ -1006,10 +1006,21 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
 
   Timer? _relogio;
 
+  /// `52b` — o tempo do toast só conta com ele à vista. Com o app coberto (anúncio intersticial,
+  /// tela bloqueada, outro app), o relógio para; na volta, recomeça cheio. Contando por baixo do
+  /// anúncio, o "Desfazer" sumia antes de a pessoa vê-lo.
+  late final AppLifecycleListener _ciclo;
+
   @override
   void initState() {
     super.initState();
     _animacao.forward();
+    _contar();
+    _ciclo = AppLifecycleListener(onHide: () => _relogio?.cancel(), onShow: _contar);
+  }
+
+  void _contar() {
+    _relogio?.cancel();
     _relogio = Timer(widget.duracao, _sair);
   }
 
@@ -1017,6 +1028,7 @@ class _ToastDoTeoState extends State<ToastDoTeo> with SingleTickerProviderStateM
   void dispose() {
     // O toast pode sair antes da hora — quando a tela troca, por exemplo. O timer vai junto.
     _relogio?.cancel();
+    _ciclo.dispose();
     _animacao.dispose();
     super.dispose();
   }

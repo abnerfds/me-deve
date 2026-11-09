@@ -101,7 +101,9 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 244 → 243: o `if (!mounted) return;` de `_aoMudarForaDoDetalhe` saiu com ela — a casca passou a
 #: ouvir o sinal `dadosMudaramProvider` em vez de receber o aviso do detalhe.
-TETO_DE_DISPENSAS = 243
+#:
+#: 243 → 244: o construtor `const` de `PilulaDeAcao` (`52c`), a forma dispensada.
+TETO_DE_DISPENSAS = 244
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
@@ -127,7 +129,11 @@ TETO_DE_DISPENSAS = 243
 #: 230 → 235: `LembretesDoAndroid.bloqueadas`, que só repassa o `areNotificationsEnabled` do
 #: plugin. O que Ajustes faz com a resposta — interruptor desligado, aviso, releitura na volta
 #: ao app — tem teste em `casca_test.dart`.
-TETO_DE_LINHAS_IGNORADAS = 235
+#:
+#: 235 → 241: `AnunciosDoAdMob.mostrarIntersticial` passou a esperar o anúncio **fechar**
+#: (`52a`), com o `Completer` ligado aos dois callbacks do SDK. O que a tela faz com a espera —
+#: o toast do pagamento só depois do anúncio — tem teste em `casca_test.dart`.
+TETO_DE_LINHAS_IGNORADAS = 241
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:

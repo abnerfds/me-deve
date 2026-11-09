@@ -246,6 +246,28 @@ void main() {
     );
   });
 
+  testWidgets('52c — o "Desfazer" na linha do pagamento recém-anotado', (tester) async {
+    final devedor = carlosComUmaDivida;
+    devedor.dividas.first.pagamentos.first.desfazer = AcaoDesfazivel(
+      journalId: 'j-1',
+      expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+    );
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: devedor,
+        hoje: DateTime(2026, 8, 27),
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+        aoDesfazerPagamento: (_) {},
+      ),
+      '52c-desfazer-na-linha',
+    );
+  });
+
   testWidgets('47a — detalhe com a linha de acompanhamento', (tester) async {
     await retratar(
       tester,

@@ -81,6 +81,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         _falhasSeguidas = 0;
       });
       if (lido == null) unawaited(_aplicarQuandoChegar(acompanhamento));
+      if (detalhe != null) _vigiarAJanelaDoDesfazer(detalhe);
     } catch (bruto) {
       if (!mounted) return;
       setState(() {
@@ -164,7 +165,37 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     return feito == true;
   }
 
-  void _avisar(String mensagem, {String? journalId}) {
+  /// `52c` — o "Desfazer" da linha some quando a janela de 5 minutos fecha: relê o detalhe na
+  /// hora em que o primeiro vence, e o servidor já o devolve sem desfazer.
+  Timer? _janela;
+
+  void _vigiarAJanelaDoDesfazer(DetalheDoDevedor detalhe) {
+    _janela?.cancel();
+    final vencimentos = [
+      for (final d in detalhe.dividas)
+        for (final p in d.pagamentos)
+          if (p.desfazer case final desfazer?) desfazer.expiraEm.difference(DateTime.now()),
+    ]..removeWhere((falta) => falta <= Duration.zero);
+    if (vencimentos.isEmpty) return;
+    vencimentos.sort();
+    _janela = Timer(
+      vencimentos.first,
+      () => unawaited(
+        _comRetorno<bool>(() async {
+          await _carregar();
+          return true;
+        }),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _janela?.cancel();
+    super.dispose();
+  }
+
+  void _avisar(String mensagem, {String? journalId, String feito = 'Desfeito'}) {
     // O aviso vai para o `Overlay` da raiz: desenhado aqui, ele ficava atrás de `11d` — e o
     // "Desfazer" de RN-120 era invisível para quem registrou o pagamento de dentro da edição.
     ref
@@ -173,7 +204,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           context,
           mensagem,
           journalId: journalId,
-          aoDesfazer: journalId == null ? null : _desfazedor(journalId),
+          aoDesfazer: journalId == null ? null : _desfazedor(journalId, feito: feito),
         );
   }
 
@@ -188,7 +219,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   /// A tela só entra para travar: com ela aberta, o desfazer espera a ação em voo terminar e
   /// segura o rodapé até o detalhe novo chegar. Senão, o rodapé ficava ativo sobre o saldo de
   /// antes, e uma quitação em voo cruzava com ele.
-  VoidCallback _desfazedor(String journalId) {
+  VoidCallback _desfazedor(String journalId, {String feito = 'Desfeito'}) {
     final sessao = ref.read(sessaoProvider);
     final conta = ref.read(contaApiProvider);
     final api = ref.read(devedoresApiProvider);
@@ -202,7 +233,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       final trava = mounted ? _travar() : null;
       try {
         await sessao.comRenovacao(() => api.desfazer(journalId), conta);
-        avisos.mostrarNo(raiz, 'Desfeito');
+        avisos.mostrarNo(raiz, feito);
         // Esta tela, ainda aberta, relê dentro da trava; o sinal leva os outros (o Início, ou
         // outro detalhe da mesma pessoa) a ler de novo — e esbarra na trava daqui, sem repetir.
         if (mounted) await _carregar();
@@ -278,6 +309,8 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     _avisar(
       'Pagamento de ${formatarDinheiro(feito.valorCentavos)} anotado',
       journalId: feito.resposta.desfazer.journalId,
+      // `52c` — o mesmo texto do "Desfazer" da linha.
+      feito: 'Pagamento desfeito',
     );
   }
 
@@ -718,6 +751,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           acompanhamento: _acompanhamento,
           // As folhas de `47c`, `47e` e `47f` entram na próxima rodada.
           aoTocarAcompanhamento: () {},
+          aoDesfazerPagamento: (journalId) => _desfazedor(journalId, feito: 'Pagamento desfeito')(),
         ),
       ],
     );

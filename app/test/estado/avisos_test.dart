@@ -142,4 +142,37 @@ void main() {
     expect(find.text('Desfeito'), findsOneWidget);
     const Avisos().esconder();
   });
+
+  testWidgets('`52b` — o tempo do toast para com o app coberto e recomeça cheio na volta', (
+    tester,
+  ) async {
+    var fechou = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ToastDoTeo(
+            mensagem: 'Pagamento de R\$ 100,00 anotado',
+            rotuloDaAcao: 'Desfazer',
+            aoTocarNaAcao: () {},
+            aoFechar: () => fechou++,
+          ),
+        ),
+      ),
+    );
+
+    // Um anúncio cobre o app por 20 segundos: o toast não conta esse tempo.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(seconds: 20));
+    expect(fechou, 0);
+
+    // De volta, os 6 segundos recomeçam inteiros.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 5));
+    expect(fechou, 0);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(fechou, 1);
+  });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/dinheiro.dart';
 import 'package:medeve/design/componentes/acompanhamento.dart';
+import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
@@ -208,6 +209,7 @@ Widget tela(
   VoidCallback? aoQuitar,
   EstadoDoAcompanhamento? acompanhamento,
   VoidCallback? aoTocarAcompanhamento,
+  ValueChanged<String>? aoDesfazerPagamento,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -221,6 +223,7 @@ Widget tela(
       aoQuitar: aoQuitar ?? () {},
       acompanhamento: acompanhamento,
       aoTocarAcompanhamento: aoTocarAcompanhamento,
+      aoDesfazerPagamento: aoDesfazerPagamento,
     ),
   );
 }
@@ -251,6 +254,68 @@ EstadoDoAcompanhamento estadoDe(Map<String, dynamic> json) =>
     EstadoDoAcompanhamento.fromJson(json)!;
 
 void main() {
+  group('52c — o "Desfazer" na própria linha do pagamento', () {
+    final janela = AcaoDesfazivel(journalId: 'j-9', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
+
+    testWidgets('o pagamento recente diz "agora" e traz o Desfazer; os outros, a data', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: TelaDetalhe(
+            devedor: devedor,
+            hoje: hoje,
+            aoVoltar: () {},
+            aoAbrirMenu: () {},
+            aoRegistrarPagamento: () {},
+            aoCobrarNoWhatsApp: () {},
+            aoQuitar: () {},
+            aoDesfazerPagamento: desfeitos.add,
+          ),
+        ),
+      );
+
+      expect(find.text(r'agora · sobrou R$ 450,00'), findsOneWidget);
+      expect(find.text(r'20/06 · sobrou R$ 550,00'), findsOneWidget);
+      expect(find.byType(PilulaDeAcao), findsOneWidget);
+      // O alvo tem 48 de altura, mesmo com a pílula desenhada em 32 (`12d`).
+      expect(tester.getSize(find.byType(PilulaDeAcao)).height, greaterThanOrEqualTo(48));
+
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      expect(desfeitos, ['j-9']);
+    });
+
+    testWidgets('sem quem desfaça, a linha não oferece o botão', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      await tester.pumpWidget(tela(devedor));
+      expect(find.byType(PilulaDeAcao), findsNothing);
+    });
+
+    testWidgets('em `7b`, a dívida que recebeu o pagamento abre sozinha', (tester) async {
+      usarFrameDoDesign(tester);
+      final antes = carlosComDuasDividas;
+      await tester.pumpWidget(tela(antes, aoDesfazerPagamento: (_) {}));
+      expect(find.byType(LinhaDePagamento), findsNothing);
+
+      final depois = carlosComDuasDividas;
+      depois.dividas.last.pagamentos = [
+        pagamento(id: 'p9', centavos: 1000, pagoEm: hoje, saldoAposCentavos: 2000)
+          ..desfazer = janela,
+      ];
+      await tester.pumpWidget(tela(depois, aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      expect(find.text(r'agora · sobrou R$ 20,00'), findsOneWidget);
+      expect(find.byType(PilulaDeAcao), findsOneWidget);
+    });
+  });
+
   group('47j — o que fica fixo e o que rola', () {
     Future<void> montarEm(WidgetTester tester, Size tamanho, {double escala = 1}) async {
       tester.view.physicalSize = tamanho;

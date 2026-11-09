@@ -424,7 +424,16 @@ class _Pilula extends StatelessWidget {
 
 /// Uma linha do histórico de pagamentos (`1h`).
 class LinhaDePagamento extends StatelessWidget {
-  const LinhaDePagamento({required this.valorFormatado, required this.detalhe, super.key});
+  const LinhaDePagamento({
+    required this.valorFormatado,
+    required this.detalhe,
+    this.aoDesfazer,
+    super.key,
+  });
+
+  /// `52c` — o pagamento recém-anotado traz o "Desfazer" na própria linha por 5 minutos: quem
+  /// perdeu o toast (anúncio, tela bloqueada, distração) ainda o acha aqui.
+  final VoidCallback? aoDesfazer;
 
   /// "+ R$ 100,00".
   final String valorFormatado;
@@ -434,30 +443,28 @@ class LinhaDePagamento extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      label: 'Pagamento de $valorFormatado, $detalhe',
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: context.cores.superficie,
-          borderRadius: Medidas.raioBlocoBorda,
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: context.cores.containerVerde,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
-            ),
-            const SizedBox(width: Medidas.espaco12),
-            Expanded(
+    final aoDesfazer = this.aoDesfazer;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: context.cores.superficie,
+        borderRadius: Medidas.raioBlocoBorda,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(color: context.cores.containerVerde, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: Icon(Icones.abatido.desenho, size: 18, color: context.cores.acao),
+          ),
+          const SizedBox(width: Medidas.espaco12),
+          Expanded(
+            child: Semantics(
+              container: true,
+              label: 'Pagamento de $valorFormatado, $detalhe',
+              excludeSemantics: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -471,8 +478,16 @@ class LinhaDePagamento extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+          if (aoDesfazer != null) ...[
+            const SizedBox(width: Medidas.espaco8),
+            PilulaDeAcao(
+              rotulo: 'Desfazer',
+              rotuloSemantico: 'Desfazer o pagamento de $valorFormatado',
+              aoTocar: aoDesfazer,
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -480,7 +495,7 @@ class LinhaDePagamento extends StatelessWidget {
 
 /// Um item da lista "Dívidas (2)" de `7b`.
 /// Um pagamento dentro da dívida aberta (`7b`).
-typedef PagamentoDaDivida = ({String valor, String detalhe});
+typedef PagamentoDaDivida = ({String valor, String detalhe, VoidCallback? aoDesfazer});
 
 class LinhaDeDivida extends StatelessWidget {
   const LinhaDeDivida({
@@ -606,7 +621,11 @@ class LinhaDeDivida extends StatelessWidget {
     return [
       const SizedBox(height: Medidas.espaco12),
       for (final pagamento in pagamentos) ...[
-        LinhaDePagamento(valorFormatado: pagamento.valor, detalhe: pagamento.detalhe),
+        LinhaDePagamento(
+          valorFormatado: pagamento.valor,
+          detalhe: pagamento.detalhe,
+          aoDesfazer: pagamento.aoDesfazer,
+        ),
         const SizedBox(height: Medidas.espaco8),
       ],
     ];

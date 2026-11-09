@@ -636,3 +636,64 @@ class AcaoDeLinha extends StatelessWidget {
     );
   }
 }
+
+/// `52c` — a pílula de contorno de uma ação dentro de uma linha: o "Desfazer" do pagamento.
+///
+/// 32 de altura desenhada, e 48 de alvo de verdade (`12d`): o desenho pode ser menor; a área,
+/// não.
+class PilulaDeAcao extends StatelessWidget {
+  const PilulaDeAcao({
+    required this.rotulo,
+    required this.rotuloSemantico,
+    required this.aoTocar,
+    super.key,
+  });
+
+  final String rotulo;
+
+  /// O que o TalkBack lê: "Desfazer" sozinho não diz o que desfaz.
+  final String rotuloSemantico;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = context.cores;
+    return Semantics(
+      container: true,
+      button: true,
+      label: rotuloSemantico,
+      excludeSemantics: true,
+      // O toque vive no nó: `excludeSemantics` apaga a ação do filho.
+      onTap: aoTocar,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+        child: Center(
+          widthFactor: 1,
+          child: AnelDeFoco.aoRedorDe(
+            raio: Medidas.raioPill,
+            child: Material(
+              color: Colors.transparent,
+              shape: StadiumBorder(
+                side: BorderSide(color: cores.borda, width: Medidas.bordaCampoRepouso),
+              ),
+              child: InkWell(
+                onTap: aoTocar,
+                customBorder: const StadiumBorder(),
+                child: SizedBox(
+                  height: 32,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Text(rotulo, style: Tipos.rotuloDaPilula.copyWith(color: cores.texto)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

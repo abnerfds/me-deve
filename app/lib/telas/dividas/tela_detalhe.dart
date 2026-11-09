@@ -29,6 +29,7 @@ class TelaDetalhe extends StatefulWidget {
     this.carregando = false,
     this.acompanhamento,
     this.aoTocarAcompanhamento,
+    this.aoDesfazerPagamento,
     super.key,
   });
 
@@ -49,6 +50,9 @@ class TelaDetalhe extends StatefulWidget {
   final EstadoDoAcompanhamento? acompanhamento;
   final VoidCallback? aoTocarAcompanhamento;
 
+  /// `52c` — o "Desfazer" na linha do pagamento, com o journal que ele desfaz.
+  final ValueChanged<String>? aoDesfazerPagamento;
+
   @override
   State<TelaDetalhe> createState() => _TelaDetalheState();
 }
@@ -56,6 +60,46 @@ class TelaDetalhe extends StatefulWidget {
 class _TelaDetalheState extends State<TelaDetalhe> {
   /// Qual dívida está aberta em `7b`. Nula quando nenhuma foi tocada ainda.
   String? _aberta;
+
+  @override
+  void initState() {
+    super.initState();
+    _abrirAComPagamentoNovo(null);
+  }
+
+  @override
+  void didUpdateWidget(TelaDetalhe antes) {
+    super.didUpdateWidget(antes);
+    _abrirAComPagamentoNovo(antes.devedor);
+  }
+
+  /// `52c` — em `7b`, a dívida que acabou de receber um pagamento abre sozinha, para o "Desfazer"
+  /// da linha estar à vista de quem perdeu o toast.
+  void _abrirAComPagamentoNovo(DetalheDoDevedor? antes) {
+    final jaDesfaziveis = {
+      for (final d in antes?.dividas ?? const <DividaLida>[])
+        for (final p in d.pagamentos)
+          if (p.desfazer != null) p.id,
+    };
+    for (final divida in widget.devedor.dividas) {
+      if (divida.pagamentos.any((p) => p.desfazer != null && !jaDesfaziveis.contains(p.id))) {
+        _aberta = divida.id;
+        return;
+      }
+    }
+  }
+
+  /// "agora · sobrou R$ 350,00" enquanto o pagamento pode ser desfeito; depois, a data.
+  String _detalheDoPagamento(PagamentoLido pagamento) {
+    final quando = pagamento.desfazer == null ? _diaEMes(pagamento.pagoEm) : 'agora';
+    return '$quando · sobrou ${pagamento.saldoAposFormatado}';
+  }
+
+  VoidCallback? _desfazerDe(PagamentoLido pagamento) {
+    final (desfazer, aoDesfazer) = (pagamento.desfazer, widget.aoDesfazerPagamento);
+    if (desfazer == null || aoDesfazer == null) return null;
+    return () => aoDesfazer(desfazer.journalId);
+  }
 
   DetalheDoDevedor get devedor => widget.devedor;
   DateTime get hoje => widget.hoje;
@@ -334,7 +378,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
           if (indice > 0) const SizedBox(height: Medidas.espaco8),
           LinhaDePagamento(
             valorFormatado: pagamento.valorFormatado,
-            detalhe: '${_diaEMes(pagamento.pagoEm)} · sobrou ${pagamento.saldoAposFormatado}',
+            detalhe: _detalheDoPagamento(pagamento),
+            aoDesfazer: _desfazerDe(pagamento),
           ),
         ],
     ];
@@ -375,7 +420,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         for (final pagamento in divida.pagamentos.where((p) => !p.desfeito))
           (
             valor: pagamento.valorFormatado,
-            detalhe: '${_diaEMes(pagamento.pagoEm)} · sobrou ${pagamento.saldoAposFormatado}',
+            detalhe: _detalheDoPagamento(pagamento),
+            aoDesfazer: _desfazerDe(pagamento),
           ),
       ],
       // `7b` — "Toque numa dívida para ver os pagamentos dela": abre e fecha aqui mesmo.
