@@ -1825,3 +1825,12 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   dívida em aberto); sem observação, a dívida é dita pelo valor e pela data. Quitados traz o
   cartão de quem a quitação acabou de pôr lá, com o desfazer, a janela e o mesmo controle de um
   desfazer por journal. A ordem do detalhe voltou a ser só pela data do empréstimo.
+- [x] AN72 [MÉDIA] O texto do cartão contava as dívidas abertas de agora; a quitação passa a guardar
+  quantas deixou em aberto (`abertas_depois`), e Quitados só mostra o cartão de quem ela pôs lá.
+- [x] AN73 [MÉDIA] Quitados não relia depois de um desfazer feito em outra tela; agora ouve o sinal.
+- [x] AN74 [BAIXA] Mexer num pagamento da quitação tirava a marca dos outros; a marca vale enquanto a
+  dívida do pagamento está quitada.
+- [x] AN75 [BAIXA] `has_any` com vários pagamentos e a ordem dos cartões de Quitados sem teste.
+- [x] AN76 [BAIXA] Em Quitados, dois cartões tinham botões com o mesmo nome no TalkBack.
+- [x] AN77 `52k` (versão nova do desenho): o cartão fica acima do "Já voltou pra mim"; o texto do
+  cartão prende as duas últimas palavras (`text-wrap:pretty`).

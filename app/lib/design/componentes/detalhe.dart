@@ -695,8 +695,13 @@ class CartaoDaQuitacao extends StatelessWidget {
     required this.titulo,
     required this.texto,
     required this.aoDesfazer,
+    this.rotuloDoBotao = 'Desfazer a quitação',
     super.key,
   });
+
+  /// O que o TalkBack lê no botão. Em Quitados vai o nome da pessoa: com dois cartões, os dois
+  /// botões diziam o mesmo.
+  final String rotuloDoBotao;
 
   /// "Você marcou as 2 dívidas como quitadas".
   final String titulo;
@@ -733,8 +738,10 @@ class CartaoDaQuitacao extends StatelessWidget {
                   children: [
                     Text(titulo, style: Tipos.tituloDaQuitacao.copyWith(color: cores.texto)),
                     const SizedBox(height: Medidas.espaco4),
+                    // `text-wrap:pretty` — as duas últimas palavras presas: sem isso, "nada." ou
+                    // "aqui." ficavam sozinhas na última linha.
                     Text(
-                      texto,
+                      texto.replaceFirst(RegExp(r' (?=\S+$)'), '\u00A0'),
                       style: Tipos.textoDaQuitacao.copyWith(color: cores.textoSecundario),
                     ),
                   ],
@@ -746,7 +753,7 @@ class CartaoDaQuitacao extends StatelessWidget {
             FaixaDoDesfazer(
               rotulo: 'Quitado agora',
               rotuloDoBotao: 'Desfazer quitação',
-              rotuloSemantico: 'Desfazer a quitação',
+              rotuloSemantico: rotuloDoBotao,
               aoTocar: aoDesfazer,
               respiroLateral: _respiro,
             ),

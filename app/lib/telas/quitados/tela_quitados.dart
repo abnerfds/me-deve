@@ -93,10 +93,23 @@ class TelaQuitados extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               CabecalhoDeTela(titulo: 'Quitados', aoVoltar: aoVoltar, circuloBranco: true),
+              // `52k` — o cartão vem antes de tudo, logo abaixo da barra (14 no artboard, 10 aqui
+              // pelos mesmos 4 do disco), e o total fica 12 abaixo dele: o total já conta a
+              // quitação, e volta se ela for desfeita.
+              if (_cartoes() case final cartoes when cartoes.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                // Vários cartões numa tela baixa: rolam no próprio lugar, sem empurrar o total
+                // para fora; sobrando espaço, aparecem inteiros.
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height / 2),
+                  child: SingleChildScrollView(child: Column(children: cartoes)),
+                ),
+              ],
               if (quitados.isNotEmpty) ...[
                 // 10, e não 14: a linha do cabeçalho mede 48 por causa do alvo de toque,
-                // e os 4 que sobram abaixo do disco já contam como respiro.
-                const SizedBox(height: 10),
+                // e os 4 que sobram abaixo do disco já contam como respiro. Depois do cartão
+                // da quitação, 12.
+                SizedBox(height: _cartoes().isEmpty ? 10 : Medidas.espaco12),
                 TopoDosQuitados(
                   totalFormatado: totalPagoFormatado,
                   centavos: totalPagoCentavos,
@@ -158,23 +171,23 @@ class TelaQuitados extends StatelessWidget {
       );
     }
 
-    return ListView(padding: EdgeInsets.zero, children: [..._cartoes(), ..._porMes()]);
+    return ListView(padding: EdgeInsets.zero, children: _porMes());
   }
 
-  /// `52k` — os cartões no topo da lista, o mais novo em cima: 6 entre eles e 14 até o mês.
+  /// `52k` — os cartões de quem acabou de entrar, o mais novo em cima, 6 entre eles.
   List<Widget> _cartoes() {
     final aoDesfazer = aoDesfazerQuitacao;
-    if (aoDesfazer == null || quitacoes.isEmpty) return const [];
+    if (aoDesfazer == null || estado != EstadoDoInicio.comDados) return const [];
     return [
-      for (final quitacao in quitacoes) ...[
+      for (final (indice, quitacao) in quitacoes.indexed) ...[
+        if (indice > 0) const SizedBox(height: 6),
         CartaoDaQuitacao(
           titulo: _tituloDoCartao(quitacao),
           texto: '${quitacao.nome} não te deve mais nada e acabou de entrar aqui.',
+          rotuloDoBotao: 'Desfazer a quitação de ${quitacao.nome}',
           aoDesfazer: () => aoDesfazer(quitacao.journalId),
         ),
-        const SizedBox(height: 6),
       ],
-      const SizedBox(height: 14),
     ];
   }
 

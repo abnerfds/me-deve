@@ -297,9 +297,11 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     ];
     if (quitadas.isEmpty) return null;
     // `52l` — o caso sai do resultado da ação: quantas ela quitou, e se sobrou dívida em aberto.
-    final abertas = devedor.dividas
-        .where((d) => statusDoTexto(d.status) != StatusVisual.quitada)
-        .length;
+    // Pelo que a ação deixou em aberto, guardado na hora: uma dívida anotada depois não muda o
+    // texto. Sem o número (quitação de antes de ele ser guardado), conta as de agora.
+    final abertas =
+        quitacao.abertasDepois ??
+        devedor.dividas.where((d) => statusDoTexto(d.status) != StatusVisual.quitada).length;
     final valor = quitacao.valorFormatado;
     final titulo = switch (quitadas) {
       [final so] =>

@@ -594,7 +594,7 @@ void main() {
         find.text(r'Você marcou a dívida de R$ 180,00, de 27/10, de Rafa, como quitada'),
         findsOneWidget,
       );
-      expect(find.text('Bia não te deve mais nada e acabou de entrar aqui.'), findsOneWidget);
+      expect(find.text('Bia não te deve mais nada e acabou de entrar\u00A0aqui.'), findsOneWidget);
       await tester.tap(find.text('Desfazer quitação').first);
       expect(desfeitos, ['j-Carlos do bar']);
     });

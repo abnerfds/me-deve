@@ -110,19 +110,24 @@ class _FluxoDeQuitadosState extends ConsumerState<FluxoDeQuitados> {
       await chamarApi(ref, () => ref.read(devedoresApiProvider).desfazer(journalId));
       saidos.feitos.add(journalId);
       avisos.mostrarNo(raiz, 'Desfeito');
+      _tirar(journalId);
+      // O sinal relê esta lista (e as abas): ver `build`.
       mudou.state++;
     } catch (bruto) {
       avisos.mostrarNo(raiz, FalhaNaTela.de(bruto).mensagem);
+      _tirar(journalId);
+      if (!mounted) return;
+      await _carregar();
     } finally {
       saidos.noAr.remove(journalId);
     }
-    _tirar(journalId);
-    if (!mounted) return;
-    await _carregar();
   }
 
   @override
   Widget build(BuildContext context) {
+    // RN-120 — um desfazer feito em outra tela (o detalhe aberto daqui, o toast da quitação):
+    // sem reler, a pessoa seguia listada como quitada, com o cartão de uma quitação desfeita.
+    ref.listen<int>(dadosMudaramProvider, (_, _) => unawaited(_carregar()));
     final lista = _lista;
     return TelaQuitados(
       estado: _estado,

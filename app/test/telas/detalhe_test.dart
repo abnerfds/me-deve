@@ -303,6 +303,9 @@ EstadoDoAcompanhamento estadoDe(Map<String, dynamic> json) =>
 String linhaDoPagamento(String data, String saldo) =>
     '$data · ${'sobrou $saldo'.replaceAll(' ', '\u00A0')}';
 
+/// `52h` — o texto do cartão prende as duas últimas palavras (`text-wrap:pretty`).
+String semViuva(String texto) => texto.replaceFirst(RegExp(r' (?=\S+$)'), '\u00A0');
+
 void main() {
   group('52c — o "Desfazer" na própria linha do pagamento', () {
     // As medidas de `52e` dependem da fonte: com a de quadrados do teste, a decisão de quebrar
@@ -620,8 +623,10 @@ void main() {
       expect(find.text('Você marcou as 2 dívidas como quitadas'), findsOneWidget);
       expect(
         find.text(
-          r'Os R$ 480,00 que faltavam viraram um pagamento de quitação em cada uma. '
-          'Carlos Silva não te deve mais nada.',
+          semViuva(
+            r'Os R$ 480,00 que faltavam viraram um pagamento de quitação em cada uma. '
+            'Carlos Silva não te deve mais nada.',
+          ),
         ),
         findsOneWidget,
       );
@@ -639,8 +644,10 @@ void main() {
       expect(find.text("Você marcou 'Conserto do carro' como quitada"), findsOneWidget);
       expect(
         find.text(
-          r'Os R$ 450,00 que faltavam viraram um pagamento de quitação nessa dívida. '
-          '1 dívida continua em aberto.',
+          semViuva(
+            r'Os R$ 450,00 que faltavam viraram um pagamento de quitação nessa dívida. '
+            '1 dívida continua em aberto.',
+          ),
         ),
         findsOneWidget,
       );
@@ -657,8 +664,10 @@ void main() {
       expect(find.text("Você marcou 'Conserto do carro' como quitada"), findsOneWidget);
       expect(
         find.text(
-          r'Os R$ 450,00 que faltavam viraram um pagamento de quitação. '
-          'Carlos Silva não te deve mais nada.',
+          semViuva(
+            r'Os R$ 450,00 que faltavam viraram um pagamento de quitação. '
+            'Carlos Silva não te deve mais nada.',
+          ),
         ),
         findsOneWidget,
       );
@@ -679,7 +688,19 @@ void main() {
         find.text(r'Você marcou a dívida de R$ 600,00, de 02/06 como quitada'),
         findsOneWidget,
       );
-      expect(find.textContaining('2 dívidas continuam em aberto.'), findsOneWidget);
+      expect(find.textContaining('2 dívidas continuam em'), findsOneWidget);
+    });
+
+    testWidgets('`52l` — vale o que a quitação deixou em aberto, não o que há agora', (
+      tester,
+    ) async {
+      // Quitou tudo e, dentro da janela, anotou uma dívida nova: a ação não deixou nada aberto.
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'})..quitacaoRecente!.abertasDepois = 0;
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(find.textContaining('Carlos Silva não te deve mais'), findsOneWidget);
+      expect(find.textContaining('continua em'), findsNothing);
     });
 
     testWidgets('sem quitação recente, ou sem quem desfaça, não há cartão', (tester) async {
