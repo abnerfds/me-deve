@@ -15,6 +15,7 @@ import { Exportar, type PessoaExportavel } from './Exportar';
 import { Historico } from './Historico';
 import { Quitados } from './Quitados';
 import { Resumo } from './Resumo';
+import { Teo } from './Teo';
 import { Apagar, Menu, Renomear } from './MaisAcoes';
 import { Pagamento } from './Pagamento';
 import { Quitar } from './Quitar';
@@ -54,6 +55,7 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
   const [historico, setHistorico] = useState<DadosDoDetalhe | null>(null);
   /** O nome que "Anotar nova dívida" do histórico já deixa escrito. */
   const [nomeDaNova, setNomeDaNova] = useState('');
+  const [teoAberto, setTeoAberto] = useState(false);
   /** As dívidas abertas na lista do painel. */
   const [abertas, setAbertas] = useState<Record<string, boolean>>({});
   const [detalhe, setDetalhe] = useState<DadosDoDetalhe | null>(null);
@@ -91,10 +93,10 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
 
   // Esc fecha o que está por cima: o modal (ele mesmo cuida disso) ou, sem modal, o painel.
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && !modal && setSelecionado(null);
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && !modal && !teoAberto && setSelecionado(null);
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
-  }, [modal]);
+  }, [modal, teoAberto]);
 
   const carregar = useCallback(() => {
     setEstado('carregando');
@@ -276,7 +278,7 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
       semInternet={semInternet}
       verAtrasados={() => (irAba('inicio'), setFiltro(atrasadas ? 'atrasados' : 'todos'))}
       abrirNova={() => abrirNova()}
-      abrirTeo={() => undefined}
+      abrirTeo={() => setTeoAberto(true)}
       novaComTexto={!(larga && comDetalhe && w < 1440) && !(media && w < 860)}
       busca={<Busca valor={busca} mudar={setBusca} />}
       alternarBusca={() => (setBuscaAberta((a) => !a), buscaAberta && setBusca(''))}
@@ -387,6 +389,26 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
         verAberto={() => (setHistorico(null), irAba('inicio'), setSelecionado(historico.id))}
         novaDivida={() => (setHistorico(null), abrirNova(historico.nome))}
         compartilhar={() => (setHistorico(null), abrirExportar({ formato: 'pdf', pessoas: [historico.id] }))}
+      />
+    )}
+    {teoAberto && dados && (
+      <Teo
+        pro={perfil.pro}
+        nomeDoUsuario={perfil.nome}
+        pessoas={dados.devedores.map((d) => d.nome)}
+        estreita={estreita}
+        fechar={() => setTeoAberto(false)}
+        avisar={avisar}
+        mudou={() => setVersao((v) => v + 1)}
+        assinar={() => setModal('assinar')}
+        verResumo={() => (setTeoAberto(false), irAba('resumo'))}
+        verDetalhe={(id) => (setTeoAberto(false), irAba('inicio'), setSelecionado(id))}
+        cobrar={(id) =>
+          detalharDevedor(id).then(
+            (d) => window.open('https://wa.me/?text=' + encodeURIComponent(d.mensagem_de_cobranca), '_blank', 'noopener'),
+            (e: Error) => avisar(e.message),
+          )
+        }
       />
     )}
     {exportar && (

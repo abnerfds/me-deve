@@ -124,8 +124,58 @@ describe('App logado', () => {
     vi.spyOn(dados, 'listarDevedores').mockResolvedValue(pagina([]));
     render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Anotar primeira dívida' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Falar com o Téo' }));
     expect(screen.getByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
+  });
+
+  it('Téo: grava e a lista relê; cobrar, detalhe, resumo e assinar saem do painel', async () => {
+    largura(1440);
+    const listar = vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'lerExtrato').mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(dados, 'lerConversa').mockResolvedValue({ mensagens: [], comandos_gratis_restantes: 3, comandos_gratis_por_dia: 3, pro: false });
+    const rafa = devedor({ id: 'Rafa Moura', nome: 'Rafa Moura' });
+    vi.spyOn(dados, 'falarComTeo').mockResolvedValue({ mensagem_id: 'm1', comandos_gratis_restantes: 2, comandos_gratis_por_dia: 3, pro: false, blocos: [
+      { tipo: 'feito', titulo: 'Pagamento anotado' }, { tipo: 'devedor', devedor: rafa }, { tipo: 'resumo', resumo: { mes_corrente: 'nov', grafico: [] } as unknown as dados.Bloco['resumo'] },
+    ] });
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    const usuario = userEvent.setup();
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
+    await screen.findByText('Dona Lúcia');
+    const abrirTeo = async () => {
+      await usuario.click(screen.getByRole('button', { name: 'Falar com o Téo — há atrasos' }));
+      await usuario.type(await screen.findByLabelText('Escrever pro Téo'), 'Rafa pagou 100');
+      await usuario.click(screen.getByRole('button', { name: 'Enviar pro Téo' }));
+      await screen.findByText('Pagamento anotado');
+    };
+    await abrirTeo();
+    await vi.waitFor(() => expect(listar).toHaveBeenCalledTimes(2));
+    await usuario.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Conversa com o Téo' })).toBeNull();
+    expect(screen.getByText('Dona Lúcia')).toBeInTheDocument();
+    await abrirTeo();
+
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar no WhatsApp' }));
+    await vi.waitFor(() => expect(abrir).toHaveBeenCalledWith(expect.stringContaining('https://wa.me/?text='), '_blank', 'noopener'));
+    vi.mocked(dados.detalharDevedor).mockRejectedValueOnce(new Error('A nuvem não respondeu'));
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar no WhatsApp' }));
+    expect(await screen.findByText('A nuvem não respondeu')).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: 'Assinar Pro' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    await usuario.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('region', { name: 'Conversa com o Téo' })).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: 'Ver detalhe' }));
+    expect(screen.queryByRole('region', { name: 'Conversa com o Téo' })).toBeNull();
+    expect(await screen.findByRole('complementary', { name: 'Detalhe da pessoa' })).toBeInTheDocument();
+
+    await abrirTeo();
+    await usuario.click(screen.getByRole('button', { name: 'Ver resumo completo' }));
+    expect(screen.queryByRole('region', { name: 'Conversa com o Téo' })).toBeNull();
+
+    await abrirTeo();
+    await usuario.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('region', { name: 'Conversa com o Téo' })).toBeNull();
   });
 
   it('escolher uma pessoa abre o painel; o X, o Esc e o véu fecham', async () => {

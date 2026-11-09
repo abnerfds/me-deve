@@ -126,3 +126,27 @@ export type Extrato = components['schemas']['Extrato'];
 export function lerExtrato(): Promise<Extrato> {
   return chamar<Extrato>('/resumo/extrato');
 }
+
+export type Conversa = components['schemas']['HistoricoDoTeo'];
+export type RespostaDoTeo = components['schemas']['RespostaDoTeo'];
+export type Bloco = components['schemas']['BlocoDaConversa'];
+
+/** `3b` — a conversa guardada e quantos comandos grátis restam hoje (RN-144). */
+export function lerConversa(): Promise<Conversa> {
+  return chamar<Conversa>('/teo/mensagens');
+}
+
+/** Fala com o Téo. Criar e apagar voltam como proposta, que só grava no toque (RN-171). */
+export function falarComTeo(texto: string): Promise<RespostaDoTeo> {
+  return chamar<RespostaDoTeo>('/teo/mensagens', 'POST', { texto });
+}
+
+/** RN-172 — o toque no card executa a proposta por REST, sem passar pelo modelo. */
+export function confirmarProposta(id: string): Promise<RespostaDoTeo> {
+  return chamar<RespostaDoTeo>(`/teo/propostas/${encodeURIComponent(id)}/confirmar`, 'POST');
+}
+
+/** `4d` — o PDF do mês que o Téo oferece para compartilhar. */
+export function exportarMes(ano: number, mes: number): Promise<Arquivo> {
+  return chamar<Arquivo>(`/exportacoes/mensal.pdf?ano=${ano}&mes=${mes}`);
+}

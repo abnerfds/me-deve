@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { lerExtrato, atualizarConfiguracoes, exportarDados, previaDaExportacao, listarQuitados, apagarDivida, apagarPagamento, criarDivida, editarDivida, editarPagamento, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
+import { confirmarProposta, exportarMes, falarComTeo, lerConversa, lerExtrato, atualizarConfiguracoes, exportarDados, previaDaExportacao, listarQuitados, apagarDivida, apagarPagamento, criarDivida, editarDivida, editarPagamento, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
 
 const pagina = (ids: string[], cursor: string | null) =>
   new Response(JSON.stringify({ devedores: ids.map((id) => ({ id })), proximo_cursor: cursor, quantidade_quitados: 2 }), { status: 200 });
@@ -48,6 +48,10 @@ describe('dados', () => {
     await previaDaExportacao({ periodo: 'tudo', pessoas: [] });
     await exportarDados('pdf', { periodo: 'datas', de: '2026-01-01', ate: '2026-02-01', pessoas: ['a', 'b'] });
     await exportarDados('csv', { periodo: 'datas', pessoas: [] });
+    await lerConversa();
+    await falarComTeo('oi');
+    await confirmarProposta('p 1');
+    await exportarMes(2026, 11);
     expect(espiao.mock.calls.map(([c, o]) => `${o?.method} ${c}`)).toEqual([
       'POST /devedores/p%201/pagamentos',
       'POST /devedores/p%201/quitar',
@@ -64,6 +68,10 @@ describe('dados', () => {
       'GET /exportacoes/previa?periodo=tudo',
       'GET /exportacoes/dados.pdf?periodo=datas&de=2026-01-01&ate=2026-02-01&pessoas=a&pessoas=b',
       'GET /exportacoes/dados.csv?periodo=datas&de=&ate=',
+      'GET /teo/mensagens',
+      'POST /teo/mensagens',
+      'POST /teo/propostas/p%201/confirmar',
+      'GET /exportacoes/mensal.pdf?ano=2026&mes=11',
     ]);
   });
 });
