@@ -428,8 +428,14 @@ class LinhaDePagamento extends StatelessWidget {
     required this.valorFormatado,
     required this.detalhe,
     this.aoDesfazer,
+    this.realce = false,
     super.key,
   });
+
+  /// `52f` — o pagamento recém-anotado que não ficou em primeiro na lista (a data dele o pôs no
+  /// meio do histórico): fundo verde-claro e contorno de 1,5 na cor de ação, pelos mesmos 5
+  /// minutos da faixa, para ser achado. Só o fundo não se veria (1,14:1 sobre o branco).
+  final bool realce;
 
   /// `52c` — o pagamento recém-anotado ganha, por 5 minutos, a faixa "Anotado agora · Desfazer"
   /// embaixo do bloco: quem perdeu o toast (anúncio, tela bloqueada, distração) ainda o acha aqui.
@@ -451,7 +457,12 @@ class LinhaDePagamento extends StatelessWidget {
     return Container(
       padding: EdgeInsets.fromLTRB(14, 12, 14, aoDesfazer == null ? 12 : 12 - _sobraDoAlvo),
       decoration: BoxDecoration(
-        color: context.cores.superficie,
+        color: realce ? context.cores.containerVerde : context.cores.superficie,
+        // Como o `border` do CSS, a borda soma ao tamanho: o `Container` põe a largura dela no
+        // respiro, e o conteúdo fica onde estava.
+        border: realce
+            ? Border.all(color: context.cores.acao, width: Medidas.bordaCampoRepouso)
+            : null,
         borderRadius: Medidas.raioBlocoBorda,
       ),
       child: Semantics(
@@ -634,7 +645,13 @@ class DesfazerDaFaixa extends StatelessWidget {
 
 /// Um item da lista "Dívidas (2)" de `7b`.
 /// Um pagamento dentro da dívida aberta (`7b`).
-typedef PagamentoDaDivida = ({String valor, String detalhe, VoidCallback? aoDesfazer});
+typedef PagamentoDaDivida = ({
+  String valor,
+  String detalhe,
+  VoidCallback? aoDesfazer,
+  bool realce,
+  Key? chave,
+});
 
 class LinhaDeDivida extends StatelessWidget {
   const LinhaDeDivida({
@@ -774,9 +791,11 @@ class LinhaDeDivida extends StatelessWidget {
       const SizedBox(height: Medidas.espaco12),
       for (final pagamento in pagamentos) ...[
         LinhaDePagamento(
+          key: pagamento.chave,
           valorFormatado: pagamento.valor,
           detalhe: pagamento.detalhe,
           aoDesfazer: pagamento.aoDesfazer,
+          realce: pagamento.realce,
         ),
         const SizedBox(height: Medidas.espaco8),
       ],

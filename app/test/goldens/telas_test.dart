@@ -323,6 +323,16 @@ void main() {
     await retratar(tester, comFaixa(devedor), '52d-desfazer-escuro', paleta: paletaEscura);
   });
 
+  for (final (artboard, paleta) in [('52f', paletaClara), ('52g', paletaEscura)]) {
+    testWidgets('$artboard — o pagamento com data passada, realçado no meio do histórico', (
+      tester,
+    ) async {
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.last.desfazer = janela();
+      await retratar(tester, comFaixa(devedor), '$artboard-desfazer-realcado', paleta: paleta);
+    });
+  }
+
   testWidgets('52e — 360 de largura, fonte 1,3× e R\$ 999.999,99', (tester) async {
     final devedor = construtoraHorizonte;
     devedor.dividas.first.pagamentos = [

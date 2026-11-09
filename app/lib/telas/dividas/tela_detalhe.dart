@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
@@ -70,7 +72,46 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   @override
   void didUpdateWidget(TelaDetalhe antes) {
     super.didUpdateWidget(antes);
-    _abrirAComPagamentoNovo();
+    // `52f` — de volta do formulário, a tela rola até o pagamento novo que a data dele pôs no
+    // meio do histórico. Na primeira abertura não: aí a pessoa não acabou de anotar nada.
+    if (_abrirAComPagamentoNovo()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final alvo = _chaveDoRealce.currentContext;
+        if (alvo == null) return;
+        unawaited(
+          Scrollable.ensureVisible(
+            alvo,
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          ),
+        );
+      });
+    }
+  }
+
+  /// `52f` — o bloco realçado, para a rolagem achar. Um por tela: num rateio (RN-082) os dois
+  /// blocos são do mesmo pagamento, e a rolagem vai ao primeiro.
+  final _chaveDoRealce = GlobalKey();
+
+  /// `52f` — realce e rolagem são de quem é novo e **não** ficou em primeiro na dívida: pela
+  /// posição, não pela data. Anotado hoje com a data de ontem, mas ainda o mais novo, fica no
+  /// topo e é o `52c`, sem realce.
+  bool _realcado(PagamentoLido pagamento, List<PagamentoLido> daDivida) =>
+      pagamento.desfazer != null && daDivida.first.id != pagamento.id;
+
+  Key? _chaveDe(PagamentoLido pagamento, List<PagamentoLido> daDivida) {
+    if (!_realcado(pagamento, daDivida) || _realceComChave != pagamento.id) return null;
+    return _chaveDoRealce;
+  }
+
+  /// O pagamento que leva a [_chaveDoRealce]: o primeiro realçado da tela.
+  String? get _realceComChave {
+    for (final divida in widget.devedor.dividas) {
+      final visiveis = divida.pagamentos.where((p) => !p.desfeito).toList();
+      for (final p in visiveis) {
+        if (_realcado(p, visiveis)) return p.id;
+      }
+    }
+    return null;
   }
 
   /// Os pagamentos desfazíveis que esta tela já mostrou. Comparar com o detalhe de antes não
@@ -79,8 +120,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   final _jaVistos = <String>{};
 
   /// `52c` — em `7b`, a dívida que acabou de receber um pagamento abre sozinha, para o "Desfazer"
-  /// da linha estar à vista de quem perdeu o toast.
-  void _abrirAComPagamentoNovo() {
+  /// da linha estar à vista de quem perdeu o toast. Diz se chegou pagamento novo.
+  bool _abrirAComPagamentoNovo() {
     String? nova;
     for (final divida in widget.devedor.dividas) {
       for (final p in divida.pagamentos) {
@@ -88,6 +129,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       }
     }
     if (nova != null) _aberta = nova;
+    return nova != null;
   }
 
   /// "09/11 · sobrou R$ 250,00" — a data real, mesmo recém-anotado (`52f`): "agora" fica só em
@@ -379,9 +421,11 @@ class _TelaDetalheState extends State<TelaDetalhe> {
         for (final (indice, pagamento) in pagamentos.indexed) ...[
           if (indice > 0) const SizedBox(height: Medidas.espaco8),
           LinhaDePagamento(
+            key: _chaveDe(pagamento, pagamentos),
             valorFormatado: pagamento.valorFormatado,
             detalhe: _detalheDoPagamento(pagamento),
             aoDesfazer: _desfazerDe(pagamento),
+            realce: _realcado(pagamento, pagamentos),
           ),
         ],
     ];
@@ -406,6 +450,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
 
   Widget _linhaDaDivida(DividaLida divida) {
     final status = statusDoTexto(divida.status);
+    final visiveis = divida.pagamentos.where((p) => !p.desfeito).toList();
     return LinhaDeDivida(
       titulo: divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação',
       valorFormatado: divida.saldoFormatado,
@@ -419,11 +464,13 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       status: status,
       aberta: _aberta == divida.id,
       pagamentos: [
-        for (final pagamento in divida.pagamentos.where((p) => !p.desfeito))
+        for (final pagamento in visiveis)
           (
             valor: pagamento.valorFormatado,
             detalhe: _detalheDoPagamento(pagamento),
             aoDesfazer: _desfazerDe(pagamento),
+            realce: _realcado(pagamento, visiveis),
+            chave: _chaveDe(pagamento, visiveis),
           ),
       ],
       // `7b` — "Toque numa dívida para ver os pagamentos dela": abre e fecha aqui mesmo.

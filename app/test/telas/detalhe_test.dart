@@ -327,6 +327,58 @@ void main() {
       expect(anotado.left, lessThan(botao.left));
     });
 
+    testWidgets('`52f` — o realce é de quem é novo e não ficou em primeiro', (tester) async {
+      usarFrameDoDesign(tester);
+      bool realce(int i) =>
+          tester.widget<LinhaDePagamento>(find.byType(LinhaDePagamento).at(i)).realce;
+
+      // No topo (`52c`): faixa, sem realce.
+      final noTopo = carlosComUmaDivida;
+      noTopo.dividas.first.pagamentos.first.desfazer = janela;
+      await tester.pumpWidget(tela(noTopo, aoDesfazerPagamento: (_) {}));
+      expect([realce(0), realce(1)], [false, false]);
+
+      // A data o pôs no meio (`52f`): realce.
+      final noMeio = carlosComUmaDivida;
+      noMeio.dividas.first.pagamentos.last.desfazer = janela;
+      await tester.pumpWidget(tela(noMeio, aoDesfazerPagamento: (_) {}));
+      expect([realce(0), realce(1)], [false, true]);
+    });
+
+    testWidgets('`52f` — em `7b`, o realce vale dentro da dívida aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComDuasDividas;
+      devedor.dividas.last.pagamentos = [
+        pagamento(id: 'p1', centavos: 500, pagoEm: hoje, saldoAposCentavos: 2500),
+        pagamento(id: 'p9', centavos: 1000, pagoEm: DateTime(2026, 8, 20), saldoAposCentavos: 2000)
+          ..desfazer = janela,
+      ];
+      await tester.pumpWidget(tela(devedor, aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      final linhas = tester.widgetList<LinhaDePagamento>(find.byType(LinhaDePagamento));
+      expect([for (final l in linhas) l.realce], [false, true]);
+    });
+
+    testWidgets('`52f` — de volta do formulário, a tela rola até o pagamento realçado', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(412, 560);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(tela(carlosComUmaDivida, aoDesfazerPagamento: (_) {}));
+      final lista = tester.getRect(find.byType(ListView));
+      expect(tester.getRect(find.byType(LinhaDePagamento).last).bottom, greaterThan(lista.bottom));
+
+      final depois = carlosComUmaDivida;
+      depois.dividas.first.pagamentos.last.desfazer = janela;
+      await tester.pumpWidget(tela(depois, aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(LinhaDePagamento).last).bottom,
+        lessThanOrEqualTo(lista.bottom),
+      );
+    });
+
     testWidgets('sem quem desfaça, a linha não oferece o botão', (tester) async {
       usarFrameDoDesign(tester);
       final devedor = carlosComUmaDivida;
