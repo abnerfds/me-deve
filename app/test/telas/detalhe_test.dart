@@ -9,6 +9,7 @@ import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tipografia.dart';
 import 'package:medeve/design/tema.dart';
+import 'package:medeve/estado/avisos.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve_api/api.dart';
 
@@ -250,6 +251,79 @@ EstadoDoAcompanhamento estadoDe(Map<String, dynamic> json) =>
     EstadoDoAcompanhamento.fromJson(json)!;
 
 void main() {
+  group('47j — o que fica fixo e o que rola', () {
+    Future<void> montarEm(WidgetTester tester, Size tamanho, {double escala = 1}) async {
+      tester.view.physicalSize = tamanho;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: tamanho, textScaler: TextScaler.linear(escala)),
+          child: tela(carlosComDuasDividas),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder degrade() => find.byWidgetPredicate(
+      (w) => w is DecoratedBox && (w.decoration as BoxDecoration?)?.gradient != null,
+    );
+
+    testWidgets('o rodapé tem o fio em cima, de ponta a ponta', (tester) async {
+      await montarEm(tester, const Size(412, 880));
+      final fio = find.ancestor(
+        of: find.byType(ReservaDoAviso),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              (w.decoration as BoxDecoration?)?.border ==
+                  Border(top: BorderSide(color: paletaClara.divisor)),
+        ),
+      );
+      expect(fio, findsOneWidget);
+      expect(tester.getRect(fio).left, 0);
+      expect(tester.getRect(fio).right, 412);
+    });
+
+    testWidgets('o degradê aparece quando há mais embaixo, e some no fim', (tester) async {
+      // Com tudo cabendo, nada a avisar.
+      await montarEm(tester, const Size(412, 880));
+      expect(degrade(), findsNothing);
+
+      // Com a fonte em 1,3, a lista passa da área que rola.
+      await montarEm(tester, const Size(360, 640), escala: 1.3);
+      expect(degrade(), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(degrade(), findsNothing);
+    });
+
+    testWidgets('com o rodapé passando da metade da tela, ele também rola', (tester) async {
+      Future<double> topoDoRodapeDepoisDeRolar() async {
+        final antes = tester.getTopLeft(find.text('Registrar pagamento')).dy;
+        await tester.drag(find.byType(ListView), const Offset(0, -100));
+        await tester.pumpAndSettle();
+        return antes - tester.getTopLeft(find.text('Registrar pagamento')).dy;
+      }
+
+      // Em pé, o rodapé fica parado enquanto a lista rola.
+      await montarEm(tester, const Size(360, 640), escala: 1.3);
+      expect(await topoDoRodapeDepoisDeRolar(), 0);
+
+      // Deitado, ele ocuparia mais da metade da tela: entra na rolagem, no fim da lista.
+      await montarEm(tester, const Size(800, 360));
+      expect(find.text('Registrar pagamento'), findsNothing);
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(await topoDoRodapeDepoisDeRolar(), 0, reason: 'no fim, não há mais o que rolar');
+    });
+  });
+
   group('47b — a linha de acompanhamento', () {
     Future<void> mostrar(
       WidgetTester tester,

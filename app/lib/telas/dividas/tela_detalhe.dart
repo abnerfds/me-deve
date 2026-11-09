@@ -65,55 +65,120 @@ class _TelaDetalheState extends State<TelaDetalhe> {
 
   StatusVisual get _status => statusDoTexto(devedor.status);
 
+  /// `47j` — o degradê do fim da área que rola, só quando há mais embaixo.
+  bool _maisEmbaixo = false;
+
+  /// A altura do rodapé de ações: os três botões têm altura fixa em dp (`47j` — "as alturas dos
+  /// botões não mudam" com a fonte grande), mais os espaços e o padding de `47a`.
+  // ponytail: estimativa pelos dp fixos dos botões; se algum passar a crescer com o texto, medir.
+  static const _alturaDoRodape = 12.0 + 58 + 10 + Medidas.alturaBotaoWhatsApp + 10 + 48 + 16;
+
+  bool _medirRolagem(ScrollMetricsNotification aviso) {
+    final mais = aviso.metrics.extentAfter > 0;
+    if (mais != _maisEmbaixo) setState(() => _maisEmbaixo = mais);
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final cores = context.cores;
+    // `47a`/`47j` — o rodapé de ações com fio em cima, para separar do que rola por trás.
+    final rodape = DecoratedBox(
+      decoration: BoxDecoration(
+        color: cores.fundo,
+        border: Border(top: BorderSide(color: cores.divisor)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        // O aviso de "Desfazer" sobe acima destes botões, em vez de cobrir o de quitar.
+        child: ReservaDoAviso(child: _acoes()),
+      ),
+    );
+
     return Scaffold(
-      backgroundColor: context.cores.fundo,
+      backgroundColor: cores.fundo,
       body: SafeArea(
-        child: Padding(
-          // `27b` — 14 no topo e 18 no pé no artboard. O topo entra como 10 porque a linha do
-          // cabeçalho mede 48 para o alvo de toque, e os 4 que sobram acima do disco de 40 são
-          // parte desses 14.
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CabecalhoDoDevedor(
-                nome: devedor.nome,
-                inicial: devedor.inicial,
-                resumo: _resumo(),
-                resumoNeutro: !_umaDivida,
-                status: _status,
-                aoVoltar: widget.aoVoltar,
-                aoAbrirMenu: widget.aoAbrirMenu,
-              ),
-              const SizedBox(height: 14),
-              // O cartão de saldo e a lista moram na **mesma** área rolável. Com a fonte grande
-              // do sistema (1,3×), cabeçalho + cartão + rodapé de ações passavam dos 880 da tela
-              // e o "Marcar como quitado" — a ação de RN-055 — ficava inteiro abaixo da borda,
-              // sem rolagem que o alcançasse.
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.zero,
-                  children: [
-                    // `47a` — 14 abaixo do nome e 12 acima do cartão. Mora na lista que rola, e
-                    // não fixa acima dela: com a fonte grande, cada linha fixa a mais empurrava o
-                    // rodapé de ações para fora da tela.
-                    if (_linhaDeAcompanhamento() case final linha?) ...[
-                      linha,
-                      const SizedBox(height: Medidas.espaco12),
-                    ],
-                    _cartaoDeSaldo(),
-                    const SizedBox(height: Medidas.espaco12),
-                    if (_umaDivida) ..._historico() else ..._listaDeDividas(),
-                  ],
+        child: LayoutBuilder(
+          builder: (context, restricoes) {
+            // `47j` — fixos são só o cabeçalho e o rodapé. Se a fonte for tão grande que o
+            // rodapé passe da metade da tela, ele também entra na rolagem.
+            final rodapeRola = restricoes.maxHeight < 2 * _alturaDoRodape;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  // `27b` — 14 no topo no artboard. Entra como 10 porque a linha do cabeçalho
+                  // mede 48 para o alvo de toque, e os 4 que sobram acima do disco de 40 são
+                  // parte desses 14.
+                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                  child: CabecalhoDoDevedor(
+                    nome: devedor.nome,
+                    inicial: devedor.inicial,
+                    resumo: _resumo(),
+                    resumoNeutro: !_umaDivida,
+                    status: _status,
+                    aoVoltar: widget.aoVoltar,
+                    aoAbrirMenu: widget.aoAbrirMenu,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
-              // O aviso de "Desfazer" sobe acima destes botões, em vez de cobrir o de quitar.
-              ReservaDoAviso(child: _acoes()),
-            ],
-          ),
+                const SizedBox(height: 14),
+                // A linha de acompanhamento, o cartão de saldo e a lista moram na **mesma** área
+                // rolável (`47j`). Com a fonte grande, cada bloco fixo a mais empurrava o rodapé
+                // de ações para fora da tela, sem rolagem que o alcançasse.
+                Expanded(
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: _medirRolagem,
+                    child: Stack(
+                      children: [
+                        ListView(
+                          padding: EdgeInsets.zero,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // `47a` — 14 abaixo do nome e 12 acima do cartão.
+                                  if (_linhaDeAcompanhamento() case final linha?) ...[
+                                    linha,
+                                    const SizedBox(height: Medidas.espaco12),
+                                  ],
+                                  _cartaoDeSaldo(),
+                                  const SizedBox(height: Medidas.espaco12),
+                                  if (_umaDivida) ..._historico() else ..._listaDeDividas(),
+                                ],
+                              ),
+                            ),
+                            if (rodapeRola) rodape,
+                          ],
+                        ),
+                        // `47j` — o degradê no fim avisa que há mais embaixo.
+                        if (_maisEmbaixo)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: 56,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [cores.fundo.withValues(alpha: 0), cores.fundo],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!rodapeRola) rodape,
+              ],
+            );
+          },
         ),
       ),
     );
