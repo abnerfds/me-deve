@@ -654,3 +654,117 @@ async def test_remover_o_pagamento_recente_encerra_o_desfazer(
     jid = registro["desfazer"]["journal_id"]
     recusa = await cliente.post(f"/journal/{jid}/desfazer", headers=marina.cabecalho)
     assert recusa.status_code == 410
+
+
+async def _dividas(detalhe: Any) -> dict[str, Any]:
+    return {d["descricao"]: d for d in detalhe["dividas"]}
+
+
+async def test_trocar_a_divida_de_pessoa_encerra_a_quitacao(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — levada a outra pessoa, a quitação não vira cartão nela nem reabre a de antes."""
+    carlos = await _carlos(cliente, marina, com_lanche=True)
+    quitado = (
+        await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    ).json()
+    ana = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Ana", "valor_centavos": 1000, "emprestado_em": "2026-06-02"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    lanche = (await _dividas(await _detalhe(cliente, marina, carlos)))["Lanche"]
+    await cliente.patch(
+        f"/dividas/{lanche['id']}", json={"devedor_id": ana["id"]}, headers=marina.cabecalho
+    )
+
+    assert (await _detalhe(cliente, marina, ana))["quitacao_recente"] is None
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
+    recusa = await cliente.post(
+        f"/journal/{quitado['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert recusa.status_code == 410
+
+
+async def test_o_cartao_some_se_a_divida_voltou_a_dever(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-201 — desfeito um pagamento de antes da quitação, a dívida deve de novo: sem cartão."""
+    carlos, registro = await _pagar_cem(cliente, marina)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is not None
+
+    await cliente.post(
+        f"/journal/{registro['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
+
+
+async def test_no_mesmo_dia_o_anotado_depois_fica_por_cima(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """`52c` — o empate de data é de quem foi anotado depois, não do id (aleatório).
+
+    Cinco pagamentos no mesmo dia: pelo id, a ordem certa sairia 1 vez em 120.
+    """
+    carlos = await _carlos(cliente, marina)
+    for minuto in range(5):
+        relogio = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=minuto))
+        aplicacao.dependency_overrides[obter_relogio] = lambda relogio=relogio: relogio
+        await cliente.post(
+            f"/devedores/{carlos['id']}/pagamentos",
+            json={"valor_centavos": 1000 * (minuto + 1), "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+
+    valores = [p["valor_centavos"] for p in _linhas(await _detalhe(cliente, marina, carlos))]
+    assert valores == [5000, 4000, 3000, 2000, 1000]
+
+
+async def test_apagar_a_divida_ou_a_pessoa_encerra_o_desfazer(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — sem a dívida, o desfazer respondia 204 sem mudar nada."""
+    carlos, registro = await _pagar_cem(cliente, marina)
+    divida = (await _detalhe(cliente, marina, carlos))["dividas"][0]
+    await cliente.delete(f"/dividas/{divida['id']}", headers=marina.cabecalho)
+    recusa = await cliente.post(
+        f"/journal/{registro['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert recusa.status_code == 410
+
+    bia = (
+        await cliente.post(
+            "/dividas",
+            json={"nome": "Bia", "valor_centavos": 5000, "emprestado_em": "2026-06-02"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    pago = (
+        await cliente.post(
+            f"/devedores/{bia['id']}/pagamentos",
+            json={"valor_centavos": 1000, "pago_em": "2026-08-27"},
+            headers=marina.cabecalho,
+        )
+    ).json()
+    await cliente.delete(f"/devedores/{bia['id']}", headers=marina.cabecalho)
+    recusa = await cliente.post(
+        f"/journal/{pago['desfazer']['journal_id']}/desfazer", headers=marina.cabecalho
+    )
+    assert recusa.status_code == 410
+
+
+async def test_o_pagamento_de_quitacao_editado_deixa_de_ser_quitacao(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-200 — editado, ele já não é o que a quitação criou."""
+    carlos = await _carlos(cliente, marina)
+    await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    await cliente.patch(
+        f"/pagamentos/{linha['id']}", json={"valor_centavos": 20000}, headers=marina.cabecalho
+    )
+    (linha,) = _linhas(await _detalhe(cliente, marina, carlos))
+    assert not linha["quitacao"]

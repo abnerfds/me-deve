@@ -8,11 +8,13 @@ a confirmação destrutiva que nomeia a perda.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
@@ -116,6 +118,8 @@ async def pagamentos_de_quitacao(sessao: AsyncSession, usuario_id: uuid.UUID) ->
         select(tabelas.JournalAcao.payload_reversao).where(
             tabelas.JournalAcao.usuario_id == usuario_id,
             tabelas.JournalAcao.tipo == TipoDeAcao.QUITACAO.value,
+            # RN-200 — editado depois (ou movido de pessoa), já não é o pagamento de quitação.
+            tabelas.JournalAcao.encerrado_em.is_(None),
         )
     )
     ids: set[str] = set()
@@ -132,6 +136,22 @@ async def encerrar_por_pagamento(
 
     Encerra o journal inteiro: um pagamento rateado (RN-082) não se desfaz pela metade.
     """
+    await encerrar_por_pagamentos(sessao, usuario_id, [pagamento_id], agora)
+
+
+async def encerrar_por_pagamentos(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    pagamentos: Sequence[uuid.UUID],
+    agora: datetime | None = None,
+) -> None:
+    """RN-200 — encerra o desfazer de toda entrada que toca um destes pagamentos.
+
+    Sem `agora`, o instante é o do banco: quem apaga a dívida ou a pessoa não tem relógio na
+    mão, e o instante só marca que acabou.
+    """
+    if not pagamentos:
+        return
     await sessao.execute(
         update(tabelas.JournalAcao)
         .where(
@@ -139,9 +159,11 @@ async def encerrar_por_pagamento(
             tabelas.JournalAcao.tipo.in_([TipoDeAcao.PAGAMENTO.value, TipoDeAcao.QUITACAO.value]),
             tabelas.JournalAcao.revertido_em.is_(None),
             tabelas.JournalAcao.encerrado_em.is_(None),
-            tabelas.JournalAcao.payload_reversao["pagamentos"].contains([str(pagamento_id)]),
+            tabelas.JournalAcao.payload_reversao["pagamentos"].has_any(
+                postgresql.array([str(p) for p in pagamentos])
+            ),
         )
-        .values(encerrado_em=agora)
+        .values(encerrado_em=agora if agora is not None else func.now())
     )
 
 

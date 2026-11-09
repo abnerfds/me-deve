@@ -1798,3 +1798,18 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   quitadas, uma linha por pessoa; o `52k` fala em uma linha por dívida, incluindo a de quem ainda
   tem outras em aberto. Também perguntados: título "Sem observação" contra "Dívida de dd/mm",
   quitar a última em aberto de quem já tem quitadas, e duas quitações recentes da mesma pessoa.
+- [x] AN59 [MÉDIA] Trocar a dívida de pessoa levava a quitação junto: o cartão aparecia na pessoa
+  nova, e o desfazer reabria a dívida da antiga. Trocar agora encerra o desfazer (RN-200).
+- [x] AN60 [MÉDIA] O cartão afirmava uma quitação que já não valia (um pagamento de antes dela foi
+  desfeito e a dívida voltou a dever). Agora só sai com as dívidas ainda quitadas.
+- [x] AN61 [MÉDIA] No mesmo dia, a ordem dos pagamentos era decidida pelo id aleatório; agora é pelo
+  `criado_em`.
+- [x] AN62 [BAIXA] Apagar a dívida ou a pessoa não encerrava o desfazer dos pagamentos dela.
+- [x] AN63 [BAIXA] O pagamento de quitação editado continuava marcado "quitação".
+- [x] AN64 [BAIXA] A releitura travada da entrada (dois desfazeres de vencimento) não tinha teste.
+- [ ] AN65 [BAIXA] Os filtros por conta de `quitacoes_desfaziveis` e `pagamentos_de_quitacao` não
+  ficam vermelhos sem o `usuario_id` (família de AN30).
+- [ ] AN66 [BAIXA, latente] Só o GET do detalhe traz `quitacao` e `quitacao_recente`; as respostas de
+  quitar e editar trazem os padrões. Nenhum consumidor desenha a partir delas hoje.
+- [ ] AN67 [BAIXA] `pagamentos_de_quitacao` lê todas as quitações da conta a cada detalhe; cresce com
+  o histórico. Um movimento de dívida (Trocar) também tira a marca "quitação" do pagamento movido.

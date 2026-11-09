@@ -248,6 +248,53 @@ async def test_o_desfazer_espera_a_edicao_do_mesmo_pagamento(
         await _limpar(duas_sessoes, usuario_id)
 
 
+async def test_dois_desfazeres_da_mesma_entrada_um_espera_e_leva_410(
+    clientes: tuple[AsyncClient, AsyncClient],
+    duas_sessoes: tuple[AsyncSession, AsyncSession],
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> None:
+    """RN-122 — o vencimento não passa pela trava do devedor: a releitura travada da entrada é o
+    que impede de desfazer duas vezes."""
+    um, _ = clientes
+    usuario_id, cabecalho, _ = await _conta(um)
+    primeira, segunda = duas_sessoes
+    try:
+        criada = (
+            await um.post(
+                "/dividas",
+                json={
+                    "nome": "Carlos Silva",
+                    "valor_centavos": 10000,
+                    "emprestado_em": "2026-06-02",
+                },
+                headers=cabecalho,
+            )
+        ).json()
+        editada = (
+            await um.patch(
+                f"/dividas/{criada['dividas'][0]['id']}",
+                json={"vence_em": "2026-09-30"},
+                headers=cabecalho,
+            )
+        ).json()
+        journal_id = uuid.UUID(editada["desfazer"]["journal_id"])
+
+        await journal.desfazer(primeira, usuario_id, journal_id, relogio.agora(), configuracoes)
+        segundo = asyncio.create_task(
+            journal.desfazer(segunda, usuario_id, journal_id, relogio.agora(), configuracoes)
+        )
+        await asyncio.sleep(0.5)
+        assert not segundo.done(), "o segundo tinha de esperar o primeiro"
+
+        await primeira.commit()
+        with pytest.raises(ForaDoPrazo):
+            await segundo
+    finally:
+        await _encerrar(duas_sessoes)
+        await _limpar(duas_sessoes, usuario_id)
+
+
 async def test_o_desfazer_trava_o_devedor_antes_da_entrada(
     clientes: tuple[AsyncClient, AsyncClient],
     duas_sessoes: tuple[AsyncSession, AsyncSession],

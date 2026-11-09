@@ -54,7 +54,16 @@ def pagamentos_da_divida(
 ) -> list[esquemas.PagamentoLido]:
     """Histórico de `1h`, do mais recente para o mais antigo, com o saldo que restou em cada um."""
     validos = [p for p in divida.pagamentos if p.vale]
-    ordenados = sorted(validos, key=lambda p: (p.pago_em, str(p.identificador)))
+    # No mesmo dia, quem foi anotado depois fica por cima: decidido pelo id (aleatório), o
+    # pagamento de hoje ia ao acaso para baixo de outro — e ganhava o realce do `52f`.
+    ordenados = sorted(
+        validos,
+        key=lambda p: (
+            p.pago_em,
+            p.criado_em.timestamp() if p.criado_em is not None else 0.0,
+            str(p.identificador),
+        ),
+    )
 
     acumulado = 0
     saldo_apos: dict[str, int] = {}

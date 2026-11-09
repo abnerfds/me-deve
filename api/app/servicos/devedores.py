@@ -12,7 +12,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from sqlalchemy import delete
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -184,7 +184,9 @@ def _quitacao_recente(
     }
     for journal_id, expira, pagamentos in quitacoes:
         achados = [da_divida[p] for p in pagamentos if p in da_divida]
-        if not achados:
+        # Só a quitação que ainda vale: se uma dívida dela voltou a dever (um pagamento de antes
+        # foi desfeito), o cartão diria "quitada" de quem não está.
+        if not achados or any(divida.quitada_em is None for divida, _ in achados):
             continue
         valor = sum(p.valor_centavos for _, p in achados)
         return esquemas.QuitacaoDesfazivel(
@@ -322,6 +324,14 @@ async def editar_divida(
             sessao, usuario_id, para_quem, travar=True
         )
         linha.devedor_id = destino.id
+        # RN-200 — levada para outra pessoa, a dívida leva os pagamentos, e o desfazer deles
+        # (a quitação, sobretudo) passaria a mexer nas duas pessoas de uma vez.
+        await journal.encerrar_por_pagamentos(
+            sessao,
+            usuario_id,
+            await _pagamentos_de(sessao, tabelas.Divida.id == linha.id),
+            relogio.agora(),
+        )
 
     linha.valor_centavos = valor
     linha.emprestado_em = emprestado_em
@@ -493,8 +503,24 @@ async def apagar_pagamento(
 async def apagar_divida(sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID) -> None:
     """RN-123 — sem volta; a confirmação de `4c` acontece no app antes de chegar aqui."""
     linha = await repositorio.buscar_linha_da_divida(sessao, usuario_id, divida_id)
+    # RN-200 — o desfazer de um pagamento dela (o "Desfazer" do Téo dura 5 minutos) responderia
+    # 204 sem mudar nada, e o app diria que desfez.
+    await journal.encerrar_por_pagamentos(
+        sessao, usuario_id, await _pagamentos_de(sessao, tabelas.Divida.id == linha.id)
+    )
     await sessao.execute(delete(tabelas.Divida).where(tabelas.Divida.id == linha.id))
     await sessao.flush()
+
+
+async def _pagamentos_de(sessao: AsyncSession, filtro: ColumnElement[bool]) -> list[uuid.UUID]:
+    """Os ids dos pagamentos das dívidas que o filtro escolhe."""
+    return list(
+        await sessao.scalars(
+            select(tabelas.Pagamento.id)
+            .join(tabelas.Divida, tabelas.Divida.id == tabelas.Pagamento.divida_id)
+            .where(filtro)
+        )
+    )
 
 
 async def apagar_devedor(
@@ -504,6 +530,9 @@ async def apagar_devedor(
     linha = await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_id)
     # RN-196 — quem acompanhava fica sabendo, se esta era a última pessoa ligada a ele.
     await acompanhamento.antes_de_apagar_devedor(sessao, usuario_id, linha)
+    await journal.encerrar_por_pagamentos(
+        sessao, usuario_id, await _pagamentos_de(sessao, tabelas.Divida.devedor_id == linha.id)
+    )
     await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == linha.id))
     await sessao.flush()
 
