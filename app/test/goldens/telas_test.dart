@@ -313,6 +313,56 @@ void main() {
     );
   });
 
+  testWidgets('47b — a linha nos três estados, no escuro', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: paletaEscura.fundo,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                for (final (estado, titulo, apoio) in [
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'A pessoa passa a ver estas dívidas no app, sem mexer',
+                  ),
+                  (
+                    EstadoDaLinha.pendente,
+                    'Convite pendente · vale até 16/11',
+                    'Por e-mail · ninguém aceitou ainda',
+                  ),
+                  (
+                    EstadoDaLinha.ativo,
+                    'Acompanhado por Carlos Henrique Souza',
+                    'Conta no Me Deve · desde 09/11 · só vê',
+                  ),
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'Carlos Henrique Souza não acompanha mais desde 12/11',
+                  ),
+                ]) ...[
+                  LinhaDeAcompanhamento(
+                    estado: estado,
+                    titulo: titulo,
+                    apoio: apoio,
+                    aoTocar: () {},
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      '47b-linha-acompanhamento-escuro',
+      paleta: paletaEscura,
+    );
+  });
+
   testWidgets('7c — pagamento com escolha de dívida', (tester) async {
     await retratar(
       tester,

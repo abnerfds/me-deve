@@ -982,6 +982,37 @@ void main() {
       expect(find.text('Desfazer'), findsOneWidget);
     });
 
+    testWidgets('`47a` — uma falha passageira só da linha não apaga a linha certa', (tester) async {
+      usarFrameDoDesign(tester);
+      final ativo = acompanhamento(
+        estado: 'ativo',
+        nomeDaConta: 'Carlos Henrique Souza',
+        desde: '2026-11-09T13:30:00Z',
+      );
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('GET /devedores/dev-1/acompanhamento', 200, ativo)
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responder('GET /devedores/dev-1/acompanhamento', 503, {'mensagem': 'fora'});
+
+      await abrirDetalhe(tester, api);
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas.where((c) => c == 'GET /devedores/dev-1/acompanhamento'), hasLength(2));
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+    });
+
     testWidgets('o aviso de "Desfazer" não cobre as ações do rodapé', (tester) async {
       // A jornada em emulador achou: o aviso, fixo no fim da tela, cobria "Marcar como
       // quitado" — quem pagava e quitava em seguida tocava no aviso, e nada acontecia.

@@ -76,8 +76,15 @@ class LinhaDeAcompanhamento extends StatelessWidget {
             onTap: aoTocar,
             borderRadius: Medidas.raioCampoBorda,
             child: Padding(
-              // `47b` — 12/14 com a borda verde; 12/12/12/14 nos outros dois.
-              padding: EdgeInsets.fromLTRB(14, 12, convidar ? 14 : 12, 12),
+              // `47b` — 12/14 por dentro da borda verde, que no artboard fica **por fora** do
+              // padding; o Flutter traça a borda por dentro da caixa, então ela soma aqui.
+              // 12/12/12/14 nos outros dois, que não têm borda.
+              padding: convidar
+                  ? const EdgeInsets.symmetric(
+                      horizontal: 14 + Medidas.bordaCampoRepouso,
+                      vertical: 12 + Medidas.bordaCampoRepouso,
+                    )
+                  : const EdgeInsets.fromLTRB(14, 12, 12, 12),
               child: Row(
                 children: [
                   if (convidar)

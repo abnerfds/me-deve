@@ -61,17 +61,22 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   Future<void> _carregar() async {
     setState(() => _falha = null);
+    // `47a` — as duas leituras saem juntas e entram juntas na tela: com a linha chegando depois,
+    // a lista já desenhada descia uns 74dp, e o dedo que ia numa dívida caía em outra.
+    final acompanhamento = _lerAcompanhamento();
     try {
       final detalhe = await chamarApi(
         ref,
         () => ref.read(devedoresApiProvider).detalhar(widget.devedorId),
       );
+      final lido = await acompanhamento;
       if (!mounted) return;
       setState(() {
         _devedor = detalhe;
+        // Uma falha passageira só da rota nova não apaga a linha que estava certa.
+        _acompanhamento = lido ?? _acompanhamento;
         _falhasSeguidas = 0;
       });
-      unawaited(_carregarAcompanhamento());
     } catch (bruto) {
       if (!mounted) return;
       setState(() {
@@ -82,18 +87,16 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// `47a` — à parte do detalhe: um servidor sem a rota, ou uma falha só dela, não pode
-  /// derrubar a tela da pessoa. Sem o estado, a linha não aparece.
-  Future<void> _carregarAcompanhamento() async {
-    EstadoDoAcompanhamento? lido;
+  /// derrubar a tela da pessoa. Nulo quando não deu para ler.
+  Future<EstadoDoAcompanhamento?> _lerAcompanhamento() async {
     try {
-      lido = await chamarApi(
+      return await chamarApi(
         ref,
         () => ref.read(acompanhamentoApiProvider).lerAcompanhamento(widget.devedorId),
       );
     } catch (_) {
-      lido = null;
+      return null;
     }
-    if (mounted) setState(() => _acompanhamento = lido);
   }
 
   /// Como [_executar], mas devolvendo o que a chamada trouxe: as ações de `11d` redesenham a

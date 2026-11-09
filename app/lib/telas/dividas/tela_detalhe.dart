@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
 
 import '../../dados/datas.dart';
+import '../../dados/lembretes.dart' show diaEmSaoPaulo;
 import '../../estado/avisos.dart';
 import '../../design/componentes/acompanhamento.dart';
 import '../../design/componentes/botoes.dart';
@@ -98,11 +99,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                     // `47a` — 14 abaixo do nome e 12 acima do cartão. Mora na lista que rola, e
                     // não fixa acima dela: com a fonte grande, cada linha fixa a mais empurrava o
                     // rodapé de ações para fora da tela.
-                    if ((widget.acompanhamento, widget.aoTocarAcompanhamento) case (
-                      final acompanhamento?,
-                      final aoTocar?,
-                    )) ...[
-                      _linhaDeAcompanhamento(acompanhamento, aoTocar),
+                    if (_linhaDeAcompanhamento() case final linha?) ...[
+                      linha,
                       const SizedBox(height: Medidas.espaco12),
                     ],
                     _cartaoDeSaldo(),
@@ -122,23 +120,33 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   }
 
   /// `47b` — o texto de cada estado. Só o vinculado traz um nome, e é o da **conta**.
-  Widget _linhaDeAcompanhamento(EstadoDoAcompanhamento acompanhamento, VoidCallback aoTocar) {
-    String dia(DateTime instante) => dataCurta(emSaoPaulo(instante), hoje);
+  ///
+  /// Nula sem o estado ou sem o toque, e quando a resposta não fecha: estado que o app não
+  /// conhece, ou faltando o que o estado exige. Desenhar "Convidar" no lugar seria pior que não
+  /// desenhar — o toque abriria um convite novo, que derruba o que estiver aberto (RN-188).
+  Widget? _linhaDeAcompanhamento() {
+    final (acompanhamento, aoTocar) = (widget.acompanhamento, widget.aoTocarAcompanhamento);
+    if (acompanhamento == null || aoTocar == null) return null;
+    String dia(DateTime instante) => dataCurta(diaEmSaoPaulo(instante), hoje);
 
-    final (estado, titulo, apoio) = switch (acompanhamento.estado) {
-      'ativo' => (
+    final linha = switch (acompanhamento) {
+      EstadoDoAcompanhamento(estado: 'ativo', :final nomeDaConta?, :final desde?) => (
         EstadoDaLinha.ativo,
-        'Acompanhado por ${acompanhamento.nomeDaConta}',
-        'Conta no Me Deve · desde ${dia(acompanhamento.desde!)} · só vê',
+        'Acompanhado por $nomeDaConta',
+        'Conta no Me Deve · desde ${dia(desde)} · só vê',
       ),
-      'convidado' => (
-        EstadoDaLinha.pendente,
-        'Convite pendente · vale até ${dia(acompanhamento.conviteValeAte!)}',
-        '${acompanhamento.convitePor == 'email' ? 'Por e-mail' : 'Por link'} · '
-            'ninguém aceitou ainda',
-      ),
+      EstadoDoAcompanhamento(
+        estado: 'convidado',
+        convitePor: final por? && ('email' || 'link'),
+        :final conviteValeAte?,
+      ) =>
+        (
+          EstadoDaLinha.pendente,
+          'Convite pendente · vale até ${dia(conviteValeAte)}',
+          '${por == 'email' ? 'Por e-mail' : 'Por link'} · ninguém aceitou ainda',
+        ),
       // `nenhum`, com a lembrança do que houve até o próximo convite.
-      _ => (
+      EstadoDoAcompanhamento(estado: 'nenhum') => (
         EstadoDaLinha.convidar,
         'Convidar pra acompanhar',
         switch (acompanhamento) {
@@ -149,7 +157,10 @@ class _TelaDetalheState extends State<TelaDetalhe> {
           _ => 'A pessoa passa a ver estas dívidas no app, sem mexer',
         },
       ),
+      _ => null,
     };
+    if (linha == null) return null;
+    final (estado, titulo, apoio) = linha;
     return LinhaDeAcompanhamento(estado: estado, titulo: titulo, apoio: apoio, aoTocar: aoTocar);
   }
 

@@ -14,6 +14,7 @@ import 'package:medeve_api/api.dart';
 
 import '../apoio/fixtures.dart' show acompanhamento;
 import '../apoio/fontes.dart';
+import '../apoio/semantica.dart';
 
 final hoje = DateTime(2026, 8, 27);
 
@@ -359,6 +360,39 @@ void main() {
       );
       expect(find.text('Convidar pra acompanhar'), findsOneWidget);
       expect(find.text('Carlos Henrique Souza não acompanha mais desde 12/11'), findsOneWidget);
+    });
+
+    testWidgets('o TalkBack toca pela semântica, não só pelo dedo', (tester) async {
+      var tocou = 0;
+      await mostrar(tester, acompanhamento(), aoTocar: () => tocou++);
+      await tocarPelaSemantica(
+        tester,
+        'Convidar pra acompanhar, A pessoa passa a ver estas dívidas no app, sem mexer',
+      );
+      expect(tocou, 1);
+    });
+
+    testWidgets('resposta que não fecha esconde a linha em vez de chutar um estado', (
+      tester,
+    ) async {
+      // Um servidor mais novo, com um estado que este app não conhece: mostrar "Convidar" aqui
+      // abriria um convite novo por cima de um vínculo.
+      for (final json in [
+        acompanhamento(estado: 'suspenso'),
+        acompanhamento(estado: 'ativo', nomeDaConta: 'Carlos'),
+        acompanhamento(estado: 'ativo', desde: '2026-11-09T13:30:00Z'),
+        acompanhamento(estado: 'convidado', convitePor: 'email'),
+        acompanhamento(estado: 'convidado', conviteValeAte: '2026-11-16T13:30:00Z'),
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'whatsapp',
+          conviteValeAte: '2026-11-16T13:30:00Z',
+        ),
+      ]) {
+        await mostrar(tester, json);
+        expect(find.byType(LinhaDeAcompanhamento), findsNothing, reason: '$json');
+        expect(find.byType(CartaoDeSaldo), findsOneWidget, reason: 'a pessoa continua ali');
+      }
     });
 
     testWidgets('convite que expirou deixa a lembrança até o próximo', (tester) async {
