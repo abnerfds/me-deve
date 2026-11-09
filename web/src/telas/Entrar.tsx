@@ -17,6 +17,8 @@ export function Marca() {
 type Props = {
   /** Por que a aba não voltou logada (rede, nuvem). Some na primeira tentativa de entrar. */
   aviso?: string;
+  /** Quem veio de "Esse e-mail já tem conta · Entrar" chega com o e-mail preenchido. */
+  emailInicial?: string;
   aoEntrar: (perfil: Perfil) => void;
   esqueci: (email: string) => void;
   irCadastro: () => void;
@@ -24,8 +26,15 @@ type Props = {
 };
 
 /** Tela "Entrar" de `design/Me Deve Web v2.dc.html`. */
-export function Entrar({ aviso = '', aoEntrar, esqueci, irCadastro, excluirConta }: Props) {
-  const [email, setEmail] = useState('');
+export function Entrar({
+  aviso = '',
+  emailInicial = '',
+  aoEntrar,
+  esqueci,
+  irCadastro,
+  excluirConta,
+}: Props) {
+  const [email, setEmail] = useState(emailInicial);
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   const [mostrarAviso, setMostrarAviso] = useState(true);

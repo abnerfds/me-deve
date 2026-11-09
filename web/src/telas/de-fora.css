@@ -38,6 +38,19 @@
 .campo__entrada[aria-invalid='true'] { border-color: var(--cor-erro); }
 .campo__entrada:focus { border-color: var(--cor-acao); box-shadow: var(--anel-de-foco-interno); }
 .erro-do-formulario { font: 700 13px/1.3 var(--fonte-ui); color: var(--cor-erro); }
+.campo__ajuda { font: 600 13px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.campo__ja {
+  display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  font: 700 13px/1.3 var(--fonte-ui); color: var(--cor-erro);
+}
+.campo__ja button {
+  min-height: 32px; padding: 0 2px; border: 0; background: transparent; color: var(--cor-acao);
+  font: 800 13px/1.3 var(--fonte-ui); text-decoration: underline; cursor: pointer;
+}
+.de-fora__aceite {
+  margin: -4px 0 0; font: 400 13px/1.45 var(--fonte-ui); color: var(--cor-texto-secundario);
+  text-align: center; text-wrap: pretty;
+}
 
 .botao-texto {
   height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--cor-acao);

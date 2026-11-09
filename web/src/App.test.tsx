@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import * as sessao from './api/sessao';
@@ -40,7 +40,6 @@ describe('App', () => {
 
   it.each([
     ['Esqueci minha senha', 'esqueci'],
-    ['Criar conta', 'cadastro'],
     ['Excluir conta', 'excluir'],
   ])('"%s" leva à tela %s', async (botao, tela) => {
     aparelhoEscuro(false);
@@ -50,6 +49,55 @@ describe('App', () => {
     await userEvent.click(await screen.findByRole('button', { name: botao }));
 
     expect(screen.getByText(`Tela “${tela}” ainda não implementada.`)).toBeInTheDocument();
+  });
+
+  it('"Criar conta" e "Entrar" alternam as telas, e o aviso de abertura não volta', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockRejectedValue(new Error(sessao.SEM_INTERNET));
+    render(<App />);
+    await screen.findByRole('alert');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(screen.getByRole('heading', { name: 'Criar conta' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('E-mail')).toHaveValue('');
+  });
+
+  it('"Esse e-mail já tem conta · Entrar" abre "Entrar" com o e-mail preenchido (RN-001)', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockResolvedValue(null);
+    vi.spyOn(sessao, 'cadastrar').mockRejectedValue(
+      new sessao.ErroDaApi(409, { mensagem: 'Esse e-mail já tem conta · Entrar', campo: 'email', regra: 'RN-001' }),
+    );
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Criar conta' }));
+    await userEvent.type(screen.getByLabelText('Como podemos te chamar?'), 'Marina');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'marina@gmail.com');
+    await userEvent.type(screen.getByLabelText('Crie uma senha'), 'senha-boa');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    await userEvent.click(within(await screen.findByText(/Esse e-mail já tem conta ·/)).getByRole('button'));
+
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toHaveValue('marina@gmail.com');
+  });
+
+  it('criar a conta entra no app', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockResolvedValue(null);
+    vi.spyOn(sessao, 'cadastrar').mockResolvedValue({ tema: 'sistema' } as sessao.Perfil);
+    render(<App />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Criar conta' }));
+    await userEvent.type(screen.getByLabelText('Como podemos te chamar?'), 'Marina');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'marina@gmail.com');
+    await userEvent.type(screen.getByLabelText('Crie uma senha'), 'senha-boa');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    expect(await screen.findByText(/Tela “app”/)).toBeInTheDocument();
   });
 
   it('o tema escuro da conta vale mesmo com o aparelho claro', async () => {

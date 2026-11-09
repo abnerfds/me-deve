@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { retomar, type Perfil } from './api/sessao';
+import { Cadastro } from './telas/Cadastro';
 import { Entrar } from './telas/Entrar';
 
 type Tela = 'abrindo' | 'login' | 'cadastro' | 'esqueci' | 'excluir' | 'app';
@@ -15,6 +16,7 @@ export function App() {
   const [tela, setTela] = useState<Tela>('abrindo');
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [aviso, setAviso] = useState('');
+  const [emailDoLogin, setEmailDoLogin] = useState('');
 
   useEffect(() => {
     retomar()
@@ -30,14 +32,29 @@ export function App() {
     setTela('app');
   }
 
+  // Sair de "Entrar" leva o aviso de abertura junto: ele fala daquela tentativa, não da próxima.
+  function ir(destino: Tela) {
+    setAviso('');
+    setTela(destino);
+  }
+
   if (tela === 'login') {
     return (
       <Entrar
         aviso={aviso}
+        emailInicial={emailDoLogin}
         aoEntrar={entrou}
-        esqueci={() => setTela('esqueci')}
-        irCadastro={() => setTela('cadastro')}
-        excluirConta={() => setTela('excluir')}
+        esqueci={() => ir('esqueci')}
+        irCadastro={() => ir('cadastro')}
+        excluirConta={() => ir('excluir')}
+      />
+    );
+  }
+  if (tela === 'cadastro') {
+    return (
+      <Cadastro
+        aoEntrar={entrou}
+        irLogin={(email = '') => (setEmailDoLogin(email), setTela('login'))}
       />
     );
   }

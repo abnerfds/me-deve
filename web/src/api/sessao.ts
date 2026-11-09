@@ -45,10 +45,18 @@ async function pedir<T>(caminho: string, metodo: string, corpo?: unknown): Promi
   throw new ErroDaApi(resposta.status, erro);
 }
 
-export async function entrar(email: string, senha: string): Promise<Perfil> {
-  const conta = await pedir<ContaNaWeb>('/auth/web/login', 'POST', { email, senha });
+async function abrirSessao(caminho: string, corpo: object): Promise<Perfil> {
+  const conta = await pedir<ContaNaWeb>(caminho, 'POST', corpo);
   acesso = conta.sessao.token_de_acesso;
   return conta.perfil;
+}
+
+export function entrar(email: string, senha: string): Promise<Perfil> {
+  return abrirSessao('/auth/web/login', { email, senha });
+}
+
+export function cadastrar(nome: string, email: string, senha: string): Promise<Perfil> {
+  return abrirSessao('/auth/web/cadastro', { nome, email, senha });
 }
 
 // As abas abertas dividem um cookie só. Renovar gira o token (RN-100) e revoga a sessão de antes,
