@@ -94,6 +94,12 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
     _chaveDoResumo = UniqueKey();
   });
 
+  /// RN-120 — o "Desfazer" tocado no Início depois de sair do detalhe: as abas leem de novo.
+  void _aoMudarForaDoDetalhe() {
+    if (!mounted) return;
+    _recarregarAbas();
+  }
+
   Future<void> _abrir(Widget tela) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => tela));
     if (mounted) _recarregarAbas();
@@ -101,7 +107,12 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   Future<void> _abrirDevedor(String devedorId) {
     return _abrir(
-      FluxoDoDetalhe(devedorId: devedorId, hoje: _hoje, aoRegistrarPagamento: _contarPagamento),
+      FluxoDoDetalhe(
+        devedorId: devedorId,
+        hoje: _hoje,
+        aoRegistrarPagamento: _contarPagamento,
+        aoMudarDepoisDeFechar: _aoMudarForaDoDetalhe,
+      ),
     );
   }
 

@@ -1283,6 +1283,9 @@ void main() {
       expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
       expect(find.text('Desfeito'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // E o Início lê de novo: com o saldo de antes do desfazer na tela, ele mentia.
+      final depois = api.chamadas.sublist(api.chamadas.indexOf('POST /journal/j-1/desfazer'));
+      expect(depois, contains('GET /devedores'));
     });
 
     testWidgets('RN-121 — "Desfazer" fora do prazo avisa, em vez de sumir', (tester) async {

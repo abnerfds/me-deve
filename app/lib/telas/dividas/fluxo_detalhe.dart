@@ -29,6 +29,7 @@ class FluxoDoDetalhe extends ConsumerStatefulWidget {
     required this.devedorId,
     required this.hoje,
     this.aoRegistrarPagamento,
+    this.aoMudarDepoisDeFechar,
     super.key,
   });
 
@@ -37,6 +38,10 @@ class FluxoDoDetalhe extends ConsumerStatefulWidget {
 
   /// O Início conta os pagamentos para o intersticial de RN-151.
   final Future<void> Function({required bool quitou})? aoRegistrarPagamento;
+
+  /// O "Desfazer" tocado já fora desta tela mudou a pessoa: quem está atrás (o Início) precisa
+  /// ler de novo. Com a tela aberta não é preciso — quem a abriu recarrega quando ela fecha.
+  final VoidCallback? aoMudarDepoisDeFechar;
 
   @override
   ConsumerState<FluxoDoDetalhe> createState() => _FluxoDoDetalheState();
@@ -174,6 +179,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     final api = ref.read(devedoresApiProvider);
     final avisos = ref.read(avisosProvider);
     final raiz = Overlay.of(context, rootOverlay: true);
+    final aoMudarDepoisDeFechar = widget.aoMudarDepoisDeFechar;
     return () => unawaited(() async {
       try {
         await sessao.comRenovacao(() => api.desfazer(journalId), conta);
@@ -182,8 +188,13 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         return;
       }
       avisos.mostrarNo(raiz, 'Desfeito');
-      // Com a tela ainda aberta, o saldo dela volta ao de antes.
-      if (mounted) await _carregar();
+      // Com a tela ainda aberta, o saldo dela volta ao de antes; fechada, é o Início que relê —
+      // senão ele seguia mostrando o saldo de antes do desfazer.
+      if (mounted) {
+        await _carregar();
+      } else {
+        aoMudarDepoisDeFechar?.call();
+      }
     }());
   }
 

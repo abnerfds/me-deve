@@ -92,7 +92,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 242 → 243: o `if (!mounted) return;` de `_aplicarQuandoChegar` — a linha de `47a` chega depois
 #: do detalhe numa recarga, e a pessoa pode ter saído da tela nesse meio-tempo.
-TETO_DE_DISPENSAS = 243
+#:
+#: 243 → 244: o `if (!mounted) return;` de `_aoMudarForaDoDetalhe` na casca — o "Desfazer" do
+#: toast pode chegar depois de a pessoa sair da conta.
+TETO_DE_DISPENSAS = 244
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
