@@ -1851,6 +1851,10 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   "Desfazer quitação": o cartão agora exige que nenhum pagamento da pessoa seja posterior.
 - [x] AN84 [MÉDIA] Quitação de duas dívidas com só uma reaberta e quitada de novo: sem teste.
 - [x] AN55 O disco verde do avatar no escuro é o `discoVerde` (#1F5A30).
-- [ ] AN85 [desenho] Perguntado ao Claude Design: o toque na faixa fora do botão (hoje abre a
+- [x] AN85 [desenho, respondido no 52k/52n] Perguntado ao Claude Design: o toque na faixa fora do botão (hoje abre a
   pessoa), o botão quebrado à esquerda ou à direita, o degradê sempre ou só quando há mais, e o
   disco do ✓ sobre o realce no escuro (hoje `superficie`).
+- `52k`/`52n` respondidos: a faixa do cartão em Quitados é zona sem ação (só o botão desfaz);
+  o botão quebrado desce à direita; o degradê só com mais embaixo; no escuro o disco continua
+  `#1F5A30` (token `discoSobreRealce`, branco no claro).
+

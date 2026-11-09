@@ -573,6 +573,30 @@ void main() {
       expect(find.bySemanticsLabel('Desfazer quitação de Bianca Andrade'), findsOneWidget);
     });
 
+    testWidgets('a faixa é zona sem ação: fora do botão, o toque não abre a pessoa', (
+      tester,
+    ) async {
+      final abertos = <String>[];
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        tela(
+          quitados: [bianca],
+          quitacoes: [quitacao(bianca.id)],
+          aoAbrirDevedor: (d) => abertos.add(d.nome),
+          aoDesfazerQuitacao: desfeitos.add,
+        ),
+      );
+
+      await tester.tap(find.text('Quitado agora'));
+      await tester.pump();
+      expect(abertos, isEmpty);
+      expect(desfeitos, isEmpty);
+
+      // Fora da faixa, o cartão abre a pessoa, como sempre.
+      await tester.tap(find.text('Bianca Andrade'));
+      expect(abertos, ['Bianca Andrade']);
+    });
+
     testWidgets('sem quem desfaça, nenhum cartão ganha a faixa', (tester) async {
       await tester.pumpWidget(tela(quitados: [bianca], quitacoes: [quitacao(bianca.id)]));
       expect(find.byType(FaixaDoDesfazer), findsNothing);

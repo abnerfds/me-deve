@@ -131,17 +131,32 @@ class CardDeQuitado extends StatelessWidget {
                   padding: EdgeInsets.fromLTRB(_respiro, 13, _respiro, realce ? 0 : 13),
                   child: ExcludeSemantics(child: _conteudo(context, realce: realce)),
                 ),
-                if (aoDesfazer != null) ...[
-                  FaixaDoDesfazer(
-                    rotulo: 'Quitado agora',
-                    rotuloDoBotao: 'Desfazer quitação',
-                    rotuloSemantico: 'Desfazer quitação de $nome',
-                    aoTocar: aoDesfazer,
-                    respiroLateral: _respiro,
+                if (aoDesfazer != null)
+                  // `52k` — a faixa inteira é zona sem ação: só o botão desfaz. Um toque que erra
+                  // o botão por 1px não abre a pessoa. Um `InkWell` sem tinta, e não um
+                  // `GestureDetector`, para o cartão também não acender.
+                  InkWell(
+                    onTap: () {},
+                    excludeFromSemantics: true,
+                    canRequestFocus: false,
+                    splashFactory: NoSplash.splashFactory,
+                    highlightColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FaixaDoDesfazer(
+                          rotulo: 'Quitado agora',
+                          rotuloDoBotao: 'Desfazer quitação',
+                          rotuloSemantico: 'Desfazer quitação de $nome',
+                          aoTocar: aoDesfazer,
+                          respiroLateral: _respiro,
+                        ),
+                        // `padding-bottom:13px`, com os 2 que o alvo da faixa já ocupa.
+                        const SizedBox(height: 13 - FaixaDoDesfazer.sobraDoAlvo),
+                      ],
+                    ),
                   ),
-                  // `padding-bottom:13px`, com os 2 que o alvo da faixa já ocupa.
-                  const SizedBox(height: 13 - FaixaDoDesfazer.sobraDoAlvo),
-                ],
               ],
             ),
           ),
@@ -168,7 +183,7 @@ class CardDeQuitado extends StatelessWidget {
                 inicial: '',
                 status: StatusVisual.quitada,
                 lado: _ladoDoAvatar,
-                fundo: realce ? cores.superficie : null,
+                fundo: realce ? cores.discoSobreRealce : null,
               ),
               const SizedBox(width: Medidas.espaco12),
               Expanded(
