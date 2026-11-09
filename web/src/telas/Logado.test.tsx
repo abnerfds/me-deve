@@ -68,8 +68,11 @@ describe('App logado', () => {
     expect(screen.queryByText('PESSOA')).toBeNull();
     expect(screen.getByRole('button', { name: /Rafa Moura/ })).toHaveAttribute('aria-current', 'true');
     // Trocar de aba na larga mantém a escolha só no Início.
+    vi.spyOn(dados, 'lerExtrato').mockResolvedValue({ devedores_atrasados: 0, total_aberto_centavos: 0, total_aberto_formatado: 'R$ 0,00', total_atrasado_centavos: 0, total_atrasado_formatado: 'R$ 0,00', meses: [] });
     await userEvent.click(screen.getByRole('button', { name: 'Resumo' }));
-    expect(screen.getByText('Tela “resumo” ainda não implementada.')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Anotar primeira dívida' }));
+    expect(screen.getByRole('heading', { name: 'Nova dívida' })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
     await userEvent.click(screen.getByRole('button', { name: 'Início' }));
     expect(screen.getByRole('button', { name: /Rafa Moura/ })).toHaveAttribute('aria-current', 'false');
   });
@@ -584,5 +587,43 @@ describe('App logado', () => {
     for (const nome of [/Exportar dados/, 'Alterar senha', 'Excluir conta']) await userEvent.click(screen.getByRole('button', { name: nome }));
     expect(screen.queryByRole('dialog')).toBeNull();
     Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+  });
+
+  it('Resumo: carrega; erro tem "Tentar de novo"; movimento de quem deve abre no Início, de quem quitou abre o histórico', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const meses = [{ ano: 2026, mes: 11, nome: '', rotulo: '', recebido_centavos: 1, recebido_formatado: 'R$ 0,01', emprestado_centavos: 0, emprestado_formatado: 'R$ 0,00', pagamentos: 0, dividas_novas: 0, movimentos: [
+      { data: '2026-11-09', devedor_id: 'Rafa Moura', nome: 'Rafa Moura', pagamento: true, quitou: false, valor_centavos: 1, valor_formatado: 'R$ 0,01', vence_em: null },
+      { data: '2026-11-08', devedor_id: 'ze', nome: 'Zé Quitado', pagamento: true, quitou: true, valor_centavos: 1, valor_formatado: 'R$ 0,01', vence_em: null },
+    ] }];
+    vi.spyOn(dados, 'lerExtrato').mockRejectedValueOnce(new Error('fora')).mockResolvedValue({ devedores_atrasados: 1, total_aberto_centavos: 0, total_aberto_formatado: 'R$ 1,00', total_atrasado_centavos: 0, total_atrasado_formatado: 'R$ 1,00', meses });
+    vi.spyOn(dados, 'detalharDevedor').mockImplementation(async (id) => (id === 'ze' ? detalhe([divida({ quitada_em: '2026-11-08' })], { id: 'ze', nome: 'Zé Quitado' }) : detalhe([divida()], { id: 'Rafa Moura', nome: 'Rafa Moura' })));
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
+    await screen.findByText('Dona Lúcia');
+    await userEvent.click(screen.getByRole('button', { name: 'Resumo' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Zé Quitado/ }));
+    expect(await screen.findByText('DÍVIDAS QUITADAS')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    await userEvent.click(screen.getByRole('button', { name: /^09\/11Rafa Moura/ }));
+    expect(screen.getByRole('heading', { name: 'Quem me deve' })).toBeInTheDocument();
+    expect(await screen.findByRole('complementary')).toBeInTheDocument();
+  });
+
+  it('Resumo na estreita mostra o total e o atraso leva aos atrasados; movimento que sumiu avisa', async () => {
+    largura(390);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const meses = [{ ano: 2026, mes: 11, nome: '', rotulo: '', recebido_centavos: 0, recebido_formatado: 'R$ 0,00', emprestado_centavos: 0, emprestado_formatado: 'R$ 0,00', pagamentos: 0, dividas_novas: 0, movimentos: [
+      { data: '2026-11-09', devedor_id: 'sumiu', nome: 'Sumido', pagamento: true, quitou: true, valor_centavos: 1, valor_formatado: 'R$ 0,01', vence_em: null },
+    ] }];
+    vi.spyOn(dados, 'lerExtrato').mockResolvedValue({ devedores_atrasados: 1, total_aberto_centavos: 0, total_aberto_formatado: 'R$ 1,00', total_atrasado_centavos: 0, total_atrasado_formatado: 'R$ 1,00', meses });
+    vi.spyOn(dados, 'detalharDevedor').mockRejectedValue(new Error('Não encontrado'));
+    render(<Logado perfil={PERFIL} aoMudarPerfil={vi.fn()} aoSair={vi.fn()} />);
+    await screen.findByText('Dona Lúcia');
+    await userEvent.click(screen.getByRole('button', { name: 'Resumo' }));
+    await userEvent.click(await screen.findByRole('button', { name: /Sumido/ }));
+    expect(await screen.findByText('Não encontrado')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'R$ 1,00 atrasados com 1 pessoa' }));
+    expect(screen.getByRole('button', { name: /^Atrasados/ })).toHaveAttribute('aria-pressed', 'true');
   });
 });

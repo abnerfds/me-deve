@@ -119,3 +119,10 @@ export function previaDaExportacao(r: Recorte): Promise<components['schemas']['P
 export function exportarDados(formato: 'csv' | 'pdf', r: Recorte): Promise<Arquivo> {
   return chamar<Arquivo>(`/exportacoes/dados.${formato}?${consulta(r)}`);
 }
+
+export type Extrato = components['schemas']['Extrato'];
+
+/** `45b` — os meses com o recebido, o emprestado e o extrato de cada um. */
+export function lerExtrato(): Promise<Extrato> {
+  return chamar<Extrato>('/resumo/extrato');
+}

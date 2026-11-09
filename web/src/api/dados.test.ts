@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { atualizarConfiguracoes, exportarDados, previaDaExportacao, listarQuitados, apagarDivida, apagarPagamento, criarDivida, editarDivida, editarPagamento, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
+import { lerExtrato, atualizarConfiguracoes, exportarDados, previaDaExportacao, listarQuitados, apagarDivida, apagarPagamento, criarDivida, editarDivida, editarPagamento, renomearDevedor, desfazer, detalharDevedor, listarDevedores, quitar, registrarPagamento } from './dados';
 
 const pagina = (ids: string[], cursor: string | null) =>
   new Response(JSON.stringify({ devedores: ids.map((id) => ({ id })), proximo_cursor: cursor, quantidade_quitados: 2 }), { status: 200 });
@@ -43,6 +43,7 @@ describe('dados', () => {
     await editarPagamento('g 1', { valor_centavos: 1, pago_em: '2026-11-09' });
     await apagarPagamento('g 1');
     await listarQuitados();
+    await lerExtrato();
     await atualizarConfiguracoes({ tema: 'escuro' });
     await previaDaExportacao({ periodo: 'tudo', pessoas: [] });
     await exportarDados('pdf', { periodo: 'datas', de: '2026-01-01', ate: '2026-02-01', pessoas: ['a', 'b'] });
@@ -58,6 +59,7 @@ describe('dados', () => {
       'PATCH /pagamentos/g%201',
       'DELETE /pagamentos/g%201',
       'GET /devedores/quitados',
+      'GET /resumo/extrato',
       'PATCH /configuracoes',
       'GET /exportacoes/previa?periodo=tudo',
       'GET /exportacoes/dados.pdf?periodo=datas&de=2026-01-01&ate=2026-02-01&pessoas=a&pessoas=b',

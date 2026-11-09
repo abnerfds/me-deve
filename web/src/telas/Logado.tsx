@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { desfazer, detalharDevedor, listarDevedores, listarQuitados, type ListaDeQuitados, type PagamentoRegistrado, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
+import { desfazer, detalharDevedor, lerExtrato, listarDevedores, type Extrato, listarQuitados, type ListaDeQuitados, type PagamentoRegistrado, type Detalhe as DadosDoDetalhe, type PaginaDeDevedores } from '../api/dados';
 import { Casca, type Aba } from '../componentes/Casca';
 import { useFaixa } from '../componentes/useFaixa';
 import { Detalhe } from './Detalhe';
@@ -14,6 +14,7 @@ import { ExcluirConta } from './ExcluirConta';
 import { Exportar, type PessoaExportavel } from './Exportar';
 import { Historico } from './Historico';
 import { Quitados } from './Quitados';
+import { Resumo } from './Resumo';
 import { Apagar, Menu, Renomear } from './MaisAcoes';
 import { Pagamento } from './Pagamento';
 import { Quitar } from './Quitar';
@@ -47,6 +48,8 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
   const [exportar, setExportar] = useState<{ pessoas: PessoaExportavel[]; inicial?: { formato: 'pdf'; pessoas: string[] } } | null>(null);
   /** `null` carregando, `'erro'` quando a nuvem não respondeu. */
   const [quitados, setQuitados] = useState<ListaDeQuitados | 'erro' | null>(null);
+  /** `null` carregando, `'erro'` quando a nuvem não respondeu. */
+  const [extrato, setExtrato] = useState<Extrato | 'erro' | null>(null);
   /** O histórico aberto de quem quitou (`11f`). */
   const [historico, setHistorico] = useState<DadosDoDetalhe | null>(null);
   /** O nome que "Anotar nova dívida" do histórico já deixa escrito. */
@@ -63,6 +66,12 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
   const [versao, setVersao] = useState(0);
 
   useEffect(() => setAbertas({}), [selecionado]);
+
+  useEffect(() => {
+    if (aba !== 'resumo') return;
+    setExtrato(null);
+    lerExtrato().then(setExtrato, () => setExtrato('erro'));
+  }, [aba, versao]);
 
   useEffect(() => {
     if (aba !== 'quitados') return;
@@ -180,8 +189,26 @@ export function Logado({ perfil, aoMudarPerfil, aoSair }: Props) {
         sair={() => sair().then(() => aoSair(), (e: Error) => avisar(e.message))}
       />
     );
-  // ponytail: provisório — o Resumo entra na próxima tela.
-  else conteudo = <p>Tela “{aba}” ainda não implementada.</p>;
+  else
+    conteudo =
+      extrato === 'erro' ? (
+        <ErroDoServidor tentarDeNovo={() => setVersao((v) => v + 1)} falhas={1} />
+      ) : extrato ? (
+        <Resumo
+          extrato={extrato}
+          comTotal={!larga}
+          verAtrasados={() => (irAba('inicio'), setFiltro('atrasados'))}
+          abrirNova={() => abrirNova()}
+          abrir={(id) =>
+            // Quem ainda deve abre no Início; quem quitou, no histórico.
+            dados.devedores.some((d) => d.id === id)
+              ? (irAba('inicio'), setSelecionado(id))
+              : detalharDevedor(id).then(setHistorico, (e: Error) => avisar(e.message))
+          }
+        />
+      ) : (
+        <Carregando />
+      );
 
 
   /** Depois de pagar ou quitar: o painel já vem atualizado na resposta; a lista é lida de novo. */
