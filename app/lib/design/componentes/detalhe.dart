@@ -452,10 +452,6 @@ class LinhaDePagamento extends StatelessWidget {
   /// "05/05 · sobrou R$ 982.654,32" — sempre a data do pagamento, nunca "agora" (`52f`).
   final String detalhe;
 
-  /// O alvo de 48 do "Desfazer" passa 2 dos 44 desenhados em cima e embaixo. Sai do respiro de
-  /// cima da faixa e do de baixo do bloco, para o bloco não crescer por uma caixa que não aparece.
-  static const _sobraDoAlvo = (Medidas.alvoMinimo - 44) / 2;
-
   /// `padding:12px 14px` do bloco.
   static const _respiro = 14.0;
 
@@ -465,16 +461,22 @@ class LinhaDePagamento extends StatelessWidget {
     final cores = context.cores;
     return Container(
       // O respiro lateral fica com cada filho: o "Desfazer" avança 6 sobre o da direita.
-      padding: EdgeInsets.only(top: 12, bottom: aoDesfazer == null ? 12 : 12 - _sobraDoAlvo),
+      padding: EdgeInsets.only(
+        top: 12,
+        bottom: aoDesfazer == null ? 12 : 12 - FaixaDoDesfazer.sobraDoAlvo,
+      ),
       decoration: BoxDecoration(
         color: realce ? cores.containerVerde : (noCartao ? cores.blocoNoCartao : cores.superficie),
-        // Como o `border` do CSS, a borda soma ao tamanho: o `Container` põe a largura dela no
-        // respiro, e o conteúdo fica onde estava.
-        border: realce
-            ? Border.all(color: context.cores.acao, width: Medidas.bordaCampoRepouso)
-            : null,
         borderRadius: Medidas.raioBlocoBorda,
       ),
+      // `52f` — o contorno do realce é desenhado por dentro: o bloco realçado tem o tamanho dos
+      // outros, e nada se mexe quando ele some.
+      foregroundDecoration: realce
+          ? BoxDecoration(
+              border: Border.all(color: cores.acao, width: Medidas.bordaCampoRepouso),
+              borderRadius: Medidas.raioBlocoBorda,
+            )
+          : null,
       child: Semantics(
         container: true,
         label: [
@@ -519,9 +521,13 @@ class LinhaDePagamento extends StatelessWidget {
               ),
             ),
             if (aoDesfazer != null)
-              _FaixaDoDesfazer(
+              FaixaDoDesfazer(
+                rotulo: 'Anotado agora',
+                rotuloDoBotao: 'Desfazer',
                 rotuloSemantico: 'Desfazer o pagamento de $valorFormatado',
                 aoTocar: aoDesfazer,
+                respiroLateral: _respiro,
+                respiroAcima: 2,
               ),
           ],
         ),
@@ -561,69 +567,97 @@ class _DataESaldo extends StatelessWidget {
   }
 }
 
-/// `52c` — "Anotado agora" à esquerda e o "Desfazer" à direita, numa linha própria embaixo do
-/// bloco: assim a ação não disputa largura com o valor.
-class _FaixaDoDesfazer extends StatelessWidget {
-  const _FaixaDoDesfazer({required this.rotuloSemantico, required this.aoTocar});
+/// `52c`/`52h` — "Anotado agora" (ou "Quitado agora") à esquerda e o "Desfazer" à direita, numa
+/// linha própria embaixo do bloco ou do cartão: assim a ação não disputa largura com o valor.
+///
+/// Desenhada com 44 de altura; o alvo de 48 avança 2 para cima e 2 para baixo. Quando não há
+/// respiro acima da linha (o cartão da quitação), os 2 de cima passam por cima do fio — e os
+/// de baixo vêm sempre do respiro de baixo de quem a usa, que desconta 2 do dele.
+class FaixaDoDesfazer extends StatelessWidget {
+  const FaixaDoDesfazer({
+    required this.rotulo,
+    required this.rotuloDoBotao,
+    required this.rotuloSemantico,
+    required this.aoTocar,
+    required this.respiroLateral,
+    this.respiroAcima = 0,
+    super.key,
+  });
 
+  final String rotulo;
+  final String rotuloDoBotao;
   final String rotuloSemantico;
   final VoidCallback aoTocar;
+  final double respiroLateral;
+
+  /// Entre o fio e a linha: `padding-top:2` no bloco do pagamento, nada no cartão.
+  final double respiroAcima;
+
+  /// Os 2 que o alvo de 48 passa dos 44 desenhados, de cada lado.
+  static const sobraDoAlvo = (Medidas.alvoMinimo - 44) / 2;
 
   @override
   Widget build(BuildContext context) {
     final cores = context.cores;
-    final anotado = ExcludeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Text(
-          'Anotado agora',
-          style: Tipos.anotadoAgora.copyWith(color: cores.textoSecundario),
-        ),
-      ),
+    final texto = ExcludeSemantics(
+      child: Text(rotulo, style: Tipos.anotadoAgora.copyWith(color: cores.textoSecundario)),
     );
-    final botao = DesfazerDaFaixa(rotuloSemantico: rotuloSemantico, aoTocar: aoTocar);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // O fio vai de respiro a respiro; a linha de baixo, não: o "Desfazer" tem
-        // `margin-right:-6px` e avança sobre o respiro da direita — alvo e tinta inclusive.
-        Container(
-          margin: const EdgeInsets.fromLTRB(
-            LinhaDePagamento._respiro,
-            Medidas.espaco8,
-            LinhaDePagamento._respiro,
-            // `padding-top:2`, menos os 2 que o alvo de 48 avança sobre os 44 desenhados.
-            2 - LinhaDePagamento._sobraDoAlvo,
-          ),
-          height: 1,
-          color: cores.divisor,
-        ),
-        Padding(
-          padding: const EdgeInsets.only(
-            left: LinhaDePagamento._respiro,
-            right: LinhaDePagamento._respiro - DesfazerDaFaixa._depois,
-          ),
-          child: LayoutBuilder(
-            builder: (context, limites) {
-              // `52e` — sem lugar para os dois, o "Desfazer" desce para uma linha própria, à
-              // direita; "Anotado agora" fica onde está.
-              if (_larguraDosDois(context) <= limites.maxWidth) {
-                return Row(
+    final botao = DesfazerDaFaixa(
+      rotulo: rotuloDoBotao,
+      rotuloSemantico: rotuloSemantico,
+      aoTocar: aoTocar,
+    );
+    // O fio vai de respiro a respiro; a linha, não: o botão tem `margin-right:-6px` e avança
+    // sobre o respiro da direita — alvo e tinta inclusive.
+    final fio = Container(height: 1, color: cores.divisor);
+    final direita = respiroLateral - DesfazerDaFaixa._depois;
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final cabe = _larguraDosDois(context) <= limites.maxWidth - respiroLateral - direita;
+        if (!cabe) {
+          // `52e` — sem lugar para os dois, o botão desce para uma linha própria, à direita;
+          // o texto fica onde está.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: Medidas.espaco8),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: respiroLateral),
+                child: fio,
+              ),
+              SizedBox(height: respiroAcima),
+              Padding(
+                padding: EdgeInsets.fromLTRB(respiroLateral, 12, respiroLateral, 12),
+                child: Align(alignment: Alignment.centerLeft, child: texto),
+              ),
+              Padding(
+                padding: EdgeInsets.only(right: direita),
+                child: Align(alignment: Alignment.centerRight, child: botao),
+              ),
+            ],
+          );
+        }
+        const acimaDoFio = Medidas.espaco8;
+        final topoDoAlvo = acimaDoFio + 1 + respiroAcima - sobraDoAlvo;
+        return SizedBox(
+          height: topoDoAlvo + Medidas.alvoMinimo,
+          child: Stack(
+            children: [
+              Positioned(top: acimaDoFio, left: respiroLateral, right: respiroLateral, child: fio),
+              Positioned(
+                top: topoDoAlvo,
+                height: Medidas.alvoMinimo,
+                left: respiroLateral,
+                right: direita,
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [anotado, botao],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(alignment: Alignment.centerLeft, child: anotado),
-                  Align(alignment: Alignment.centerRight, child: botao),
-                ],
-              );
-            },
+                  children: [texto, botao],
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 
@@ -640,10 +674,79 @@ class _FaixaDoDesfazer extends StatelessWidget {
       return resultado;
     }
 
-    return largura('Anotado agora', Tipos.anotadoAgora) +
+    return largura(rotulo, Tipos.anotadoAgora) +
         12 +
         DesfazerDaFaixa.larguraSemTexto +
-        largura('Desfazer', Tipos.desfazerDaFaixa);
+        largura(rotuloDoBotao, Tipos.desfazerDaFaixa);
+  }
+}
+
+/// `52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, no topo do detalhe: diz o que
+/// foi feito e oferece "Desfazer quitação" pelos mesmos 5 minutos (RN-201).
+class CartaoDaQuitacao extends StatelessWidget {
+  const CartaoDaQuitacao({
+    required this.titulo,
+    required this.texto,
+    required this.aoDesfazer,
+    super.key,
+  });
+
+  /// "Você marcou as 2 dívidas como quitadas".
+  final String titulo;
+
+  /// "Os R$ 430,00 que faltavam viraram um pagamento de quitação em cada dívida."
+  final String texto;
+  final VoidCallback aoDesfazer;
+
+  static const _respiro = 16.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = context.cores;
+    return Container(
+      // `padding:14px 16px 2px`, com os 2 de baixo dados ao alvo da faixa.
+      padding: const EdgeInsets.only(top: 14, bottom: 2 - FaixaDoDesfazer.sobraDoAlvo),
+      decoration: BoxDecoration(
+        color: cores.containerVerde,
+        // Como o `border` do CSS: a borda soma ao tamanho.
+        border: Border.all(color: cores.acao, width: Medidas.bordaCampoRepouso),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Semantics(
+        container: true,
+        label: '$titulo. $texto. Quitado agora',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExcludeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: _respiro),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titulo, style: Tipos.tituloDaQuitacao.copyWith(color: cores.texto)),
+                    const SizedBox(height: Medidas.espaco4),
+                    Text(
+                      texto,
+                      style: Tipos.textoDaQuitacao.copyWith(color: cores.textoSecundario),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            // `gap:4px` mais o `margin-top:8px` da faixa.
+            const SizedBox(height: Medidas.espaco4),
+            FaixaDoDesfazer(
+              rotulo: 'Quitado agora',
+              rotuloDoBotao: 'Desfazer quitação',
+              rotuloSemantico: 'Desfazer a quitação',
+              aoTocar: aoDesfazer,
+              respiroLateral: _respiro,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -653,8 +756,15 @@ class _FaixaDoDesfazer extends StatelessWidget {
 /// o bloco, e não por baixo dele; e, sendo um `InkWell`, avisa o `InkWell` do cartão de `7b` de
 /// que o toque é dele — senão a dívida inteira acendia.
 class DesfazerDaFaixa extends StatelessWidget {
-  const DesfazerDaFaixa({required this.rotuloSemantico, required this.aoTocar, super.key});
+  const DesfazerDaFaixa({
+    required this.rotuloSemantico,
+    required this.aoTocar,
+    this.rotulo = 'Desfazer',
+    super.key,
+  });
 
+  /// "Desfazer", ou "Desfazer quitação" no cartão da quitação (`52h`).
+  final String rotulo;
   final String rotuloSemantico;
   final VoidCallback aoTocar;
 
@@ -692,7 +802,7 @@ class DesfazerDaFaixa extends StatelessWidget {
                   children: [
                     Icon(Icones.desfazer.desenho, size: _icone, color: cor),
                     const SizedBox(width: _entre),
-                    Text('Desfazer', style: Tipos.desfazerDaFaixa.copyWith(color: cor)),
+                    Text(rotulo, style: Tipos.desfazerDaFaixa.copyWith(color: cor)),
                   ],
                 ),
               ),
@@ -851,7 +961,8 @@ class LinhaDeDivida extends StatelessWidget {
     // `52c` — "esta é a versão que vale" para o `7b`: o rótulo dentro do cartão, 8 entre os
     // blocos e, depois do último, só o respiro do cartão.
     return [
-      const SizedBox(height: Medidas.espaco12),
+      // `52c` — 14 acima do rótulo e 8 abaixo.
+      const SizedBox(height: 14),
       Text(
         'PAGAMENTOS',
         style: Tipos.rotuloNoCartao.copyWith(color: context.cores.textoSecundario),

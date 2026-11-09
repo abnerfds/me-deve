@@ -1466,6 +1466,71 @@ void main() {
       expect(find.text('Pagamento desfeito'), findsOneWidget);
     });
 
+    Map<String, dynamic> quitadoComCartao(DateTime expiraEm) =>
+        detalhe(saldo: 0)
+          ..['quitacao_recente'] = {
+            'journal_id': 'j-q',
+            'expira_em': expiraEm.toUtc().toIso8601String(),
+            'valor_formatado': r'R$ 450,00',
+            'dividas': ['div-1'],
+          };
+
+    testWidgets('`52h` — "Desfazer quitação" chama o journal e avisa', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /devedores/dev-1',
+          200,
+          quitadoComCartao(daquiA(const Duration(minutes: 4))),
+        )
+        ..responderVazio('POST /journal/j-q/desfazer', 204)
+        ..responder('GET /devedores/dev-1', 200, detalhe());
+
+      await abrirDetalhe(tester, api);
+      expect(find.byType(CartaoDaQuitacao), findsOneWidget);
+      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('POST /journal/j-q/desfazer'));
+      expect(find.text('Desfeito'), findsOneWidget);
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+    });
+
+    testWidgets('`52h` — desfeita, o cartão sai mesmo que a releitura falhe', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /devedores/dev-1',
+          200,
+          quitadoComCartao(daquiA(const Duration(minutes: 4))),
+        )
+        ..responder('GET /devedores/dev-1', 500, {'mensagem': 'Falhou.'})
+        ..responderVazio('POST /journal/j-q/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Desfeito'), findsOneWidget);
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+    });
+
+    testWidgets('`52h` — fechada a janela, o cartão da quitação some sem reler', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder(
+          'GET /devedores/dev-1',
+          200,
+          quitadoComCartao(daquiA(const Duration(minutes: 1))),
+        );
+
+      await abrirDetalhe(tester, api);
+      expect(find.byType(CartaoDaQuitacao), findsOneWidget);
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+    });
+
     testWidgets('`52c` — fechada a janela de 5 minutos, o botão sai da linha sem reler', (
       tester,
     ) async {

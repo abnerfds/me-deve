@@ -222,6 +222,12 @@ abstract final class Tipos {
     letterSpacing: 0.4,
   );
 
+  /// 15/800 — "Você marcou as 2 dívidas como quitadas" (`52h`).
+  static final tituloDaQuitacao = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+
+  /// 13/400, entrelinha 1,45 — "Os R$ 430,00 que faltavam viraram…" (`52h`).
+  static final textoDaQuitacao = _base.copyWith(fontSize: 13, height: 1.45);
+
   /// 12/600 — "Anotado agora", na faixa do pagamento recém-anotado (`52c`).
   static final anotadoAgora = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
 

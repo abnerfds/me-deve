@@ -107,7 +107,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: 244 → 245: o `if (!mounted) return;` de `_tirarODesfazer` (`52c`): o toast de uma tela já
 #: fechada chama por ele, e esse caminho não tem como ser tocado pela tela (o "Pagamento desfeito"
 #: toma o lugar do toast).
-TETO_DE_DISPENSAS = 245
+#:
+#: 245 → 247: os construtores `const` de `FaixaDoDesfazer` (agora pública, usada também pelo cartão)
+#: e de `CartaoDaQuitacao` (`52h`).
+TETO_DE_DISPENSAS = 247
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

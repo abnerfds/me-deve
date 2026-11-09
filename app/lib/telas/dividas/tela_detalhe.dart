@@ -32,6 +32,7 @@ class TelaDetalhe extends StatefulWidget {
     this.acompanhamento,
     this.aoTocarAcompanhamento,
     this.aoDesfazerPagamento,
+    this.aoDesfazerQuitacao,
     super.key,
   });
 
@@ -54,6 +55,9 @@ class TelaDetalhe extends StatefulWidget {
 
   /// `52c` — o "Desfazer" na linha do pagamento, com o journal que ele desfaz.
   final ValueChanged<String>? aoDesfazerPagamento;
+
+  /// `52h` — o "Desfazer quitação" do cartão; recebe o journal.
+  final ValueChanged<String>? aoDesfazerQuitacao;
 
   @override
   State<TelaDetalhe> createState() => _TelaDetalheState();
@@ -134,8 +138,12 @@ class _TelaDetalheState extends State<TelaDetalhe> {
 
   /// "09/11 · sobrou R$ 250,00" — a data real, mesmo recém-anotado (`52f`): "agora" fica só em
   /// "Anotado agora", que é sobre quando foi anotado.
-  String _detalheDoPagamento(PagamentoLido pagamento) =>
-      '${_diaEMes(pagamento.pagoEm)} · sobrou ${pagamento.saldoAposFormatado}';
+  String _detalheDoPagamento(PagamentoLido pagamento) => [
+    _diaEMes(pagamento.pagoEm),
+    // `52h` — o pagamento que a quitação criou se distingue dos comuns.
+    if (pagamento.quitacao) 'quitação',
+    'sobrou ${pagamento.saldoAposFormatado}',
+  ].join(' · ');
 
   VoidCallback? _desfazerDe(PagamentoLido pagamento) {
     final (desfazer, aoDesfazer) = (pagamento.desfazer, widget.aoDesfazerPagamento);
@@ -232,6 +240,11 @@ class _TelaDetalheState extends State<TelaDetalhe> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  // `52h` — o primeiro da área que rola, acima de tudo.
+                                  if (_cartaoDaQuitacao() case final cartao?) ...[
+                                    cartao,
+                                    const SizedBox(height: Medidas.espaco12),
+                                  ],
                                   // `47a` — 14 abaixo do nome e 12 acima do cartão.
                                   if (_linhaDeAcompanhamento() case final linha?) ...[
                                     linha,
@@ -283,6 +296,43 @@ class _TelaDetalheState extends State<TelaDetalhe> {
   /// Nula sem o estado ou sem o toque, e quando a resposta não fecha: estado que o app não
   /// conhece, ou faltando o que o estado exige. Desenhar "Convidar" no lugar seria pior que não
   /// desenhar — o toque abriria um convite novo, que derruba o que estiver aberto (RN-188).
+  /// `52h`/`52i`/`52l` — o cartão da quitação que ainda pode ser desfeita, com o texto do caso.
+  Widget? _cartaoDaQuitacao() {
+    final (quitacao, aoDesfazer) = (devedor.quitacaoRecente, widget.aoDesfazerQuitacao);
+    if (quitacao == null || aoDesfazer == null) return null;
+    final quitadas = [
+      for (final d in devedor.dividas)
+        if (quitacao.dividas.contains(d.id)) d,
+    ];
+    if (quitadas.isEmpty) return null;
+    final restaAberta = devedor.dividas.any((d) => statusDoTexto(d.status) != StatusVisual.quitada);
+    final valor = quitacao.valorFormatado;
+    final (titulo, texto) = switch (quitadas) {
+      [final so] when restaAberta => (
+        "Você marcou '${_tituloDe(so)}' como quitada",
+        'Os $valor que faltavam viraram um pagamento de quitação nessa dívida. '
+            'As outras continuam em aberto.',
+      ),
+      [_] => (
+        'Você marcou a dívida como quitada',
+        'Os $valor que faltavam viraram um pagamento de quitação.',
+      ),
+      _ => (
+        'Você marcou as ${quitadas.length} dívidas como quitadas',
+        'Os $valor que faltavam viraram um pagamento de quitação em cada dívida.',
+      ),
+    };
+    return CartaoDaQuitacao(
+      titulo: titulo,
+      texto: texto,
+      aoDesfazer: () => aoDesfazer(quitacao.journalId),
+    );
+  }
+
+  /// O título que a dívida tem na lista de `7b`.
+  String _tituloDe(DividaLida divida) =>
+      divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação';
+
   Widget? _linhaDeAcompanhamento() {
     final (acompanhamento, aoTocar) = (widget.acompanhamento, widget.aoTocarAcompanhamento);
     if (acompanhamento == null || aoTocar == null) return null;
@@ -450,7 +500,7 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     final status = statusDoTexto(divida.status);
     final visiveis = divida.pagamentos.where((p) => !p.desfeito).toList();
     return LinhaDeDivida(
-      titulo: divida.descricao?.isNotEmpty == true ? divida.descricao! : 'Sem observação',
+      titulo: _tituloDe(divida),
       valorFormatado: divida.saldoFormatado,
       datas: _datasDaDivida(divida),
       textoDeStatus: switch (status) {

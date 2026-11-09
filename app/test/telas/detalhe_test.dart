@@ -167,6 +167,56 @@ DetalheDoDevedor get carlosComDuasDividas => DetalheDoDevedor(
       'Consegue acertar essa semana?',
 );
 
+/// `52h`/`52i` — Carlos depois de quitar: as [quitadas] (ids `d1`, `d2`) viram pagamento de
+/// quitação, e o cartão traz a quitação que ainda dá para desfazer.
+DetalheDoDevedor carlosQuitado({required Set<String> quitadas}) {
+  final devedor = carlosComDuasDividas;
+  devedor.dividas = [
+    for (final d in devedor.dividas)
+      if (quitadas.contains(d.id))
+        divida(
+          id: d.id,
+          descricao: d.descricao!,
+          centavos: d.valorCentavos,
+          pagoCentavos: d.valorCentavos,
+          emprestadoEm: d.emprestadoEm,
+          quitadaEm: hoje,
+          status: 'quitada',
+          pagamentos: [
+            pagamento(
+              id: 'q-${d.id}',
+              centavos: d.saldoCentavos,
+              pagoEm: hoje,
+              saldoAposCentavos: 0,
+            )..quitacao = true,
+          ],
+        )
+      else
+        d,
+  ];
+  // Como a API manda (RN-201): as quitadas depois das em aberto.
+  devedor.dividas = [
+    ...devedor.dividas.where((d) => d.status != 'quitada'),
+    ...devedor.dividas.where((d) => d.status == 'quitada'),
+  ];
+  final aberto = devedor.dividas.fold<int>(0, (soma, d) => soma + d.saldoCentavos);
+  devedor
+    ..totalAbertoCentavos = aberto
+    ..totalAbertoFormatado = formatarDinheiro(aberto)
+    ..totalPagoCentavos = devedor.totalEmprestadoCentavos - aberto
+    ..totalPagoFormatado = formatarDinheiro(devedor.totalEmprestadoCentavos - aberto)
+    ..percentualPago = 100 - (aberto * 100 / devedor.totalEmprestadoCentavos).round()
+    ..status = aberto == 0 ? 'quitada' : 'em_dia'
+    ..diasDeAtraso = 0;
+  devedor.quitacaoRecente = QuitacaoDesfazivel(
+    journalId: 'j-q',
+    expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+    valorFormatado: quitadas.length == 2 ? r'R$ 480,00' : r'R$ 450,00',
+    dividas: quitadas.toList(),
+  );
+  return devedor;
+}
+
 /// `27b` — o retrato do artboard: nome longo, sete dígitos e 122 dias de atraso.
 ///
 /// Sem `const`: em contexto const o construtor é avaliado em tempo de compilação e some da
@@ -209,6 +259,7 @@ Widget tela(
   EstadoDoAcompanhamento? acompanhamento,
   VoidCallback? aoTocarAcompanhamento,
   ValueChanged<String>? aoDesfazerPagamento,
+  ValueChanged<String>? aoDesfazerQuitacao,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -223,6 +274,7 @@ Widget tela(
       acompanhamento: acompanhamento,
       aoTocarAcompanhamento: aoTocarAcompanhamento,
       aoDesfazerPagamento: aoDesfazerPagamento,
+      aoDesfazerQuitacao: aoDesfazerQuitacao,
     ),
   );
 }
@@ -350,6 +402,12 @@ void main() {
       noMeio.dividas.first.pagamentos.last.desfazer = janela;
       await tester.pumpWidget(tela(noMeio, aoDesfazerPagamento: (_) {}));
       expect([realce(0), realce(1)], [false, true]);
+      // O contorno é por dentro: realçado, o bloco com a faixa tem a altura do que está no topo
+      // com a faixa e sem realce.
+      final comRealce = tester.getSize(find.byType(LinhaDePagamento).at(1)).height;
+      await tester.pumpWidget(tela(noTopo, aoDesfazerPagamento: (_) {}));
+      final semRealce = tester.getSize(find.byType(LinhaDePagamento).at(0)).height;
+      expect(comRealce, semRealce);
     });
 
     testWidgets('`52f` — em `7b`, o realce vale dentro da dívida aberta', (tester) async {
@@ -524,6 +582,76 @@ void main() {
       await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
       await tester.pumpAndSettle();
       expect(find.byType(LinhaDePagamento), findsNothing);
+    });
+  });
+
+  group('52h — o cartão "Desfazer quitação"', () {
+    testWidgets('quitação de tudo: o plural, e o toque desfaz a ação inteira', (tester) async {
+      usarFrameDoDesign(tester);
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        tela(carlosQuitado(quitadas: {'d1', 'd2'}), aoDesfazerQuitacao: desfeitos.add),
+      );
+
+      expect(find.text('Você marcou as 2 dívidas como quitadas'), findsOneWidget);
+      expect(
+        find.text(r'Os R$ 480,00 que faltavam viraram um pagamento de quitação em cada dívida.'),
+        findsOneWidget,
+      );
+      expect(find.text('Quitado agora'), findsOneWidget);
+      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      expect(desfeitos, ['j-q']);
+    });
+
+    testWidgets('`52i` — uma de várias: diz qual foi, e que as outras seguem em aberto', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosQuitado(quitadas: {'d1'}), aoDesfazerQuitacao: (_) {}));
+
+      expect(find.text("Você marcou 'Conserto do carro' como quitada"), findsOneWidget);
+      expect(
+        find.text(
+          r'Os R$ 450,00 que faltavam viraram um pagamento de quitação nessa dívida. '
+          'As outras continuam em aberto.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('`52l` — a pessoa com uma dívida só: o singular, sem o nome', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'});
+      devedor.dividas = [devedor.dividas.last];
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(find.text('Você marcou a dívida como quitada'), findsOneWidget);
+      expect(
+        find.text(r'Os R$ 450,00 que faltavam viraram um pagamento de quitação.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('sem quitação recente, ou sem quem desfaça, não há cartão', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosQuitado(quitadas: {'d1', 'd2'})));
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+
+      final semAsDividas = carlosQuitado(quitadas: {'d1'})..quitacaoRecente!.dividas = ['outra'];
+      await tester.pumpWidget(tela(semAsDividas, aoDesfazerQuitacao: (_) {}));
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+    });
+
+    testWidgets('o bloco de quitação diz "quitação" e não ganha a faixa', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'});
+      devedor.dividas = [devedor.dividas.last];
+      await tester.pumpWidget(
+        tela(devedor, aoDesfazerQuitacao: (_) {}, aoDesfazerPagamento: (_) {}),
+      );
+
+      expect(find.text(linhaDoPagamento('27/08 · quitação', r'R$ 0,00')), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget, reason: 'só a do cartão');
     });
   });
 

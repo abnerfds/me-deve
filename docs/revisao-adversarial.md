@@ -1791,3 +1791,10 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN56 [desenho] Perguntado ao Claude Design: a dívida quitada sai ou fica na lista do detalhe
   (52i contra 52h); o texto do cartão para a pessoa com uma dívida só e para o 52k no singular;
   o cabeçalho do cartão de dívida do 52c contra o do 7b; a borda transparente dos blocos do 52c.
+- [x] AN57 `52h`–`52j`: a quitação se desfaz inteira por um cartão no topo do detalhe (RN-201), com
+  os textos do `52l`; os blocos de quitação dizem "· quitação" e não têm a faixa. O realce do `52f`
+  passou a ser por dentro, e o "PAGAMENTOS" do `7b` ganhou 14 acima.
+- [ ] AN58 [desenho] `52k` (Quitados) espera o Claude Design: o `27e` lista pessoas inteiramente
+  quitadas, uma linha por pessoa; o `52k` fala em uma linha por dívida, incluindo a de quem ainda
+  tem outras em aberto. Também perguntados: título "Sem observação" contra "Dívida de dd/mm",
+  quitar a última em aberto de quem já tem quitadas, e duas quitações recentes da mesma pessoa.

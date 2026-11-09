@@ -36,7 +36,7 @@ import '../apoio/fontes.dart';
 
 import '../telas/ajustes_test.dart' show perfil;
 import '../telas/detalhe_test.dart'
-    show carlosComDuasDividas, carlosComUmaDivida, construtoraHorizonte;
+    show carlosComDuasDividas, carlosComUmaDivida, carlosQuitado, construtoraHorizonte;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/resumo_test.dart' as resumo show retrato;
 import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje, pagamento;
@@ -330,6 +330,30 @@ void main() {
       final devedor = carlosComUmaDivida;
       devedor.dividas.first.pagamentos.last.desfazer = janela();
       await retratar(tester, comFaixa(devedor), '$artboard-desfazer-realcado', paleta: paleta);
+    });
+  }
+
+  for (final (artboard, quitadas, paleta) in [
+    ('52h', {'d1', 'd2'}, paletaClara),
+    ('52i', {'d1'}, paletaClara),
+    ('52j', {'d1', 'd2'}, paletaEscura),
+  ]) {
+    testWidgets('$artboard — o cartão "Desfazer quitação" no topo do detalhe', (tester) async {
+      await retratar(
+        tester,
+        TelaDetalhe(
+          devedor: carlosQuitado(quitadas: quitadas),
+          hoje: hoje,
+          aoVoltar: () {},
+          aoAbrirMenu: () {},
+          aoRegistrarPagamento: () {},
+          aoCobrarNoWhatsApp: () {},
+          aoQuitar: () {},
+          aoDesfazerQuitacao: (_) {},
+        ),
+        '$artboard-desfazer-quitacao',
+        paleta: paleta,
+      );
     });
   }
 

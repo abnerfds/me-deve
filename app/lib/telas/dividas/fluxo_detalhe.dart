@@ -187,6 +187,12 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
                 desfazer.expiraEm.difference(DateTime.now()),
                 () => setState(() => p.desfazer = null),
               ),
+        // `52h` — o cartão da quitação some junto com a janela dela.
+        if (_devedor?.quitacaoRecente case final quitacao?)
+          Timer(
+            quitacao.expiraEm.difference(DateTime.now()),
+            () => setState(() => _devedor?.quitacaoRecente = null),
+          ),
       ]);
   }
 
@@ -201,6 +207,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           if (p.desfazer?.journalId == journalId) p.desfazer = null;
         }
       }
+      if (_devedor?.quitacaoRecente?.journalId == journalId) _devedor?.quitacaoRecente = null;
     });
   }
 
@@ -791,6 +798,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           // As folhas de `47c`, `47e` e `47f` entram na próxima rodada.
           aoTocarAcompanhamento: () {},
           aoDesfazerPagamento: (journalId) => _desfazedor(journalId, feito: 'Pagamento desfeito')(),
+          aoDesfazerQuitacao: (journalId) => _desfazedor(journalId)(),
         ),
       ],
     );
