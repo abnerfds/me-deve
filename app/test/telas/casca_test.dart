@@ -1225,6 +1225,85 @@ void main() {
       expect(find.text('Desfeito'), findsOneWidget);
     });
 
+    Future<void> pagarCem(WidgetTester tester) async {
+      await tester.tap(find.text('Registrar pagamento'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(of: find.byType(SheetDePagamento), matching: find.byType(TextField)).first,
+        '10000',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Confirmar pagamento'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('RN-120 — "Desfazer" com outra ação em voo desfaz mesmo assim', (tester) async {
+      // A trava de "uma ação por vez" descartava o toque: o aviso sumia, o journal nunca era
+      // chamado, e a pessoa achava que o pagamento tinha saído do histórico.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responder('POST /devedores/dev-1/quitar', 201, pagamentoRegistrado(quitou: true))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+
+      final quitar = api.segurar('POST /devedores/dev-1/quitar');
+      await tester.tap(find.text('Marcar como quitado'));
+      await tester.pump();
+      await tester.tap(find.text('Desfazer'));
+      await tester.pump();
+
+      expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
+      quitar.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('RN-120 — "Desfazer" tocado já no Início desfaz e avisa', (tester) async {
+      // O aviso sobrevive à tela; o toque chamava `setState` numa tela descartada e morria ali.
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responderVazio('POST /journal/j-1/desfazer', 204);
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+
+      expect(api.chamadas, contains('POST /journal/j-1/desfazer'));
+      expect(find.text('Desfeito'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('RN-121 — "Desfazer" fora do prazo avisa, em vez de sumir', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responder('POST /journal/j-1/desfazer', 410, {
+          'mensagem': 'O prazo para desfazer já passou.',
+          'regra': 'RN-121',
+        });
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
+    });
+
     testWidgets('1t — quitar com o pagamento leva à comemoração', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()

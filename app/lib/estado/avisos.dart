@@ -39,8 +39,21 @@ class Avisos {
     String mensagem, {
     String? journalId,
     VoidCallback? aoDesfazer,
+  }) => mostrarNo(
+    Overlay.of(context, rootOverlay: true),
+    mensagem,
+    journalId: journalId,
+    aoDesfazer: aoDesfazer,
+  );
+
+  /// O mesmo, com o `Overlay` da raiz já em mãos: para quem avisa depois de um `await`, quando a
+  /// tela que pediu o aviso pode não existir mais — o "Desfazer" tocado já no Início.
+  void mostrarNo(
+    OverlayState overlay,
+    String mensagem, {
+    String? journalId,
+    VoidCallback? aoDesfazer,
   }) {
-    final overlay = Overlay.of(context, rootOverlay: true);
     esconder();
     final entrada = OverlayEntry(
       builder: (context) => ValueListenableBuilder<double>(

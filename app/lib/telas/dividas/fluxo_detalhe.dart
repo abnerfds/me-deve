@@ -157,8 +157,34 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           context,
           mensagem,
           journalId: journalId,
-          aoDesfazer: journalId == null ? null : () => unawaited(_desfazer(journalId)),
+          aoDesfazer: journalId == null ? null : _desfazedor(journalId),
         );
+  }
+
+  /// O "Desfazer" do toast (RN-120), solto desta tela.
+  ///
+  /// O toast mora no `Overlay` da raiz e sobrevive a ela. Passando pela trava e pelo `ref` daqui,
+  /// o toque se perdia em silêncio de dois jeitos: com outra ação em voo, a trava o descartava; e
+  /// depois de voltar ao Início, a tela já tinha sido descartada. Nos dois, a pessoa achava que
+  /// tinha desfeito o pagamento, e ele continuava lá. Por isso o que a chamada precisa é tomado
+  /// agora, enquanto a tela existe, e o aviso vai pelo `Overlay` da raiz.
+  VoidCallback _desfazedor(String journalId) {
+    final sessao = ref.read(sessaoProvider);
+    final conta = ref.read(contaApiProvider);
+    final api = ref.read(devedoresApiProvider);
+    final avisos = ref.read(avisosProvider);
+    final raiz = Overlay.of(context, rootOverlay: true);
+    return () => unawaited(() async {
+      try {
+        await sessao.comRenovacao(() => api.desfazer(journalId), conta);
+      } catch (bruto) {
+        avisos.mostrarNo(raiz, FalhaNaTela.de(bruto).mensagem);
+        return;
+      }
+      avisos.mostrarNo(raiz, 'Desfeito');
+      // Com a tela ainda aberta, o saldo dela volta ao de antes.
+      if (mounted) await _carregar();
+    }());
   }
 
   Future<DateTime?> _escolherData(DateTime atual, DateTime primeira, DateTime ultima) {
@@ -600,13 +626,6 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   /// `11f` — gera o arquivo e entrega. RN-145: quem diz se há Pro é a chamada, não o app.
-
-  Future<void> _desfazer(String journalId) async {
-    final certo = await _executar(
-      () => chamarApi(ref, () => ref.read(devedoresApiProvider).desfazer(journalId)),
-    );
-    if (certo && mounted) _avisar('Desfeito');
-  }
 
   // -------------------------------------------------------------------------------------------
 

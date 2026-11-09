@@ -1651,12 +1651,15 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [x] AN04 [MÉDIA, antigo] Entre o pagamento entrar e o detalhe novo chegar, "Registrar pagamento"
   ficava ativo, e dava para pagar duas vezes. A recarga roda dentro da trava, no pagamento e em
   `_executar`.
-- [ ] AN05 [MÉDIA, antigo] "Desfazer" tocado enquanto outra ação está em voo some sem desfazer:
+- [x] AN05 [MÉDIA, antigo] "Desfazer" tocado enquanto outra ação está em voo some sem desfazer:
   `_comRetorno` devolve nulo com `_trabalhando` de pé, e o aviso já se escondeu
   (`fluxo_detalhe.dart` `_desfazer`, `estado/avisos.dart`). A trava mais longa de AN04 alargou a
   janela.
-- [ ] AN06 [MÉDIA, antigo] "Desfazer" tocado no Início, depois de sair do detalhe, chama
+- [x] AN06 [MÉDIA, antigo] "Desfazer" tocado no Início, depois de sair do detalhe, chama
   `setState` num estado já descartado: o journal não é chamado e nada avisa.
+  Correção dos dois: o "Desfazer" toma a sessão, a API e o `Overlay` da raiz quando o toast nasce,
+  e não passa mais pela trava nem pelo `ref` da tela; recarrega o detalhe só se ele ainda estiver
+  aberto.
 - [ ] AN07 [BAIXA] O app não tem timeout HTTP (`http.Client()` puro): uma leitura pendurada deixa o
   rodapé travado até sair da tela.
 - [ ] AN08 [BAIXA] O timer do `timeout` de 600 ms da primeira abertura sobrevive a quem sai da tela
