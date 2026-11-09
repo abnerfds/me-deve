@@ -1299,6 +1299,28 @@ void main() {
       expect(depois, contains('GET /devedores'));
     });
 
+    testWidgets('RN-121 — "Desfazer" fora do prazo, já no Início, também avisa', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()
+        ..responder('GET /devedores/dev-1', 200, detalhe())
+        ..responder('POST /devedores/dev-1/pagamentos', 201, pagamentoRegistrado())
+        ..responder('GET /devedores/dev-1', 200, detalhe(saldo: 35000))
+        ..responder('POST /journal/j-1/desfazer', 410, {
+          'mensagem': 'O prazo para desfazer já passou.',
+          'regra': 'RN-121',
+        });
+
+      await abrirDetalhe(tester, api);
+      await pagarCem(tester);
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Desfazer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
+      expect(find.text('Desfeito'), findsNothing);
+    });
+
     testWidgets('RN-121 — "Desfazer" fora do prazo avisa, em vez de sumir', (tester) async {
       usarFrameDoDesign(tester);
       final api = apiComInicio()
