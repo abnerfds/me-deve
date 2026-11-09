@@ -1378,21 +1378,6 @@ export interface components {
             /** Vence Em */
             vence_em: string | null;
         };
-        /**
-         * DividaQuitada
-         * @description `52l` — o que o cartão diz da dívida: a observação ou, sem ela, o valor e a data.
-         */
-        DividaQuitada: {
-            /** Descricao */
-            descricao: string | null;
-            /**
-             * Emprestado Em
-             * Format: date
-             */
-            emprestado_em: string;
-            /** Valor Formatado */
-            valor_formatado: string;
-        };
         /** ErroDaApi */
         ErroDaApi: {
             /**
@@ -2089,11 +2074,12 @@ export interface components {
         /**
          * QuitacaoNosQuitados
          * @description `52k` — a quitação que fez a pessoa entrar em Quitados, e que ainda pode ser desfeita.
+         *
+         *     O "Desfazer quitação" vai no cartão da própria pessoa, que o app acha por `devedor_id`.
          */
         QuitacaoNosQuitados: {
             /** Devedor Id */
             devedor_id: string;
-            divida?: components["schemas"]["DividaQuitada"] | null;
             /**
              * Expira Em
              * Format: date-time
@@ -2101,10 +2087,6 @@ export interface components {
             expira_em: string;
             /** Journal Id */
             journal_id: string;
-            /** Nome */
-            nome: string;
-            /** Quantidade */
-            quantidade: number;
         };
         /**
          * RespostaDoTeo

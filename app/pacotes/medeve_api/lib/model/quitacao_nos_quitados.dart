@@ -14,59 +14,37 @@ class QuitacaoNosQuitados {
   /// Returns a new [QuitacaoNosQuitados] instance.
   QuitacaoNosQuitados({
     required this.devedorId,
-    this.divida,
     required this.expiraEm,
     required this.journalId,
-    required this.nome,
-    required this.quantidade,
   });
 
   String devedorId;
-
-  DividaQuitada? divida;
 
   DateTime expiraEm;
 
   String journalId;
 
-  String nome;
-
-  int quantidade;
-
   @override
   bool operator ==(Object other) => identical(this, other) || other is QuitacaoNosQuitados &&
     other.devedorId == devedorId &&
-    other.divida == divida &&
     other.expiraEm == expiraEm &&
-    other.journalId == journalId &&
-    other.nome == nome &&
-    other.quantidade == quantidade;
+    other.journalId == journalId;
 
   @override
   int get hashCode =>
     // ignore: unnecessary_parenthesis
     (devedorId.hashCode) +
-    (divida == null ? 0 : divida!.hashCode) +
     (expiraEm.hashCode) +
-    (journalId.hashCode) +
-    (nome.hashCode) +
-    (quantidade.hashCode);
+    (journalId.hashCode);
 
   @override
-  String toString() => 'QuitacaoNosQuitados[devedorId=$devedorId, divida=$divida, expiraEm=$expiraEm, journalId=$journalId, nome=$nome, quantidade=$quantidade]';
+  String toString() => 'QuitacaoNosQuitados[devedorId=$devedorId, expiraEm=$expiraEm, journalId=$journalId]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
       json[r'devedor_id'] = this.devedorId;
-    if (this.divida != null) {
-      json[r'divida'] = this.divida;
-    } else {
-      json[r'divida'] = null;
-    }
       json[r'expira_em'] = this.expiraEm.toUtc().toIso8601String();
       json[r'journal_id'] = this.journalId;
-      json[r'nome'] = this.nome;
-      json[r'quantidade'] = this.quantidade;
     return json;
   }
 
@@ -87,20 +65,13 @@ class QuitacaoNosQuitados {
         assert(json[r'expira_em'] != null, 'Required key "QuitacaoNosQuitados[expira_em]" has a null value in JSON.');
         assert(json.containsKey(r'journal_id'), 'Required key "QuitacaoNosQuitados[journal_id]" is missing from JSON.');
         assert(json[r'journal_id'] != null, 'Required key "QuitacaoNosQuitados[journal_id]" has a null value in JSON.');
-        assert(json.containsKey(r'nome'), 'Required key "QuitacaoNosQuitados[nome]" is missing from JSON.');
-        assert(json[r'nome'] != null, 'Required key "QuitacaoNosQuitados[nome]" has a null value in JSON.');
-        assert(json.containsKey(r'quantidade'), 'Required key "QuitacaoNosQuitados[quantidade]" is missing from JSON.');
-        assert(json[r'quantidade'] != null, 'Required key "QuitacaoNosQuitados[quantidade]" has a null value in JSON.');
         return true;
       }());
 
       return QuitacaoNosQuitados(
         devedorId: mapValueOfType<String>(json, r'devedor_id')!,
-        divida: DividaQuitada.fromJson(json[r'divida']),
         expiraEm: mapDateTime(json, r'expira_em', r'')!,
         journalId: mapValueOfType<String>(json, r'journal_id')!,
-        nome: mapValueOfType<String>(json, r'nome')!,
-        quantidade: mapValueOfType<int>(json, r'quantidade')!,
       );
     }
     return null;
@@ -151,8 +122,6 @@ class QuitacaoNosQuitados {
     'devedor_id',
     'expira_em',
     'journal_id',
-    'nome',
-    'quantidade',
   };
 }
 

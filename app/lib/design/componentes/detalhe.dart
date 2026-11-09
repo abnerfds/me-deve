@@ -695,13 +695,8 @@ class CartaoDaQuitacao extends StatelessWidget {
     required this.titulo,
     required this.texto,
     required this.aoDesfazer,
-    this.rotuloDoBotao = 'Desfazer a quitação',
     super.key,
   });
-
-  /// O que o TalkBack lê no botão. Em Quitados vai o nome da pessoa: com dois cartões, os dois
-  /// botões diziam o mesmo.
-  final String rotuloDoBotao;
 
   /// "Você marcou as 2 dívidas como quitadas".
   final String titulo;
@@ -753,7 +748,8 @@ class CartaoDaQuitacao extends StatelessWidget {
             FaixaDoDesfazer(
               rotulo: 'Quitado agora',
               rotuloDoBotao: 'Desfazer quitação',
-              rotuloSemantico: rotuloDoBotao,
+              // O rótulo contém o texto que aparece: quem usa comando de voz diz o que vê.
+              rotuloSemantico: 'Desfazer quitação',
               aoTocar: aoDesfazer,
               respiroLateral: _respiro,
             ),

@@ -944,16 +944,13 @@ void main() {
         ..responder('GET /devedores/quitados', 200, quitadosCom([]));
 
       await abrirQuitados(tester, api);
-      expect(
-        find.text("Você marcou 'Conserto do carro', de Carlos Silva, como quitada"),
-        findsOneWidget,
-      );
-      await tocarPelaSemantica(tester, 'Desfazer a quitação de Carlos Silva');
+      expect(find.byType(FaixaDoDesfazer), findsOneWidget);
+      await tocarPelaSemantica(tester, 'Desfazer quitação de Carlos Silva');
       await tester.pumpAndSettle();
 
       expect(desfazeres(api), 1);
       expect(find.text('Desfeito'), findsOneWidget);
-      expect(find.byType(CartaoDaQuitacao), findsNothing);
+      expect(find.byType(FaixaDoDesfazer), findsNothing);
       // Relida pelo sinal, uma vez só.
       expect(api.chamadas.where((c) => c == 'GET /devedores/quitados'), hasLength(2));
     });
@@ -981,35 +978,37 @@ void main() {
       await abrirQuitados(tester, api);
       await tester.tap(find.text('Carlos Silva'));
       await tester.pumpAndSettle();
-      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      await tocarPelaSemantica(tester, 'Desfazer quitação');
       await tester.pumpAndSettle();
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
 
       expect(api.chamadas.where((c) => c == 'GET /devedores/quitados').length, greaterThan(1));
-      expect(find.byType(CartaoDaQuitacao), findsNothing);
+      expect(find.byType(FaixaDoDesfazer), findsNothing);
       expect(find.text('Carlos Silva'), findsNothing);
     });
 
     testWidgets('`52k` — o cartão some quando a janela fecha', (tester) async {
       usarFrameDoDesign(tester);
-      final lista = quitadosComCartao(const Duration(minutes: 1));
+      final bia = {...carlosNaLista, 'id': 'dev-2', 'nome': 'Bia'};
+      final lista = quitadosComCartao(const Duration(minutes: 1))
+        ..['devedores'] = [carlosNaLista, bia];
       final cartoes = lista['quitacoes_recentes'] as List<Map<String, dynamic>>;
       // Uma segunda, de outra pessoa, que ainda tem tempo: fica.
       cartoes.add({
         ...cartoes.first,
         'journal_id': 'j-bia',
-        'nome': 'Bia',
+        'devedor_id': 'dev-2',
         'expira_em': DateTime.now().add(const Duration(minutes: 4)).toUtc().toIso8601String(),
       });
       final api = apiComInicio()..responder('GET /devedores/quitados', 200, lista);
 
       await abrirQuitados(tester, api);
-      expect(find.byType(CartaoDaQuitacao), findsNWidgets(2));
+      expect(find.byType(FaixaDoDesfazer), findsNWidgets(2));
       await tester.pump(const Duration(seconds: 61));
       await tester.pumpAndSettle();
-      expect(find.byType(CartaoDaQuitacao), findsOneWidget);
-      expect(find.textContaining(', de Bia,'), findsOneWidget);
+      expect(find.byType(FaixaDoDesfazer), findsOneWidget);
+      expect(find.bySemanticsLabel('Desfazer quitação de Bia'), findsOneWidget);
     });
 
     testWidgets('`52k` — a falha avisa, e a lista é relida', (tester) async {
@@ -1023,11 +1022,11 @@ void main() {
         ..responder('GET /devedores/quitados', 200, quitadosCom([carlosNaLista]));
 
       await abrirQuitados(tester, api);
-      await tocarPelaSemantica(tester, 'Desfazer a quitação de Carlos Silva');
+      await tocarPelaSemantica(tester, 'Desfazer quitação de Carlos Silva');
       await tester.pumpAndSettle();
 
       expect(find.text('O prazo para desfazer já passou.'), findsOneWidget);
-      expect(find.byType(CartaoDaQuitacao), findsNothing);
+      expect(find.byType(FaixaDoDesfazer), findsNothing);
       expect(api.chamadas.where((c) => c == 'GET /devedores/quitados'), hasLength(2));
     });
 
@@ -1041,18 +1040,18 @@ void main() {
 
       await abrirQuitados(tester, api);
       final desfazer = api.segurar('POST /journal/j-q/desfazer');
-      await tocarPelaSemantica(tester, 'Desfazer a quitação de Carlos Silva');
-      await tocarPelaSemantica(tester, 'Desfazer a quitação de Carlos Silva');
+      await tocarPelaSemantica(tester, 'Desfazer quitação de Carlos Silva');
+      await tocarPelaSemantica(tester, 'Desfazer quitação de Carlos Silva');
       desfazer.complete();
       await tester.pumpAndSettle();
       expect(desfazeres(api), 1);
 
       // A releitura ainda traz o cartão (o servidor um instante atrás): o toque só o tira.
-      expect(find.byType(CartaoDaQuitacao), findsOneWidget);
-      await tocarPelaSemantica(tester, 'Desfazer a quitação de Carlos Silva');
+      expect(find.byType(FaixaDoDesfazer), findsOneWidget);
+      await tocarPelaSemantica(tester, 'Desfazer quitação de Carlos Silva');
       await tester.pumpAndSettle();
       expect(desfazeres(api), 1);
-      expect(find.byType(CartaoDaQuitacao), findsNothing);
+      expect(find.byType(FaixaDoDesfazer), findsNothing);
     });
 
     testWidgets('as abas trocam entre Início, Resumo e Ajustes', (tester) async {
@@ -1634,7 +1633,7 @@ void main() {
 
       await abrirDetalhe(tester, api);
       expect(find.byType(CartaoDaQuitacao), findsOneWidget);
-      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      await tocarPelaSemantica(tester, 'Desfazer quitação');
       await tester.pumpAndSettle();
 
       expect(api.chamadas, contains('POST /journal/j-q/desfazer'));
@@ -1654,7 +1653,7 @@ void main() {
         ..responderVazio('POST /journal/j-q/desfazer', 204);
 
       await abrirDetalhe(tester, api);
-      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      await tocarPelaSemantica(tester, 'Desfazer quitação');
       await tester.pumpAndSettle();
 
       expect(find.text('Desfeito'), findsOneWidget);

@@ -3,7 +3,6 @@ import 'package:medeve_api/api.dart';
 
 import '../../dados/datas.dart';
 import '../../design/componentes/cartoes.dart';
-import '../../design/componentes/detalhe.dart' show CartaoDaQuitacao, dividaNoCartao;
 import '../../design/componentes/erro.dart';
 import '../../design/componentes/formulario.dart';
 import '../../design/componentes/inicio.dart';
@@ -81,55 +80,23 @@ class TelaQuitados extends StatelessWidget {
       );
     }
 
+    // `52k` — só a barra de topo fica fixa: o total, os meses e o rodapé rolam juntos. Com o
+    // total preso, dois cartões com a faixa do desfazer numa tela pequena deixavam a lista sem
+    // espaço (`52m`).
     return Scaffold(
       backgroundColor: context.cores.fundo,
       body: SafeArea(
-        child: Padding(
-          // `27e` — 14 no topo e 18 no pé no artboard. O topo entra como 10 porque a linha do
-          // cabeçalho mede 48 para o alvo de toque, e os 4 que sobram acima do disco de 40 são
-          // parte desses 14.
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CabecalhoDeTela(titulo: 'Quitados', aoVoltar: aoVoltar, circuloBranco: true),
-              // `52k` — o cartão vem antes de tudo, logo abaixo da barra (14 no artboard, 10 aqui
-              // pelos mesmos 4 do disco), e o total fica 12 abaixo dele: o total já conta a
-              // quitação, e volta se ela for desfeita.
-              if (_cartoes() case final cartoes when cartoes.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                // Vários cartões numa tela baixa: rolam no próprio lugar, sem empurrar o total
-                // para fora; sobrando espaço, aparecem inteiros.
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height / 2),
-                  child: SingleChildScrollView(child: Column(children: cartoes)),
-                ),
-              ],
-              if (quitados.isNotEmpty) ...[
-                // 10, e não 14: a linha do cabeçalho mede 48 por causa do alvo de toque,
-                // e os 4 que sobram abaixo do disco já contam como respiro. Depois do cartão
-                // da quitação, 12.
-                SizedBox(height: _cartoes().isEmpty ? 10 : Medidas.espaco12),
-                TopoDosQuitados(
-                  totalFormatado: totalPagoFormatado,
-                  centavos: totalPagoCentavos,
-                  frase: _frase(),
-                ),
-              ],
-              const SizedBox(height: Medidas.espaco16),
-              Expanded(child: _miolo(context)),
-              if (quitados.isNotEmpty) ...[
-                const SizedBox(height: Medidas.espaco12),
-                Center(
-                  child: Text(
-                    'Emprestou de novo? Toque no nome pra abrir uma nova dívida.',
-                    style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ],
-            ],
-          ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              // `27e` — 14 no topo do artboard; entra como 10 porque a linha do cabeçalho mede 48
+              // para o alvo de toque, e os 4 que sobram acima do disco de 40 são parte desses 14.
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: CabecalhoDeTela(titulo: 'Quitados', aoVoltar: aoVoltar, circuloBranco: true),
+            ),
+            Expanded(child: _miolo(context)),
+          ],
         ),
       ),
     );
@@ -154,7 +121,7 @@ class TelaQuitados extends StatelessWidget {
   Widget _miolo(BuildContext context) {
     if (estado == EstadoDoInicio.carregando) {
       return ListView.separated(
-        padding: EdgeInsets.zero,
+        padding: const EdgeInsets.fromLTRB(20, Medidas.espaco16, 20, 0),
         itemCount: 2,
         separatorBuilder: (_, __) => const SizedBox(height: Medidas.espaco12),
         itemBuilder: (_, __) => const EsqueletoDeCard(),
@@ -162,47 +129,51 @@ class TelaQuitados extends StatelessWidget {
     }
 
     if (quitados.isEmpty) {
-      return EstadoIlustrado(
-        titulo: 'Ninguém quitou ainda',
-        descricao: 'Quando alguém acertar tudo com você, o histórico fica guardado aqui.',
-        icone: Icones.confirmado.desenho,
-        corDoCirculo: context.cores.containerVerde,
-        corDaForma: context.cores.acao,
-      );
-    }
-
-    return ListView(padding: EdgeInsets.zero, children: _porMes());
-  }
-
-  /// `52k` — os cartões de quem acabou de entrar, o mais novo em cima, 6 entre eles.
-  List<Widget> _cartoes() {
-    final aoDesfazer = aoDesfazerQuitacao;
-    if (aoDesfazer == null || estado != EstadoDoInicio.comDados) return const [];
-    return [
-      for (final (indice, quitacao) in quitacoes.indexed) ...[
-        if (indice > 0) const SizedBox(height: 6),
-        CartaoDaQuitacao(
-          titulo: _tituloDoCartao(quitacao),
-          texto: '${quitacao.nome} não te deve mais nada e acabou de entrar aqui.',
-          rotuloDoBotao: 'Desfazer a quitação de ${quitacao.nome}',
-          aoDesfazer: () => aoDesfazer(quitacao.journalId),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: EstadoIlustrado(
+          titulo: 'Ninguém quitou ainda',
+          descricao: 'Quando alguém acertar tudo com você, o histórico fica guardado aqui.',
+          icone: Icones.confirmado.desenho,
+          corDoCirculo: context.cores.containerVerde,
+          corDaForma: context.cores.acao,
         ),
+      );
+    }
+
+    return _ListaComDegrade(
+      children: [
+        // 10, e não 14: a linha do cabeçalho mede 48 por causa do alvo de toque, e os 4 que
+        // sobram abaixo do disco já contam como respiro.
+        const SizedBox(height: 10),
+        TopoDosQuitados(
+          totalFormatado: totalPagoFormatado,
+          centavos: totalPagoCentavos,
+          frase: _frase(),
+        ),
+        const SizedBox(height: 14),
+        ..._porMes(),
+        // `gap:14px` e `padding:4px 0 18px` do rodapé.
+        const SizedBox(height: 18),
+        Center(
+          child: Text(
+            'Emprestou de novo? Toque no nome pra abrir uma nova dívida.',
+            style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const SizedBox(height: 18),
       ],
-    ];
+    );
   }
 
-  /// `52l` — com o nome da pessoa, porque aqui a lista mistura todo mundo.
-  String _tituloDoCartao(QuitacaoNosQuitados quitacao) {
-    final divida = quitacao.divida;
-    if (quitacao.quantidade == 1 && divida != null) {
-      final qual = dividaNoCartao(
-        descricao: divida.descricao,
-        valorFormatado: divida.valorFormatado,
-        emprestadoEm: divida.emprestadoEm,
-      );
-      return 'Você marcou $qual, de ${quitacao.nome}, como quitada';
+  /// `52k` — o journal da quitação desfazível desta pessoa, se houver quem desfaça.
+  String? _quitacaoDe(DevedorNaLista devedor) {
+    if (aoDesfazerQuitacao == null) return null;
+    for (final quitacao in quitacoes) {
+      if (quitacao.devedorId == devedor.id) return quitacao.journalId;
     }
-    return 'Você marcou as ${quitacao.quantidade} dívidas de ${quitacao.nome} como quitadas';
+    return null;
   }
 
   /// A lista agrupada por mês, na ordem em que a API já mandou — do mais recente ao mais antigo.
@@ -221,12 +192,14 @@ class TelaQuitados extends StatelessWidget {
       } else {
         itens.add(const SizedBox(height: Medidas.espaco8));
       }
+      final journal = _quitacaoDe(devedor);
       itens.add(
         CardDeQuitado(
           nome: devedor.nome,
           valorFormatado: devedor.totalPagoFormatado,
           linhaDeContexto: _contexto(devedor),
           aoTocar: () => aoAbrirDevedor(devedor),
+          aoDesfazerQuitacao: journal == null ? null : () => aoDesfazerQuitacao!(journal),
         ),
       );
     }
@@ -255,5 +228,56 @@ class TelaQuitados extends StatelessWidget {
       if (quantos > 0) quantos == 1 ? '1 pagamento' : '$quantos pagamentos',
       'quitado em $dia/$mes',
     ].join(' · ');
+  }
+}
+
+/// `52m` — a lista que rola sob a barra, com o degradê no fim avisando que há mais.
+class _ListaComDegrade extends StatefulWidget {
+  const _ListaComDegrade({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  State<_ListaComDegrade> createState() => _ListaComDegradeState();
+}
+
+class _ListaComDegradeState extends State<_ListaComDegrade> {
+  bool _maisEmbaixo = false;
+
+  bool _medir(ScrollMetricsNotification aviso) {
+    final mais = aviso.metrics.extentAfter > 0;
+    if (mais != _maisEmbaixo) setState(() => _maisEmbaixo = mais);
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fundo = context.cores.fundo;
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: _medir,
+      child: Stack(
+        children: [
+          ListView(padding: const EdgeInsets.symmetric(horizontal: 20), children: widget.children),
+          if (_maisEmbaixo)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 48,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [fundo.withValues(alpha: 0), fundo],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }

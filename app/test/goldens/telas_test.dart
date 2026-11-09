@@ -372,7 +372,7 @@ void main() {
     });
   }
 
-  testWidgets('52k — Quitados, com o cartão de quem acabou de entrar', (tester) async {
+  testWidgets('52k — Quitados, com o "Desfazer quitação" no cartão da pessoa', (tester) async {
     await retratar(
       tester,
       TelaQuitados(
@@ -390,9 +390,7 @@ void main() {
           QuitacaoNosQuitados(
             journalId: 'j-q',
             expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
-            devedorId: 'b',
-            nome: 'Bianca Andrade',
-            quantidade: 2,
+            devedorId: bianca.id,
           ),
         ],
         aoDesfazerQuitacao: (_) {},

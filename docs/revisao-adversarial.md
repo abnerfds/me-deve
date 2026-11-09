@@ -1834,3 +1834,16 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [x] AN76 [BAIXA] Em Quitados, dois cartões tinham botões com o mesmo nome no TalkBack.
 - [x] AN77 `52k` (versão nova do desenho): o cartão fica acima do "Já voltou pra mim"; o texto do
   cartão prende as duas últimas palavras (`text-wrap:pretty`).
+- [x] AN78 `52k`/`52m` (versão nova do desenho): o "Desfazer quitação" vai no cartão da própria
+  pessoa, com o realce dos 5 minutos; só a barra fica fixa em Quitados, e o total, os meses e o
+  rodapé rolam juntos, com o degradê no fim. Sem cartões fixos no topo, a lista não some mais
+  numa tela pequena.
+- [x] AN79 [MÉDIA] Quitada, reaberta (11d com valor maior, pagamento de antes desfeito) e quitada de
+  novo por um pagamento comum, a quitação voltava a ter cartão e marca. A quitação só vale se o
+  pagamento dela é o último anotado na dívida, e a dívida segue quitada.
+- [x] AN80 [MÉDIA] "1 dívida continua em aberto" de quem já não devia nada: o texto usa o menor entre
+  o que a quitação deixou e o que há agora.
+- [x] AN81 [BAIXA] O rótulo do botão passa a conter o texto visível ("Desfazer quitação").
+- [ ] AN82 [BAIXA] O pagamento de quitação com a data editada mantém a marca "quitação" — ele segue
+  sendo o que quitou. O endpoint de desfazer de uma quitação que já não vale (reaberta e quitada de
+  novo) ainda aceita, se alguém o chamar por uma tela velha.

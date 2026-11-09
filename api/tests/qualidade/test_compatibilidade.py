@@ -39,9 +39,8 @@ OBRIGATORIOS_POR_ESQUEMA: dict[str, set[str]] = {
     # Esquema novo do `52h`: só vem dentro de `quitacao_recente`, que é opcional; nenhuma versão
     # instalada o recebe hoje.
     "QuitacaoDesfazivel": {"dividas", "expira_em", "journal_id", "valor_formatado"},
-    # Esquemas novos do `52k`: só vêm dentro de `quitacoes_recentes`, que tem padrão.
-    "DividaQuitada": {"descricao", "emprestado_em", "valor_formatado"},
-    "QuitacaoNosQuitados": {"devedor_id", "expira_em", "journal_id", "nome", "quantidade"},
+    # Esquema novo do `52k`: só vem dentro de `quitacoes_recentes`, que tem padrão.
+    "QuitacaoNosQuitados": {"devedor_id", "expira_em", "journal_id"},
     "BlocoDaConversa": {"tipo"},
     "CampoDaProposta": {"rotulo", "valor"},
     "ConfiguracoesAtualizadas": {"perfil"},

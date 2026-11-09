@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:medeve_api/api.dart';
@@ -297,11 +298,13 @@ class _TelaDetalheState extends State<TelaDetalhe> {
     ];
     if (quitadas.isEmpty) return null;
     // `52l` — o caso sai do resultado da ação: quantas ela quitou, e se sobrou dívida em aberto.
-    // Pelo que a ação deixou em aberto, guardado na hora: uma dívida anotada depois não muda o
-    // texto. Sem o número (quitação de antes de ele ser guardado), conta as de agora.
-    final abertas =
-        quitacao.abertasDepois ??
-        devedor.dividas.where((d) => statusDoTexto(d.status) != StatusVisual.quitada).length;
+    // O menor entre o que a ação deixou em aberto e o que há agora: uma dívida anotada depois
+    // não vira "continua em aberto", e uma paga depois não fica dizendo que continua. Sem o
+    // número guardado (quitação de antes dele), vale o de agora.
+    final agora = devedor.dividas
+        .where((d) => statusDoTexto(d.status) != StatusVisual.quitada)
+        .length;
+    final abertas = math.min(quitacao.abertasDepois ?? agora, agora);
     final valor = quitacao.valorFormatado;
     final titulo = switch (quitadas) {
       [final so] =>

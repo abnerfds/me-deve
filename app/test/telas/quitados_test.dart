@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
-import 'package:medeve/design/componentes/detalhe.dart' show CartaoDaQuitacao;
+import 'package:medeve/design/componentes/detalhe.dart' show FaixaDoDesfazer;
 import 'package:medeve/design/componentes/quitados.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
@@ -101,18 +101,11 @@ Widget tela({
   );
 }
 
-/// `52k` — a quitação de [nome] que ainda pode ser desfeita.
-QuitacaoNosQuitados quitacao({
-  String nome = 'Carlos do bar',
-  int quantidade = 2,
-  DividaQuitada? divida,
-}) => QuitacaoNosQuitados(
-  journalId: 'j-$nome',
+/// `52k` — a quitação de quem tem o [devedorId], que ainda pode ser desfeita.
+QuitacaoNosQuitados quitacao(String devedorId) => QuitacaoNosQuitados(
+  journalId: 'j-$devedorId',
   expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
-  devedorId: 'dev-$nome',
-  nome: nome,
-  quantidade: quantidade,
-  divida: divida,
+  devedorId: devedorId,
 );
 
 void main() {
@@ -558,50 +551,66 @@ void main() {
     });
   });
 
-  group('52k — o cartão de quem acabou de entrar aqui', () {
-    testWidgets('os textos do 52l, com o nome da pessoa, e o toque desfaz a dela', (tester) async {
+  group('52k — o "Desfazer quitação" no cartão da pessoa', () {
+    testWidgets('a faixa vai só no cartão de quem acabou de entrar, e desfaz a dela', (
+      tester,
+    ) async {
       final desfeitos = <String>[];
       await tester.pumpWidget(
         tela(
-          quitacoes: [
-            quitacao(),
-            quitacao(
-              nome: 'Bia',
-              quantidade: 1,
-              divida: DividaQuitada(
-                descricao: 'Conserto do carro',
-                valorFormatado: r'R$ 450,00',
-                emprestadoEm: DateTime(2026, 6, 2),
-              ),
-            ),
-            quitacao(
-              nome: 'Rafa',
-              quantidade: 1,
-              divida: DividaQuitada(
-                descricao: null,
-                valorFormatado: r'R$ 180,00',
-                emprestadoEm: DateTime(2026, 10, 27),
-              ),
-            ),
-          ],
+          quitados: [bianca, rafael],
+          quitacoes: [quitacao(bianca.id)],
           aoDesfazerQuitacao: desfeitos.add,
         ),
       );
 
-      expect(find.text('Você marcou as 2 dívidas de Carlos do bar como quitadas'), findsOneWidget);
-      expect(find.text("Você marcou 'Conserto do carro', de Bia, como quitada"), findsOneWidget);
-      expect(
-        find.text(r'Você marcou a dívida de R$ 180,00, de 27/10, de Rafa, como quitada'),
-        findsOneWidget,
-      );
-      expect(find.text('Bia não te deve mais nada e acabou de entrar\u00A0aqui.'), findsOneWidget);
-      await tester.tap(find.text('Desfazer quitação').first);
-      expect(desfeitos, ['j-Carlos do bar']);
+      final cartoes = tester.widgetList<CardDeQuitado>(find.byType(CardDeQuitado)).toList();
+      expect([for (final c in cartoes) c.aoDesfazerQuitacao != null], [true, false]);
+      expect(find.text('Quitado agora'), findsOneWidget);
+      await tester.tap(find.text('Desfazer quitação'));
+      expect(desfeitos, ['j-${bianca.id}']);
+      // O comando de voz acha o botão pelo que aparece nele.
+      expect(find.bySemanticsLabel('Desfazer quitação de Bianca Andrade'), findsOneWidget);
     });
 
-    testWidgets('sem quem desfaça, não há cartão', (tester) async {
-      await tester.pumpWidget(tela(quitacoes: [quitacao()]));
-      expect(find.byType(CartaoDaQuitacao), findsNothing);
+    testWidgets('sem quem desfaça, nenhum cartão ganha a faixa', (tester) async {
+      await tester.pumpWidget(tela(quitados: [bianca], quitacoes: [quitacao(bianca.id)]));
+      expect(find.byType(FaixaDoDesfazer), findsNothing);
+    });
+
+    testWidgets('`52m` — só a barra é fixa: o total rola, e o degradê avisa que há mais', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 640), textScaler: TextScaler.linear(1.3)),
+          child: tela(
+            quitados: [bianca, rafael, bianca, rafael],
+            quitacoes: [quitacao(bianca.id)],
+            aoDesfazerQuitacao: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final degrade = find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient != null,
+      );
+      expect(degrade, findsOneWidget);
+      final topo = tester.getTopLeft(find.byType(TopoDosQuitados)).dy;
+      await tester.drag(find.byType(ListView), const Offset(0, -60));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(TopoDosQuitados)).dy, lessThan(topo));
+      // No fim da lista, não há mais o que avisar.
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(degrade, findsNothing);
     });
   });
 }

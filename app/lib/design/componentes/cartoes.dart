@@ -44,8 +44,13 @@ class Avatar extends StatelessWidget {
     this.lado = Medidas.ladoAvatar,
     this.tamanhoDaInicial,
     this.pagando = false,
+    this.fundo,
     super.key,
   });
+
+  /// `52k` — o disco sobre o cartão realçado: no verde-claro do realce, o disco verde-claro
+  /// sumia.
+  final Color? fundo;
 
   final String inicial;
   final StatusVisual status;
@@ -66,9 +71,11 @@ class Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final atrasado = status == StatusVisual.atrasada;
     final verde = status == StatusVisual.quitada || pagando;
-    final fundo = atrasado
-        ? context.cores.containerVermelho
-        : (verde ? context.cores.containerVerde : context.cores.divisor);
+    final fundo =
+        this.fundo ??
+        (atrasado
+            ? context.cores.containerVermelho
+            : (verde ? context.cores.containerVerde : context.cores.divisor));
     final tinta = atrasado
         ? context.cores.erro
         : (verde ? context.cores.acao : context.cores.texto);

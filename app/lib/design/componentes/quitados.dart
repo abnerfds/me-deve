@@ -6,6 +6,7 @@ import '../medidas.dart';
 import '../tipografia.dart';
 import 'botoes.dart';
 import 'cartoes.dart';
+import 'detalhe.dart' show FaixaDoDesfazer;
 import 'valor.dart';
 
 /// `27e` — o topo de Quitados: um número que resume tudo o que a lista abaixo mostra.
@@ -73,6 +74,7 @@ class CardDeQuitado extends StatelessWidget {
     required this.valorFormatado,
     required this.linhaDeContexto,
     required this.aoTocar,
+    this.aoDesfazerQuitacao,
     super.key,
   });
 
@@ -86,93 +88,124 @@ class CardDeQuitado extends StatelessWidget {
 
   final VoidCallback aoTocar;
 
+  /// `52k` — a quitação que pôs a pessoa aqui ainda pode ser desfeita: pelos mesmos 5 minutos,
+  /// o cartão ganha o realce do `52f` e a faixa "Quitado agora · Desfazer quitação".
+  final VoidCallback? aoDesfazerQuitacao;
+
+  static const _respiro = 16.0;
+
   @override
   Widget build(BuildContext context) {
+    final cores = context.cores;
+    final aoDesfazer = aoDesfazerQuitacao;
+    final realce = aoDesfazer != null;
+    // O nó é o cartão inteiro, mas sem `excludeSemantics`: sobre ele, o "Desfazer quitação"
+    // sumiria para o TalkBack. O que sai é o conteúdo, que o rótulo já lê.
     return Semantics(
       container: true,
       button: true,
-      label: '$nome, $valorFormatado, $linhaDeContexto',
-      excludeSemantics: true,
-      // O toque vive no nó: `excludeSemantics` apaga a ação do filho, e sem ela o TalkBack
-      // anuncia o botão e o duplo-toque não chama nada.
+      label: ['$nome, $valorFormatado, $linhaDeContexto', if (realce) 'quitado agora'].join(', '),
+      // O toque vive no nó: o `InkWell` não publica o dele.
       onTap: aoTocar,
       child: Material(
-        color: context.cores.superficie,
-        borderRadius: Medidas.raioCardBorda,
+        color: realce ? cores.containerVerde : cores.superficie,
+        // O contorno do realce é desenhado por dentro (`box-shadow: inset`): o cartão não muda
+        // de tamanho quando ele some.
+        shape: RoundedRectangleBorder(
+          borderRadius: Medidas.raioCardBorda,
+          side: realce
+              ? BorderSide(color: cores.acao, width: Medidas.bordaCampoRepouso)
+              : BorderSide.none,
+        ),
         // `12d` — o anel de foco vale para todo componente que recebe foco.
         child: AnelDeFoco.aoRedorDe(
           raio: Medidas.raioCard,
           child: InkWell(
             onTap: aoTocar,
             borderRadius: Medidas.raioCardBorda,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // `LayoutBuilder` porque o valor precisa de um **teto** finito: num `Row`,
-                  // filho não-flexível recebe largura infinita e o `scaleDown` dele não encolhe
-                  // nada; com `Flexible`, ele passa a dividir o espaço livre meio a meio com o
-                  // nome e para de encostar na borda. O teto resolve os dois.
-                  LayoutBuilder(
-                    builder: (context, restricoes) => Row(
-                      children: [
-                        // O mesmo `Avatar` do resto do app: ele já troca a inicial pelo ✓ quando
-                        // o status é quitada, e o glifo é ícone porque a Figtree não o tem.
-                        const Avatar(
-                          inicial: '',
-                          status: StatusVisual.quitada,
-                          lado: _ladoDoAvatar,
-                        ),
-                        const SizedBox(width: Medidas.espaco12),
-                        Expanded(
-                          child: Text(
-                            nome,
-                            style: Tipos.nomeDoQuitado,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: Medidas.espaco12),
-                        // Quem cede primeiro é o nome, que trunca; o valor só encolhe quando
-                        // passa de pouco mais da metade da linha (RN-180).
-                        // Quem cede é o nome, que trunca: `27e` dá ao valor `flex-shrink:0` e
-                        // ao nome `min-width:0`, e o valor só encolhe quando já não há linha
-                        // nem para ele (RN-180). Com um teto proporcional, num aparelho de
-                        // 320dp o dinheiro encolhia antes de o nome truncar.
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                restricoes.maxWidth -
-                                _ladoDoAvatar -
-                                2 * Medidas.espaco12 -
-                                _minimoDoNome,
-                          ),
-                          child: ValorGrande(
-                            formatado: valorFormatado,
-                            tamanho: 18,
-                            cor: context.cores.acao,
-                            // `27e` escreve o aperto no herói do topo e **não** aqui: em 18 o
-                            // número já lê como bloco, e o recuo só o aproxima do nome ao lado.
-                            entressinal: 0,
-                          ),
-                        ),
-                      ],
-                    ),
+            excludeFromSemantics: true,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(_respiro, 13, _respiro, realce ? 0 : 13),
+                  child: ExcludeSemantics(child: _conteudo(context, realce: realce)),
+                ),
+                if (aoDesfazer != null) ...[
+                  FaixaDoDesfazer(
+                    rotulo: 'Quitado agora',
+                    rotuloDoBotao: 'Desfazer quitação',
+                    rotuloSemantico: 'Desfazer quitação de $nome',
+                    aoTocar: aoDesfazer,
+                    respiroLateral: _respiro,
                   ),
-                  const SizedBox(height: 6),
-                  // A linha inteira, embaixo: é o único jeito de a observação caber, porque o
-                  // valor sempre compete pela direita (RN-184).
-                  Text(
-                    linhaDeContexto,
-                    style: Tipos.apoioDoCartao.copyWith(color: context.cores.textoSecundario),
-                  ),
+                  // `padding-bottom:13px`, com os 2 que o alvo da faixa já ocupa.
+                  const SizedBox(height: 13 - FaixaDoDesfazer.sobraDoAlvo),
                 ],
-              ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _conteudo(BuildContext context, {required bool realce}) {
+    final cores = context.cores;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // `LayoutBuilder` porque o valor precisa de um **teto** finito: num `Row`, filho
+        // não-flexível recebe largura infinita e o `scaleDown` dele não encolhe nada; com
+        // `Flexible`, ele passa a dividir o espaço livre meio a meio com o nome e para de encostar
+        // na borda. O teto resolve os dois.
+        LayoutBuilder(
+          builder: (context, restricoes) => Row(
+            children: [
+              // O mesmo `Avatar` do resto do app: ele já troca a inicial pelo ✓ quando o status
+              // é quitada, e o glifo é ícone porque a Figtree não o tem.
+              Avatar(
+                inicial: '',
+                status: StatusVisual.quitada,
+                lado: _ladoDoAvatar,
+                fundo: realce ? cores.superficie : null,
+              ),
+              const SizedBox(width: Medidas.espaco12),
+              Expanded(
+                child: Text(
+                  nome,
+                  style: Tipos.nomeDoQuitado,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: Medidas.espaco12),
+              // Quem cede é o nome, que trunca: `27e` dá ao valor `flex-shrink:0` e ao nome
+              // `min-width:0`, e o valor só encolhe quando já não há linha nem para ele
+              // (RN-180). Com um teto proporcional, num aparelho de 320dp o dinheiro encolhia
+              // antes de o nome truncar.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth:
+                      restricoes.maxWidth - _ladoDoAvatar - 2 * Medidas.espaco12 - _minimoDoNome,
+                ),
+                child: ValorGrande(
+                  formatado: valorFormatado,
+                  tamanho: 18,
+                  cor: cores.acao,
+                  // `27e` escreve o aperto no herói do topo e **não** aqui: em 18 o número já
+                  // lê como bloco, e o recuo só o aproxima do nome ao lado.
+                  entressinal: 0,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        // A linha inteira, embaixo: é o único jeito de a observação caber, porque o valor
+        // sempre compete pela direita (RN-184).
+        Text(linhaDeContexto, style: Tipos.apoioDoCartao.copyWith(color: cores.textoSecundario)),
+      ],
     );
   }
 }

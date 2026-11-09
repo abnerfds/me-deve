@@ -194,28 +194,14 @@ async def _quitacoes_nos_quitados(
         # entrou depois, por um pagamento comum, não ganha cartão de desfazer a quitação.
         if recente is None or recente.abertas_depois:
             continue
-        unica = (
-            next(d for d in devedor.dividas if str(d.identificador) == recente.dividas[0])
-            if len(recente.dividas) == 1
-            else None
-        )
         cartoes.append(
             esquemas.QuitacaoNosQuitados(
                 journal_id=recente.journal_id,
                 expira_em=recente.expira_em,
                 devedor_id=str(devedor.identificador),
-                nome=devedor.nome,
-                quantidade=len(recente.dividas),
-                divida=None
-                if unica is None
-                else esquemas.DividaQuitada(
-                    descricao=unica.descricao,
-                    valor_formatado=dinheiro.formatar_reais(unica.valor_centavos),
-                    emprestado_em=unica.emprestado_em,
-                ),
             )
         )
-    return sorted(cartoes, key=lambda c: c.expira_em, reverse=True)
+    return cartoes
 
 
 def _quitacao_recente(
@@ -230,9 +216,9 @@ def _quitacao_recente(
     }
     for quitacao in quitacoes:
         achados = [da_divida[p] for p in quitacao.pagamentos if p in da_divida]
-        # Só a quitação que ainda vale: se uma dívida dela voltou a dever (um pagamento de antes
-        # foi desfeito), o cartão diria "quitada" de quem não está.
-        if not achados or any(divida.quitada_em is None for divida, _ in achados):
+        # Só a quitação que ainda vale: se uma dívida dela voltou a dever, ou voltou e foi
+        # quitada de novo por outro pagamento, o cartão desfaria o que não é mais dela.
+        if not achados or not all(apresentacao.quitou(d, p) for d, p in achados):
             continue
         valor = sum(p.valor_centavos for _, p in achados)
         return esquemas.QuitacaoDesfazivel(

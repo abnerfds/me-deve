@@ -10,7 +10,7 @@ import uuid
 from datetime import date, datetime
 
 from app.dominio import dinheiro
-from app.dominio.modelos import Devedor, Divida, StatusDivida
+from app.dominio.modelos import Devedor, Divida, Pagamento, StatusDivida
 from app.esquemas import devedores as esquemas
 
 
@@ -45,6 +45,16 @@ def _divida_de_referencia(devedor: Devedor) -> Divida | None:
 
 #: `52c` — pagamento → (journal, fim da janela) dos que ainda podem ser desfeitos.
 Desfaziveis = dict[str, tuple[uuid.UUID, datetime]]
+
+
+def quitou(divida: Divida, pagamento: Pagamento) -> bool:
+    """RN-201 — `pagamento` é o que deixou `divida` quitada, e ela continua assim."""
+    ultimo = divida.ultimo_pagamento
+    return (
+        divida.quitada_em is not None
+        and ultimo is not None
+        and ultimo.identificador == pagamento.identificador
+    )
 
 
 def pagamentos_da_divida(
@@ -83,10 +93,11 @@ def pagamentos_da_divida(
             saldo_apos_formatado=dinheiro.formatar_reais(saldo_apos[str(p.identificador)]),
             desfeito=False,
             origem=p.origem,
-            # A marca vale enquanto a dívida está quitada: editado a ponto de reabrir a dívida,
-            # ele já não é o pagamento que a acertou; e mexer num pagamento da quitação não tira
-            # a marca dos outros (a entrada encerrada vale para o desfazer, não para a marca).
-            quitacao=str(p.identificador) in de_quitacao and divida.quitada_em is not None,
+            # A marca é do pagamento que quitou: a dívida quitada, e ele o último anotado nela.
+            # Reaberta (valor maior, pagamento de antes desfeito) e quitada de novo por um
+            # pagamento comum, a marca não volta para ele; e mexer num pagamento da quitação não
+            # a tira dos outros (a entrada encerrada vale para o desfazer, não para a marca).
+            quitacao=str(p.identificador) in de_quitacao and quitou(divida, p),
             desfazer=_desfazer(str(p.identificador), desfaziveis),
         )
         for p in ordenados

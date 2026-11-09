@@ -52,7 +52,6 @@ part 'model/devedor_na_lista.dart';
 part 'model/divida_acompanhada.dart';
 part 'model/divida_editada.dart';
 part 'model/divida_lida.dart';
-part 'model/divida_quitada.dart';
 part 'model/erro_da_api.dart';
 part 'model/estado_do_acompanhamento.dart';
 part 'model/extrato.dart';

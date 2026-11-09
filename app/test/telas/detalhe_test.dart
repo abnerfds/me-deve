@@ -631,7 +631,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Quitado agora'), findsOneWidget);
-      await tocarPelaSemantica(tester, 'Desfazer a quitação');
+      await tocarPelaSemantica(tester, 'Desfazer quitação');
       expect(desfeitos, ['j-q']);
     });
 
@@ -697,6 +697,18 @@ void main() {
       // Quitou tudo e, dentro da janela, anotou uma dívida nova: a ação não deixou nada aberto.
       usarFrameDoDesign(tester);
       final devedor = carlosQuitado(quitadas: {'d1'})..quitacaoRecente!.abertasDepois = 0;
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(find.textContaining('Carlos Silva não te deve mais'), findsOneWidget);
+      expect(find.textContaining('continua em'), findsNothing);
+    });
+
+    testWidgets('`52l` — e a que ficou em aberto, paga depois, não segue "continuando"', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // A quitação deixou o Lanche em aberto; ele foi pago depois, dentro da janela.
+      final devedor = carlosQuitado(quitadas: {'d1', 'd2'})..quitacaoRecente!.abertasDepois = 1;
       await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
 
       expect(find.textContaining('Carlos Silva não te deve mais'), findsOneWidget);
