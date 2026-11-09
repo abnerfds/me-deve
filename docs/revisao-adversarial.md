@@ -1695,4 +1695,15 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   (`dadosMudaramProvider`), e quem está na tela relê pela trava.
 - [ ] AN15 [BAIXA, antigo] Com uma ação em voo, o menu `4e` continua abrindo, e o item escolhido é
   descartado em silêncio pela trava (`_comRetorno` devolve nulo sem aviso).
+- [ ] AN16 [MÉDIA] Um toast antigo (de um detalhe já fechado) tocado com o mesmo devedor reaberto e
+  outra ação no ar: o sinal esbarra na trava da tela nova e a releitura se perde; e o desfazer não
+  espera a fila dela (a fila é de cada tela), cruzando a quitação. Raiz comum de AN16 a AN20: o
+  toast sobrevive à tela. Perguntado ao Claude Design se ele deve acabar com o detalhe, agora que
+  o `52c` deixa o "Desfazer" na linha por 5 minutos.
+- [ ] AN17 [BAIXA] O detalhe reaberto lê no `initState` sem trava; a releitura do sinal pode chegar
+  antes e ser sobrescrita pela leitura velha (sem número de geração, como AN09).
+- [ ] AN18 [BAIXA] O sinal relê o Início trocando a `UniqueKey`: chip, busca e rolagem voltam ao
+  começo no meio do uso.
+- [ ] AN19 [BAIXA] Quitados não ouve o sinal e segue mostrando quem deixou de estar quitado.
+- [ ] AN20 [BAIXA] Uma leitura a mais do Início depois de um desfazer feito no próprio detalhe.
 
