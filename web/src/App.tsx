@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { retomar, type Perfil } from './api/sessao';
 import { Cadastro } from './telas/Cadastro';
 import { Entrar } from './telas/Entrar';
+import { Esqueci } from './telas/Esqueci';
 
 type Tela = 'abrindo' | 'login' | 'cadastro' | 'esqueci' | 'excluir' | 'app';
 
@@ -44,10 +45,15 @@ export function App() {
         aviso={aviso}
         emailInicial={emailDoLogin}
         aoEntrar={entrou}
-        esqueci={() => ir('esqueci')}
+        esqueci={(email) => (setEmailDoLogin(email), ir('esqueci'))}
         irCadastro={() => ir('cadastro')}
         excluirConta={() => ir('excluir')}
       />
+    );
+  }
+  if (tela === 'esqueci') {
+    return (
+      <Esqueci emailInicial={emailDoLogin} voltar={(email) => (setEmailDoLogin(email), setTela('login'))} />
     );
   }
   if (tela === 'cadastro') {

@@ -39,7 +39,10 @@ async function pedir<T>(caminho: string, metodo: string, corpo?: unknown): Promi
   } catch {
     throw new ErroDaApi(0, { mensagem: SEM_INTERNET, campo: null, regra: null });
   }
-  if (resposta.ok) return (await resposta.json()) as T;
+  if (resposta.ok) {
+    const texto = await resposta.text(); // 202 e 204 chegam sem corpo
+    return (texto ? JSON.parse(texto) : undefined) as T;
+  }
   // Um 502 do nginx chega como HTML: sem o corpo da API, a tela mostra o texto do desenho.
   const erro = await resposta.json().catch(() => ({ mensagem: SEM_NUVEM, campo: null, regra: null }));
   throw new ErroDaApi(resposta.status, erro);
@@ -53,6 +56,11 @@ async function abrirSessao(caminho: string, corpo: object): Promise<Perfil> {
 
 export function entrar(email: string, senha: string): Promise<Perfil> {
   return abrirSessao('/auth/web/login', { email, senha });
+}
+
+/** RN-103 — a API responde 202 exista ou não a conta; a tela sempre vira "Link enviado". */
+export function esquecerSenha(email: string): Promise<void> {
+  return pedir<void>('/auth/esqueci-senha', 'POST', { email });
 }
 
 export function cadastrar(nome: string, email: string, senha: string): Promise<Perfil> {

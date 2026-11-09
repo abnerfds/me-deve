@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cadastrar, entrar, ErroDaApi, retomar, SEM_INTERNET } from './sessao';
+import { cadastrar, entrar, ErroDaApi, esquecerSenha, retomar, SEM_INTERNET } from './sessao';
 
 const PERFIL = { id: '1', nome: 'Marina', email: 'marina@gmail.com', tema: 'sistema' };
 
@@ -32,6 +32,16 @@ describe('sessão da web (RN-106)', () => {
     const [caminho, pedido] = espiao.mock.calls[0];
     expect(caminho).toBe('/auth/web/cadastro');
     expect(JSON.parse(pedido?.body as string)).toEqual({ nome: 'Marina', email: 'marina@gmail.com', senha: 'senha-boa' });
+  });
+
+  it('pede o link de redefinição e aceita o 202 sem corpo (RN-103)', async () => {
+    const espiao = responder(new Response(null, { status: 202 }));
+
+    await expect(esquecerSenha('marina@gmail.com')).resolves.toBeUndefined();
+
+    const [caminho, pedido] = espiao.mock.calls[0];
+    expect(caminho).toBe('/auth/esqueci-senha');
+    expect(JSON.parse(pedido?.body as string)).toEqual({ email: 'marina@gmail.com' });
   });
 
   it('retoma pelo cookie e lê o perfil com o token de acesso novo', async () => {

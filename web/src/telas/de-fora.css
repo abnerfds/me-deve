@@ -63,6 +63,33 @@
 }
 .botao-principal:hover { background: var(--cor-acao-hover); }
 
+.botao-voltar {
+  width: 44px; height: 44px; margin: -8px 0 4px -10px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--cor-texto); display: flex; align-items: center;
+  justify-content: center; cursor: pointer;
+}
+.botao-voltar:hover { background: var(--cor-hover-superficie); }
+.botao-voltar .icone { font-size: 22px; }
+
+.selo-redondo {
+  width: 56px; height: 56px; border-radius: 50%; background: var(--cor-container-verde);
+  color: var(--cor-acao-escura); display: flex; align-items: center; justify-content: center;
+}
+.selo-redondo .icone { font-size: 30px; }
+.de-fora__texto b { color: var(--cor-texto); }
+
+a.botao-principal {
+  display: flex; align-items: center; justify-content: center; gap: 8px; line-height: 1;
+  text-decoration: none;
+}
+a.botao-principal:hover { color: var(--cor-sobre-acao); }
+a.botao-principal .icone { font-size: 22px; }
+.botao-contorno {
+  height: 52px; border: 1px solid var(--cor-contorno); border-radius: 16px; background: transparent;
+  color: var(--cor-texto); font: 700 16px/1 var(--fonte-ui); cursor: pointer;
+}
+.botao-contorno:hover { background: var(--cor-hover-superficie); }
+
 .entrar__esqueci { display: flex; justify-content: flex-end; margin-top: -6px; }
 .de-fora__alternar {
   display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap;

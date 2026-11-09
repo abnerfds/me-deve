@@ -38,17 +38,31 @@ describe('App', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
-  it.each([
-    ['Esqueci minha senha', 'esqueci'],
-    ['Excluir conta', 'excluir'],
-  ])('"%s" leva à tela %s', async (botao, tela) => {
+  it('"Excluir conta" leva à tela excluir', async () => {
     aparelhoEscuro(false);
     vi.spyOn(sessao, 'retomar').mockResolvedValue(null);
     render(<App />);
 
-    await userEvent.click(await screen.findByRole('button', { name: botao }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir conta' }));
 
-    expect(screen.getByText(`Tela “${tela}” ainda não implementada.`)).toBeInTheDocument();
+    expect(screen.getByText('Tela “excluir” ainda não implementada.')).toBeInTheDocument();
+  });
+
+  it('"Esqueci minha senha" leva e traz o e-mail digitado', async () => {
+    aparelhoEscuro(false);
+    vi.spyOn(sessao, 'retomar').mockResolvedValue(null);
+    render(<App />);
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'marina@gmail.com');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Esqueci minha senha' }));
+    expect(screen.getByRole('heading', { name: 'Esqueceu a senha?' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toHaveValue('marina@gmail.com');
+
+    await userEvent.clear(screen.getByLabelText('E-mail'));
+    await userEvent.type(screen.getByLabelText('E-mail'), 'outra@gmail.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar pra entrar' }));
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toHaveValue('outra@gmail.com');
   });
 
   it('"Criar conta" e "Entrar" alternam as telas, e o aviso de abertura não volta', async () => {
