@@ -8,6 +8,7 @@ import { Carregando, ErroDoServidor } from './Estados';
 import { SEM_INTERNET } from '../api/sessao';
 import { plural, reais } from '../formato';
 import { NovaDivida } from './NovaDivida';
+import { Editar } from './Editar';
 import { Apagar, Menu, Renomear } from './MaisAcoes';
 import { Pagamento } from './Pagamento';
 import { Quitar } from './Quitar';
@@ -29,7 +30,7 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   const [selecionado, setSelecionado] = useState<string | null>(null);
   const [semInternet, setSemInternet] = useState(!navigator.onLine);
   /** O modal aberto; `null` com nenhum. Em `quitar`, `'tudo'` ou o id da dívida. */
-  const [modal, setModal] = useState<'nova' | 'pagar' | 'menu' | 'renomear' | { quitar: string } | { apagar: string } | null>(null);
+  const [modal, setModal] = useState<'nova' | 'pagar' | 'menu' | 'renomear' | { quitar: string } | { apagar: string } | { editar: string } | null>(null);
   /** As dívidas abertas na lista do painel. */
   const [abertas, setAbertas] = useState<Record<string, boolean>>({});
   const [detalhe, setDetalhe] = useState<DadosDoDetalhe | null>(null);
@@ -126,8 +127,6 @@ export function Logado({ perfil }: { perfil: Perfil }) {
   // ponytail: provisório — Quitados, Resumo e Ajustes entram nas próximas telas.
   else conteudo = <p>Tela “{aba}” ainda não implementada.</p>;
 
-  // ponytail: Editar dívida entra na próxima tela.
-  const nada = () => undefined;
   // Sem internet dá pra consultar, não dá pra anotar.
   const escrever =
     <A extends unknown[]>(abrir: (...a: A) => void) =>
@@ -168,7 +167,7 @@ export function Logado({ perfil }: { perfil: Perfil }) {
           const abertas = detalhe.dividas.filter((d) => !d.quitada_em);
           setModal({ quitar: abertas.length > 1 ? 'tudo' : abertas[0].id });
         })}
-        editar={nada}
+        editar={escrever((d) => setModal({ editar: d.id }))}
         apagar={escrever((d) => setModal({ apagar: d.id }))}
         cobrar={() => {
           // A mensagem vem pronta da API, a mesma do app: o envio é de quem cobra.
@@ -234,7 +233,8 @@ export function Logado({ perfil }: { perfil: Perfil }) {
           if (acao === 'renomear') setModal('renomear');
           else if (acao === 'quitar') setModal({ quitar: abertasDaPessoa.length > 1 ? 'tudo' : abertasDaPessoa[0].id });
           else if (acao === 'apagar') setModal({ apagar: abertasDaPessoa[0].id });
-          else if (acao === 'mostrar-dividas') setAbertas({ [abertasDaPessoa[0].id]: true });
+          else if (acao === 'editar') setModal({ editar: abertasDaPessoa[0].id });
+          else setAbertas({ [abertasDaPessoa[0].id]: true }); // mostrar-dividas
         }}
       />
     )}
@@ -262,6 +262,25 @@ export function Logado({ perfil }: { perfil: Perfil }) {
           if (detalhe.dividas.filter((d) => !d.quitada_em).length === 1) setSelecionado(null);
           setVersao((v) => v + 1);
           avisar('Dívida apagada');
+        }}
+      />
+    )}
+    {modal && typeof modal === 'object' && 'editar' in modal && detalhe && dados && (
+      <Editar
+        divida={detalhe.dividas.find((d) => d.id === modal.editar)!}
+        devedor={detalhe}
+        pessoas={dados.devedores}
+        fechar={() => setModal(null)}
+        apagar={() => setModal({ apagar: modal.editar })}
+        aoSalvar={(r, destino) => {
+          const editada = r.devedor.dividas.find((d) => d.id === modal.editar);
+          const quitou = !!editada?.quitada_em;
+          const ficaNaOrigem = detalhe.dividas.some((d) => !d.quitada_em && d.id !== modal.editar);
+          setModal(null);
+          // Vai para quem ficou com a dívida; quitada, fica em quem ainda deve alguma coisa.
+          setSelecionado(!quitou ? destino : ficaNaOrigem ? detalhe.id : null);
+          setVersao((v) => v + 1);
+          avisar(quitou ? 'Salvo — a dívida foi pra Quitados' : 'Alterações salvas', r.desfazer?.journal_id ?? null);
         }}
       />
     )}

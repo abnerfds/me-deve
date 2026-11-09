@@ -360,7 +360,8 @@ describe('App logado', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: /Editar dívida/ }));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Editar dívida' })).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
 
     await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }));
     await userEvent.click(screen.getByRole('button', { name: /Apagar dívida/ }));
@@ -410,5 +411,59 @@ describe('App logado', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(apagar).not.toHaveBeenCalled();
     expect(renomear).not.toHaveBeenCalled();
+  });
+
+  it('Editar pelo menu: salva, avisa; dívida movida abre o painel de quem ficou com ela', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const editar = vi.spyOn(dados, 'editarDivida').mockResolvedValue({ devedor: detalhe([divida()], { id: 'Dona Lúcia' }), desfazer: { journal_id: 'j', expira_em: 'x' } });
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Editar dívida/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Trocar' }));
+    await userEvent.clear(screen.getByLabelText('Pessoa'));
+    await userEvent.type(screen.getByLabelText('Pessoa'), 'Dona Lúcia');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(editar).toHaveBeenCalledWith('d1', expect.objectContaining({ devedor_id: 'Dona Lúcia' }));
+    expect(await screen.findByText('Alterações salvas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Dona Lúcia/ })).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('Editar que quita: "foi pra Quitados"; fica em quem ainda deve, ou fecha; Apagar e X pelo Editar', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    const duas = detalhe([divida({ id: 'a' }), divida({ id: 'b' })], { id: 'Rafa Moura', nome: 'Rafa Moura' });
+    vi.spyOn(dados, 'detalharDevedor').mockResolvedValue(duas);
+    vi.spyOn(dados, 'editarDivida').mockResolvedValue({ devedor: detalhe([divida({ id: 'a', quitada_em: '2026-11-09' })]), desfazer: null });
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    const [primeira] = await screen.findAllByRole('button', { expanded: false });
+    await userEvent.click(primeira);
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apagar esta dívida' }));
+    expect(screen.getByRole('heading', { name: 'Apagar esta dívida?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    await userEvent.click(screen.getAllByRole('button', { name: 'Fechar' }).at(-1)!);
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(await screen.findByText('Salvo — a dívida foi pra Quitados')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).toBeNull();
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+  });
+
+  it('Editar que quita a única dívida fecha o painel', async () => {
+    largura(1440);
+    vi.spyOn(dados, 'listarDevedores').mockResolvedValue(LISTA);
+    vi.spyOn(dados, 'editarDivida').mockResolvedValue({ devedor: detalhe([divida({ quitada_em: '2026-11-09' })]), desfazer: null });
+    render(<Logado perfil={PERFIL} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Rafa Moura/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações' }));
+    await userEvent.click(screen.getByRole('button', { name: /Editar dívida/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(await screen.findByText('Salvo — a dívida foi pra Quitados')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary')).toBeNull();
   });
 });

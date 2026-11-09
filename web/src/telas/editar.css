@@ -1,0 +1,69 @@
+/* Editar dívida — `data-screen-label="Editar dívida"` em design/Me Deve Web v2.dc.html. */
+.editar__pessoa {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 8px 0 14px; border-radius: 14px;
+  border: 1.5px solid var(--cor-divisor); box-sizing: border-box;
+}
+.editar__pessoa > span:nth-child(2) { flex: 1; min-width: 0; font: 700 17px/1.2 var(--fonte-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editar__pessoa button, .editar__sem-prazo button, .editar__titulo-pagamentos button, .editar__linha button {
+  height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--cor-acao);
+  font: 700 14px/1 var(--fonte-ui); cursor: pointer;
+}
+.editar__pessoa button:hover, .editar__sem-prazo button:hover, .editar__titulo-pagamentos button:hover, .editar__linha button:hover {
+  background: var(--cor-hover-verde);
+}
+.editar__sugestao {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 10px; border: 0;
+  border-radius: 12px; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.editar__sugestao:hover { background: var(--cor-hover-superficie); }
+.editar__nota { font: 600 13px/1.45 var(--fonte-ui); color: var(--cor-texto-secundario); text-wrap: pretty; }
+.editar__prazo { display: flex; gap: 8px; align-items: center; }
+.editar__prazo input { flex: 1; min-width: 0; }
+.editar__prazo button {
+  height: 56px; display: flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--cor-contorno);
+  border-radius: 14px; background: transparent; color: var(--cor-texto); font: 700 14px/1 var(--fonte-ui);
+  cursor: pointer; white-space: nowrap; flex: none;
+}
+.editar__prazo button:hover { background: var(--cor-hover-superficie); }
+.editar__prazo .icone { font-size: 18px; }
+.editar__sem-prazo {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 8px 0 16px; border-radius: 14px;
+  border: 1.5px dashed var(--cor-contorno); box-sizing: border-box;
+}
+.editar__sem-prazo span { flex: 1; font: 700 16px/1.2 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.editar__pagamentos { display: flex; flex-direction: column; }
+.editar__titulo-pagamentos { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; }
+.editar__titulo-pagamentos > span:first-child { font: 800 12px/1.2 var(--fonte-ui); letter-spacing: 0.4px; color: var(--cor-texto-secundario); }
+.editar__titulo-pagamentos > span:nth-child(2) { flex: 1; font: 700 12px/1.2 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.editar__titulo-pagamentos button { display: flex; align-items: center; gap: 4px; padding: 0 10px; }
+.editar__titulo-pagamentos .icone { font-size: 18px; }
+.editar__linha { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--cor-divisor-da-lista); }
+.editar__mais { font-size: 16px; letter-spacing: 0; }
+.editar__data { flex: 1; font: 600 13px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.editar__linha button { padding: 0 10px; }
+.editar__linha-aberta {
+  display: flex; flex-direction: column; gap: 10px; padding: 12px; margin: 6px 0 10px; border-radius: 14px;
+  background: var(--cor-superficie-apoio); border-bottom: 1px solid var(--cor-divisor-da-lista);
+}
+.editar__linha-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.editar__linha-valor {
+  height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-radius: 12px;
+  border: 1.5px solid var(--cor-borda); background: var(--cor-superficie); box-sizing: border-box;
+}
+.editar__linha-valor > span { font: 800 16px/1 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.editar__linha-valor input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--cor-texto); font: 800 17px/1.2 var(--fonte-ui); }
+.editar__linha-campos > input {
+  height: 52px; padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--cor-borda); background: var(--cor-superficie);
+  color: var(--cor-texto); font: 700 15px/1.2 var(--fonte-ui); outline: none; box-sizing: border-box; width: 100%;
+  min-width: 0; color-scheme: var(--esquema);
+}
+.editar__linha-botoes { display: flex; gap: 8px; justify-content: flex-end; }
+.editar__remover, .editar__pronto { height: 40px; border: 0; border-radius: 10px; font: 700 14px/1 var(--fonte-ui); cursor: pointer; }
+.editar__remover { padding: 0 12px; background: transparent; color: var(--cor-destrutiva); }
+.editar__remover:hover { background: var(--cor-hover-vermelho); }
+.editar__pronto { padding: 0 14px; background: var(--cor-acao); color: var(--cor-sobre-acao); font-weight: 800; }
+.editar__apagar {
+  height: 48px; margin-top: -8px; border: 0; border-radius: 12px; background: transparent; color: var(--cor-destrutiva);
+  font: 700 15px/1 var(--fonte-ui); cursor: pointer;
+}
+.editar__apagar:hover { background: var(--cor-hover-vermelho); }

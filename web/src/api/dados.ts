@@ -68,3 +68,19 @@ export function renomearDevedor(id: string, nome: string): Promise<Detalhe> {
 export function apagarDivida(id: string): Promise<void> {
   return chamar<void>(`/dividas/${encodeURIComponent(id)}`, 'DELETE');
 }
+
+export type PedidoDeEdicao = components['schemas']['PedidoDeEdicaoDeDivida'];
+export type DividaEditada = components['schemas']['DividaEditada'];
+
+/** `11d` — valor, datas, observação, a pessoa (RN-111) e um pagamento junto (RN-113). */
+export function editarDivida(id: string, pedido: PedidoDeEdicao): Promise<DividaEditada> {
+  return chamar<DividaEditada>(`/dividas/${encodeURIComponent(id)}`, 'PATCH', pedido);
+}
+
+export function editarPagamento(id: string, pedido: { valor_centavos: number; pago_em: string }): Promise<Detalhe> {
+  return chamar<Detalhe>(`/pagamentos/${encodeURIComponent(id)}`, 'PATCH', pedido);
+}
+
+export function apagarPagamento(id: string): Promise<Detalhe> {
+  return chamar<Detalhe>(`/pagamentos/${encodeURIComponent(id)}`, 'DELETE');
+}
