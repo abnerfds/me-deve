@@ -102,3 +102,7 @@ anotou, sai do acompanhamento, e A vê a faixa do fim (`50g` do outro lado).
 
 A seção de privacidade em `/privacidade` e a Segurança dos dados no Play, cobrindo o que o
 acompanhamento compartilha.
+
+**Feita em 2026-11-10:** a seção "Acompanhar dívidas entre duas contas" em `/privacidade` (e o
+Resend com o convite e o código), e o roteiro das três respostas da Segurança dos dados em
+`lancamento.md` §1, passo 7. O preenchimento no Console é do dono.

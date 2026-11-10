@@ -127,7 +127,7 @@ _PRIVACIDADE = _pagina(
     "Política de Privacidade",
     f"""
 <h1>Política de Privacidade</h1>
-<p class="sub">Última atualização: 28 de outubro de 2026.</p>
+<p class="sub">Última atualização: 10 de novembro de 2026.</p>
 
 <h2>O que guardamos</h2>
 <ul>
@@ -138,12 +138,37 @@ _PRIVACIDADE = _pagina(
   <li><b>Sua conversa com o Téo</b> — o que você dita ou digita e o que ele respondeu, para a
       conversa continuar de onde parou.</li>
   <li><b>Sua assinatura</b> — se o Pro está ativo e até quando, confirmado com o Google Play.</li>
+  <li><b>Convites para acompanhar</b> — quando você convida alguém por e-mail, o endereço que
+      você digitou fica guardado enquanto o convite estiver aberto, para que só a conta daquele
+      e-mail possa aceitar. Do link do convite guardamos só um resumo criptográfico, nunca o
+      link em si.</li>
+  <li><b>A confirmação do seu e-mail</b> — se você pedir para ver convites, a data em que provou
+      que o e-mail é seu. O código de 6 números é guardado só como resumo e vale 15 minutos.</li>
 </ul>
 
 <h2>O que fica só no seu aparelho</h2>
 <ul>
   <li><b>Lembretes</b> — os avisos de cobrança são agendados no próprio aparelho.</li>
 </ul>
+
+<h2>Acompanhar dívidas entre duas contas</h2>
+<p>Quem emprestou pode convidar a pessoa que deve para acompanhar, no app dela, as dívidas que
+anotou. Só acontece se a pessoa aceitar o convite, e qualquer um dos dois pode encerrar quando
+quiser.</p>
+<ul>
+  <li><b>O que a conta que aceitou vê</b> — o nome da conta de quem emprestou, e de cada dívida
+      o valor, a data do empréstimo, o prazo, o status, quanto falta e os pagamentos com data e
+      valor. Só lê: não anota, não muda e não apaga nada.</li>
+  <li><b>O que ela nunca vê</b> — as observações das dívidas, o nome que você deu a ela na sua
+      lista e o seu e-mail.</li>
+  <li><b>O que quem emprestou vê</b> — o nome da conta que aceitou e desde quando ela
+      acompanha. Nunca o e-mail dela.</li>
+  <li><b>Quando acaba</b> — por qualquer um dos dois, ou porque uma das contas foi excluída, a
+      outra deixa de ver na hora. Quem emprestou continua vendo, na pessoa da lista, o nome da
+      conta que acompanhava e quando parou, até fazer um convite novo.</li>
+</ul>
+<p>As dívidas que você acompanha não entram nos seus lembretes, no Resumo, nas exportações nem
+nas conversas com o Téo.</p>
 
 <h2>Registros técnicos</h2>
 <p>O servidor registra cada acesso — endereço IP, horário e o tipo de aparelho — para segurança
@@ -168,7 +193,9 @@ escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra
       os anúncios. Você pode zerar ou desligar esse
       identificador nas configurações do Android, em Privacidade &rsaquo; Anúncios. Quem assina
       o Pro não carrega anúncio nenhum.</li>
-  <li><b>Resend</b> — envia o e-mail de "esqueci minha senha".</li>
+  <li><b>Resend</b> — envia o e-mail de "esqueci minha senha", o e-mail de convite para
+      acompanhar e o código de confirmação do e-mail. O e-mail de convite leva só o nome da
+      conta de quem convidou, nunca um valor.</li>
 </ul>
 <p>Não vendemos dado nenhum, e a rede de anúncios não tem acesso às suas anotações: nomes,
 valores e conversas nunca vão para o AdMob.</p>
@@ -186,7 +213,7 @@ página</a>. Para qualquer outro pedido, escreva para <a href="mailto:{CONTATO}"
 
 <h2>Segurança</h2>
 <p>O tráfego é criptografado, a senha é guardada só como resumo, e cada conta enxerga apenas os
-próprios dados.</p>
+próprios dados, mais as dívidas que alguém escolheu compartilhar com ela pelo convite.</p>
 """,
 )
 

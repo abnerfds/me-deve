@@ -57,6 +57,22 @@ recupera. São cinco minutos; faça antes de subir o primeiro `.aab`.
    escolhido no seletor da agenda (`1g`) vai para o servidor como nome do devedor. Sem isso, o
    Play rejeitou a versão 29892956 em 2026-11-02 ("Contacts Data Type").
 
+   **Com o acompanhamento (versão que traz o "Eu devo"):** revise três respostas no Console,
+   em Política do app → Segurança dos dados, antes de enviar a versão.
+   - **Informações pessoais → Endereço de e-mail:** já declarado. Acrescente a finalidade
+     *Funcionalidade do app*: o e-mail de quem é convidado fica guardado enquanto o convite
+     está aberto, e o próprio e-mail da conta recebe o código de confirmação.
+   - **Informações pessoais → Nome:** já declarado. O nome da conta passa a aparecer para a
+     outra conta do vínculo, mas por ação de quem convida e de quem aceita. O Play não conta
+     transferência iniciada pelo usuário como *compartilhamento*, então a resposta continua
+     "coletado, não compartilhado".
+   - **Informações financeiras → Outras informações financeiras** (as dívidas e os
+     pagamentos): idem, coletadas, não compartilhadas com terceiros. A conta que acompanha vê
+     só porque quem emprestou convidou e ela aceitou.
+
+   A política em `/privacidade` já descreve o acompanhamento (seção "Acompanhar dívidas entre
+   duas contas"); o Console tem de dizer a mesma coisa que ela.
+
 ---
 
 ## 2. Domínio — o subdomínio e o e-mail de envio
