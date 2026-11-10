@@ -429,22 +429,16 @@ class TelaDoConviteIndisponivel extends StatelessWidget {
                     rotuloForte: true,
                     aoTocar: aoIrProInicio,
                   ),
-                  const SizedBox(height: 10),
+                  // `49d` — a frase só informa; quem toca é o botão de texto embaixo, alvo de 48.
+                  if (nomeDaConta case final nome?) ...[
+                    const SizedBox(height: 10),
+                    Text('Conectado como $nome', style: miudo, textAlign: TextAlign.center),
+                  ],
                   Center(
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        Text(
-                          nomeDaConta == null ? 'Conectado · ' : 'Conectado como $nomeDaConta · ',
-                          style: miudo,
-                        ),
-                        BotaoDeTexto(
-                          rotulo: 'Trocar de conta',
-                          cor: cores.acao,
-                          aoTocar: aoTrocarDeConta,
-                        ),
-                      ],
+                    child: BotaoDeTexto(
+                      rotulo: 'Trocar de conta',
+                      cor: cores.acao,
+                      aoTocar: aoTrocarDeConta,
                     ),
                   ),
                 ],

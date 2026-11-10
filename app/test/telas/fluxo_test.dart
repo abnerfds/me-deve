@@ -541,9 +541,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Como podemos te chamar?'), findsOneWidget);
       expect(
-        find.text('É assim que o app vai falar com você. Quem te convidou também vê esse nome.'),
+        find.text(
+          'É assim que o app e o Téo vão falar com você. Quem te convidou também vê esse nome.',
+        ),
         findsOneWidget,
       );
+      // Sem as boas-vindas, o cadastro tem 3 passos e começa no primeiro.
+      expect(find.bySemanticsLabel('Passo 1 de 3'), findsOneWidget);
       // Por e-mail: a segunda linha pede o mesmo e-mail, sem revelá-lo.
       expect(
         find.text(
@@ -564,11 +568,13 @@ void main() {
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Use o e-mail em que você recebeu o convite.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo 2 de 3'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'marina@gmail.com');
       await tester.pump();
       await tester.tap(find.text('Continuar'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Crie a conta e o convite abre em seguida.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo 3 de 3'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'senha-boa');
       await tester.pump();
       await tester.tap(find.text('Criar conta'));

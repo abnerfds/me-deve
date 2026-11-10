@@ -63,12 +63,14 @@ class _TelaNomeState extends State<TelaNome> {
   @override
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
-      passo: 2,
+      // `49c` — vindo do convite não há boas-vindas: o nome é o passo 1 de 3.
+      passo: widget.faixa == null ? 2 : 1,
+      totalDePassos: widget.faixa == null ? 4 : 3,
       faixa: widget.faixa,
       titulo: 'Como podemos te chamar?',
       subtitulo: widget.faixa == null
           ? 'É assim que o app e o Téo vão falar com você.'
-          : 'É assim que o app vai falar com você. Quem te convidou também vê esse nome.',
+          : 'É assim que o app e o Téo vão falar com você. Quem te convidou também vê esse nome.',
       campos: [
         CampoDeOnboarding(
           controlador: _controlador,
@@ -173,7 +175,9 @@ class _TelaEmailState extends State<TelaEmail> {
   @override
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
-      passo: 3,
+      // `49e`.
+      passo: widget.faixa == null ? 3 : 2,
+      totalDePassos: widget.faixa == null ? 4 : 3,
       faixa: widget.faixa,
       titulo: 'E o seu e-mail?',
       subtitulo: 'Suas dívidas ficam salvas na nuvem — trocou de celular, está tudo lá.',
@@ -257,7 +261,9 @@ class _TelaSenhaState extends State<TelaSenha> {
   @override
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
-      passo: 4,
+      // `49f`.
+      passo: widget.faixa == null ? 4 : 3,
+      totalDePassos: widget.faixa == null ? 4 : 3,
       faixa: widget.faixa,
       titulo: 'Crie uma senha',
       subtitulo: 'Pelo menos 8 caracteres. Só você acessa suas dívidas.',

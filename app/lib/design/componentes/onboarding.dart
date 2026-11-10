@@ -291,8 +291,12 @@ class MolduraDeOnboarding extends StatelessWidget {
     this.espacoDoSubtitulo = 14,
     this.espacoDoRodape = Medidas.espaco24,
     this.faixa,
+    this.totalDePassos = 4,
     super.key,
   });
+
+  /// `49c` — vindo do convite, sem as boas-vindas, o cadastro tem 3 passos.
+  final int totalDePassos;
 
   final String titulo;
   final String subtitulo;
@@ -324,7 +328,8 @@ class MolduraDeOnboarding extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (faixa != null) ...[faixa!, SizedBox(height: espacoEntreBlocos)],
+              // `49b`/`49c` — a faixa fica a 24 do que vem embaixo, nas duas telas.
+              if (faixa != null) ...[faixa!, const SizedBox(height: Medidas.espaco24)],
               if (aoVoltar != null)
                 // `11e` puxa o círculo para fora da margem (-14 em cima, -8 à esquerda) e o
                 // aproxima do título (-6 embaixo): o alvo continua com 48, mas o desenho fica
@@ -339,7 +344,7 @@ class MolduraDeOnboarding extends StatelessWidget {
                   ),
                 ),
               if (passo != null) ...[
-                PassosDoOnboarding(passo: passo!),
+                PassosDoOnboarding(passo: passo!, total: totalDePassos),
                 SizedBox(height: espacoEntreBlocos),
               ],
               Text(titulo, style: Tipos.tituloOnboarding),

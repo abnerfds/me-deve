@@ -1656,11 +1656,26 @@ void main() {
         (api) => api.responder('POST /convites/previa', 422, indisponivel),
       );
       expect(find.text('Este convite não está mais disponível'), findsOneWidget);
-      expect(find.text('Conectado como Marina Souza · '), findsOneWidget);
+      expect(find.text('Conectado como Marina Souza'), findsOneWidget);
       await tester.tap(find.text('Ir pro Início'));
       await tester.pumpAndSettle();
       expect(find.text('Quem me deve'), findsOneWidget);
       expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
+    testWidgets('`49d` — sem o perfil, a linha "Conectado como" some e o botão fica', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, lista)
+        ..responder('GET /configuracoes', 500, recusa)
+        ..responder('POST /convites/previa', 422, indisponivel);
+      await tester.pumpWidget(montar(api, convite: convite).arvore);
+      await tester.pumpAndSettle();
+      expect(find.text('Este convite não está mais disponível'), findsOneWidget);
+      expect(find.textContaining('Conectado como'), findsNothing);
+      expect(find.text('Trocar de conta'), findsOneWidget);
     });
 
     testWidgets('`49d` — o voltar do sistema também tira o convite do cofre', (tester) async {

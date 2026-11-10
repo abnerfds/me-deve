@@ -1929,7 +1929,7 @@ do cadeado da página; `ASSETLINKS_SHA256` documentada em `credenciais.md`.
 
 - [ ] AN108 [BAIXA] A página `/convite` (e as outras públicas) não carrega a Figtree: no aparelho
   sai em Roboto/SF/Segoe e as quebras de linha mudam.
-- [ ] AN109 [BAIXA] `49d`: "Trocar de conta" é `BotaoDeTexto` (14, alvo 48, 16 px de folga
+- [x] AN109 [desenho, respondido na v`1794341816-5ab7`: frase em cima, botão de texto de 48 embaixo] `49d`: "Trocar de conta" é `BotaoDeTexto` (14, alvo 48, 16 px de folga
   depois do "·"); o desenho é um link de 13/700 na frase. O rodapé sobe ~30 px.
 - [ ] AN110 [BAIXA] `49a`: o disco do ✕ é 48 (`BotaoVoltar`); o desenho, 40.
 - [ ] AN111 [BAIXA] Página P2: `text-wrap: pretty` no título e no subtítulo; quadro do QR
@@ -1957,3 +1957,9 @@ entregue por `am start -a VIEW` (o App Link só verifica contra produção): lin
 com a faixa → entrar com conta → `49a` → aceitar ("Agora você acompanha…", vínculo ativo na API);
 o mesmo link de novo com o app aberto (`onNewIntent`) → `49d` → "Ir pro Início"; link por e-mail
 sem conta → `49c` com a segunda linha → cadastro → `49a` direto → recusar ("Convite recusado").
+
+Prompt único da Fatia 2 respondido na versão `1794341816-5ab7`: `49b` é a `8c` com a faixa a 24;
+`49c`/`49e`/`49f` são `1c`/`8a`/`8b` com a faixa a 24 e os pontinhos em 3 passos; `49d` com a frase
+em cima e "Trocar de conta" como botão de texto; os ícones da página no tamanho cheio (18 e 22).
+- [ ] AN119 [desenho] `49f` diz "Pelo menos 6 caracteres"; a regra do app (decisão do dono em
+  2026-10-17) é 8, e o app mantém 8.
