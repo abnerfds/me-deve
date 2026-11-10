@@ -135,7 +135,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: `.carregando`, `FluxoDoAcompanhado`, `TelaDoAcompanhado`, `TelaDoAcompanhamentoEncerrado` e
 #: `TelaQuitadasDoEuDevo`; e os seis `if (!mounted) return;` de "Eu devo" e do detalhe, depois da
 #: rede e da confirmação de parar.
-TETO_DE_DISPENSAS = 303
+#:
+#: 303 → 304: a revisão da Fatia 4. O `if (!mounted) return;` da falha ao parar de acompanhar,
+#: antes de reler a lista (o vínculo pode ter acabado do outro lado e virar `50h`).
+TETO_DE_DISPENSAS = 304
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

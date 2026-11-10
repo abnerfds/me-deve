@@ -20,6 +20,13 @@ class LembrancaDaMetade extends StateNotifier<bool> {
     if (mounted) state = guardada == 'eu_devo';
   }
 
+  /// A metade é da conta: quem entra depois no mesmo aparelho não herda "Eu devo", que diria que
+  /// a pessoa anterior deve a alguém.
+  Future<void> esquecer() async {
+    state = false;
+    await _cofre.apagar(_chave);
+  }
+
   Future<void> escolher({required bool euDevo}) async {
     state = euDevo;
     await _cofre.gravar(_chave, euDevo ? 'eu_devo' : 'me_devem');

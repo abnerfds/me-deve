@@ -8,6 +8,7 @@ import 'design/componentes/abertura.dart';
 import 'design/tema.dart';
 import 'estado/avisos.dart';
 import 'estado/convite.dart';
+import 'estado/metade.dart';
 import 'estado/tema.dart';
 import 'estado/provedores.dart';
 import 'estado/vigia_de_compras.dart';
@@ -83,6 +84,7 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
     // RN-149 — a pele é da conta. Sem isto, a de quem saiu ficava na tela de entrar e nos
     // primeiros quadros de quem entrasse depois.
     unawaited(ref.read(temaEscolhidoProvider.notifier).esquecer());
+    unawaited(ref.read(metadeProvider.notifier).esquecer());
     setState(() {
       _geracao++;
       _dentro = false;

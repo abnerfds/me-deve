@@ -2000,3 +2000,37 @@ real do dono: A convida por e-mail; conta nova com aquele e-mail → o sino no I
 (achado e corrigido no aparelho, `0f2e2ac`) → `48c` sem dizer se há convite → `48d` com o código
 que chegou pelo Resend → `48b` com o convite de A → `49a` pelo id → aceitar → o cartão vira
 "Você aceitou · 10/11".
+
+### Fatia 4 do acompanhamento (`50a`–`50j`), revisão única (2026-11-10)
+
+Corrigidos no mesmo commit:
+- a faixa do fim (`50g`) que não aparecia quando o único vínculo acabava;
+- a troca que sumia com "Eu devo" em erro, prendendo a pessoa longe do "Me devem";
+- a linha vermelha do Resumo, que caía em "Eu devo" e perdia o filtro (`45a`);
+- o `50h` com a tela aberta: o detalhe relê ao voltar ao app, e parar depois de o outro lado
+  encerrar cai no `50h`;
+- a metade do Início, que passava de uma conta para a outra no mesmo aparelho;
+- a caixa do cadeado;
+- as quitadas como linhas, e não cartões, em `50f`, `50i` e no `50b`, sem repetir o "Peguei…";
+- o fundo branco do `50i`.
+
+- [ ] AN132 [MÉDIA] Parar de acompanhar com a rede lenta: sem estado de envio, o ⋯ reabre e o
+  `pop` da resposta fecha o menu, e não o `50b`.
+- [ ] AN133 [BAIXA] A metade gravada não vale no primeiro quadro: "Me devem" aparece e pede
+  `GET /devedores` à toa antes de "Eu devo" entrar.
+- [ ] AN134 [BAIXA] Trocar de metade recria o Início: a busca, o chip e a rolagem se perdem.
+- [ ] AN135 [BAIXA] Cada lado da troca tem 40 de alvo; nenhuma tela da Fatia 4 está em
+  `alvos_de_toque_test.dart`.
+- [ ] AN136 [BAIXA, gate] Tirar o `.reversed` do "sobrou" só o golden pega; nenhum teste prova
+  que Pro fica sem anúncio em "Eu devo".
+- [ ] AN137 [BAIXA] A troca sobe por baixo da linha do selo ao rolar (opacidade 0,67 dentro da
+  linha); o cabeçalho "Quem anota pra mim" fica alto pelo alvo de "Quitadas · N →"; linhas com
+  apoio medem 89 contra 85; o aviso do `50g` a 8 do título (18); o separador do herói estreito;
+  a entrelinha do herói; o vazio do `50e` não centralizado; olhos cheios (`50e`, `50h`); o ✕
+  do `50g` 7 dp à esquerda; o círculo do voltar do `50h` com 48.
+- [ ] AN138 [desenho] `50b` feito com os componentes do `27b`/`7b`: "Paguei (36%)"/"Peguei no
+  total" no lugar de "Paguei R$ X de R$ Y (24%)", "Falta pagar" em vermelho, "em dia · sem prazo"
+  em verde, pagamento sem "+" e sem a grade EMPRESTADO · PRAZO · PAGO. A lupa omitida em "Eu
+  devo" (o desenho a mostra sem dizer o que ela busca). `50f` sem a contagem de pagamentos que o
+  `50i` mostra. O menu ⋯ do `50b` sem artboard.
+- [ ] AN139 [BAIXA] Os goldens de "Eu devo" saem sem o Téo na barra, e o `50c` não tem golden.

@@ -2355,10 +2355,8 @@ void main() {
       expect(find.textContaining('28/07 · sobrou'), findsNothing);
 
       await tester.scrollUntilVisible(find.text('QUITADAS'), 200);
-      expect(
-        find.text('Peguei R\$ 120,00 em 10/07 · 1 pagamento · quitada em 10/08'),
-        findsOneWidget,
-      );
+      // O título já diz "Peguei…": embaixo, só o resto.
+      expect(find.text('1 pagamento · quitada em 10/08'), findsOneWidget);
       await tester.tap(find.text('Peguei R\$ 120,00 em 10/07'));
       await tester.pumpAndSettle();
     });
@@ -2407,6 +2405,112 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Algo deu errado.'), findsOneWidget);
       expect(find.text('Só acompanho · quem anota é Marina'), findsOneWidget);
+    });
+
+    testWidgets('`50g` — o único vínculo acabou: a faixa vem antes do vazio', (tester) async {
+      final aberto = await abrirEuDevo(
+        tester,
+        (api) => api
+          ..responder(
+            'GET /acompanhando',
+            200,
+            acompanhamentos(
+              avisos: [
+                {'id': 'a-1', 'nome': 'Marina Alves'},
+              ],
+            ),
+          )
+          ..responderVazio('DELETE /acompanhando/avisos/a-1', 204),
+      );
+      expect(find.textContaining('Você não acompanha mais as dívidas de'), findsOneWidget);
+      expect(find.text('Ninguém compartilhou dívidas com você'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Fechar o aviso'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Você não acompanha mais as dívidas de'), findsNothing);
+      expect(aberto.api.chamadas, contains('DELETE /acompanhando/avisos/a-1'));
+    });
+
+    testWidgets('`50a` — sem rede em "Eu devo", a troca continua e leva de volta ao "Me devem"', (
+      tester,
+    ) async {
+      final aberto = await abrirEuDevo(
+        tester,
+        (api) => api.responder('GET /acompanhando', 500, recusa),
+      );
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Me devem'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(await aberto.cofre.ler('metade_do_inicio'), 'me_devem');
+    });
+
+    testWidgets('`45a` — a linha vermelha do Resumo leva ao "Me devem", mesmo vindo de "Eu devo"', (
+      tester,
+    ) async {
+      final aberto = await abrirEuDevo(
+        tester,
+        (api) => api
+          ..responder('GET /acompanhando', 200, acompanhamentos(quem: [bianca]))
+          ..responder('GET /resumo/extrato', 200, extrato)
+          ..responder('GET /devedores?filtro=atrasados', 200, lista),
+      );
+      await tester.tap(find.text('Resumo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(r'R$ 985.931,25 atrasados com 3 pessoas'));
+      await tester.pumpAndSettle();
+      expect(aberto.api.chamadas, contains('GET /devedores?filtro=atrasados'));
+      expect(await aberto.cofre.ler('metade_do_inicio'), 'me_devem');
+    });
+
+    testWidgets('`50h` — com a tela aberta: voltar ao app relê, e o vínculo que acabou some', (
+      tester,
+    ) async {
+      await abrirEuDevo(
+        tester,
+        (api) => api
+          ..responder('GET /acompanhando', 200, acompanhamentos(quem: [marina]))
+          ..responder('GET /acompanhando', 200, acompanhamentos(quem: [marina]))
+          ..responder('GET /acompanhando', 200, acompanhamentos()),
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Marina Alves,')));
+      await tester.pumpAndSettle();
+      expect(find.text('Só acompanho · quem anota é Marina'), findsOneWidget);
+      // Para o fundo e de volta, na ordem que o Android segue.
+      for (final estado in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(estado);
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Você não acompanha mais estas dívidas'), findsOneWidget);
+    });
+
+    testWidgets('`50h` — parar quando o outro lado já encerrou cai no `50h`, sem aviso', (
+      tester,
+    ) async {
+      await abrirEuDevo(
+        tester,
+        (api) => api
+          ..responder('GET /acompanhando', 200, acompanhamentos(quem: [marina]))
+          ..responder('GET /acompanhando', 200, acompanhamentos(quem: [marina]))
+          ..responder('DELETE /acompanhando/u-1', 404, {'mensagem': 'Não encontrado.'})
+          ..responder('GET /acompanhando', 200, acompanhamentos()),
+      );
+      await tester.tap(find.bySemanticsLabel(RegExp('^Marina Alves,')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Mais opções'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Parar de acompanhar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Parar de acompanhar').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Você não acompanha mais estas dívidas'), findsOneWidget);
+      expect(find.text('Não encontrado.'), findsNothing);
     });
 
     testWidgets('`50h` — o detalhe de um vínculo que acabou não mostra os valores', (tester) async {

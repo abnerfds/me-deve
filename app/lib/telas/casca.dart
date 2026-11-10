@@ -260,11 +260,15 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
         key: _chaveDoResumo,
         hoje: _hoje,
         aoAbrirDevedor: (id) => unawaited(_abrirDevedor(id)),
-        // `45a` — a linha vermelha abre o Início já nos atrasados.
-        aoVerAtrasados: () => setState(() {
-          _filtroAoAbrirOInicio = 'atrasados';
-          _aba = Aba.inicio;
-        }),
+        // `45a` — a linha vermelha abre o Início já nos atrasados — e na metade "Me devem": os
+        // atrasados do Resumo são de quem deve a esta conta.
+        aoVerAtrasados: () {
+          unawaited(ref.read(metadeProvider.notifier).escolher(euDevo: false));
+          setState(() {
+            _filtroAoAbrirOInicio = 'atrasados';
+            _aba = Aba.inicio;
+          });
+        },
         aoTrocarAba: (aba) => setState(() => _aba = aba),
         aoAbrirTeo: () => unawaited(_abrirTeo()),
       ),

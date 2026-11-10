@@ -19,6 +19,7 @@ import '../../design/componentes/menus.dart';
 import '../../design/componentes/onboarding.dart' show BotaoVoltar;
 import '../../design/componentes/quitados.dart';
 import '../../design/componentes/sheet.dart';
+import '../../design/componentes/valor.dart';
 import '../../design/cores.dart';
 import '../../design/icones.dart';
 import '../../design/medidas.dart';
@@ -56,10 +57,10 @@ String _tituloDe(DividaAcompanhada divida, List<DividaAcompanhada> todas) {
 }
 
 /// `50f`/`50i` — "Peguei R$ 120,00 em 10/09 · 1 pagamento · quitada em 30/09".
-String _contextoDaQuitada(DividaAcompanhada divida) {
+String _contextoDaQuitada(DividaAcompanhada divida, {bool comOQuePeguei = true}) {
   final n = divida.pagamentos.length;
   return [
-    'Peguei ${divida.valorFormatado} em ${_diaEMes(divida.emprestadoEm)}',
+    if (comOQuePeguei) 'Peguei ${divida.valorFormatado} em ${_diaEMes(divida.emprestadoEm)}',
     if (n > 0) n == 1 ? '1 pagamento' : '$n pagamentos',
     if (divida.quitadaEm case final quando?) 'quitada em ${_diaEMes(quando)}',
   ].join(' · ');
@@ -174,11 +175,22 @@ class _FluxoDoEuDevoState extends ConsumerState<FluxoDoEuDevo> {
             child: SafeArea(
               bottom: false,
               child: switch ((_falha, lidos)) {
-                (final falha?, _) => TelaDeErro(
-                  semInternet: falha.semInternet,
-                  falhasSeguidas: _falhasSeguidas,
-                  aoTentarDeNovo: () => unawaited(_ler()),
-                  aoFalarComSuporte: () => abrirSuporte(ref),
+                // A troca fica: sem ela, uma falha só desta rota prendia a pessoa longe do "Me devem".
+                (final falha?, _) => Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 22, 24, 12),
+                      child: widget.troca,
+                    ),
+                    Expanded(
+                      child: TelaDeErro(
+                        semInternet: falha.semInternet,
+                        falhasSeguidas: _falhasSeguidas,
+                        aoTentarDeNovo: () => unawaited(_ler()),
+                        aoFalarComSuporte: () => abrirSuporte(ref),
+                      ),
+                    ),
+                  ],
                 ),
                 (_, null) => TelaEuDevo.carregando(
                   troca: widget.troca,
@@ -319,7 +331,12 @@ class TelaEuDevo extends StatelessWidget {
           child: _Folha(
             children: switch (lidos) {
               null => const [EsqueletoDeCard()],
-              _ when quem.isEmpty => [_Vazio(aoVerNotificacoes: aoNotificacoes)],
+              // `50g` — o caso mais comum: o único vínculo acabou, e a faixa vem antes do vazio.
+              _ when quem.isEmpty => [
+                for (final aviso in lidos.avisos)
+                  _AvisoDeFim(aviso: aviso, aoDispensar: () => aoDispensarAviso!(aviso)),
+                _Vazio(aoVerNotificacoes: aoNotificacoes),
+              ],
               _ => [
                 for (final aviso in lidos.avisos)
                   _AvisoDeFim(aviso: aviso, aoDispensar: () => aoDispensarAviso!(aviso)),
@@ -388,11 +405,11 @@ class TelaEuDevo extends StatelessWidget {
       ),
       for (final q in quem)
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-          child: CardDeQuitado(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: _LinhaQuitada(
             nome: q.nome,
             valorFormatado: q.totalPagoFormatado,
-            linhaDeContexto: switch (_quitadas(q)) {
+            contexto: switch (_quitadas(q)) {
               [final uma] => _contextoDaQuitada(uma),
               final todas => [
                 _dividas(todas.length),
@@ -519,19 +536,27 @@ class _SoAcompanho extends StatelessWidget {
   Widget build(BuildContext context) {
     final cores = context.cores;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icones.soLeitura.desenho, size: 16, color: cores.textoSecundario),
-          const SizedBox(width: Medidas.espaco8),
-          Expanded(
-            child: Text(
-              'Aqui você só acompanha. Quem anota as dívidas e os pagamentos é quem te emprestou.',
-              style: Tipos.fraseDoRecorte.copyWith(color: cores.textoSecundario),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: cores.superficieApoio,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icones.soLeitura.desenho, size: 18, color: cores.textoSecundario),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Aqui você só acompanha. Quem anota as dívidas e os pagamentos é quem te '
+                'emprestou.',
+                style: Tipos.textoDaQuitacao.copyWith(color: cores.textoDeApoio),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -590,6 +615,84 @@ class _AvisoDeFim extends StatelessWidget {
   }
 }
 
+/// `50f`/`50i` — uma quitada como linha, com fio: ✓ no disco verde, valor verde, sem barra.
+class _LinhaQuitada extends StatelessWidget {
+  const _LinhaQuitada({
+    required this.nome,
+    required this.valorFormatado,
+    required this.contexto,
+    this.aoTocar,
+  });
+
+  final String nome;
+  final String valorFormatado;
+  final String contexto;
+
+  /// Nulo no detalhe (`50b`), onde a linha não leva a lugar nenhum.
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = context.cores;
+    final linha = Container(
+      padding: const EdgeInsets.symmetric(vertical: Medidas.espaco12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cores.divisorDaLista)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: cores.containerVerde, shape: BoxShape.circle),
+            child: Icon(Icones.confirmado.desenho, size: 18, color: cores.acaoEscura),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        nome,
+                        style: Tipos.nomeDaLinha.copyWith(color: cores.texto),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: Medidas.espaco12),
+                    ValorGrande(
+                      formatado: valorFormatado,
+                      tamanho: 17,
+                      peso: FontWeight.w600,
+                      cor: cores.acao,
+                      proporcaoDosCentavos: 0.67,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(contexto, style: Tipos.minimo.copyWith(color: cores.textoSecundario)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    final aoTocar = this.aoTocar;
+    return Semantics(
+      container: true,
+      button: aoTocar != null,
+      label: '$nome, $valorFormatado, $contexto',
+      excludeSemantics: true,
+      onTap: aoTocar,
+      child: aoTocar == null ? linha : InkWell(onTap: aoTocar, child: linha),
+    );
+  }
+}
+
 /// `50e` — quem nunca foi convidado: a feature em uma frase.
 class _Vazio extends StatelessWidget {
   const _Vazio({required this.aoVerNotificacoes});
@@ -637,6 +740,16 @@ class FluxoDoAcompanhado extends ConsumerStatefulWidget {
 }
 
 class _FluxoDoAcompanhadoState extends ConsumerState<FluxoDoAcompanhado> {
+  /// `50h` — "com a tela aberta": quem volta ao app no detalhe relê, e o vínculo que acabou no
+  /// meio tempo tira os valores da tela.
+  late final AppLifecycleListener _vigia;
+
+  @override
+  void dispose() {
+    _vigia.dispose();
+    super.dispose();
+  }
+
   QuemEmprestou? _quem;
   bool _acabou = false;
   FalhaNaTela? _falha;
@@ -646,6 +759,7 @@ class _FluxoDoAcompanhadoState extends ConsumerState<FluxoDoAcompanhado> {
   @override
   void initState() {
     super.initState();
+    _vigia = AppLifecycleListener(onResume: () => unawaited(_ler()));
     unawaited(_ler());
   }
 
@@ -722,7 +836,11 @@ class _FluxoDoAcompanhadoState extends ConsumerState<FluxoDoAcompanhado> {
       ref.read(avisosProvider).mostrar(context, 'Você não acompanha mais ${quem.nome}');
       Navigator.of(context).pop();
     } catch (bruto) {
-      if (mounted) ref.read(avisosProvider).mostrar(context, FalhaNaTela.de(bruto).mensagem);
+      if (!mounted) return;
+      // Quem emprestou pode ter encerrado antes: relida, a tela vira `50h` em vez de um aviso.
+      await _ler();
+      if (!mounted || _acabou) return;
+      ref.read(avisosProvider).mostrar(context, FalhaNaTela.de(bruto).mensagem);
     }
   }
 
@@ -846,11 +964,11 @@ class TelaDoAcompanhado extends StatelessWidget {
                     const RotuloDeBloco(texto: 'QUITADAS'),
                     for (final divida in quitadas) ...[
                       const SizedBox(height: Medidas.espaco8),
-                      CardDeQuitado(
+                      // O título já diz "Peguei…": a linha de baixo traz só o resto.
+                      _LinhaQuitada(
                         nome: _tituloDe(divida, quem.dividas),
                         valorFormatado: divida.valorFormatado,
-                        linhaDeContexto: _contextoDaQuitada(divida),
-                        aoTocar: () => aoTocarDivida(divida.id),
+                        contexto: _contextoDaQuitada(divida, comOQuePeguei: false),
                       ),
                     ],
                   ],
@@ -1038,22 +1156,22 @@ class TelaQuitadasDoEuDevo extends StatelessWidget {
       if (mes != mesAberto) {
         itens
           ..add(SizedBox(height: mesAberto == null ? 14 : 18))
-          ..add(MesDaLista(texto: mes));
+          ..add(MesDaLista(texto: mes))
+          ..add(const SizedBox(height: 4));
         mesAberto = mes;
       }
-      itens
-        ..add(const SizedBox(height: Medidas.espaco8))
-        ..add(
-          CardDeQuitado(
-            nome: quem.nome,
-            valorFormatado: divida.valorFormatado,
-            linhaDeContexto: _contextoDaQuitada(divida),
-            aoTocar: () => aoAbrirQuemEmprestou(quem.id),
-          ),
-        );
+      itens.add(
+        _LinhaQuitada(
+          nome: quem.nome,
+          valorFormatado: divida.valorFormatado,
+          contexto: _contextoDaQuitada(divida),
+          aoTocar: () => aoAbrirQuemEmprestou(quem.id),
+        ),
+      );
     }
     return Scaffold(
-      backgroundColor: cores.fundo,
+      // `50i` — branco, com linhas, como "Eu devo".
+      backgroundColor: cores.superficie,
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
