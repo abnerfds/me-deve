@@ -1919,3 +1919,35 @@ avisa e não abre), o aviso de falha cobrindo "Cancelar convite" (`ReservaDoAvis
 folha do Android, convidar de outro jeito (`47k`) por e-mail, `47d`, reenviar, cancelar; B
 vinculado pela API, linha, menu (`47l`) e `47f`; parar de compartilhar (`47g`) e a lembrança do
 fim na linha.
+
+### Fatia 2 do acompanhamento (`49a`–`49d`, página `/convite`), revisão única (2026-11-10)
+
+Corrigidos no mesmo commit: o link reentregue pelos Recentes (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`)
+reabria um convite já decidido; o voltar do sistema na `49a` deixava o convite no cofre, aberto a
+outra conta no mesmo aparelho; "Esqueci minha senha" sem o verde (`8c`, `49b`); o escudo no lugar
+do cadeado da página; `ASSETLINKS_SHA256` documentada em `credenciais.md`.
+
+- [ ] AN108 [BAIXA] A página `/convite` (e as outras públicas) não carrega a Figtree: no aparelho
+  sai em Roboto/SF/Segoe e as quebras de linha mudam.
+- [ ] AN109 [BAIXA] `49d`: "Trocar de conta" é `BotaoDeTexto` (14, alvo 48, 16 px de folga
+  depois do "·"); o desenho é um link de 13/700 na frase. O rodapé sobe ~30 px.
+- [ ] AN110 [BAIXA] `49a`: o disco do ✕ é 48 (`BotaoVoltar`); o desenho, 40.
+- [ ] AN111 [BAIXA] Página P2: `text-wrap: pretty` no título e no subtítulo; quadro do QR
+  242×246 com imagem de 208; "Copiar link" com 46; ícone de 18; ícones de contorno (copiar,
+  celular); QR em `#202124` em vez de preto; "Link copiado" não está no desenho.
+- [ ] AN112 [MÉDIA] Um link B que chega com a `49a` de A aberta é apagado quando A é decidido
+  (`esquecer` não confere qual convite); o comentário da casca promete o contrário.
+- [ ] AN113 [BAIXA, gate] O teste do canal que falha não mede o `timeout` de 3 s: um canal que
+  trava (e não lança) prenderia a abertura, e a suíte fica verde sem o `timeout`.
+- [ ] AN114 [BAIXA] `singleTop` com `taskAffinity=""`: o link aberto pelo WhatsApp sem
+  `NEW_TASK` pode criar uma segunda `MainActivity` e um segundo engine, com a sessão em
+  memória própria. Conferir com `dumpsys activity activities` no A25.
+- [ ] AN115 [BAIXA] `referrer_lido` é gravado antes de ler: com a Play Store desconectando logo
+  depois da instalação, o convite do referrer se perde (a página orienta tocar de novo no link).
+  E o link que o `onNewIntent` empurra antes da assinatura do stream cai no vazio.
+- [ ] AN116 [BAIXA] O ✕ e o voltar não respeitam `_decidindo`: fechar com o aceite no ar fecha a
+  tela, e o aceite completa sem aviso.
+- [ ] AN117 [BAIXA, gate] `SEM_REDE` não pega `new Image().src`; `test_convite_android.py` é
+  casamento de texto; as telas `49` não estão em `alvos_de_toque_test.dart` (medidas por fora,
+  passaram).
+- [ ] AN118 [BAIXA] `pathPrefix="/convite"` também captura `/convite.js` e `/convites…`.

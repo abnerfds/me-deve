@@ -25,7 +25,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        linkInicial = intent?.dataString
+        linkInicial = intent?.takeUnless(::reabertoDosRecentes)?.dataString
         canal = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "medeve/convite").apply {
             setMethodCallHandler { chamada, resultado ->
                 when (chamada.method) {
@@ -37,6 +37,13 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+
+    /**
+     * Reaberto pelos Recentes, depois de o Android matar a atividade, o app recebe de novo a intent
+     * VIEW original: o convite que a pessoa já decidiu voltaria a abrir, agora como `49d`.
+     */
+    private fun reabertoDosRecentes(intent: Intent) =
+        intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

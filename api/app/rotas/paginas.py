@@ -519,12 +519,12 @@ _ESTILO_DO_CONVITE = """
   .computador .links { padding: 20px 48px 28px; }
 """
 
-#: O escudo do aviso de segurança e o ícone de copiar, desenhados aqui: a página não carrega
+#: O cadeado do aviso de segurança e o ícone de copiar, desenhados aqui: a página não carrega
 #: fonte de ícones de outra origem.
-_ESCUDO = (
-    '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#5F6368" '
-    'd="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 2.2 6 2.2V11c0 4-2.6 7.8-6 '
-    '8.9-3.4-1.1-6-4.9-6-8.9V6.4l6-2.2z"/></svg>'
+_CADEADO = (
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5F6368" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
 )
 _COPIAR = (
     '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#202124" '
@@ -542,7 +542,7 @@ _MARCA = (
     '<span class="nome">Me Deve</span></div>'
 )
 _SEGURANCA = (
-    f'<div class="seguranca">{_ESCUDO}<span>Por segurança, esta página não mostra nada do '
+    f'<div class="seguranca">{_CADEADO}<span>Por segurança, esta página não mostra nada do '
     "convite. Você vê de quem é só dentro do app, depois de entrar.</span></div>"
 )
 _LINKS = (

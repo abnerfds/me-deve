@@ -1607,6 +1607,18 @@ void main() {
       expect(await aberto.cofre.ler('convite_aberto'), isNull);
     });
 
+    testWidgets('`49a` — o voltar do sistema também tira o convite do cofre', (tester) async {
+      // Guardado, ele reabria a cada login, também para outra conta no mesmo aparelho.
+      final aberto = await abrir(
+        tester,
+        (api) => api.responder('POST /convites/previa', 200, previa()),
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
     for (final (rotulo, rota) in [
       ('Aceitar e ver as dívidas', 'POST /convites/aceitar'),
       ('Recusar', 'POST /convites/recusar'),

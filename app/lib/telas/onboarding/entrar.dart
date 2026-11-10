@@ -143,7 +143,10 @@ class _TelaEntrarState extends State<TelaEntrar> {
                     padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
                     child: Align(
                       alignment: Alignment.centerRight,
-                      child: Text('Esqueci minha senha', style: Tipos.acaoTexto),
+                      child: Text(
+                        'Esqueci minha senha',
+                        style: Tipos.acaoTexto.copyWith(color: context.cores.acao),
+                      ),
                     ),
                   ),
                 ),

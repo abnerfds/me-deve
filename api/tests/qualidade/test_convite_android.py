@@ -59,6 +59,9 @@ def test_o_canal_tem_os_mesmos_nomes_dos_dois_lados() -> None:
         assert f'"{metodo}" ->' in kotlin
         assert f"invokeMethod<String>('{metodo}')" in dart
     assert 'invokeMethod("link", it)' in kotlin
+    # Reaberto pelos Recentes, o Android reentrega o link original: não é convite novo.
+    assert "FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY" in kotlin
+    assert "intent?.takeUnless(::reabertoDosRecentes)?.dataString" in kotlin
     assert "chamada.method == 'link'" in dart
     # O link novo chega com o app aberto: `singleTop` entrega por `onNewIntent`, sem outra tela.
     assert _atividade().get(f"{A}launchMode") == "singleTop"

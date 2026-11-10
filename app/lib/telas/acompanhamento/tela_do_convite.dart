@@ -140,26 +140,30 @@ class _FluxoDoConviteState extends ConsumerState<FluxoDoConvite> {
     }
   }
 
-  /// O ✕ deixa para depois: o convite sai do cofre, e o link continua valendo até expirar.
-  Future<void> _fechar() async {
-    await ref.read(conviteProvider.notifier).esquecer();
-    if (mounted) _sair(null);
-  }
+  /// O ✕ deixa para depois: o convite sai do cofre (pelo `PopScope`), e o link continua valendo.
+  void _fechar() => _sair(null);
 
   @override
   Widget build(BuildContext context) {
     final nomeDaConta = ref.watch(perfilProvider)?.nome;
+    // Toda saída desta tela tira o convite do cofre: o ✕, o voltar do sistema, "Ir pro Início".
+    // Guardado, ele voltaria a abrir a cada login — inclusive para outra conta no mesmo aparelho,
+    // que poderia aceitar o convite por link de quem saiu. Só "Trocar de conta" o mantém, e ela
+    // não passa por aqui: sair recria o navegador.
+    return PopScope(
+      onPopInvokedWithResult: (saiu, _) {
+        if (saiu) unawaited(ref.read(conviteProvider.notifier).esquecer());
+      },
+      child: _tela(nomeDaConta),
+    );
+  }
+
+  Widget _tela(String? nomeDaConta) {
     if (_indisponivel) {
-      // O voltar do sistema é o mesmo "Ir pro Início": um convite que não serve não volta a abrir.
-      return PopScope(
-        onPopInvokedWithResult: (saiu, _) {
-          if (saiu) unawaited(ref.read(conviteProvider.notifier).esquecer());
-        },
-        child: TelaDoConviteIndisponivel(
-          nomeDaConta: nomeDaConta,
-          aoIrProInicio: () => _sair(null),
-          aoTrocarDeConta: widget.aoTrocarDeConta,
-        ),
+      return TelaDoConviteIndisponivel(
+        nomeDaConta: nomeDaConta,
+        aoIrProInicio: () => _sair(null),
+        aoTrocarDeConta: widget.aoTrocarDeConta,
       );
     }
     if (_falha case final falha?) {
