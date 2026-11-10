@@ -17,8 +17,13 @@ class SheetMeDeve extends StatelessWidget {
     this.padding,
     this.alinhamento = CrossAxisAlignment.start,
     this.respiroDaAlca = Medidas.espaco16,
+    this.cabecalho,
     super.key,
   });
+
+  /// `47k` — o título que fica parado enquanto o resto da folha rola. Sem ele, a alça e tudo o
+  /// mais rolam juntos, como em todo sheet do app.
+  final Widget? cabecalho;
 
   /// O espaço entre a alça e o primeiro filho. 16 em quase todo sheet; `25b` respira 18 entre
   /// todos os blocos, inclusive este.
@@ -50,17 +55,37 @@ class SheetMeDeve extends StatelessWidget {
           // e um teclado de 320 — a altura comum num aparelho de 412 — deixava metade do
           // "Confirmar pagamento" atrás dele, sem como alcançá-lo. O `SingleChildScrollView`
           // mantém a altura do conteúdo enquanto ele couber, que é o desenho de `1i` e `11f`.
-          child: SingleChildScrollView(
-            child: Column(
+          child: switch (cabecalho) {
+            null => SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: alinhamento,
+                children: [
+                  const AlcaDoSheet(),
+                  SizedBox(height: respiroDaAlca),
+                  ...children,
+                ],
+              ),
+            ),
+            final fixo => Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: alinhamento,
               children: [
                 const AlcaDoSheet(),
                 SizedBox(height: respiroDaAlca),
-                ...children,
+                fixo,
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: alinhamento,
+                      children: children,
+                    ),
+                  ),
+                ),
               ],
             ),
-          ),
+          },
         ),
       ),
     );

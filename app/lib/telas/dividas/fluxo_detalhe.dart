@@ -323,7 +323,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   Future<void> _relerAcompanhamento() => _aplicarQuandoChegar(_lerAcompanhamento());
 
   /// `47c`/`47i` — convidar por e-mail ou pelo link. Depois do e-mail, a resposta única (`47d`).
-  Future<void> _convidar(DetalheDoDevedor devedor, {bool cancelaPendente = false}) async {
+  Future<void> _convidar(DetalheDoDevedor devedor, {String? avisoDePendente}) async {
     final nomeDaConta = await _nomeDaConta();
     if (nomeDaConta == null) return;
     if (!mounted) return;
@@ -339,7 +339,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         resumoDaPessoa:
             '${quantas == 1 ? '1 dívida' : '$quantas dívidas'} · falta ${devedor.totalAbertoFormatado}',
         emailsEsgotados: _acompanhamento?.convitesPorEmailEsgotados ?? false,
-        cancelaPendente: cancelaPendente,
+        avisoDePendente: avisoDePendente,
         aoEnviar: (email) async {
           try {
             enviado = await chamarApi(
@@ -460,7 +460,15 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
       );
       if (!mounted) return;
     }
-    if (outroJeito) return _convidar(devedor, cancelaPendente: true);
+    if (outroJeito) {
+      return _convidar(
+        devedor,
+        avisoDePendente:
+            'Isso cancela o convite pendente. Ele foi ${porEmail ? 'por e-mail' : 'por link'} e '
+            'vale até ${_dia(valeAte)}. Mandar um novo, por e-mail ou por link, faz o anterior '
+            'parar de funcionar.',
+      );
+    }
     await _relerAcompanhamento();
   }
 
@@ -629,6 +637,26 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
   }
 
   Future<void> _abrirMenu(DetalheDoDevedor devedor) async {
+    final acompanhar = switch (_acompanhamento) {
+      null => null,
+      EstadoDoAcompanhamento(estado: 'ativo', :final nomeDaConta?, :final desde?) => (
+        'Quem acompanha · $nomeDaConta',
+        'desde ${_dia(desde)} · só vê, não mexe',
+        Icones.acompanhar,
+      ),
+      EstadoDoAcompanhamento(estado: 'convidado', convitePor: final por?, :final conviteValeAte?) =>
+        (
+          'Ver convite pendente',
+          '${por == 'email' ? 'por e-mail' : 'por link'} · vale até ${_dia(conviteValeAte)}',
+          Icones.convitePendente,
+        ),
+      final estado => (
+        'Convidar pra acompanhar',
+        lembrancaDoAcompanhamento(estado, _dia) ??
+            'a pessoa vê as dívidas e os pagamentos, sem mexer',
+        Icones.acompanhar,
+      ),
+    };
     await abrirSheet<void>(
       context,
       (contexto) => MenuDoDevedor(
@@ -637,17 +665,13 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         resumo: 'deve ${devedor.totalAbertoFormatado}',
         status: statusDoTexto(devedor.status),
         itens: [
-          // `47h` — o mesmo destino da linha de `47a`, com o título do estado.
-          if (_acompanhamento case final estado?)
+          // `47h`/`47l` — o mesmo destino da linha de `47a`, com o título e o subtítulo do estado:
+          // a mesma informação da linha (`47b`), nunca o e-mail.
+          if (acompanhar case (final titulo, final descricao, final icone))
             ItemDeMenu(
-              titulo: switch (estado) {
-                EstadoDoAcompanhamento(estado: 'ativo', :final nomeDaConta?) =>
-                  'Quem acompanha · $nomeDaConta',
-                EstadoDoAcompanhamento(estado: 'convidado') => 'Ver convite pendente',
-                _ => 'Convidar pra acompanhar',
-              },
-              descricao: 'a pessoa vê as dívidas e os pagamentos, sem mexer',
-              icone: Icones.acompanhar.desenho,
+              titulo: titulo,
+              descricao: descricao,
+              icone: icone.desenho,
               aoTocar: () {
                 Navigator.of(contexto).pop();
                 unawaited(_abrirAcompanhamento(devedor));

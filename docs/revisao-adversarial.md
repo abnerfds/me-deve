@@ -1887,7 +1887,7 @@ Corrigidos no mesmo commit: o toque duplo em `47e` (uma ação por vez, com `car
 avisa e não abre), o aviso de falha cobrindo "Cancelar convite" (`ReservaDoAviso`), o rótulo
 16 em "Compartilhar link", a data do golden de `47e` e os ícones novos em `Icones.todos`.
 
-- [ ] AN97 [desenho] O botão desligado de `47i` é `#F1F3F4` (`superficieApoio`); a regra geral de
+- [x] AN97 [desenho, respondido no 47i: vale o 12d, `#E8EAED`] O botão desligado de `47i` é `#F1F3F4` (`superficieApoio`); a regra geral de
   `12d` que o app segue é `#E8EAED` (`divisor`). Qual vale?
 - [ ] AN98 [BAIXA] `BotaoDeTexto` em 14/700; as folhas de `47e` ("Cancelar convite", altura 48) e
   `47f` ("Fechar", altura 44) desenham 16/700. Componente do app inteiro.
@@ -1898,7 +1898,7 @@ avisa e não abre), o aviso de falha cobrindo "Cancelar convite" (`ReservaDoAvis
 - [ ] AN101 [BAIXA] Entrelinha normal no desenho onde o app usa 1,45/1,5: os pares de `47e`
   (cartão 103 contra 91), a última linha da prévia de `47c`, o nome no cartão de `47f`, a caixa
   de `47d` e a legenda "Outro e-mail ou link".
-- [ ] AN102 [desenho] `47h`: o subtítulo só aparece em "Convidar pra acompanhar"; o app repete nos
+- [x] AN102 [desenho, respondido no 47k, 47l e 47m] `47h`: o subtítulo só aparece em "Convidar pra acompanhar"; o app repete nos
   outros dois estados. E a faixa "Isso cancela o convite pendente" de `47c` e o plural de
   "também acompanha" de `47f` não têm desenho.
 - [ ] AN103 [ALTA, gate] 12 de 14 mutações sobreviveram aos testes da fatia: tirar a releitura

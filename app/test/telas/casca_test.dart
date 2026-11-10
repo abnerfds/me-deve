@@ -747,8 +747,11 @@ void main() {
         );
         await tester.tap(find.text('Convidar de outro jeito'));
         await tester.pumpAndSettle();
-        expect(find.text('Isso cancela o convite pendente'), findsOneWidget);
-        Navigator.of(tester.element(find.text('Isso cancela o convite pendente'))).pop();
+        const faixa =
+            'Isso cancela o convite pendente. Ele foi por e-mail e vale a'
+            'té 16/11. Mandar um novo, por e-mail ou por link, faz o anterior parar de funcionar.';
+        expect(find.text(faixa), findsOneWidget);
+        Navigator.of(tester.element(find.text(faixa))).pop();
         await tester.pumpAndSettle();
 
         await tester.tap(find.byType(LinhaDeAcompanhamento));
@@ -869,18 +872,38 @@ void main() {
         expect(find.text('Algo deu errado.'), findsOneWidget);
       });
 
-      for (final (estado, titulo, folha) in [
-        ('nenhum', 'Convidar pra acompanhar', 'Convidar Carlos Silva pra acompanhar'),
-        ('convidado', 'Ver convite pendente', 'Convite pendente'),
-        ('ativo', 'Quem acompanha · Carlos Henrique Souza', 'Quem acompanha'),
+      for (final (estado, titulo, subtitulo, folha) in [
+        (
+          'nenhum',
+          'Convidar pra acompanhar',
+          'a pessoa vê as dívidas e os pagamentos, sem mexer',
+          'Convidar Carlos Silva pra acompanhar',
+        ),
+        (
+          'encerrado',
+          'Convidar pra acompanhar',
+          'Carlos Henrique Souza não acompanha mais desde 12/11',
+          'Convidar Carlos Silva pra acompanhar',
+        ),
+        ('convidado', 'Ver convite pendente', 'por e-mail · vale até 16/11', 'Convite pendente'),
+        (
+          'ativo',
+          'Quem acompanha · Carlos Henrique Souza',
+          'desde 09/11 · só vê, não mexe',
+          'Quem acompanha',
+        ),
       ]) {
-        testWidgets('`47h` — o menu ⋯ leva à mesma folha ($estado)', (tester) async {
+        testWidgets('`47h`/`47l` — o menu ⋯ leva à mesma folha ($estado)', (tester) async {
           usarFrameDoDesign(tester);
           final api = apiComInicio()
             ..responder('GET /devedores/dev-1', 200, detalhe())
             ..responder('GET /devedores/dev-1/acompanhamento', 200, switch (estado) {
               'convidado' => pendente('email'),
               'ativo' => ativo(),
+              'encerrado' => acompanhamento(
+                encerradoNome: 'Carlos Henrique Souza',
+                encerradoEm: '2026-11-12T13:00:00Z',
+              ),
               _ => acompanhamento(),
             });
           await tester.pumpWidget(montar(api).arvore);
@@ -889,6 +912,11 @@ void main() {
           await tester.pumpAndSettle();
           await tester.tap(find.bySemanticsLabel('Mais opções'));
           await tester.pumpAndSettle();
+          // A linha `47b` também lembra o fim do vínculo: o que conta aqui é o menu.
+          expect(
+            find.descendant(of: find.byType(MenuDoDevedor), matching: find.text(subtitulo)),
+            findsOneWidget,
+          );
           await tester.tap(find.text(titulo).last);
           await tester.pumpAndSettle();
           expect(find.text(folha), findsOneWidget);

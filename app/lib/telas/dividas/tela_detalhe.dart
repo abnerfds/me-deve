@@ -20,6 +20,17 @@ import '../../design/tipografia.dart';
 /// São a mesma tela. Com uma dívida, o histórico de pagamentos ocupa o miolo e o cartão de
 /// saldo traz a régua de datas; com duas ou mais, a lista de dívidas toma o lugar do histórico
 /// (que passa a viver dentro de cada uma) e o rodapé troca para "Marcar tudo como quitado".
+
+/// `47b`/`47l` — o que houve até o próximo convite: o vínculo que acabou ou o convite que expirou.
+String? lembrancaDoAcompanhamento(EstadoDoAcompanhamento estado, String Function(DateTime) dia) =>
+    switch (estado) {
+      EstadoDoAcompanhamento(:final encerradoNome?, :final encerradoEm?) =>
+        '$encerradoNome não acompanha mais desde ${dia(encerradoEm)}',
+      EstadoDoAcompanhamento(:final ultimoConviteExpirouEm?) =>
+        'O último convite expirou em ${dia(ultimoConviteExpirouEm)}',
+      _ => null,
+    };
+
 class TelaDetalhe extends StatefulWidget {
   const TelaDetalhe({
     required this.devedor,
@@ -359,13 +370,8 @@ class _TelaDetalheState extends State<TelaDetalhe> {
       EstadoDoAcompanhamento(estado: 'nenhum') => (
         EstadoDaLinha.convidar,
         'Convidar pra acompanhar',
-        switch (acompanhamento) {
-          EstadoDoAcompanhamento(:final encerradoNome?, :final encerradoEm?) =>
-            '$encerradoNome não acompanha mais desde ${dia(encerradoEm)}',
-          EstadoDoAcompanhamento(:final ultimoConviteExpirouEm?) =>
-            'O último convite expirou em ${dia(ultimoConviteExpirouEm)}',
-          _ => 'A pessoa passa a ver estas dívidas no app, sem mexer',
-        },
+        lembrancaDoAcompanhamento(acompanhamento, dia) ??
+            'A pessoa passa a ver estas dívidas no app, sem mexer',
       ),
       _ => null,
     };

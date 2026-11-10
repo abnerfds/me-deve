@@ -46,6 +46,12 @@ Já feito: a linha de acompanhamento no detalhe (`47a`, `47b`, `47j`).
 | `47f` | Já acompanha: quem é a conta, e como parar |
 | `47g` | Parar de compartilhar: confirmação |
 | `47h` | Menu ⋯ do detalhe com o mesmo atalho |
+| `47k` | Convidar com um convite já pendente: faixa com como foi e até quando vale; título fixo |
+| `47l` | Menu ⋯: o subtítulo de cada estado |
+| `47m` | "Também acompanha" com mais de uma pessoa |
+
+`47k`, `47l` e `47m` são a resposta ao prompt único da fatia, na versão `1794272065-1f13`. O
+resto dessa versão vale a partir da Fatia 2.
 
 **Cenário no A25:** A convida pelo link e pelo e-mail, vê o convite pendente, reenvia e cancela.
 Com B vinculado (pela API), vê "Já acompanha" e para de compartilhar.

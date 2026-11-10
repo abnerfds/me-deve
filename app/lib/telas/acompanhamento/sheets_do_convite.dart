@@ -21,6 +21,19 @@ List<Widget> _espacados(List<Widget> blocos) => [
   ],
 ];
 
+/// `47m` — a linha "também acompanha": até três nomes por extenso, na ordem do vínculo; do quarto
+/// em diante, "e mais N". Os nomes já vêm entre aspas.
+String _tambemAcompanha(List<String> outras) => switch (outras.length) {
+  1 => 'Essa conta também acompanha ${outras[0]}, outra pessoa da sua lista.',
+  2 => 'Essa conta também acompanha ${outras[0]} e ${outras[1]}, outras pessoas da sua lista.',
+  3 =>
+    'Essa conta também acompanha mais 3 pessoas da sua lista: ${outras[0]}, ${outras[1]} e '
+        '${outras[2]}.',
+  final n =>
+    'Essa conta também acompanha mais $n pessoas da sua lista: ${outras[0]}, ${outras[1]}, '
+        '${outras[2]} e mais ${n - 3}.',
+};
+
 /// O que o envio por e-mail devolveu para a folha.
 enum ResultadoDoEnvio { enviado, esgotado, falhou }
 
@@ -33,7 +46,7 @@ class SheetConvidar extends StatefulWidget {
     required this.aoEnviar,
     required this.aoCompartilhar,
     this.emailsEsgotados = false,
-    this.cancelaPendente = false,
+    this.avisoDePendente,
     super.key,
   });
 
@@ -49,8 +62,9 @@ class SheetConvidar extends StatefulWidget {
   /// `47i` — o limite diário de convites por e-mail já foi atingido ao abrir.
   final bool emailsEsgotados;
 
-  /// `47c` — já há um convite aberto, e enviar este o cancela (um por pessoa).
-  final bool cancelaPendente;
+  /// `47k` — já há um convite aberto, e enviar este o cancela (um por pessoa). A frase diz como
+  /// ele foi e até quando valia.
+  final String? avisoDePendente;
 
   final Future<ResultadoDoEnvio> Function(String email) aoEnviar;
   final Future<void> Function() aoCompartilhar;
@@ -108,10 +122,14 @@ class _SheetConvidarState extends State<SheetConvidar> {
     return SheetMeDeve(
       padding: _respiroDaFolha,
       respiroDaAlca: _entreBlocos,
+      // `47k` — com a faixa, a folha passa da tela e rola; o título fica.
+      cabecalho: Padding(
+        padding: const EdgeInsets.only(bottom: _entreBlocos),
+        child: Text('Convidar ${widget.nomeDaPessoa} pra acompanhar', style: Tipos.tituloDoSheet),
+      ),
       children: _espacados([
-        if (widget.cancelaPendente)
-          const AvisoDoConvite(icone: Icones.informacao, texto: 'Isso cancela o convite pendente'),
-        Text('Convidar ${widget.nomeDaPessoa} pra acompanhar', style: Tipos.tituloDoSheet),
+        if (widget.avisoDePendente case final aviso?)
+          AvisoDoConvite(icone: Icones.convitePendente, texto: aviso),
         PreviaDoConvite(
           nomeDaPessoa: widget.nomeDaPessoa,
           nomeDaConta: widget.nomeDaConta,
@@ -406,9 +424,7 @@ class SheetQuemAcompanha extends StatelessWidget {
         if (outras.isNotEmpty)
           CaixaDoConvite(
             icone: Icones.informacao,
-            texto: outras.length == 1
-                ? 'Essa conta também acompanha ${outras.single}, outra pessoa da sua lista.'
-                : 'Essa conta também acompanha ${outras.join(', ')}, outras pessoas da sua lista.',
+            texto: _tambemAcompanha(outras),
             contornada: true,
           ),
         const AvisoDoConvite(
