@@ -73,7 +73,7 @@ convite abre em seguida. Um link usado ou expirado cai na `49d`.
 
 | Tela | O que entra |
 |---|---|
-| `48a` | Início: sino com ponto âmbar e a troca "Me devem · Eu devo" no topo verde |
+| `48a` | Início: sino com ponto âmbar no topo verde (a troca "Me devem · Eu devo" foi para a Fatia 4) |
 | `48b` | Notificações com convite |
 | `48c` | E-mail ainda não confirmado: a tela não diz se existe convite |
 | `48d` | Provar o e-mail: código de 6 dígitos (RN-190) |
@@ -85,7 +85,7 @@ convite abre em seguida. Um link usado ou expirado cai na `49d`.
 
 | Tela | O que entra |
 |---|---|
-| `50a` | "Eu devo": as dívidas anotadas por outras pessoas, agrupadas por quem emprestou (RN-199) |
+| `50a` | "Eu devo": as dívidas anotadas por outras pessoas, agrupadas por quem emprestou (RN-199), e a troca "Me devem · Eu devo" do `48a`, que só tem para onde levar com o "Eu devo" pronto |
 | `50b` | Detalhe só para ver: sem observação e sem apelido (RN-192) |
 | `50c` | Sair do acompanhamento: confirmação |
 | `50e` | "Eu devo" vazio |
