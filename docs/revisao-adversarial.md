@@ -1951,3 +1951,9 @@ do cadeado da página; `ASSETLINKS_SHA256` documentada em `credenciais.md`.
   casamento de texto; as telas `49` não estão em `alvos_de_toque_test.dart` (medidas por fora,
   passaram).
 - [ ] AN118 [BAIXA] `pathPrefix="/convite"` também captura `/convite.js` e `/convites…`.
+
+**Fatia 2 fechada em 2026-11-10.** Cenário no A25 (tema escuro) contra a API local, com o link
+entregue por `am start -a VIEW` (o App Link só verifica contra produção): link deslogado → `49b`
+com a faixa → entrar com conta → `49a` → aceitar ("Agora você acompanha…", vínculo ativo na API);
+o mesmo link de novo com o app aberto (`onNewIntent`) → `49d` → "Ir pro Início"; link por e-mail
+sem conta → `49c` com a segunda linha → cadastro → `49a` direto → recusar ("Convite recusado").
