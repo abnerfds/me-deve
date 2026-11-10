@@ -50,11 +50,11 @@ void main() {
       _sobreOVeu(
         SheetConvitePendente(
           porEmail: true,
-          enviadoEm: 'hoje',
+          enviadoEm: '09/11',
           valeAte: '16/11',
-          aoReenviar: () {},
+          aoReenviar: () async {},
           aoOutroJeito: () {},
-          aoCancelar: () {},
+          aoCancelar: () async {},
         ),
       ),
       '47e-convite-pendente',

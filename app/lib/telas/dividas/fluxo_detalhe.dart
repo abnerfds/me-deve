@@ -324,9 +324,11 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
 
   /// `47c`/`47i` — convidar por e-mail ou pelo link. Depois do e-mail, a resposta única (`47d`).
   Future<void> _convidar(DetalheDoDevedor devedor, {bool cancelaPendente = false}) async {
+    final nomeDaConta = await _nomeDaConta();
+    if (nomeDaConta == null) return;
+    if (!mounted) return;
     final api = ref.read(acompanhamentoApiProvider);
     final saidas = ref.read(saidasProvider);
-    final nomeDaConta = ref.read(perfilProvider)?.nome ?? '';
     final quantas = devedor.dividas.length;
     ConviteCriado? enviado;
     await abrirSheet<void>(
@@ -379,6 +381,22 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     await _relerAcompanhamento();
   }
 
+  /// RN-189 — o nome de quem convida é o que a pessoa vê do convite. A casca lê o perfil uma
+  /// vez só e engole a falha; sem ele aqui, a prévia quebrava e o link saía sem nome.
+  Future<String?> _nomeDaConta() async {
+    final lido = ref.read(perfilProvider);
+    if (lido != null) return lido.nome;
+    try {
+      final perfil = await chamarApi(ref, () => ref.read(contaApiProvider).lerConfiguracoes());
+      if (!mounted) return null;
+      ref.read(perfilProvider.notifier).state = perfil;
+      return perfil?.nome;
+    } catch (bruto) {
+      _avisar(FalhaNaTela.de(bruto).mensagem);
+      return null;
+    }
+  }
+
   /// `47c` — o texto do link: sem valor nenhum, e o token depois do `#` (RN-188).
   String _textoDoLink(String nomeDaConta, String? link) =>
       '$nomeDaConta te convidou pra acompanhar no Me Deve. Abra: ${link ?? ''}';
@@ -390,9 +408,11 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     DateTime enviadoEm,
     DateTime valeAte,
   ) async {
+    final nomeDaConta = await _nomeDaConta();
+    if (nomeDaConta == null) return;
+    if (!mounted) return;
     final api = ref.read(acompanhamentoApiProvider);
     final saidas = ref.read(saidasProvider);
-    final nomeDaConta = ref.read(perfilProvider)?.nome ?? '';
     final porEmail = por == 'email';
     var outroJeito = false;
     ConviteCriado? reenviado;
@@ -403,7 +423,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         enviadoEm: _dia(enviadoEm),
         valeAte: _dia(valeAte),
         emailsEsgotados: _acompanhamento?.convitesPorEmailEsgotados ?? false,
-        aoReenviar: () => unawaited(() async {
+        aoReenviar: () async {
           try {
             final convite = await chamarApi(ref, () => api.reenviarConvite(devedor.id));
             if (!porEmail) await saidas.compartilharTexto(_textoDoLink(nomeDaConta, convite?.link));
@@ -412,12 +432,12 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           } catch (bruto) {
             _avisar(FalhaNaTela.de(bruto).mensagem);
           }
-        }()),
+        },
         aoOutroJeito: () {
           outroJeito = true;
           Navigator.of(contexto).pop();
         },
-        aoCancelar: () => unawaited(() async {
+        aoCancelar: () async {
           try {
             await chamarApi(ref, () => api.cancelarConvite(devedor.id));
             _avisar('Convite cancelado');
@@ -425,7 +445,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
           } catch (bruto) {
             _avisar(FalhaNaTela.de(bruto).mensagem);
           }
-        }()),
+        },
       ),
     );
     if (!mounted) return;

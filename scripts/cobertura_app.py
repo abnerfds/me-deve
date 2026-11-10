@@ -117,7 +117,11 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: 249 → 263: a Fatia 1 do acompanhamento (`47c`–`47h`). Oito construtores `const` das folhas
 #: do convite; os dois `if (!mounted) return;` da folha de convidar depois da rede; e quatro no
 #: detalhe: depois do convite, do convite pendente, da resposta única e de parar de compartilhar.
-TETO_DE_DISPENSAS = 263
+#:
+#: 263 → 267: a revisão da Fatia 1. O `if (!mounted) return;` da trava de `47e` (uma ação por
+#: vez); o `if (!mounted) return null;` de `_nomeDaConta`, que relê o perfil; e os dois de
+#: `_convidar` e `_convitePendente` depois dele.
+TETO_DE_DISPENSAS = 267
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

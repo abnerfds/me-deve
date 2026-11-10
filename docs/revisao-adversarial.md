@@ -1879,3 +1879,36 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [ ] AN95 [BAIXA, t52 congelado] O `enableFeedback: false` da zona sem ação não tem teste.
 - [ ] AN96 [BAIXA, t52 congelado] O TalkBack lê a inicial do avatar do cabeçalho como item separado
   (falta `ExcludeSemantics`).
+
+### Fatia 1 do acompanhamento (`47c`–`47h`), revisão única (2026-11-09)
+
+Corrigidos no mesmo commit: o toque duplo em `47e` (uma ação por vez, com `carregando`), o
+"enviar" do teclado com o envio no ar, a folha sem perfil (relê `/configuracoes`; sem rede,
+avisa e não abre), o aviso de falha cobrindo "Cancelar convite" (`ReservaDoAviso`), o rótulo
+16 em "Compartilhar link", a data do golden de `47e` e os ícones novos em `Icones.todos`.
+
+- [ ] AN97 [desenho] O botão desligado de `47i` é `#F1F3F4` (`superficieApoio`); a regra geral de
+  `12d` que o app segue é `#E8EAED` (`divisor`). Qual vale?
+- [ ] AN98 [BAIXA] `BotaoDeTexto` em 14/700; as folhas de `47e` ("Cancelar convite", altura 48) e
+  `47f` ("Fechar", altura 44) desenham 16/700. Componente do app inteiro.
+- [ ] AN99 [BAIXA] Espaço entre ícone e rótulo nos botões: 8 no app, 10 nas folhas de `47`.
+  Componente do app inteiro.
+- [ ] AN100 [BAIXA] `47f`: "Carlinhos" em negrito no desenho; `CaixaDoConvite` só aceita texto
+  de um estilo.
+- [ ] AN101 [BAIXA] Entrelinha normal no desenho onde o app usa 1,45/1,5: os pares de `47e`
+  (cartão 103 contra 91), a última linha da prévia de `47c`, o nome no cartão de `47f`, a caixa
+  de `47d` e a legenda "Outro e-mail ou link".
+- [ ] AN102 [desenho] `47h`: o subtítulo só aparece em "Convidar pra acompanhar"; o app repete nos
+  outros dois estados. E a faixa "Isso cancela o convite pendente" de `47c` e o plural de
+  "também acompanha" de `47f` não têm desenho.
+- [ ] AN103 [ALTA, gate] 12 de 14 mutações sobreviveram aos testes da fatia: tirar a releitura
+  depois de `47e`/`47g`, compartilhar também no reenvio por e-mail, UTC no lugar de
+  `diaEmSaoPaulo` (o fixture `13:00Z` não vê fuso), ignorar `convitesPorEmailEsgotados` em `47c`
+  e `47e`, botão de reenviar que nunca desliga, a legenda do esgotado, o nome no texto do link.
+  O `47e` esgotado não tem teste de widget nem golden.
+- [ ] AN104 [MÉDIA] Fechar a folha de `47c` com o e-mail no ar perde o `47d` e relê antes do
+  commit: a linha `47a` fica em "Convidar" com um convite pendente.
+- [ ] AN105 [BAIXA] O reenvio decide link ou e-mail pelo estado da tela, não pela resposta
+  (`convite.por`): com o estado velho, compartilha `link: null`.
+- [ ] AN106 [BAIXA] O formato de e-mail do app aceita `a@.b.c`; o servidor recusa (RN-003) e o
+  erro vira aviso, não erro no campo.

@@ -62,13 +62,12 @@ abstract final class Icones {
   static const abatido = Icone(Icons.arrow_downward_rounded, 'Abatido');
   static const desfazer = Icone(Icons.undo_rounded, 'Desfazer');
 
-  // `47` — o acompanhamento.
+  // `47` — o acompanhamento. Os dois olhos são o mesmo glifo da senha, e por isso ficam fora de
+  // [todos]: a tabela de `12e` não aceita desenho repetido com outro nome.
   static const acompanhar = Icone(Icons.visibility_rounded, 'Acompanhar');
   static const naoVe = Icone(Icons.visibility_off_rounded, 'Não vê');
   static const soLeitura = Icone(Icons.lock_outline_rounded, 'Só leitura');
   static const email = Icone(Icons.mail_outline_rounded, 'E-mail');
-  static const link = Icone(Icons.link_rounded, 'Link');
-  static const validade = Icone(Icons.schedule_rounded, 'Validade');
   static const informacao = Icone(Icons.info_outline_rounded, 'Informação');
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
   static const pessoas = Icone(Icons.groups_rounded, 'Devedores');
@@ -115,5 +114,8 @@ abstract final class Icones {
     convidar,
     convitePendente,
     acompanhado,
+    soLeitura,
+    email,
+    informacao,
   ];
 }

@@ -8,6 +8,7 @@ import '../../design/cores.dart';
 import '../../design/icones.dart';
 import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
+import '../../estado/avisos.dart';
 
 /// O respiro das folhas do convite: `padding:12px 20px 24px` e `gap:16px` entre os blocos.
 const _respiroDaFolha = EdgeInsets.fromLTRB(20, 12, 20, 24);
@@ -75,6 +76,7 @@ class _SheetConvidarState extends State<SheetConvidar> {
   }
 
   Future<void> _enviar() async {
+    if (_enviando || _compartilhando) return;
     final email = _email.text.trim();
     if (!_formato.hasMatch(email)) {
       setState(() => _erro = 'Digite um e-mail válido');
@@ -117,7 +119,7 @@ class _SheetConvidarState extends State<SheetConvidar> {
         ),
         if (_esgotado)
           const AvisoDoConvite(
-            icone: Icones.validade,
+            icone: Icones.convitePendente,
             texto:
                 'Você chegou ao limite de convites por e-mail de hoje. Amanhã libera de novo. '
                 'Pelo link, dá pra convidar agora.',
@@ -143,8 +145,9 @@ class _SheetConvidarState extends State<SheetConvidar> {
         const DivisorOu(),
         BotaoMeDeve.secundario(
           rotulo: 'Compartilhar link',
-          icone: Icones.link.desenho,
+          icone: Icones.convidar.desenho,
           altura: 50,
+          tamanhoDoRotulo: 16,
           carregando: _compartilhando,
           aoTocar: ocupado ? null : _compartilhar,
         ),
@@ -188,7 +191,7 @@ class SheetConviteEnviado extends StatelessWidget {
           style: Tipos.corpoLongo.copyWith(color: cores.textoSecundario),
         ),
         CaixaDoConvite(
-          icone: Icones.validade,
+          icone: Icones.convitePendente,
           texto: 'Vale até $valeAte. Depois disso, expira sozinho.',
         ),
         BotaoMeDeve.primario(rotulo: 'Pronto', altura: 54, rotuloForte: true, aoTocar: aoPronto),
@@ -198,7 +201,7 @@ class SheetConviteEnviado extends StatelessWidget {
 }
 
 /// `47e` — o convite pendente: reenviar, convidar de outro jeito ou cancelar.
-class SheetConvitePendente extends StatelessWidget {
+class SheetConvitePendente extends StatefulWidget {
   const SheetConvitePendente({
     required this.porEmail,
     required this.enviadoEm,
@@ -219,12 +222,34 @@ class SheetConvitePendente extends StatelessWidget {
   /// Reenviar por e-mail conta no limite diário (`47i`): atingido, o botão fica desligado.
   final bool emailsEsgotados;
 
-  final VoidCallback aoReenviar;
+  final Future<void> Function() aoReenviar;
   final VoidCallback aoOutroJeito;
-  final VoidCallback aoCancelar;
+  final Future<void> Function() aoCancelar;
+
+  @override
+  State<SheetConvitePendente> createState() => _SheetConvitePendenteState();
+}
+
+class _SheetConvitePendenteState extends State<SheetConvitePendente> {
+  /// Uma ação por vez: dois reenvios seguidos gastam dois e-mails do dia, e o segundo token mata
+  /// o primeiro (RN-188) — o link que a folha do sistema abre já chegaria morto.
+  bool _ocupado = false;
+  bool _reenviando = false;
+
+  Future<void> _uma(Future<void> Function() acao, {bool reenvio = false}) async {
+    if (_ocupado) return;
+    setState(() {
+      _ocupado = true;
+      _reenviando = reenvio;
+    });
+    await acao();
+    if (!mounted) return;
+    setState(() => _ocupado = _reenviando = false);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final SheetConvitePendente(:porEmail, :enviadoEm, :valeAte, :emailsEsgotados) = widget;
     final cores = context.cores;
     final legenda = Tipos.legendaDoConvite.copyWith(color: cores.textoSecundario);
     final reenviarDesligado = porEmail && emailsEsgotados;
@@ -256,10 +281,11 @@ class SheetConvitePendente extends StatelessWidget {
         _ComLegenda(
           botao: BotaoMeDeve.secundario(
             rotulo: porEmail ? 'Reenviar o e-mail' : 'Compartilhar um link novo',
-            icone: (porEmail ? Icones.email : Icones.link).desenho,
+            icone: (porEmail ? Icones.email : Icones.convidar).desenho,
             altura: 50,
             tamanhoDoRotulo: 16,
-            aoTocar: reenviarDesligado ? null : aoReenviar,
+            carregando: _reenviando,
+            aoTocar: reenviarDesligado ? null : () => _uma(widget.aoReenviar, reenvio: true),
           ),
           legenda: reenviarDesligado
               ? 'Você chegou ao limite de convites por e-mail de hoje. Amanhã libera de novo. '
@@ -274,19 +300,22 @@ class SheetConvitePendente extends StatelessWidget {
         _ComLegenda(
           botao: BotaoMeDeve.secundario(
             rotulo: 'Convidar de outro jeito',
-            icone: Icones.link.desenho,
+            icone: Icones.convidar.desenho,
             altura: 50,
             tamanhoDoRotulo: 16,
-            aoTocar: aoOutroJeito,
+            aoTocar: _ocupado ? null : widget.aoOutroJeito,
           ),
           legenda: 'Outro e-mail ou link. Este convite é cancelado.',
           estilo: legenda,
         ),
-        Center(
-          child: BotaoDeTexto(
-            rotulo: 'Cancelar convite',
-            cor: cores.destrutiva,
-            aoTocar: aoCancelar,
+        // O aviso de falha sobe acima daqui: por cima, ele engolia o toque em "Cancelar".
+        ReservaDoAviso(
+          child: Center(
+            child: BotaoDeTexto(
+              rotulo: 'Cancelar convite',
+              cor: cores.destrutiva,
+              aoTocar: () => _uma(widget.aoCancelar),
+            ),
           ),
         ),
       ]),
