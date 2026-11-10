@@ -1866,3 +1866,9 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
 - [x] AN89 App 3, "Estilo herdado": o avatar fora das listas (cabeçalho, menus, `7a`, `11d`) é disco
   cinza com letra (`superficieApoio` e `letraDoAvatar`), e só o atrasado fica vermelho.
 - Ícone do "Desfazer": o Claude Design confirmou o `undo` do set do app (12e).
+- **`t52` congelado em 2026-11-09** (spec do acompanhamento, `spec-acompanhamento.md`). O que
+  aparecer daqui em diante sobre ele vai para o backlog, sem reabrir:
+- [ ] AN90 [desenho] Letra do avatar fora das listas: a nota diz #3C4043, e o 52h/52i desenham
+  #202124.
+- [ ] AN91 [desenho] Peso da inicial do avatar: 800 nos artboards do App 3, 700 nos do App 2.
+- [ ] AN92 [desenho] A sheet "Trocar" do 11d: avatar de lista (anel) ou de menu (disco)?
