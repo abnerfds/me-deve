@@ -1912,3 +1912,10 @@ avisa e não abre), o aviso de falha cobrindo "Cancelar convite" (`ReservaDoAvis
   (`convite.por`): com o estado velho, compartilha `link: null`.
 - [ ] AN106 [BAIXA] O formato de e-mail do app aceita `a@.b.c`; o servidor recusa (RN-003) e o
   erro vira aviso, não erro no campo.
+- [ ] AN107 [desenho] `47f`: o disco da inicial é `#E6F4EA` sobre o cartão `#E6F4EA`, e some no
+  claro e no escuro. O app segue o desenho; visto no A25 em 2026-11-10.
+
+**Fatia 1 fechada em 2026-11-10.** Cenário no A25 (tema escuro) contra a API local: link pela
+folha do Android, convidar de outro jeito (`47k`) por e-mail, `47d`, reenviar, cancelar; B
+vinculado pela API, linha, menu (`47l`) e `47f`; parar de compartilhar (`47g`) e a lembrança do
+fim na linha.
