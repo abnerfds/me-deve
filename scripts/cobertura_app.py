@@ -113,7 +113,11 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 247 → 249: os dois `if (!mounted) return;` do desfazer da quitação em Quitados (`52k`): a
 #: releitura depois do desfazer, e o cartão que some quando a janela fecha.
-TETO_DE_DISPENSAS = 249
+#:
+#: 249 → 263: a Fatia 1 do acompanhamento (`47c`–`47h`). Oito construtores `const` das folhas
+#: do convite; os dois `if (!mounted) return;` da folha de convidar depois da rede; e quatro no
+#: detalhe: depois do convite, do convite pendente, da resposta única e de parar de compartilhar.
+TETO_DE_DISPENSAS = 263
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
@@ -143,7 +147,11 @@ TETO_DE_DISPENSAS = 249
 #: 235 → 241: `AnunciosDoAdMob.mostrarIntersticial` passou a esperar o anúncio **fechar**
 #: (`52a`), com o `Completer` ligado aos dois callbacks do SDK. O que a tela faz com a espera —
 #: o toast do pagamento só depois do anúncio — tem teste em `casca_test.dart`.
-TETO_DE_LINHAS_IGNORADAS = 241
+#:
+#: 241 → 246: `SaidasDoAndroid.compartilharTexto` (`47c`), que só repassa o texto ao `share_plus`.
+#: O que o detalhe manda compartilhar — o link do convite, novo ou refeito — tem teste em
+#: `casca_test.dart`, pelas `SaidasAnotadas`.
+TETO_DE_LINHAS_IGNORADAS = 246
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:

@@ -207,20 +207,22 @@ class BotaoMeDeve extends StatefulWidget {
     this.rotuloNoEnvio,
     this.tamanhoDoRotulo,
     super.key,
-  }) : _variante = _Variante.primario;
+  }) : cor = null,
+       _variante = _Variante.primario;
 
   const BotaoMeDeve.secundario({
     required this.rotulo,
     required this.aoTocar,
     this.carregando = false,
     this.icone,
+    this.altura,
+    this.tamanhoDoRotulo,
+    this.cor,
     super.key,
-  }) : altura = null,
-       rotuloMenor = false,
+  }) : rotuloMenor = false,
        rotuloForte = false,
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
-       tamanhoDoRotulo = null,
        _variante = _Variante.secundario;
 
   const BotaoMeDeve.destrutivo({
@@ -235,6 +237,7 @@ class BotaoMeDeve extends StatefulWidget {
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
        tamanhoDoRotulo = null,
+       cor = null,
        _variante = _Variante.destrutivo;
 
   /// Contornado: a altura do primário, mas branco e com borda — "Gerenciar no Google Play"
@@ -255,6 +258,7 @@ class BotaoMeDeve extends StatefulWidget {
        paddingLateral = Medidas.espaco16,
        rotuloNoEnvio = null,
        tamanhoDoRotulo = null,
+       cor = null,
        _variante = _Variante.contornado;
 
   final String rotulo;
@@ -288,6 +292,10 @@ class BotaoMeDeve extends StatefulWidget {
 
   /// `11b` — o rótulo enquanto envia: "Entrando…" no lugar de "Entrar". Nulo mantém o mesmo.
   final String? rotuloNoEnvio;
+
+  /// Contorno e texto do secundário: o vermelho de "Parar de compartilhar" (`47f`). Nulo é o
+  /// de sempre — contorno `borda`, texto `texto`.
+  final Color? cor;
 
   final _Variante _variante;
 
@@ -324,7 +332,7 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
     final corDoTexto = _desabilitado
         ? context.cores.dica
         : comBorda
-        ? context.cores.texto
+        ? widget.cor ?? context.cores.texto
         : widget._variante == _Variante.destrutivo
         ? context.cores.sobreDestrutiva
         : context.cores.sobreAcao;
@@ -385,7 +393,9 @@ class _BotaoMeDeveState extends State<BotaoMeDeve> {
                 borderRadius: Medidas.raioPillBorda,
                 border: comBorda
                     ? Border.all(
-                        color: _desabilitado ? context.cores.divisor : context.cores.borda,
+                        color: _desabilitado
+                            ? context.cores.divisor
+                            : widget.cor ?? context.cores.borda,
                         width: Medidas.bordaCampoRepouso,
                       )
                     : null,

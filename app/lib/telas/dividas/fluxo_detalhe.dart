@@ -16,6 +16,9 @@ import '../../design/medidas.dart';
 import '../../design/tipografia.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
+import '../../dados/datas.dart';
+import '../../dados/lembretes.dart' show diaEmSaoPaulo;
+import '../acompanhamento/sheets_do_convite.dart';
 import '../pagamento/sheet_pagamento.dart';
 import 'tela_detalhe.dart';
 import 'tela_editar_divida.dart';
@@ -292,6 +295,195 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
     }());
   }
 
+  // -------------------------------------------------------------------------------------------
+  // `47c` a `47g` — acompanhamento
+  // -------------------------------------------------------------------------------------------
+
+  String _dia(DateTime instante) => dataCurta(diaEmSaoPaulo(instante), widget.hoje);
+
+  /// O mesmo destino da linha (`47a`) e do menu (`47h`): a folha certa para o estado. As duas
+  /// entradas só aparecem com o estado já lido, e ele nunca volta a nulo.
+  Future<void> _abrirAcompanhamento(DetalheDoDevedor devedor) async {
+    switch (_acompanhamento!) {
+      case EstadoDoAcompanhamento(estado: 'ativo', :final nomeDaConta?, :final desde?):
+        await _quemAcompanha(devedor, nomeDaConta, desde);
+      case EstadoDoAcompanhamento(
+        estado: 'convidado',
+        :final convitePor?,
+        :final conviteEnviadoEm?,
+        :final conviteValeAte?,
+      ):
+        await _convitePendente(devedor, convitePor, conviteEnviadoEm, conviteValeAte);
+      case EstadoDoAcompanhamento():
+        await _convidar(devedor);
+    }
+  }
+
+  /// Relê a linha depois de uma ação: o estado é do servidor.
+  Future<void> _relerAcompanhamento() => _aplicarQuandoChegar(_lerAcompanhamento());
+
+  /// `47c`/`47i` — convidar por e-mail ou pelo link. Depois do e-mail, a resposta única (`47d`).
+  Future<void> _convidar(DetalheDoDevedor devedor, {bool cancelaPendente = false}) async {
+    final api = ref.read(acompanhamentoApiProvider);
+    final saidas = ref.read(saidasProvider);
+    final nomeDaConta = ref.read(perfilProvider)?.nome ?? '';
+    final quantas = devedor.dividas.length;
+    ConviteCriado? enviado;
+    await abrirSheet<void>(
+      context,
+      (contexto) => SheetConvidar(
+        nomeDaPessoa: devedor.nome,
+        nomeDaConta: nomeDaConta,
+        resumoDaPessoa:
+            '${quantas == 1 ? '1 dívida' : '$quantas dívidas'} · falta ${devedor.totalAbertoFormatado}',
+        emailsEsgotados: _acompanhamento?.convitesPorEmailEsgotados ?? false,
+        cancelaPendente: cancelaPendente,
+        aoEnviar: (email) async {
+          try {
+            enviado = await chamarApi(
+              ref,
+              () => api.convidar(devedor.id, PedidoDeConvite(email: email)),
+            );
+            if (contexto.mounted) Navigator.of(contexto).pop();
+            return ResultadoDoEnvio.enviado;
+          } catch (bruto) {
+            final falha = FalhaNaTela.de(bruto);
+            // RN-191 — o limite do dia: a folha troca o campo pela faixa de `47i`.
+            if (falha.regra == 'RN-191') return ResultadoDoEnvio.esgotado;
+            _avisar(falha.mensagem);
+            return ResultadoDoEnvio.falhou;
+          }
+        },
+        aoCompartilhar: () async {
+          try {
+            final convite = await chamarApi(ref, () => api.convidar(devedor.id, PedidoDeConvite()));
+            await saidas.compartilharTexto(_textoDoLink(nomeDaConta, convite?.link));
+            if (contexto.mounted) Navigator.of(contexto).pop();
+          } catch (bruto) {
+            _avisar(FalhaNaTela.de(bruto).mensagem);
+          }
+        },
+      ),
+    );
+    final convite = enviado;
+    if (convite != null && mounted) {
+      await abrirSheet<void>(
+        context,
+        (contexto) => SheetConviteEnviado(
+          valeAte: _dia(convite.valeAte),
+          aoPronto: () => Navigator.of(contexto).pop(),
+        ),
+      );
+    }
+    if (!mounted) return;
+    await _relerAcompanhamento();
+  }
+
+  /// `47c` — o texto do link: sem valor nenhum, e o token depois do `#` (RN-188).
+  String _textoDoLink(String nomeDaConta, String? link) =>
+      '$nomeDaConta te convidou pra acompanhar no Me Deve. Abra: ${link ?? ''}';
+
+  /// `47e` — reenviar (link novo), convidar de outro jeito, ou cancelar.
+  Future<void> _convitePendente(
+    DetalheDoDevedor devedor,
+    String por,
+    DateTime enviadoEm,
+    DateTime valeAte,
+  ) async {
+    final api = ref.read(acompanhamentoApiProvider);
+    final saidas = ref.read(saidasProvider);
+    final nomeDaConta = ref.read(perfilProvider)?.nome ?? '';
+    final porEmail = por == 'email';
+    var outroJeito = false;
+    ConviteCriado? reenviado;
+    await abrirSheet<void>(
+      context,
+      (contexto) => SheetConvitePendente(
+        porEmail: porEmail,
+        enviadoEm: _dia(enviadoEm),
+        valeAte: _dia(valeAte),
+        emailsEsgotados: _acompanhamento?.convitesPorEmailEsgotados ?? false,
+        aoReenviar: () => unawaited(() async {
+          try {
+            final convite = await chamarApi(ref, () => api.reenviarConvite(devedor.id));
+            if (!porEmail) await saidas.compartilharTexto(_textoDoLink(nomeDaConta, convite?.link));
+            reenviado = convite;
+            if (contexto.mounted) Navigator.of(contexto).pop();
+          } catch (bruto) {
+            _avisar(FalhaNaTela.de(bruto).mensagem);
+          }
+        }()),
+        aoOutroJeito: () {
+          outroJeito = true;
+          Navigator.of(contexto).pop();
+        },
+        aoCancelar: () => unawaited(() async {
+          try {
+            await chamarApi(ref, () => api.cancelarConvite(devedor.id));
+            _avisar('Convite cancelado');
+            if (contexto.mounted) Navigator.of(contexto).pop();
+          } catch (bruto) {
+            _avisar(FalhaNaTela.de(bruto).mensagem);
+          }
+        }()),
+      ),
+    );
+    if (!mounted) return;
+    final convite = reenviado;
+    if (convite != null && porEmail) {
+      await abrirSheet<void>(
+        context,
+        (contexto) => SheetConviteEnviado(
+          valeAte: _dia(convite.valeAte),
+          aoPronto: () => Navigator.of(contexto).pop(),
+        ),
+      );
+      if (!mounted) return;
+    }
+    if (outroJeito) return _convidar(devedor, cancelaPendente: true);
+    await _relerAcompanhamento();
+  }
+
+  /// `47f`/`47g` — quem acompanha, e parar de compartilhar.
+  Future<void> _quemAcompanha(DetalheDoDevedor devedor, String nomeDaConta, DateTime desde) async {
+    final parar = await abrirSheet<bool>(
+      context,
+      (contexto) => SheetQuemAcompanha(
+        nomeDaConta: nomeDaConta,
+        desde: _dia(desde),
+        nomeDaPessoa: devedor.nome,
+        tambemAcompanha: _acompanhamento?.tambemAcompanha ?? const [],
+        aoParar: () => Navigator.of(contexto).pop(true),
+        aoFechar: () => Navigator.of(contexto).pop(false),
+      ),
+    );
+    if (parar != true || !mounted) return;
+    final confirmou = await abrirSheet<bool>(
+      context,
+      (contexto) => ConfirmacaoDestrutiva(
+        titulo: 'Parar de compartilhar com $nomeDaConta?',
+        mensagem:
+            'Essa conta deixa de ver as dívidas. Nada é apagado: as anotações continuam com '
+            'você. Pra voltar, faça um convite novo.',
+        rotuloDaAcao: 'Parar de compartilhar',
+        aoConfirmar: () => Navigator.of(contexto).pop(true),
+        aoCancelar: () => Navigator.of(contexto).pop(false),
+      ),
+    );
+    if (confirmou != true || !mounted) return;
+    try {
+      await chamarApi(
+        ref,
+        () => ref.read(acompanhamentoApiProvider).pararDeCompartilhar(devedor.id),
+      );
+      _avisar('$nomeDaConta não acompanha mais');
+    } catch (bruto) {
+      _avisar(FalhaNaTela.de(bruto).mensagem);
+    }
+    if (!mounted) return;
+    await _relerAcompanhamento();
+  }
+
   Future<DateTime?> _escolherData(DateTime atual, DateTime primeira, DateTime ultima) {
     return showDatePicker(
       context: context,
@@ -425,6 +617,22 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
         resumo: 'deve ${devedor.totalAbertoFormatado}',
         status: statusDoTexto(devedor.status),
         itens: [
+          // `47h` — o mesmo destino da linha de `47a`, com o título do estado.
+          if (_acompanhamento case final estado?)
+            ItemDeMenu(
+              titulo: switch (estado) {
+                EstadoDoAcompanhamento(estado: 'ativo', :final nomeDaConta?) =>
+                  'Quem acompanha · $nomeDaConta',
+                EstadoDoAcompanhamento(estado: 'convidado') => 'Ver convite pendente',
+                _ => 'Convidar pra acompanhar',
+              },
+              descricao: 'a pessoa vê as dívidas e os pagamentos, sem mexer',
+              icone: Icones.acompanhar.desenho,
+              aoTocar: () {
+                Navigator.of(contexto).pop();
+                unawaited(_abrirAcompanhamento(devedor));
+              },
+            ),
           ItemDeMenu(
             titulo: Icones.editar.nome,
             descricao: 'valor, datas, observação e pagamentos',
@@ -795,8 +1003,7 @@ class _FluxoDoDetalheState extends ConsumerState<FluxoDoDetalhe> {
               unawaited(ref.read(saidasProvider).abrirWhatsApp(devedor.mensagemDeCobranca)),
           aoQuitar: () => unawaited(_quitar(devedor)),
           acompanhamento: _acompanhamento,
-          // As folhas de `47c`, `47e` e `47f` entram na próxima rodada.
-          aoTocarAcompanhamento: () {},
+          aoTocarAcompanhamento: () => unawaited(_abrirAcompanhamento(devedor)),
           aoDesfazerPagamento: (journalId) => _desfazedor(journalId, feito: 'Pagamento desfeito')(),
           aoDesfazerQuitacao: (journalId) => _desfazedor(journalId)(),
         ),

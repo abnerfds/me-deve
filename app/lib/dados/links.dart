@@ -24,6 +24,9 @@ abstract interface class Saidas {
     required String tipo,
     String? texto,
   });
+
+  /// `47c` — o link do convite pela folha de compartilhar do sistema (WhatsApp, SMS, e-mail).
+  Future<bool> compartilharTexto(String texto);
 }
 
 /// Monta a URL do WhatsApp de `1h`.
@@ -82,6 +85,12 @@ class SaidasDoAndroid implements Saidas {
     );
     return resultado.status != ShareResultStatus.unavailable;
   }
+
+  @override
+  Future<bool> compartilharTexto(String texto) async {
+    final resultado = await SharePlus.instance.share(ShareParams(text: texto));
+    return resultado.status != ShareResultStatus.unavailable;
+  }
 }
 // coverage:ignore-end
 
@@ -90,6 +99,7 @@ class SaidasAnotadas implements Saidas {
   final List<String> mensagens = [];
   final List<String> enderecos = [];
   final List<({String nome, List<int> conteudo, String tipo, String? texto})> arquivos = [];
+  final List<String> textos = [];
 
   @override
   Future<bool> abrirWhatsApp(String mensagem) async {
@@ -116,6 +126,12 @@ class SaidasAnotadas implements Saidas {
   }) async {
     await segurada?.future;
     arquivos.add((nome: nome, conteudo: conteudo, tipo: tipo, texto: texto));
+    return true;
+  }
+
+  @override
+  Future<bool> compartilharTexto(String texto) async {
+    textos.add(texto);
     return true;
   }
 }

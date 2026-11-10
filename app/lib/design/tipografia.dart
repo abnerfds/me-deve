@@ -223,6 +223,22 @@ abstract final class Tipos {
     height: 13 / 11,
   );
 
+  /// 12,5/1,45 — a prévia do convite (`47c`): "Vê" / "Não vê" e o que vem embaixo de cada um.
+  static final listaDaPrevia = _base.copyWith(fontSize: 12.5, height: 1.45);
+
+  /// 12/1,45 — as legendas pequenas das folhas do convite (`47c`, `47e`).
+  static final legendaDoConvite = _base.copyWith(fontSize: 12, height: 1.45);
+
+  /// 14/600/1,45 — o aviso com ícone das folhas do convite (`47i`, `47f`, `47d`).
+  static final avisoDoConvite = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.45,
+  );
+
+  /// 17/800 — o nome da conta que aceitou (`47f`).
+  static final nomeDaConta = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
+
   /// 15/800 — "Você marcou as 2 dívidas como quitadas" (`52h`).
   static final tituloDaQuitacao = _base.copyWith(
     fontSize: 15,

@@ -451,6 +451,9 @@ void usarFrameDoDesign(WidgetTester tester) {
 }
 
 /// O caminho comum: Início carregado, com o Carlos na lista.
+/// As saídas do último `montar` do grupo `47c`–`47h`.
+late SaidasAnotadas _saidasDoUltimo;
+
 ApiDeTeste apiComInicio() => ApiDeTeste()
   ..responder('GET /devedores', 200, lista)
   ..responder('GET /configuracoes', 200, perfil());
@@ -523,6 +526,276 @@ void main() {
       expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
       await tester.tap(find.text('Acompanhado por Carlos Henrique Souza'));
       await tester.pumpAndSettle();
+    });
+
+    group('`47c`–`47h` — convidar, o convite pendente e quem acompanha', () {
+      Future<ApiDeTeste> abrir(
+        WidgetTester tester,
+        Map<String, dynamic> estado, {
+        void Function(ApiDeTeste api)? roteiro,
+        List<String>? textos,
+      }) async {
+        usarFrameDoDesign(tester);
+        final api = apiComInicio()
+          ..responder('GET /devedores/dev-1', 200, detalhe())
+          ..responder('GET /devedores/dev-1/acompanhamento', 200, estado);
+        roteiro?.call(api);
+        final montado = montar(api);
+        await tester.pumpWidget(montado.arvore);
+        await tester.pumpAndSettle();
+        await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(LinhaDeAcompanhamento));
+        await tester.pumpAndSettle();
+        textos?.addAll(montado.saidas.textos);
+        _saidasDoUltimo = montado.saidas;
+        return api;
+      }
+
+      Map<String, dynamic> criado({String por = 'email', String? link}) => {
+        'link': link,
+        'por': por,
+        'vale_ate': '2026-11-16T13:00:00Z',
+      };
+
+      Map<String, dynamic> pendente(String por) => acompanhamento(
+        estado: 'convidado',
+        convitePor: por,
+        conviteEnviadoEm: '2026-11-09T13:00:00Z',
+        conviteValeAte: '2026-11-16T13:00:00Z',
+      );
+
+      const recusa = {'mensagem': 'Algo deu errado.'};
+
+      testWidgets('`47c`/`47d` — o e-mail exato, e a resposta única', (tester) async {
+        final api = await abrir(
+          tester,
+          acompanhamento(),
+          roteiro: (api) => api.responder('POST /devedores/dev-1/convite', 201, criado()),
+        );
+        expect(find.text('Convidar Carlos Silva pra acompanhar'), findsOneWidget);
+
+        await tester.tap(find.text('Enviar convite'));
+        await tester.pump();
+        expect(find.text('Digite um e-mail válido'), findsOneWidget);
+
+        // O "enviar" do teclado faz o mesmo que o botão.
+        await tester.enterText(find.byType(TextField), 'carlos.h@gmail.com');
+        await tester.testTextInput.receiveAction(TextInputAction.send);
+        await tester.pumpAndSettle();
+        expect(api.corpos.last, {'email': 'carlos.h@gmail.com'});
+        expect(find.text('Convite enviado'), findsOneWidget);
+        expect(find.text('Vale até 16/11. Depois disso, expira sozinho.'), findsOneWidget);
+
+        final leituras = api.chamadas.where((c) => c.endsWith('/acompanhamento')).length;
+        await tester.tap(find.text('Pronto'));
+        await tester.pumpAndSettle();
+        expect(api.chamadas.where((c) => c.endsWith('/acompanhamento')).length, leituras + 1);
+      });
+
+      testWidgets('`47c` — o link vai pela folha do sistema, sem valor nenhum', (tester) async {
+        final api = await abrir(
+          tester,
+          acompanhamento(),
+          roteiro: (api) => api.responder(
+            'POST /devedores/dev-1/convite',
+            201,
+            criado(por: 'link', link: 'https://medeve.atoslogos.com/convite#abc'),
+          ),
+        );
+        await tester.tap(find.text('Compartilhar link'));
+        await tester.pumpAndSettle();
+
+        expect(api.corpos.last, {'email': null});
+        expect(_saidasDoUltimo.textos.single, contains('convite#abc'));
+        expect(_saidasDoUltimo.textos.single, contains('te convidou pra acompanhar'));
+        expect(find.text('Convidar Carlos Silva pra acompanhar'), findsNothing);
+      });
+
+      testWidgets('`47i` — o limite do dia: a faixa no lugar do campo', (tester) async {
+        await abrir(
+          tester,
+          acompanhamento(),
+          roteiro: (api) => api.responder('POST /devedores/dev-1/convite', 422, {
+            'mensagem': 'Você chegou ao limite de convites por e-mail de hoje.',
+            'regra': 'RN-191',
+            'campo': 'email',
+          }),
+        );
+        await tester.enterText(find.byType(TextField), 'carlos.h@gmail.com');
+        await tester.tap(find.text('Enviar convite'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(TextField), findsNothing);
+        expect(find.textContaining('limite de convites por e-mail de hoje'), findsOneWidget);
+      });
+
+      testWidgets('`47c` — a falha no envio ou no link avisa e a folha fica', (tester) async {
+        await abrir(
+          tester,
+          acompanhamento(),
+          roteiro: (api) => api
+            ..responder('POST /devedores/dev-1/convite', 500, recusa)
+            ..responder('POST /devedores/dev-1/convite', 500, recusa),
+        );
+        await tester.enterText(find.byType(TextField), 'carlos.h@gmail.com');
+        await tester.tap(find.text('Enviar convite'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Compartilhar link'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Convidar Carlos Silva pra acompanhar'), findsOneWidget);
+        expect(_saidasDoUltimo.textos, isEmpty);
+      });
+
+      testWidgets('`47e` — reenviar o e-mail dá a resposta única de novo', (tester) async {
+        final api = await abrir(
+          tester,
+          pendente('email'),
+          roteiro: (api) => api.responder('POST /devedores/dev-1/convite/reenviar', 201, criado()),
+        );
+        expect(find.text('Convite pendente'), findsOneWidget);
+        expect(find.text('Por e-mail'), findsOneWidget);
+        await tester.tap(find.text('Reenviar o e-mail'));
+        await tester.pumpAndSettle();
+
+        expect(api.chamadas, contains('POST /devedores/dev-1/convite/reenviar'));
+        expect(find.text('Convite enviado'), findsOneWidget);
+        await tester.tap(find.text('Pronto'));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('`47e` — por link, um link novo pela folha do sistema', (tester) async {
+        await abrir(
+          tester,
+          pendente('link'),
+          roteiro: (api) => api.responder(
+            'POST /devedores/dev-1/convite/reenviar',
+            201,
+            criado(por: 'link', link: 'https://medeve.atoslogos.com/convite#novo'),
+          ),
+        );
+        await tester.tap(find.text('Compartilhar um link novo'));
+        await tester.pumpAndSettle();
+
+        expect(_saidasDoUltimo.textos.single, contains('convite#novo'));
+        expect(find.text('Convite enviado'), findsNothing);
+      });
+
+      testWidgets('`47e` — cancelar avisa; convidar de outro jeito abre a folha com a faixa', (
+        tester,
+      ) async {
+        await abrir(
+          tester,
+          pendente('email'),
+          roteiro: (api) => api.responderVazio('DELETE /devedores/dev-1/convite', 204),
+        );
+        await tester.tap(find.text('Convidar de outro jeito'));
+        await tester.pumpAndSettle();
+        expect(find.text('Isso cancela o convite pendente'), findsOneWidget);
+        Navigator.of(tester.element(find.text('Isso cancela o convite pendente'))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(LinhaDeAcompanhamento));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancelar convite'));
+        await tester.pumpAndSettle();
+        expect(find.text('Convite cancelado'), findsOneWidget);
+      });
+
+      for (final (rotulo, rota) in [
+        ('Reenviar o e-mail', 'POST /devedores/dev-1/convite/reenviar'),
+        ('Cancelar convite', 'DELETE /devedores/dev-1/convite'),
+      ]) {
+        testWidgets('`47e` — a falha em "$rotulo" avisa e a folha fica', (tester) async {
+          await abrir(
+            tester,
+            pendente('email'),
+            roteiro: (api) => api.responder(rota, 500, recusa),
+          );
+          await tester.tap(find.text(rotulo));
+          await tester.pumpAndSettle();
+          expect(find.text('Algo deu errado.'), findsOneWidget);
+          expect(find.text('Convite pendente'), findsOneWidget);
+        });
+      }
+
+      Map<String, dynamic> ativo() => acompanhamento(
+        estado: 'ativo',
+        nomeDaConta: 'Carlos Henrique Souza',
+        desde: '2026-11-09T13:30:00Z',
+        tambemAcompanha: const ['Carlinhos'],
+      );
+
+      testWidgets('`47f`/`47g` — parar de compartilhar, com a confirmação', (tester) async {
+        final api = await abrir(
+          tester,
+          ativo(),
+          roteiro: (api) => api.responderVazio('DELETE /devedores/dev-1/acompanhamento', 204),
+        );
+        expect(find.text('Quem acompanha'), findsOneWidget);
+        expect(find.textContaining('"Carlinhos"'), findsOneWidget);
+        await tester.tap(find.text('Parar de compartilhar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Parar de compartilhar com Carlos Henrique Souza?'), findsOneWidget);
+        await tester.tap(find.text('Parar de compartilhar'));
+        await tester.pumpAndSettle();
+
+        expect(api.chamadas, contains('DELETE /devedores/dev-1/acompanhamento'));
+        expect(find.text('Carlos Henrique Souza não acompanha mais'), findsOneWidget);
+      });
+
+      testWidgets('`47f`/`47g` — fechar, desistir e a falha não mexem em nada', (tester) async {
+        final api = await abrir(
+          tester,
+          ativo(),
+          roteiro: (api) => api.responder('DELETE /devedores/dev-1/acompanhamento', 500, recusa),
+        );
+        await tester.tap(find.text('Fechar'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byType(LinhaDeAcompanhamento));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Parar de compartilhar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancelar'));
+        await tester.pumpAndSettle();
+        expect(api.chamadas, isNot(contains('DELETE /devedores/dev-1/acompanhamento')));
+
+        await tester.tap(find.byType(LinhaDeAcompanhamento));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Parar de compartilhar'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Parar de compartilhar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Algo deu errado.'), findsOneWidget);
+      });
+
+      for (final (estado, titulo, folha) in [
+        ('nenhum', 'Convidar pra acompanhar', 'Convidar Carlos Silva pra acompanhar'),
+        ('convidado', 'Ver convite pendente', 'Convite pendente'),
+        ('ativo', 'Quem acompanha · Carlos Henrique Souza', 'Quem acompanha'),
+      ]) {
+        testWidgets('`47h` — o menu ⋯ leva à mesma folha ($estado)', (tester) async {
+          usarFrameDoDesign(tester);
+          final api = apiComInicio()
+            ..responder('GET /devedores/dev-1', 200, detalhe())
+            ..responder('GET /devedores/dev-1/acompanhamento', 200, switch (estado) {
+              'convidado' => pendente('email'),
+              'ativo' => ativo(),
+              _ => acompanhamento(),
+            });
+          await tester.pumpWidget(montar(api).arvore);
+          await tester.pumpAndSettle();
+          await tester.tap(find.bySemanticsLabel(RegExp('^Carlos Silva,')));
+          await tester.pumpAndSettle();
+          await tester.tap(find.bySemanticsLabel('Mais opções'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(titulo).last);
+          await tester.pumpAndSettle();
+          expect(find.text(folha), findsOneWidget);
+        });
+      }
     });
 
     testWidgets('`47a` — sem a linha, o detalhe abre do mesmo jeito', (tester) async {
