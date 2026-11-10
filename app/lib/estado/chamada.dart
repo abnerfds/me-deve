@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../dados/erros.dart';
@@ -51,4 +52,23 @@ class FalhaNaTela {
 
   /// RN-121 — a janela de cinco minutos do desfazer fechou.
   final bool foraDoPrazo;
+}
+
+/// `9b` e `49d` — sair da conta: o servidor revoga a sessão, e a local vai embora de qualquer jeito.
+Future<void> sairDaConta(WidgetRef ref, VoidCallback aoSair) async {
+  // Lidos antes da espera: se a pessoa trocar de aba com o pedido no ar, a tela some, e sair é
+  // do app, não dela — com `ref` depois do `dispose`, o token ficava no cofre.
+  final sessao = ref.read(sessaoProvider);
+  final conta = ref.read(contaApiProvider);
+  final limpezas = sessao.limpezas;
+  try {
+    await chamarApi(ref, conta.sair);
+  } catch (_) {
+    // Mesmo se o servidor não responder, a sessão local vai embora: quem pediu para sair, sai.
+  }
+  // A sessão já caiu no meio, e talvez a pessoa tenha entrado de novo: essa não é a que ela
+  // pediu para encerrar.
+  if (sessao.limpezas != limpezas) return;
+  await sessao.limpar();
+  aoSair();
 }

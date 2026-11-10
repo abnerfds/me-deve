@@ -121,7 +121,11 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: 263 → 267: a revisão da Fatia 1. O `if (!mounted) return;` da trava de `47e` (uma ação por
 #: vez); o `if (!mounted) return null;` de `_nomeDaConta`, que relê o perfil; e os dois de
 #: `_convidar` e `_convitePendente` depois dele.
-TETO_DE_DISPENSAS = 267
+#:
+#: 267 → 277: a Fatia 2 (`49a`–`49d`). Os construtores `const` de `ConviteAberto`,
+#: `FaixaDoConvite`, `FluxoDoConvite`, `TelaDoConvite` e `TelaDoConviteIndisponivel`; e os cinco
+#: `if (!mounted) return;` da tela do convite, depois da prévia, do aceite e da recusa.
+TETO_DE_DISPENSAS = 277
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
@@ -155,7 +159,12 @@ TETO_DE_DISPENSAS = 267
 #: 241 → 246: `SaidasDoAndroid.compartilharTexto` (`47c`), que só repassa o texto ao `share_plus`.
 #: O que o detalhe manda compartilhar — o link do convite, novo ou refeito — tem teste em
 #: `casca_test.dart`, pelas `SaidasAnotadas`.
-TETO_DE_LINHAS_IGNORADAS = 246
+#:
+#: 246 → 261: `EntradaDoAndroid` (`49a`), que só repassa o canal `medeve/convite` da
+#: `MainActivity`. O que o app faz com o link e o `referrer` tem teste em `convite_test.dart`,
+#: `fluxo_test.dart` e `casca_test.dart`, pela `EntradaAnotada`; o canal dos dois lados, em
+#: `api/tests/qualidade/test_convite_android.py`.
+TETO_DE_LINHAS_IGNORADAS = 261
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:

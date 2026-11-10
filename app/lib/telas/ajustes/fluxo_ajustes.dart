@@ -239,23 +239,7 @@ class _FluxoDeAjustesState extends ConsumerState<FluxoDeAjustes> {
       ),
     );
     if (confirmou != true) return;
-
-    // Lidos antes da espera: se a pessoa trocar de aba com o pedido no ar, esta tela some, e
-    // sair é do app, não dela — com `ref` depois do `dispose`, o token ficava no cofre.
-    final sessao = ref.read(sessaoProvider);
-    final conta = ref.read(contaApiProvider);
-    final aoSair = widget.aoSairDaConta;
-    final limpezas = sessao.limpezas;
-    try {
-      await chamarApi(ref, conta.sair);
-    } catch (_) {
-      // Mesmo se o servidor não responder, a sessão local vai embora: quem pediu para sair, sai.
-    }
-    // A sessão já caiu no meio, e talvez a pessoa tenha entrado de novo: essa não é a que ela
-    // pediu para encerrar.
-    if (sessao.limpezas != limpezas) return;
-    await sessao.limpar();
-    aoSair();
+    await sairDaConta(ref, widget.aoSairDaConta);
   }
 
   /// `25a` — a folha de exportação. Ela abre para quem não é Pro também: o que a assinatura

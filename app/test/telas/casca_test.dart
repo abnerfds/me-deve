@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:medeve/dados/convite.dart';
+import 'package:medeve/estado/convite.dart';
 import 'package:medeve/dados/agenda.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/escuta.dart';
@@ -372,8 +374,9 @@ Future<void> tocarNoTeo(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-({Widget arvore, SaidasAnotadas saidas, CofreEmMemoria cofre}) montar(
+({Widget arvore, SaidasAnotadas saidas, CofreEmMemoria cofre, EntradaAnotada entrada}) montar(
   ApiDeTeste api, {
+  ConviteAberto? convite,
   Loja? loja,
   Escuta? escuta,
   Agenda? agenda,
@@ -383,6 +386,10 @@ Future<void> tocarNoTeo(WidgetTester tester) async {
 }) {
   final saidas = SaidasAnotadas();
   final cofre = CofreEmMemoria();
+  // `49a` — o convite que chegou antes do login, já guardado. O referrer já foi lido.
+  final entrada = EntradaAnotada();
+  if (convite != null) cofre.gravar('convite_aberto', convite.token);
+  cofre.gravar('referrer_lido', 'sim');
   cofre.gravar('token_de_acesso', 'a');
   cofre.gravar('token_de_renovacao', 'r');
   // O roteiro que sobra reprova o teste: senão uma asserção sobre uma chamada que a tela nunca
@@ -400,6 +407,13 @@ Future<void> tocarNoTeo(WidgetTester tester) async {
         lojaProvider.overrideWithValue(loja ?? const LojaIndisponivel()),
         // Fronteira de plataforma como as outras: o número da versão é escolhido aqui.
         versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+        entradaDeConvitesProvider.overrideWithValue(entrada),
+        // Quem carrega o convite é a raiz do app; aqui, a casca nasce com ele já carregando.
+        conviteProvider.overrideWith((ref) {
+          final guarda = GuardaDoConvite(cofre: cofre, entrada: entrada);
+          unawaited(guarda.carregar());
+          return guarda;
+        }),
         anunciosProvider.overrideWith((ref) => anuncios ?? SemAnuncios()),
         lembretesProvider.overrideWithValue(lembretes ?? const SemLembretes()),
         // O padrão tem microfone: sem ele a barra do Início vira a pílula de `12c` e some o
@@ -438,6 +452,7 @@ Future<void> tocarNoTeo(WidgetTester tester) async {
     ),
     saidas: saidas,
     cofre: cofre,
+    entrada: entrada,
   );
 }
 
@@ -1496,6 +1511,246 @@ void main() {
       await tester.tap(find.text('Início'));
       await tester.pumpAndSettle();
       expect(api.chamadas.last, 'GET /devedores');
+    });
+  });
+
+  group('`49a`/`49d` — o convite aberto por link, com a pessoa dentro', () {
+    const token = 'e.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const convite = ConviteAberto(token);
+
+    Map<String, dynamic> previa({int quantas = 2, bool jaAcompanha = false}) => {
+      'quem_convidou': 'Marina Alves',
+      'quantidade_de_dividas': quantas,
+      'ja_acompanha': jaAcompanha,
+      'vale_ate': '2026-09-03T13:00:00Z',
+    };
+    const indisponivel = {
+      'mensagem': 'Este convite não está mais disponível',
+      'campo': 'convite',
+      'regra': 'RN-191',
+    };
+    const recusa = {'mensagem': 'Algo deu errado.'};
+
+    Future<({ApiDeTeste api, CofreEmMemoria cofre, EntradaAnotada entrada})> abrir(
+      WidgetTester tester,
+      void Function(ApiDeTeste api) roteiro, {
+      ConviteAberto? guardado = convite,
+      VoidCallback? aoSair,
+    }) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio();
+      roteiro(api);
+      final montado = montar(api, convite: guardado, aoSair: aoSair);
+      _saidasDoUltimo = montado.saidas;
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      return (api: api, cofre: montado.cofre, entrada: montado.entrada);
+    }
+
+    testWidgets('`49a` — de quem é e quantas, e aceitar leva ao Início com o aviso', (
+      tester,
+    ) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api
+          ..responder('POST /convites/previa', 200, previa())
+          ..responder('POST /convites/aceitar', 200, {
+            'quem_emprestou_id': 'u-1',
+            'nome': 'Marina Alves',
+          }),
+      );
+      expect(find.text('Marina Alves te convidou pra acompanhar o que você deve'), findsOneWidget);
+      expect(find.text('2 dívidas anotadas'), findsOneWidget);
+      expect(find.text('Convite válido até 03/09.'), findsOneWidget);
+      expect(find.textContaining('que Marina anotar'), findsOneWidget);
+      // A contrapartida: o nome da conta de quem aceita.
+      expect(find.textContaining('com o nome da sua conta: Marina Souza.'), findsOneWidget);
+      // O token vai como veio, com a marca do e-mail: a API tira.
+      expect(aberto.api.corpos.first, {'token': token, 'convite_id': null});
+
+      await tester.tap(find.text('Aceitar e ver as dívidas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Agora você acompanha Marina Alves'), findsOneWidget);
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
+    testWidgets('`49a` — uma dívida, e quem já acompanha ganha o "Mais"', (tester) async {
+      await abrir(
+        tester,
+        (api) => api.responder('POST /convites/previa', 200, previa(quantas: 1, jaAcompanha: true)),
+      );
+      expect(find.text('Mais 1 dívida anotada'), findsOneWidget);
+    });
+
+    testWidgets('`49a` — recusar volta ao Início com "Convite recusado"', (tester) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api
+          ..responder('POST /convites/previa', 200, previa())
+          ..responderVazio('POST /convites/recusar', 204),
+      );
+      await tester.tap(find.text('Recusar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Convite recusado'), findsOneWidget);
+      expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
+    testWidgets('`49a` — o ✕ deixa para depois e tira o convite do cofre', (tester) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api.responder('POST /convites/previa', 200, previa()),
+      );
+      await tester.tap(find.bySemanticsLabel('Fechar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
+    for (final (rotulo, rota) in [
+      ('Aceitar e ver as dívidas', 'POST /convites/aceitar'),
+      ('Recusar', 'POST /convites/recusar'),
+    ]) {
+      testWidgets('`49a` — a falha em "$rotulo" avisa e a tela fica', (tester) async {
+        final aberto = await abrir(
+          tester,
+          (api) => api
+            ..responder('POST /convites/previa', 200, previa())
+            ..responder(rota, 500, recusa),
+        );
+        await tester.tap(find.text(rotulo));
+        await tester.pumpAndSettle();
+        expect(find.text('Algo deu errado.'), findsOneWidget);
+        expect(find.text('Aceitar e ver as dívidas'), findsOneWidget);
+        expect(await aberto.cofre.ler('convite_aberto'), token);
+      });
+
+      testWidgets('`49d` — o convite que deixou de servir em "$rotulo"', (tester) async {
+        await abrir(
+          tester,
+          (api) => api
+            ..responder('POST /convites/previa', 200, previa())
+            ..responder(rota, 422, indisponivel),
+        );
+        await tester.tap(find.text(rotulo));
+        await tester.pumpAndSettle();
+        expect(find.text('Este convite não está mais disponível'), findsOneWidget);
+      });
+    }
+
+    testWidgets('`49d` — uma resposta só, e "Ir pro Início"', (tester) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api.responder('POST /convites/previa', 422, indisponivel),
+      );
+      expect(find.text('Este convite não está mais disponível'), findsOneWidget);
+      expect(find.text('Conectado como Marina Souza · '), findsOneWidget);
+      await tester.tap(find.text('Ir pro Início'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
+    testWidgets('`49d` — o voltar do sistema também tira o convite do cofre', (tester) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api.responder('POST /convites/previa', 422, indisponivel),
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+      expect(await aberto.cofre.ler('convite_aberto'), isNull);
+    });
+
+    testWidgets('`49d` — "Trocar de conta" sai e deixa o convite guardado', (tester) async {
+      var saiu = false;
+      final aberto = await abrir(
+        tester,
+        (api) => api
+          ..responder('POST /convites/previa', 200, previa())
+          ..responder('POST /convites/aceitar', 422, indisponivel)
+          ..responderVazio('POST /auth/sair', 204),
+        aoSair: () => saiu = true,
+      );
+      // Mandado para outro e-mail: a conta certa ainda pode aceitar, então ele fica no cofre.
+      await tester.tap(find.text('Aceitar e ver as dívidas'));
+      await tester.pumpAndSettle();
+      expect(await aberto.cofre.ler('convite_aberto'), token);
+      await tester.tap(find.text('Trocar de conta'));
+      await tester.pumpAndSettle();
+      expect(aberto.api.chamadas, contains('POST /auth/sair'));
+      expect(saiu, isTrue);
+      expect(await aberto.cofre.ler('convite_aberto'), token);
+    });
+
+    testWidgets('`49a` — sem rede, a tela de erro; tentar de novo abre o convite', (tester) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api
+          ..responder('POST /convites/previa', 500, recusa)
+          ..responder('POST /convites/previa', 500, recusa)
+          ..responder('POST /convites/previa', 200, previa()),
+      );
+      expect(find.text('Tentar de novo'), findsOneWidget);
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      // RN-162 — da segunda falha seguida em diante, o suporte.
+      await tester.tap(find.text('Falar com o suporte'));
+      await tester.pumpAndSettle();
+      expect(_saidasDoUltimo.enderecos, isNotEmpty);
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aceitar e ver as dívidas'), findsOneWidget);
+      expect(aberto.api.chamadas.where((c) => c == 'POST /convites/previa'), hasLength(3));
+    });
+
+    for (final (primeiro, segundo, rota) in [
+      ('Aceitar e ver as dívidas', 'Recusar', 'POST /convites/aceitar'),
+      ('Recusar', 'Aceitar e ver as dívidas', 'POST /convites/recusar'),
+    ]) {
+      testWidgets('`49a` — com "$primeiro" no ar, "$segundo" não sai', (tester) async {
+        final aberto = await abrir(
+          tester,
+          // Só a rota do primeiro: se o segundo sair, ele aparece nas chamadas e reprova.
+          (api) => rota == 'POST /convites/aceitar'
+              ? (api
+                  ..responder('POST /convites/previa', 200, previa())
+                  ..responder(rota, 200, {'quem_emprestou_id': 'u', 'nome': 'M'}))
+              : (api
+                  ..responder('POST /convites/previa', 200, previa())
+                  ..responderVazio(rota, 204)),
+        );
+        final noAr = aberto.api.segurar(rota);
+        await tester.tap(find.text(primeiro));
+        await tester.pump();
+        await tester.tap(find.text(segundo), warnIfMissed: false);
+        await tester.pump();
+        noAr.complete();
+        await tester.pumpAndSettle();
+        final decisoes = aberto.api.chamadas.where(
+          (c) => c == 'POST /convites/aceitar' || c == 'POST /convites/recusar',
+        );
+        expect(decisoes, [rota]);
+      });
+    }
+
+    testWidgets('`49a` — o link que chega com o app aberto abre o convite, um por vez', (
+      tester,
+    ) async {
+      final aberto = await abrir(
+        tester,
+        (api) => api.responder('POST /convites/previa', 200, previa()),
+        guardado: null,
+      );
+      expect(find.text('Quem me deve'), findsOneWidget);
+      aberto.entrada.abrir('https://medeve.atoslogos.com/convite#$token');
+      await tester.pumpAndSettle();
+      expect(find.text('Aceitar e ver as dívidas'), findsOneWidget);
+      // Um segundo link com a tela aberta espera esta decisão.
+      aberto.entrada.abrir('https://medeve.atoslogos.com/convite#BBBBBBBBBBBBBBBBBBBBBBBBBBBB');
+      await tester.pumpAndSettle();
+      expect(find.text('Aceitar e ver as dívidas'), findsOneWidget);
+      expect(aberto.api.chamadas.where((c) => c == 'POST /convites/previa'), hasLength(1));
     });
   });
 

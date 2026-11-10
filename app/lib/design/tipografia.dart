@@ -239,6 +239,16 @@ abstract final class Tipos {
   /// 17/800 — o nome da conta que aceitou (`47f`).
   static final nomeDaConta = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
 
+  /// 26/800/1,2 — "Marina Alves te convidou pra acompanhar o que você deve" (`49a`).
+  static final tituloDoConviteAberto = _base.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+  );
+
+  /// 26/800 — a inicial de quem convidou, no disco de 64 (`49a`).
+  static final inicialDoConvite = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w800);
+
   /// 15/800 — "Você marcou as 2 dívidas como quitadas" (`52h`).
   static final tituloDaQuitacao = _base.copyWith(
     fontSize: 15,

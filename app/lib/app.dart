@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'design/componentes/abertura.dart';
 import 'design/tema.dart';
 import 'estado/avisos.dart';
+import 'estado/convite.dart';
 import 'estado/tema.dart';
 import 'estado/provedores.dart';
 import 'estado/vigia_de_compras.dart';
@@ -46,12 +47,23 @@ class _AppMeDeveState extends ConsumerState<AppMeDeve> {
 
   Future<void> _restaurarSessao() async {
     final sessao = ref.read(sessaoProvider);
-    await sessao.carregar();
+    await Future.wait([sessao.carregar(), _carregarConvite()]);
     if (!mounted) return;
     setState(() {
       _carregandoSessao = false;
       _dentro = sessao.autenticada;
     });
+  }
+
+  /// `49a` — o link que abriu o app, ou o `referrer` da instalação. Antes de decidir entre "Entrar"
+  /// e a casca: sem login, o convite leva a `49b`.
+  Future<void> _carregarConvite() async {
+    try {
+      // Com prazo: a abertura espera isto, e um canal que não responde prenderia o app nela.
+      await ref.read(conviteProvider.notifier).carregar().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // O canal do Android falhou ou demorou: o app abre do mesmo jeito, e o link continua valendo.
+    }
   }
 
   /// Onde o onboarding abre quando o app sai da parte de dentro.

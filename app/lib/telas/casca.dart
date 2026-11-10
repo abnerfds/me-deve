@@ -4,12 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
+import '../dados/convite.dart';
 import '../dados/lembretes.dart';
 import '../design/componentes/inicio.dart';
 import '../design/medidas.dart';
 import '../estado/chamada.dart';
+import '../estado/convite.dart';
 import '../estado/provedores.dart';
 import '../estado/vigia_de_compras.dart';
+import 'acompanhamento/tela_do_convite.dart';
 import 'ajustes/fluxo_ajustes.dart';
 import 'dividas/fluxo_detalhe.dart';
 import 'dividas/fluxo_nova_divida.dart';
@@ -55,6 +58,26 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   void initState() {
     super.initState();
     unawaited(_carregarPerfil());
+    // `49a` — o convite que chegou antes do login (ou com o app fechado) abre logo na entrada.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (ref.read(conviteProvider) case final convite?) unawaited(_abrirConvite(convite));
+    });
+  }
+
+  /// Uma tela de convite por vez: o link que chega com ela aberta espera a decisão desta.
+  bool _conviteNaTela = false;
+
+  Future<void> _abrirConvite(ConviteAberto convite) async {
+    if (_conviteNaTela || !mounted) return;
+    _conviteNaTela = true;
+    await _abrir(
+      FluxoDoConvite(
+        convite: convite,
+        hoje: _hoje,
+        aoTrocarDeConta: () => unawaited(sairDaConta(ref, widget.aoSairDaConta)),
+      ),
+    );
+    _conviteNaTela = false;
   }
 
   /// O perfil manda em duas coisas visíveis: anúncio (RN-152) e o card do Pro em `1l`.
@@ -143,6 +166,10 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
 
   @override
   Widget build(BuildContext context) {
+    // `49a` — o link que chega com o app aberto e a pessoa dentro.
+    ref.listen(conviteProvider, (_, convite) {
+      if (convite != null) unawaited(_abrirConvite(convite));
+    });
     // RN-120 — um desfazer tocado depois de sair do detalhe: as abas leem de novo.
     ref.listen<int>(dadosMudaramProvider, (_, _) => _recarregarAbas());
     // `12f` — a troca de aba é um fade de 150ms. A `ValueKey` é o que faz o `AnimatedSwitcher`

@@ -17,8 +17,12 @@ class TelaEntrar extends StatefulWidget {
     this.erroDoServidor,
     this.campoComErro,
     this.enviando = false,
+    this.faixa,
     super.key,
   });
+
+  /// `49b` — o convite esperando: "Entre pra abrir o convite."
+  final Widget? faixa;
 
   final void Function(String email, String senha) aoEntrar;
   final VoidCallback aoCriarConta;
@@ -84,6 +88,7 @@ class _TelaEntrarState extends State<TelaEntrar> {
         _erroDaSenha ?? (widget.campoComErro != 'email' ? widget.erroDoServidor : null);
 
     return MolduraDeOnboarding(
+      faixa: widget.faixa,
       espacoEntreBlocos: Medidas.espaco16,
       espacoDoSubtitulo: 10,
       titulo: 'Bom te ver de novo',

@@ -47,6 +47,19 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- `49a` — o link do convite abre o app direto (App Link). O Android confere o
+                 domínio em `/.well-known/assetlinks.json`, que a API serve; sem a digital lá, o
+                 link abre a página `/convite`. `/convite/…` é o caminho do botão da página. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="medeve.atoslogos.com"
+                      android:pathPrefix="/convite"/>
+            </intent-filter>
+            <!-- O link vai pelo canal `medeve/convite` (MainActivity), e não pelo deep linking do
+                 Flutter: o token mora no fragmento, e o app não tem rotas nomeadas. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
         <!-- AdMob (RN-150 a RN-152). Este é o identificador **real** do app, e ele não é
              segredo: qualquer pessoa o lê descompactando o APK. O Android exige que ele esteja

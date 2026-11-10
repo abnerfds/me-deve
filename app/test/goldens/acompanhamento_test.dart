@@ -3,8 +3,13 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/onboarding.dart';
 import 'package:medeve/design/cores.dart';
-import 'package:medeve/telas/acompanhamento/sheets_do_convite.dart';
+import 'package:medeve/telas/acompanhamento/tela_do_convite.dart';
+import 'package:medeve/telas/onboarding/entrar.dart';
+import 'package:medeve/telas/onboarding/passos.dart';
+import 'package:medeve_api/api.dart' show PreviaDoConvite;
+import 'package:medeve/telas/acompanhamento/sheets_do_convite.dart' hide PreviaDoConvite;
 
 import '../apoio/fontes.dart';
 import 'telas_test.dart' show retratar;
@@ -108,6 +113,67 @@ void main() {
         ),
       ),
       '47m-tambem-acompanha',
+    );
+  });
+
+  testWidgets('49a — o convite aberto, depois do login', (tester) async {
+    await retratar(
+      tester,
+      TelaDoConvite(
+        previa: PreviaDoConvite(
+          quemConvidou: 'Marina Alves',
+          quantidadeDeDividas: 2,
+          jaAcompanha: false,
+          valeAte: DateTime.utc(2026, 11, 16, 13),
+        ),
+        nomeDaConta: 'Carlos Henrique Souza',
+        valeAte: '16/11',
+        aoAceitar: () {},
+        aoRecusar: () {},
+        aoFechar: () {},
+      ),
+      '49a-convite',
+    );
+  });
+
+  testWidgets('49b — o link aberto sem login: entrar', (tester) async {
+    await retratar(
+      tester,
+      TelaEntrar(
+        faixa: const FaixaDoConvite(texto: 'Entre pra abrir o convite.'),
+        aoEntrar: (_, _) {},
+        aoCriarConta: () {},
+        aoEsquecerSenha: () {},
+      ),
+      '49b-entrar-com-convite',
+    );
+  });
+
+  testWidgets('49c — sem conta: o cadastro com o convite guardado', (tester) async {
+    await retratar(
+      tester,
+      TelaNome(
+        valorInicial: '',
+        faixa: const FaixaDoConvite(
+          texto: 'Crie a conta e o convite abre em seguida.',
+          apoio: 'Use o e-mail em que você recebeu o convite.',
+        ),
+        aoContinuar: (_) {},
+        aoEntrar: () {},
+      ),
+      '49c-cadastro-com-convite',
+    );
+  });
+
+  testWidgets('49d — o convite que não funciona', (tester) async {
+    await retratar(
+      tester,
+      TelaDoConviteIndisponivel(
+        nomeDaConta: 'Carlos Henrique Souza',
+        aoIrProInicio: () {},
+        aoTrocarDeConta: () {},
+      ),
+      '49d-convite-indisponivel',
     );
   });
 }

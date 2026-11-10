@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medeve_api/api.dart';
 
 import '../../dados/erros.dart';
+import '../../design/componentes/onboarding.dart';
+import '../../estado/convite.dart';
 import '../../estado/provedores.dart';
 import 'boas_vindas.dart';
 import 'entrar.dart';
@@ -27,7 +29,11 @@ class FluxoDaConta extends ConsumerStatefulWidget {
 }
 
 class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
-  late PassoDaConta _passo = widget.passoInicial ?? PassoDaConta.boasVindas;
+  /// `49b` — o link aberto sem login cai em "Entrar", com a faixa do convite, e não nas
+  /// boas-vindas: quem recebeu um convite já sabe para que serve o app.
+  late PassoDaConta _passo =
+      widget.passoInicial ??
+      (ref.read(conviteProvider) == null ? PassoDaConta.boasVindas : PassoDaConta.entrar);
   bool _enviando = false;
   bool _linkEnviado = false;
   String? _erro;
@@ -120,10 +126,13 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
   /// do sistema, e sem isto a pessoa ficaria presa no passo em que estivesse.
   PassoDaConta? get _passoAnterior => switch (_passo) {
     PassoDaConta.boasVindas => null,
-    PassoDaConta.nome => PassoDaConta.boasVindas,
+    // `49c` — com o convite, o cadastro começa no nome, vindo de "Entrar".
+    PassoDaConta.nome =>
+      ref.read(conviteProvider) == null ? PassoDaConta.boasVindas : PassoDaConta.entrar,
     PassoDaConta.email => PassoDaConta.nome,
     PassoDaConta.senha => PassoDaConta.email,
-    PassoDaConta.entrar => PassoDaConta.boasVindas,
+    // `49b` — com o convite, "Entrar" é a primeira tela: voltar sai do app.
+    PassoDaConta.entrar => ref.read(conviteProvider) == null ? PassoDaConta.boasVindas : null,
     PassoDaConta.esqueciSenha => PassoDaConta.entrar,
   };
 
@@ -140,6 +149,14 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
   }
 
   Widget _tela() {
+    final convite = ref.watch(conviteProvider);
+    // `49c` — a mesma faixa nos três passos do cadastro; a segunda linha só no convite por e-mail.
+    final faixaDoCadastro = convite == null
+        ? null
+        : FaixaDoConvite(
+            texto: 'Crie a conta e o convite abre em seguida.',
+            apoio: convite.porEmail ? 'Use o e-mail em que você recebeu o convite.' : null,
+          );
     switch (_passo) {
       case PassoDaConta.boasVindas:
         return TelaBoasVindas(aoContinuar: () => _ir(PassoDaConta.nome));
@@ -152,10 +169,12 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
             _ir(PassoDaConta.email);
           },
           aoEntrar: () => _ir(PassoDaConta.entrar),
+          faixa: faixaDoCadastro,
         );
 
       case PassoDaConta.email:
         return TelaEmail(
+          faixa: faixaDoCadastro,
           valorInicial: ref.read(rascunhoProvider).email,
           aoContinuar: (email) {
             ref.read(rascunhoProvider.notifier).update((r) => r.comEmail(email));
@@ -165,6 +184,7 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
 
       case PassoDaConta.senha:
         return TelaSenha(
+          faixa: faixaDoCadastro,
           aoCriarConta: _criarConta,
           aoIrParaEntrar: () => _ir(PassoDaConta.entrar),
           erroDoServidor: _erro,
@@ -173,8 +193,10 @@ class _FluxoDaContaState extends ConsumerState<FluxoDaConta> {
 
       case PassoDaConta.entrar:
         return TelaEntrar(
+          faixa: convite == null ? null : const FaixaDoConvite(texto: 'Entre pra abrir o convite.'),
           aoEntrar: _entrar,
-          aoCriarConta: () => _ir(PassoDaConta.boasVindas),
+          // `49c` — com o convite, "Criar conta" vai direto ao nome.
+          aoCriarConta: () => _ir(convite == null ? PassoDaConta.boasVindas : PassoDaConta.nome),
           aoEsquecerSenha: () {
             _linkEnviado = false;
             _ir(PassoDaConta.esqueciSenha);

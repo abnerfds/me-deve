@@ -290,12 +290,16 @@ class MolduraDeOnboarding extends StatelessWidget {
     this.espacoEntreBlocos = Medidas.espaco24,
     this.espacoDoSubtitulo = 14,
     this.espacoDoRodape = Medidas.espaco24,
+    this.faixa,
     super.key,
   });
 
   final String titulo;
   final String subtitulo;
   final List<Widget> campos;
+
+  /// `49b`/`49c` — a faixa do convite que espera, no topo de "Entrar" e dos passos do cadastro.
+  final Widget? faixa;
   final Widget acao;
   final int? passo;
   final Widget? rodape;
@@ -320,6 +324,7 @@ class MolduraDeOnboarding extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (faixa != null) ...[faixa!, SizedBox(height: espacoEntreBlocos)],
               if (aoVoltar != null)
                 // `11e` puxa o círculo para fora da margem (-14 em cima, -8 à esquerda) e o
                 // aproxima do título (-6 embaixo): o alvo continua com 48, mas o desenho fica
@@ -354,9 +359,17 @@ class MolduraDeOnboarding extends StatelessWidget {
 
 /// Seta "Voltar" de `12e`, com alvo de 48dp.
 class BotaoVoltar extends StatelessWidget {
-  const BotaoVoltar({required this.aoTocar, this.circular = false, super.key});
+  const BotaoVoltar({
+    required this.aoTocar,
+    this.circular = false,
+    this.icone = Icones.voltar,
+    super.key,
+  });
 
   final VoidCallback aoTocar;
+
+  /// `49a` — o mesmo círculo com o ✕, para fechar o convite.
+  final Icone icone;
 
   /// `11e` e as telas de conta usam a seta dentro de um círculo de superfície de apoio.
   final bool circular;
@@ -366,7 +379,7 @@ class BotaoVoltar extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: Icones.voltar.nome,
+      label: icone.nome,
       // A ação fica no nó anunciado: sem ela o TalkBack lê o botão e o
       // duplo-toque não chama nada.
       onTap: aoTocar,
@@ -389,13 +402,57 @@ class BotaoVoltar extends StatelessWidget {
                 : null,
             // Dentro do círculo de 48 a seta é 20: 24 encostava nas bordas e o círculo perdia o ar
             // que o desenho lhe dá (`11e`, `9a`, `9c`).
-            child: Icon(
-              Icones.voltar.desenho,
-              size: circular ? 20 : 24,
-              color: context.cores.texto,
-            ),
+            child: Icon(icone.desenho, size: circular ? 20 : 24, color: context.cores.texto),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// `49b`/`49c` — há um convite esperando. A faixa não diz de quem nem quanto: nada do convite
+/// aparece antes do login (RN-189). A segunda linha só vem no convite por e-mail, porque só a
+/// conta daquele e-mail pode aceitar, e ela pede o e-mail sem revelá-lo.
+class FaixaDoConvite extends StatelessWidget {
+  const FaixaDoConvite({required this.texto, this.apoio, super.key});
+
+  final String texto;
+  final String? apoio;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = context.cores;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: cores.containerVerde,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icones.email.desenho, size: 20, color: cores.acaoEscura),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: texto,
+                style: Tipos.avisoDoConvite.copyWith(color: cores.texto),
+                children: [
+                  if (apoio case final apoio?)
+                    TextSpan(
+                      text: '\n$apoio',
+                      style: Tipos.avisoDoConvite.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: cores.textoDeApoio,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

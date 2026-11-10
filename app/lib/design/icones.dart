@@ -69,6 +69,8 @@ abstract final class Icones {
   static const soLeitura = Icone(Icons.lock_outline_rounded, 'Só leitura');
   static const email = Icone(Icons.mail_outline_rounded, 'E-mail');
   static const informacao = Icone(Icons.info_outline_rounded, 'Informação');
+  static const sairQuandoQuiser = Icone(Icons.logout_rounded, 'Sair');
+  static const conviteIndisponivel = Icone(Icons.link_off_rounded, 'Convite indisponível');
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
   static const pessoas = Icone(Icons.groups_rounded, 'Devedores');
 
@@ -117,5 +119,7 @@ abstract final class Icones {
     soLeitura,
     email,
     informacao,
+    sairQuandoQuiser,
+    conviteIndisponivel,
   ];
 }
