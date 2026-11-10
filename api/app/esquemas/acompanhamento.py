@@ -9,7 +9,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class EstadoDoAcompanhamento(BaseModel):
@@ -49,11 +49,22 @@ class ConviteCriado(BaseModel):
     link: str | None = None
 
 
+#: RN-188 — o que o link do e-mail leva antes do token. O token (`token_urlsafe`) nunca tem ".".
+MARCA_DO_EMAIL = "e."
+
+
 class PedidoSobreConvite(BaseModel):
     """O convite que a pessoa abriu: pelo link (token) ou pela notificação (id)."""
 
     token: str | None = None
     convite_id: uuid.UUID | None = None
+
+    @field_validator("token")
+    @classmethod
+    def _sem_a_marca_do_email(cls, token: str | None) -> str | None:
+        """RN-188 — o link do e-mail leva `e.` antes do token, para o app saber, antes do login,
+        que o convite veio por e-mail (`49c`). O app e a página repassam o fragmento como veio."""
+        return token.removeprefix(MARCA_DO_EMAIL) if token else token
 
 
 class PreviaDoConvite(BaseModel):

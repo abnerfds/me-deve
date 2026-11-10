@@ -599,7 +599,10 @@ o da redefinição de senha. Vale 7 dias e é de uso único. Cada devedor tem no
 aberto: gerar outro invalida o anterior, e desvincular também. Como o servidor não guarda o
 token, reenviar o e-mail ou compartilhar de novo gera um token novo, com a **mesma** validade, e o
 link anterior para de funcionar onde quer que esteja (`47e`). O token viaja no **fragmento** da URL
-(`#`), que não chega ao servidor nem ao log do nginx.
+(`#`), que não chega ao servidor nem ao log do nginx. O link do e-mail leva `e.` antes do token,
+para o app saber, antes do login, que o convite veio por e-mail (`49c`); a API aceita o token com
+ou sem a marca. Na página do link (`/convite`), o botão abre o app com o token no caminho
+(`/convite/<token>`), porque a URL `intent://` usa o `#` para si.
 
 **RN-189** — antes de aceitar, a pessoa vê só o nome da conta de quem convidou e quantas dívidas
 são; nem o e-mail nem a notificação trazem valor, porque um e-mail digitado errado chega a um

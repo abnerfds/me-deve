@@ -64,6 +64,12 @@ class Configuracoes(BaseSettings):
     resend_remetente: str = "Me Deve <ola@medeve.atoslogos.com>"
     url_do_app: str = "https://medeve.atoslogos.com"
 
+    #: App Links do convite (`49a`): as digitais SHA-256 dos certificados que assinam o app,
+    #: separadas por vírgula. A que vale para quem instala pela loja é a da **chave de assinatura
+    #: do Play** (Console → Integridade do app), não a da chave de upload. Vazio, o Android não
+    #: verifica o domínio e o link abre no navegador, na página `/convite`.
+    assetlinks_sha256: str = ""
+
     #: Os IPs dos proxies que podem falar por outra origem (RN-165).
     #:
     #: Vazio de propósito: sem proxy declarado, `X-Forwarded-For` é ignorado. Aceitá-lo de

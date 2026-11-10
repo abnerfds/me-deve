@@ -21,6 +21,25 @@ rotas = APIRouter(tags=["acompanhamento"])
 _SEM_CORPO = status.HTTP_204_NO_CONTENT
 
 
+@rotas.get("/.well-known/assetlinks.json", include_in_schema=False)
+async def ligacoes_do_app(cfg: Config) -> list[dict[str, object]]:
+    """`49a` — o Android confere aqui que o app pode abrir `medeve.atoslogos.com/convite` direto
+    (App Links, `autoVerify`). Sem digital configurada, a lista vai vazia e o link abre a página."""
+    digitais = [d.strip() for d in cfg.assetlinks_sha256.split(",") if d.strip()]
+    if not digitais:
+        return []
+    return [
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "android_app",
+                "package_name": "br.com.medeve.app",
+                "sha256_cert_fingerprints": digitais,
+            },
+        }
+    ]
+
+
 @rotas.get("/devedores/{devedor_id}/acompanhamento")
 async def ler_acompanhamento(
     devedor_id: uuid.UUID, sessao: Sessao, usuario: UsuarioAtual, relogio: Agora

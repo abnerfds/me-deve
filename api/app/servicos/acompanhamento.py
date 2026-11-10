@@ -234,7 +234,8 @@ async def _emitir(
     try:
         await correio.enviar_convite(
             email,
-            link,
+            # RN-188 — a marca diz ao app, antes do login, que o convite veio por e-mail (`49c`).
+            f"{cfg.url_do_app}/convite#{esquemas.MARCA_DO_EMAIL}{token}",
             nome_quem_convidou=dono.nome,
             vale_ate=vale_ate.strftime("%d/%m"),
             empresa=await sessao.get(tabelas.Empresa, 1),

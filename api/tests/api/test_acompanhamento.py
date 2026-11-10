@@ -390,6 +390,8 @@ async def test_convite_por_email_so_serve_a_conta_daquele_email(
     devedor = await _divida(cliente, marina)
     await _convidar(cliente, marina, devedor["id"], email="carlos.h@gmail.com")
     token = _token(correio.convites[-1][1])
+    # RN-188 — o link do e-mail leva a marca `e.`, e a API aceita o token com ela.
+    assert token.startswith("e.") and "." not in token[2:]
 
     await _indisponivel(cliente, zeca, "/convites/aceitar", token=token)
     await _aceitar(cliente, carlos, token=token)
