@@ -274,7 +274,7 @@ class TelaDasNotificacoes extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icones.lembretes.desenho, size: 48, color: cores.acao),
+          Icon(Icones.notificacoes.desenho, size: 48, color: cores.acao),
           const SizedBox(height: 10),
           Text('Nenhuma notificação', style: Tipos.tituloSecao, textAlign: TextAlign.center),
           const SizedBox(height: 10),
@@ -600,6 +600,19 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
     if (await widget.aoReenviar() && mounted) setState(_contar);
   }
 
+  /// O botão fica ligado, como no desenho. Com menos de 6 números o código está errado, e isso
+  /// se diz aqui: mandado, ele gastaria uma das 5 tentativas (RN-190).
+  String? _incompleto;
+
+  void _enviar(String digitos) {
+    if (digitos.length < 6) {
+      setState(() => _incompleto = 'Código errado. Confira e tente de novo.');
+      return;
+    }
+    setState(() => _incompleto = null);
+    widget.aoConfirmar(digitos);
+  }
+
   @override
   void dispose() {
     _relogio?.cancel();
@@ -612,7 +625,6 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
   Widget build(BuildContext context) {
     final cores = context.cores;
     final digitos = _codigo.text;
-    final completo = digitos.length == 6;
     final minutos = _faltam ~/ 60;
     final segundos = (_faltam % 60).toString().padLeft(2, '0');
     return Scaffold(
@@ -664,6 +676,8 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                       Positioned.fill(
                         child: Opacity(
                           opacity: 0,
+                          // Invisível, mas é ele que o TalkBack encontra e foca.
+                          alwaysIncludeSemantics: true,
                           child: TextField(
                             controller: _codigo,
                             focusNode: _foco,
@@ -677,15 +691,13 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                               labelText: 'Código de 6 números',
                               border: InputBorder.none,
                             ),
-                            onSubmitted: (_) {
-                              if (completo) widget.aoConfirmar(digitos);
-                            },
+                            onSubmitted: (_) => _enviar(digitos),
                           ),
                         ),
                       ),
                     ],
                   ),
-                  if (widget.erro case final erro?) ...[
+                  if (_incompleto ?? widget.erro case final erro?) ...[
                     const SizedBox(height: Medidas.espaco8),
                     Text(erro, style: Tipos.erroDeCampo.copyWith(color: cores.destrutiva)),
                   ],
@@ -695,7 +707,7 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                     altura: 54,
                     rotuloForte: true,
                     carregando: widget.confirmando,
-                    aoTocar: completo ? () => widget.aoConfirmar(digitos) : null,
+                    aoTocar: () => _enviar(digitos),
                   ),
                   const SizedBox(height: Medidas.espaco8),
                   Center(

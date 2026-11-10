@@ -1963,3 +1963,34 @@ Prompt único da Fatia 2 respondido na versão `1794341816-5ab7`: `49b` é a `8c
 em cima e "Trocar de conta" como botão de texto; os ícones da página no tamanho cheio (18 e 22).
 - [ ] AN119 [desenho] `49f` diz "Pelo menos 6 caracteres"; a regra do app (decisão do dono em
   2026-10-17) é 8, e o app mantém 8.
+
+### Fatia 3 do acompanhamento (`48a`–`48e`), revisão única (2026-11-10)
+
+Corrigidos no mesmo commit: o sino de contorno (`Icones.notificacoes`), o ponto âmbar com 9 e a
+borda de 2 por fora, "Confirmar e-mail" ligado como no desenho (com menos de 6 números o erro
+aparece sem ir à API, que gastaria uma das 5 tentativas), e o campo do código visível ao TalkBack.
+
+- [ ] AN120 [BAIXA] Rótulo dos primários de 48 ("Ver convite", "Confirmar e-mail" do `48c`) em
+  17/700; o desenho pede 16/800.
+- [ ] AN121 [BAIXA] `48b`: falta o gap de 12 entre as linhas de "Antes" e de "ANTES" à primeira
+  linha (4 no app); o ponto do cartão a 8 do texto (12 no desenho).
+- [ ] AN122 [BAIXA] O cabeçalho das Notificações e do `48d` desce 4 (alvo de 48 contra disco de
+  40); `48c` 4 mais alto (entrelinha do título); cartão pendente 3 mais alto (data com 1,3);
+  caixas do código com 60 (o desenho soma a borda: 63); o reenvio a 26 do botão (19).
+- [ ] AN123 [MÉDIA] Voltar do `48d` com a confirmação no ar: o servidor confirma, o `48b` não
+  relê, e o `48c` reabre um `48d` que não mandou código ("Esse código expirou").
+- [ ] AN124 [MÉDIA] Voltar do `48d` e tocar "Confirmar e-mail" antes de 1 minuto: "Espere um
+  pouco…" e o `48d` não abre, embora o código anterior valha; depois de 1 minuto, um código novo
+  derruba o anterior e gasta 1 dos 5 do dia.
+- [ ] AN125 [MÉDIA] Sem o perfil, `48c`/`48d` mostram o e-mail vazio ("pelo seu e-mail, ."); o
+  `47c` já relê o perfil antes de abrir.
+- [ ] AN126 [MÉDIA, gate] Nada mede o ponto do sino apagar na volta: trocar o `_abrir` por um
+  `push` sem recriar o Início, ou o rótulo "com convite novo" sempre, fica verde.
+- [ ] AN127 [MÉDIA] Em 360×640 com fonte 1,3× e o teclado aberto, o botão e o erro do `48d`
+  ficam atrás do teclado.
+- [ ] AN128 [BAIXA] Colar com dígitos já digitados soma ("48" + "481999" = "484819").
+- [ ] AN129 [BAIXA] Corrida do ponto: o `GET /notificacoes` do Início pode chegar antes do
+  `POST /notificacoes/vistas`; e o ponto não se relê quando o app volta do segundo plano.
+- [ ] AN130 [BAIXA] A `49d` aberta pelo `48b`: "Ir pro Início" volta ao `48b`, e "Trocar de
+  conta" não ajuda num convite do próprio e-mail. `_falhou` sem guarda de `mounted`.
+- [ ] AN131 [BAIXA] Sem `autofillHints: [AutofillHints.oneTimeCode]` no campo do código.

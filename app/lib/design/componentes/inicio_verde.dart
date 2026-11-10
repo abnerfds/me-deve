@@ -88,14 +88,15 @@ class _SinoNoVerde extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Icon(Icones.lembretes.desenho, size: 22, color: CoresDaMarca.apoioSobreVerde),
+          Icon(Icones.notificacoes.desenho, size: 22, color: CoresDaMarca.apoioSobreVerde),
           if (novas > 0)
+            // 9 de âmbar com a borda de 2 por fora, como no desenho: 13 ao todo.
             Positioned(
-              top: -2,
-              right: -2,
+              top: -4,
+              right: -4,
               child: Container(
-                width: 9,
-                height: 9,
+                width: 13,
+                height: 13,
                 decoration: BoxDecoration(
                   color: CoresDaMarca.pontoDoSino,
                   shape: BoxShape.circle,

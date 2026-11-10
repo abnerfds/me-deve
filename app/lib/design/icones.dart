@@ -70,6 +70,9 @@ abstract final class Icones {
   static const email = Icone(Icons.mail_outline_rounded, 'E-mail');
   static const informacao = Icone(Icons.info_outline_rounded, 'Informação');
   static const sairQuandoQuiser = Icone(Icons.logout_rounded, 'Sair');
+
+  /// `48a`/`48e` — o sino de contorno, como a lupa ao lado. O cheio é o de [lembretes].
+  static const notificacoes = Icone(Icons.notifications_none_rounded, 'Notificações');
   static const conviteIndisponivel = Icone(Icons.link_off_rounded, 'Convite indisponível');
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
   static const pessoas = Icone(Icons.groups_rounded, 'Devedores');
@@ -121,5 +124,6 @@ abstract final class Icones {
     informacao,
     sairQuandoQuiser,
     conviteIndisponivel,
+    notificacoes,
   ];
 }

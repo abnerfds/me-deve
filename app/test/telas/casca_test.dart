@@ -1979,9 +1979,12 @@ void main() {
       expect(find.textContaining('Reenviar em 1:00'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '12a34');
       await tester.pump();
-      // Cinco números: o botão espera o sexto.
+      // O TalkBack acha o campo invisível por baixo das caixas.
+      expect(find.bySemanticsLabel(RegExp('Código de 6 números')), findsOneWidget);
+      // Cinco números: o erro aparece, e nada vai à API (gastaria uma das 5 tentativas).
       await tester.tap(find.text('Confirmar e-mail'));
       await tester.pump();
+      expect(find.text('Código errado. Confira e tente de novo.'), findsOneWidget);
       expect(api.chamadas, isNot(contains('POST /conta/email/confirmar')));
 
       await tester.enterText(find.byType(TextField), '481999');
