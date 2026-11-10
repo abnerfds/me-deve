@@ -2034,3 +2034,10 @@ Corrigidos no mesmo commit:
   devo" (o desenho a mostra sem dizer o que ela busca). `50f` sem a contagem de pagamentos que o
   `50i` mostra. O menu ⋯ do `50b` sem artboard.
 - [ ] AN139 [BAIXA] Os goldens de "Eu devo" saem sem o Téo na barra, e o `50c` não tem golden.
+
+**Fatia 4 verificada em 2026-11-10 no emulador `medeve34`** (o A25 estava desconectado) contra a
+API local: B entra, troca para "Eu devo" e vê "Marina Alves", o nome da conta, e não o apelido
+"Carlos do bar"; o detalhe sem a observação, com "Peguei R$ 450,00 em 02/06" e o "sobrou"
+batendo com os pagamentos; A para de compartilhar com o `50b` aberto, e voltar ao app vira `50h`;
+"Eu devo" mostra a faixa do fim antes do vazio; religado, B para de acompanhar pelo ⋯ (`50c`), e
+A passa a ver "Carlos Henrique Souza" no fim do vínculo. **Falta repetir no A25.**
