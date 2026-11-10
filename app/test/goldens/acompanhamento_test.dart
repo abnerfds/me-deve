@@ -6,9 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/componentes/onboarding.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/telas/acompanhamento/tela_do_convite.dart';
+import 'package:medeve/telas/notificacoes/fluxo_notificacoes.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
 import 'package:medeve/telas/onboarding/passos.dart';
-import 'package:medeve_api/api.dart' show PreviaDoConvite;
+import 'package:medeve_api/api.dart' show ConviteRecebido, Notificacoes, PreviaDoConvite;
 import 'package:medeve/telas/acompanhamento/sheets_do_convite.dart' hide PreviaDoConvite;
 
 import '../apoio/fontes.dart';
@@ -174,6 +175,78 @@ void main() {
         aoTrocarDeConta: () {},
       ),
       '49d-convite-indisponivel',
+    );
+  });
+
+  final hoje = DateTime(2026, 11, 9);
+  String dia(DateTime d) => '${d.toUtc().day.toString().padLeft(2, '0')}/${d.toUtc().month}';
+  TelaDasNotificacoes notificacoes(Notificacoes lidas) => TelaDasNotificacoes(
+    lidas: lidas,
+    email: 'carlos.h@gmail.com',
+    hoje: hoje,
+    dia: dia,
+    aoVoltar: () {},
+    aoConfirmarEmail: () {},
+    aoVerConvite: (_) {},
+  );
+  ConviteRecebido recebido(String quem, String estado, DateTime resolvido) => ConviteRecebido(
+    id: quem,
+    quemConvidou: quem,
+    criadoEm: DateTime.utc(2026, 11, 9, 13),
+    valeAte: DateTime.utc(2026, 11, 16, 13),
+    estado: estado,
+    resolvidoEm: resolvido,
+  );
+
+  testWidgets('48b — notificações com convite', (tester) async {
+    await retratar(
+      tester,
+      notificacoes(
+        Notificacoes(
+          emailConfirmado: true,
+          novas: 1,
+          convites: [
+            recebido('Marina Alves', 'pendente', DateTime.utc(2026, 11, 9)),
+            recebido('Bianca Andrade', 'aceito', DateTime.utc(2026, 11, 2, 13)),
+            recebido('Tio Zé', 'expirou', DateTime.utc(2026, 10, 21, 13)),
+          ],
+        ),
+      ),
+      '48b-notificacoes',
+    );
+  });
+
+  testWidgets('48c — o e-mail ainda não confirmado', (tester) async {
+    await retratar(
+      tester,
+      notificacoes(Notificacoes(emailConfirmado: false, novas: 0, convites: [])),
+      '48c-confirmar-email',
+    );
+  });
+
+  testWidgets('48d — o código', (tester) async {
+    await retratar(
+      tester,
+      TelaDoCodigo(
+        email: 'carlos.h@gmail.com',
+        aoConfirmar: (_) {},
+        aoReenviar: () async => true,
+        aoVoltar: () {},
+      ),
+      '48d-codigo',
+      antes: (t) async {
+        await t.enterText(find.byType(TextField), '4819');
+        await t.pump(const Duration(seconds: 18));
+      },
+      animado: true,
+    );
+  });
+
+  testWidgets('48e — notificações vazia', (tester) async {
+    await retratar(
+      tester,
+      notificacoes(Notificacoes(emailConfirmado: true, novas: 0, convites: [])),
+      '48e-notificacoes-vazia',
     );
   });
 }

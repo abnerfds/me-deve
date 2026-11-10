@@ -21,6 +21,7 @@ void main() {
     PaginaDeDevedores? pagina,
     bool anuncio = false,
     String filtro = '',
+    int notificacoesNovas = 0,
   }) => TelaInicio(
     hoje: hojeDoRetratoVerde,
     estado: estado,
@@ -30,6 +31,9 @@ void main() {
     filtro: filtro,
     aoFiltrar: (_) {},
     aoBuscar: () {},
+    // `48a` — o sino está em todo Início do app.
+    aoNotificacoes: () {},
+    notificacoesNovas: notificacoesNovas,
     aoAbrirDevedor: (_) {},
     aoNovaDivida: () {},
     aoAbrirQuitados: () {},
@@ -44,6 +48,9 @@ void main() {
   });
   testWidgets('37b — Início verde, claro', (tester) async {
     await retratar(tester, tela(), '37b-inicio');
+  });
+  testWidgets('48a — o sino com o ponto âmbar', (tester) async {
+    await retratar(tester, tela(notificacoesNovas: 1), '48a-sino');
   });
 
   final pares = <(String, String, String, TelaInicio Function())>[

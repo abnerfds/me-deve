@@ -17,6 +17,7 @@ import 'ajustes/fluxo_ajustes.dart';
 import 'dividas/fluxo_detalhe.dart';
 import 'dividas/fluxo_nova_divida.dart';
 import 'inicio/fluxo_inicio.dart';
+import 'notificacoes/fluxo_notificacoes.dart';
 import 'pro/fluxo_pro.dart';
 import 'quitados/fluxo_quitados.dart';
 import 'resumo/fluxo_resumo.dart';
@@ -192,6 +193,14 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
         filtroInicial: filtroDoInicio,
         aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
         aoNovaDivida: () => unawaited(_abrirNovaDivida()),
+        aoAbrirNotificacoes: () => unawaited(
+          _abrir(
+            FluxoDasNotificacoes(
+              hoje: _hoje,
+              aoTrocarDeConta: () => unawaited(sairDaConta(ref, widget.aoSairDaConta)),
+            ),
+          ),
+        ),
         aoAbrirQuitados: () => unawaited(
           _abrir(
             FluxoDeQuitados(

@@ -306,6 +306,9 @@ abstract final class CoresDaMarca {
 
   /// O ponto do selo "md" (`t31`).
   static const pontoDoSelo = Color(0xFF6FCB80);
+
+  /// `48a` — o ponto âmbar do sino: aviso, não atraso (vermelho só é atraso).
+  static const pontoDoSino = Color(0xFFFDD663);
 }
 
 /// A paleta desta tela.

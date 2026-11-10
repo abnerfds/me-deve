@@ -246,6 +246,15 @@ abstract final class Tipos {
     height: 1.2,
   );
 
+  /// 15/1,4 — "Marina Alves te convidou pra acompanhar o que você deve." (`48b`).
+  static final textoDaNotificacao = _base.copyWith(fontSize: 15, height: 1.4);
+
+  /// 16/800 — "Confirme seu e-mail pra receber convites aqui" (`48c`).
+  static final tituloDoAvisoDeEmail = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w800);
+
+  /// 26/800 — cada número do código, nas seis caixas (`48d`).
+  static final digitoDoCodigo = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w800);
+
   /// 26/800 — a inicial de quem convidou, no disco de 64 (`49a`).
   static final inicialDoConvite = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w800);
 

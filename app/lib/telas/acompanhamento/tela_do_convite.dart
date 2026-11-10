@@ -25,13 +25,19 @@ import '../../estado/provedores.dart';
 /// cinco motivos (RN-191).
 class FluxoDoConvite extends ConsumerStatefulWidget {
   const FluxoDoConvite({
-    required this.convite,
     required this.hoje,
     required this.aoTrocarDeConta,
+    this.convite,
+    this.conviteId,
     super.key,
-  });
+  }) : assert((convite == null) != (conviteId == null), 'pelo link ou pela notificação');
 
-  final ConviteAberto convite;
+  /// Aberto por um link: o convite guardado no cofre (`t49`).
+  final ConviteAberto? convite;
+
+  /// Aberto pelo cartão de `48b`: o id basta, porque a notificação só existe para quem provou o
+  /// e-mail (RN-190). Daqui, o cofre não é mexido — o convite de link que estiver lá é outro.
+  final String? conviteId;
   final DateTime hoje;
 
   /// `49d` — "Trocar de conta": sai, e o convite continua guardado para a conta certa.
@@ -52,7 +58,13 @@ class _FluxoDoConviteState extends ConsumerState<FluxoDoConvite> {
   /// mandaria a recusa de um convite que acabou de ser usado.
   bool _decidindo = false;
 
-  PedidoSobreConvite get _pedido => PedidoSobreConvite(token: widget.convite.token);
+  PedidoSobreConvite get _pedido =>
+      PedidoSobreConvite(token: widget.convite?.token, conviteId: widget.conviteId);
+
+  /// Só o convite que veio por link mora no cofre.
+  Future<void> _esquecerDoCofre() async {
+    if (widget.convite != null) await ref.read(conviteProvider.notifier).esquecer();
+  }
 
   @override
   void initState() {
@@ -108,7 +120,7 @@ class _FluxoDoConviteState extends ConsumerState<FluxoDoConvite> {
         ref,
         () => ref.read(acompanhamentoApiProvider).aceitarConvite(_pedido),
       );
-      await ref.read(conviteProvider.notifier).esquecer();
+      await _esquecerDoCofre();
       if (!mounted) return;
       // ponytail: o "Eu devo" (`50b`) entra na Fatia 4; até lá, o aceite volta ao Início.
       _sair('Agora você acompanha ${aceito?.nome ?? _previa!.quemConvidou}');
@@ -128,9 +140,10 @@ class _FluxoDoConviteState extends ConsumerState<FluxoDoConvite> {
     _decidindo = true;
     try {
       await chamarApi(ref, () => ref.read(acompanhamentoApiProvider).recusarConvite(_pedido));
-      await ref.read(conviteProvider.notifier).esquecer();
+      await _esquecerDoCofre();
       if (!mounted) return;
-      _sair('Convite recusado');
+      // Vindo de Notificações, volta para lá sem aviso: o cartão é que vira "Você recusou".
+      _sair(widget.conviteId == null ? 'Convite recusado' : null);
     } catch (bruto) {
       _decidindo = false;
       if (!mounted) return;
@@ -152,7 +165,7 @@ class _FluxoDoConviteState extends ConsumerState<FluxoDoConvite> {
     // não passa por aqui: sair recria o navegador.
     return PopScope(
       onPopInvokedWithResult: (saiu, _) {
-        if (saiu) unawaited(ref.read(conviteProvider.notifier).esquecer());
+        if (saiu) unawaited(_esquecerDoCofre());
       },
       child: _tela(nomeDaConta),
     );

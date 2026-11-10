@@ -1502,7 +1502,11 @@ void main() {
       await tester.tap(find.text(r'R$ 985.931,25 atrasados com 3 pessoas'));
       await tester.pumpAndSettle();
 
-      expect(api.chamadas.last, 'GET /devedores?filtro=atrasados');
+      // O sino lê `GET /notificacoes` junto: o que importa é a última leitura da lista.
+      expect(
+        api.chamadas.lastWhere((c) => c.startsWith('GET /devedores')),
+        'GET /devedores?filtro=atrasados',
+      );
       expect(find.text('Recebi em outubro'), findsNothing);
 
       // O filtro não fica salvo (`39c`): de volta ao Início por outra aba, a lista é "Todos".
@@ -1510,7 +1514,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Início'));
       await tester.pumpAndSettle();
-      expect(api.chamadas.last, 'GET /devedores');
+      // O sino lê `GET /notificacoes` junto: o que importa é a última leitura da lista.
+      expect(api.chamadas.lastWhere((c) => c.startsWith('GET /devedores')), 'GET /devedores');
     });
   });
 
@@ -1778,6 +1783,289 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Aceitar e ver as dívidas'), findsOneWidget);
       expect(aberto.api.chamadas.where((c) => c == 'POST /convites/previa'), hasLength(1));
+    });
+  });
+
+  group('`48a`–`48e` — o sino, as notificações e a prova do e-mail', () {
+    const recusa = {'mensagem': 'Algo deu errado.'};
+    Map<String, dynamic> convite(String id, String quem, String estado, {String? resolvido}) => {
+      'id': id,
+      'quem_convidou': quem,
+      'criado_em': '2026-08-27T13:00:00Z',
+      'vale_ate': '2026-09-03T13:00:00Z',
+      'estado': estado,
+      'resolvido_em': resolvido,
+    };
+    Map<String, dynamic> lidas({bool confirmado = true, int novas = 0, List<Object>? convites}) => {
+      'email_confirmado': confirmado,
+      'novas': novas,
+      'convites': convites ?? <Object>[],
+    };
+    final todos = [
+      convite('c-1', 'Marina Alves', 'pendente'),
+      convite('c-2', 'Bianca Andrade', 'aceito', resolvido: '2026-08-02T13:00:00Z'),
+      convite('c-3', 'Tio Zé', 'expirou'),
+      convite('c-4', 'Léo', 'recusado', resolvido: '2026-08-10T13:00:00Z'),
+      convite('c-5', 'Duda', 'indisponivel', resolvido: '2026-08-11T13:00:00Z'),
+      {...convite('c-6', 'Rafa', 'pendente'), 'criado_em': '2026-08-20T13:00:00Z'},
+    ];
+
+    Future<({ApiDeTeste api, CofreEmMemoria cofre})> abrirSino(
+      WidgetTester tester,
+      void Function(ApiDeTeste api) roteiro, {
+      int novas = 1,
+    }) async {
+      usarFrameDoDesign(tester);
+      final api = apiComInicio()..responder('GET /notificacoes', 200, lidas(novas: novas));
+      roteiro(api);
+      final montado = montar(api);
+      _saidasDoUltimo = montado.saidas;
+      await tester.pumpWidget(montado.arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Notificações')));
+      await tester.pumpAndSettle();
+      return (api: api, cofre: montado.cofre);
+    }
+
+    testWidgets('`48a` — o ponto âmbar só com convite novo', (tester) async {
+      usarFrameDoDesign(tester);
+      final comNovo = apiComInicio()..responder('GET /notificacoes', 200, lidas(novas: 1));
+      await tester.pumpWidget(montar(comNovo).arvore);
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Notificações, com convite novo'), findsOneWidget);
+    });
+
+    testWidgets('`48b` — novos em cima, o histórico em "Antes", e o ponto marcado como visto', (
+      tester,
+    ) async {
+      final aberto = await abrirSino(
+        tester,
+        (api) => api
+          ..responder('GET /notificacoes', 200, lidas(novas: 1, convites: todos))
+          ..responderVazio('POST /notificacoes/vistas', 204),
+      );
+      expect(find.text('NOVOS'), findsOneWidget);
+      expect(find.text('Hoje · vale até 03/09'), findsOneWidget);
+      expect(find.text('20/08 · vale até 03/09'), findsOneWidget);
+      expect(find.text('ANTES'), findsOneWidget);
+      expect(find.text('Você aceitou · 02/08'), findsOneWidget);
+      expect(find.text('Expirou · 03/09'), findsOneWidget);
+      expect(find.text('Você recusou · 10/08'), findsOneWidget);
+      expect(find.text('Não está mais disponível · 11/08'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Por enquanto, só convites aparecem aqui.'), 200);
+      expect(find.text('Por enquanto, só convites aparecem aqui.'), findsOneWidget);
+      // Sem valor nem quantidade: só quem convidou.
+      expect(find.textContaining('R\$'), findsNothing);
+      expect(aberto.api.chamadas, contains('POST /notificacoes/vistas'));
+    });
+
+    testWidgets('`48b` — "Ver convite" abre a `49a` pelo id; recusar volta sem aviso e relê', (
+      tester,
+    ) async {
+      final aberto = await abrirSino(
+        tester,
+        (api) => api
+          ..responder('GET /notificacoes', 200, lidas(novas: 1, convites: [todos.first]))
+          ..responder('POST /notificacoes/vistas', 500, recusa)
+          ..responder('POST /convites/previa', 200, {
+            'quem_convidou': 'Marina Alves',
+            'quantidade_de_dividas': 2,
+            'ja_acompanha': false,
+            'vale_ate': '2026-09-03T13:00:00Z',
+          })
+          ..responderVazio('POST /convites/recusar', 204),
+      );
+      // Um convite de link guardado: abrir pela notificação não mexe nele.
+      await aberto.cofre.gravar('convite_aberto', 'AAAAAAAAAAAAAAAAAAAAAAAA');
+      final leituras = aberto.api.chamadas.where((c) => c == 'GET /notificacoes').length;
+      await tester.tap(find.text('Ver convite'));
+      await tester.pumpAndSettle();
+      expect(aberto.api.corpos.last, {'token': null, 'convite_id': 'c-1'});
+      await tester.tap(find.text('Recusar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Convite recusado'), findsNothing);
+      expect(find.text('NOVOS'), findsOneWidget);
+      expect(aberto.api.chamadas.where((c) => c == 'GET /notificacoes').length, leituras + 1);
+      expect(await aberto.cofre.ler('convite_aberto'), 'AAAAAAAAAAAAAAAAAAAAAAAA');
+    });
+
+    testWidgets('`48b` → `49d` — "Trocar de conta" também sai daqui', (tester) async {
+      usarFrameDoDesign(tester);
+      var saiu = false;
+      final api = apiComInicio()
+        ..responder('GET /notificacoes', 200, lidas(novas: 1, convites: [todos.first]))
+        ..responderVazio('POST /notificacoes/vistas', 204)
+        ..responder('POST /convites/previa', 422, {
+          'mensagem': 'Este convite não está mais disponível',
+          'campo': 'convite',
+          'regra': 'RN-191',
+        })
+        ..responderVazio('POST /auth/sair', 204);
+      await tester.pumpWidget(montar(api, aoSair: () => saiu = true).arvore);
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Notificações')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver convite'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Trocar de conta'));
+      await tester.pumpAndSettle();
+      expect(saiu, isTrue);
+    });
+
+    testWidgets('`48e` — vazia, e o voltar leva ao Início', (tester) async {
+      await abrirSino(
+        tester,
+        (api) => api
+          ..responder('GET /notificacoes', 200, lidas())
+          ..responderVazio('POST /notificacoes/vistas', 204),
+        novas: 0,
+      );
+      expect(find.text('Nenhuma notificação'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quem me deve'), findsOneWidget);
+    });
+
+    testWidgets('`48b` — sem rede, a tela de erro; tentar de novo e o suporte', (tester) async {
+      await abrirSino(
+        tester,
+        (api) => api
+          ..responder('GET /notificacoes', 500, recusa)
+          ..responder('GET /notificacoes', 500, recusa)
+          ..responder('GET /notificacoes', 200, lidas())
+          ..responderVazio('POST /notificacoes/vistas', 204),
+      );
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Falar com o suporte'));
+      await tester.pumpAndSettle();
+      expect(_saidasDoUltimo.enderecos, isNotEmpty);
+      await tester.tap(find.text('Tentar de novo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nenhuma notificação'), findsOneWidget);
+    });
+
+    Future<ApiDeTeste> abrirCodigo(WidgetTester tester, void Function(ApiDeTeste) roteiro) async {
+      final aberto = await abrirSino(tester, (api) {
+        api
+          ..responder('GET /notificacoes', 200, lidas(confirmado: false))
+          ..responderVazio('POST /notificacoes/vistas', 204)
+          ..responderVazio('POST /conta/email/codigo', 204);
+        roteiro(api);
+      }, novas: 0);
+      expect(find.text('Confirme seu e-mail pra receber convites aqui'), findsOneWidget);
+      expect(
+        find.text('Os convites aparecem aqui depois que você confirmar o e-mail.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Digite o código'), findsOneWidget);
+      return aberto.api;
+    }
+
+    testWidgets('`48c`/`48d` — o código certo confirma e volta às notificações', (tester) async {
+      final api = await abrirCodigo(
+        tester,
+        (api) => api
+          ..responder('POST /conta/email/confirmar', 422, {
+            'mensagem': 'Código errado. Confira e tente de novo.',
+            'regra': 'RN-190',
+            'campo': 'codigo',
+          })
+          ..responderVazio('POST /conta/email/confirmar', 204)
+          ..responder('GET /notificacoes', 200, lidas()),
+      );
+      expect(find.textContaining('Reenviar em 1:00'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '12a34');
+      await tester.pump();
+      // Cinco números: o botão espera o sexto.
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pump();
+      expect(api.chamadas, isNot(contains('POST /conta/email/confirmar')));
+
+      await tester.enterText(find.byType(TextField), '481999');
+      await tester.pump();
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Código errado. Confira e tente de novo.'), findsOneWidget);
+
+      // O "enviar" do teclado faz o mesmo que o botão.
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(api.corpos.last, {'codigo': '481999'});
+      expect(find.text('E-mail confirmado'), findsOneWidget);
+      expect(find.text('Nenhuma notificação'), findsOneWidget);
+    });
+
+    testWidgets('`48d` — o reenvio espera um minuto, e a falha dele avisa', (tester) async {
+      final api = await abrirCodigo(
+        tester,
+        (api) => api
+          ..responder('POST /conta/email/codigo', 422, {
+            'mensagem': 'Espere um pouco antes de pedir outro código.',
+            'regra': 'RN-190',
+            'campo': 'codigo',
+          })
+          ..responderVazio('POST /conta/email/codigo', 204),
+      );
+      await tester.pump(const Duration(seconds: 59));
+      expect(find.textContaining('Reenviar em 0:01'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Não chegou? Reenviar o código'));
+      await tester.pumpAndSettle();
+      expect(find.text('Espere um pouco antes de pedir outro código.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Não chegou? Reenviar o código'));
+      await tester.pump();
+      expect(find.textContaining('Reenviar em 1:00'), findsOneWidget);
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(3));
+      // Voltar sem confirmar não relê nada.
+      final leituras = api.chamadas.where((c) => c == 'GET /notificacoes').length;
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      expect(api.chamadas.where((c) => c == 'GET /notificacoes'), hasLength(leituras));
+    });
+
+    testWidgets('`48c` — o pedido do código recusado avisa e fica', (tester) async {
+      await abrirSino(
+        tester,
+        (api) => api
+          ..responder('GET /notificacoes', 200, lidas(confirmado: false))
+          ..responderVazio('POST /notificacoes/vistas', 204)
+          ..responder('POST /conta/email/codigo', 422, {
+            'mensagem': 'Você já pediu códigos demais hoje. Amanhã dá pra pedir de novo.',
+            'regra': 'RN-190',
+            'campo': 'codigo',
+          }),
+        novas: 0,
+      );
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('códigos demais hoje'), findsOneWidget);
+      expect(find.text('Digite o código'), findsNothing);
+    });
+
+    testWidgets('`48d` — com a confirmação no ar, o "enviar" do teclado não manda de novo', (
+      tester,
+    ) async {
+      final api = await abrirCodigo(
+        tester,
+        (api) => api
+          ..responderVazio('POST /conta/email/confirmar', 204)
+          ..responder('GET /notificacoes', 200, lidas()),
+      );
+      await tester.enterText(find.byType(TextField), '481999');
+      await tester.pump();
+      final noAr = api.segurar('POST /conta/email/confirmar');
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      noAr.complete();
+      await tester.pumpAndSettle();
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/confirmar'), hasLength(1));
     });
   });
 

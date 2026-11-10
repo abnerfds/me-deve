@@ -125,7 +125,11 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: 267 → 277: a Fatia 2 (`49a`–`49d`). Os construtores `const` de `ConviteAberto`,
 #: `FaixaDoConvite`, `FluxoDoConvite`, `TelaDoConvite` e `TelaDoConviteIndisponivel`; e os cinco
 #: `if (!mounted) return;` da tela do convite, depois da prévia, do aceite e da recusa.
-TETO_DE_DISPENSAS = 277
+#:
+#: 277 → 288: a Fatia 3 (`48a`–`48e`). Os construtores `const` de `FluxoDasNotificacoes`,
+#: `TelaDasNotificacoes`, `FluxoDoCodigo` e `TelaDoCodigo`; os seis `if (!mounted) return;` das
+#: notificações e do código, depois da rede; e o do sino no Início, depois de ler as notificações.
+TETO_DE_DISPENSAS = 288
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:

@@ -73,6 +73,42 @@ class _BuscaNoVerde extends StatelessWidget {
   }
 }
 
+/// `48a` — o sino, com o ponto âmbar quando há convite que a pessoa ainda não viu.
+class _SinoNoVerde extends StatelessWidget {
+  const _SinoNoVerde({required this.aoTocar, required this.novas});
+
+  final VoidCallback aoTocar;
+  final int novas;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlvoDeToque(
+      aoTocar: aoTocar,
+      rotuloSemantico: novas > 0 ? 'Notificações, com convite novo' : 'Notificações',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(Icones.lembretes.desenho, size: 22, color: CoresDaMarca.apoioSobreVerde),
+          if (novas > 0)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: CoresDaMarca.pontoDoSino,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: CoresDaMarca.verde, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Uma célula do par embaixo do total: "Recebi", "Atrasado · 3 pessoas", "Vence primeiro".
 class CelulaDoTopo {
   const CelulaDoTopo(this.rotulo, this.valor);
@@ -120,12 +156,18 @@ class TopoVerdeDoInicio extends SliverPersistentHeaderDelegate {
     required this.totalFormatado,
     this.par = const [],
     this.aoBuscar,
+    this.aoNotificacoes,
+    this.notificacoesNovas = 0,
   });
 
   final MedidasDoTopoVerde medidas;
   final String totalFormatado;
   final List<CelulaDoTopo> par;
   final VoidCallback? aoBuscar;
+
+  /// `48a` — o sino, ao lado da lupa. Com convite novo, ganha o ponto âmbar.
+  final VoidCallback? aoNotificacoes;
+  final int notificacoesNovas;
 
   @override
   double get maxExtent => medidas.aberto;
@@ -195,6 +237,8 @@ class TopoVerdeDoInicio extends SliverPersistentHeaderDelegate {
                       ],
                     ),
                   ),
+                  if (aoNotificacoes != null)
+                    _SinoNoVerde(aoTocar: aoNotificacoes!, novas: notificacoesNovas),
                   if (aoBuscar != null) _BuscaNoVerde(aoTocar: aoBuscar!),
                 ],
               ),

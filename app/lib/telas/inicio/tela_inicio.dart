@@ -45,6 +45,8 @@ class TelaInicio extends StatefulWidget {
     this.filtro = '',
     this.aoFiltrar,
     this.aoBuscar,
+    this.aoNotificacoes,
+    this.notificacoesNovas = 0,
     this.busca = '',
     this.aoLimparBusca,
     super.key,
@@ -56,6 +58,10 @@ class TelaInicio extends StatefulWidget {
 
   /// Abre a busca do topo.
   final VoidCallback? aoBuscar;
+
+  /// `48a` — o sino do topo verde.
+  final VoidCallback? aoNotificacoes;
+  final int notificacoesNovas;
 
   /// O que está sendo procurado agora. Com busca ativa, a lista mostra o recorte e uma linha
   /// diz o que está filtrando — senão "nenhum resultado" se lê como "você não tem ninguém".
@@ -260,6 +266,8 @@ class _TelaInicioState extends State<TelaInicio> {
             totalFormatado: dados?.totalAbertoFormatado ?? 'R\$ 0,00',
             par: par,
             aoBuscar: widget.aoBuscar,
+            aoNotificacoes: widget.aoNotificacoes,
+            notificacoesNovas: widget.notificacoesNovas,
           ),
         ),
         SliverPersistentHeader(
