@@ -3,6 +3,7 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/inicio_verde.dart' show TrocaDasMetades;
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/telas/inicio/tela_inicio.dart';
 import 'package:medeve_api/api.dart';
@@ -34,6 +35,8 @@ void main() {
     // `48a` — o sino está em todo Início do app.
     aoNotificacoes: () {},
     notificacoesNovas: notificacoesNovas,
+    // `50a` — a troca "Me devem · Eu devo" está em todo Início do app.
+    troca: TrocaDasMetades(euDevo: false, aoTrocar: (_) {}),
     aoAbrirDevedor: (_) {},
     aoNovaDivida: () {},
     aoAbrirQuitados: () {},

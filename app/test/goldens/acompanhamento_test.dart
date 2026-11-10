@@ -7,9 +7,14 @@ import 'package:medeve/design/componentes/onboarding.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/telas/acompanhamento/tela_do_convite.dart';
 import 'package:medeve/telas/notificacoes/fluxo_notificacoes.dart';
+import 'package:medeve/telas/eu_devo/fluxo_eu_devo.dart';
+import 'package:medeve/design/componentes/inicio.dart';
+import 'package:medeve/design/componentes/inicio_verde.dart' show TrocaDasMetades;
+import '../apoio/fixtures.dart';
 import 'package:medeve/telas/onboarding/entrar.dart';
 import 'package:medeve/telas/onboarding/passos.dart';
-import 'package:medeve_api/api.dart' show ConviteRecebido, Notificacoes, PreviaDoConvite;
+import 'package:medeve_api/api.dart'
+    show Acompanhamentos, ConviteRecebido, Notificacoes, PreviaDoConvite, QuemEmprestou;
 import 'package:medeve/telas/acompanhamento/sheets_do_convite.dart' hide PreviaDoConvite;
 
 import '../apoio/fontes.dart';
@@ -247,6 +252,152 @@ void main() {
       tester,
       notificacoes(Notificacoes(emailConfirmado: true, novas: 0, convites: [])),
       '48e-notificacoes-vazia',
+    );
+  });
+
+  // ---- Fatia 4: "Eu devo" ----
+  final hojeDoEuDevo = DateTime(2026, 8, 27);
+  final marina = quemEmprestou(
+    status: 'atrasada',
+    diasDeAtraso: 86,
+    dividas: [
+      dividaAcompanhada(
+        id: 'm-1',
+        valor: 45000,
+        pago: 15000,
+        venceEm: '2026-06-02',
+        status: 'atrasada',
+        diasDeAtraso: 86,
+        pagamentos: [
+          pagamentoAcompanhado(5000, '2026-07-28'),
+          pagamentoAcompanhado(10000, '2026-07-12'),
+        ],
+      ),
+      dividaAcompanhada(id: 'm-2', valor: 18000, emprestadoEm: '2026-07-27'),
+      dividaAcompanhada(
+        id: 'm-4',
+        valor: 12000,
+        pago: 12000,
+        emprestadoEm: '2026-07-10',
+        status: 'quitada',
+        quitadaEm: '2026-08-10',
+        pagamentos: [pagamentoAcompanhado(12000, '2026-08-10')],
+      ),
+    ],
+  );
+  final bianca = quemEmprestou(
+    id: 'u-2',
+    nome: 'Bianca Andrade',
+    diasParaVencer: 11,
+    dividas: [dividaAcompanhada(id: 'b-1', valor: 20000, venceEm: '2026-09-07')],
+  );
+
+  /// A moldura de "Eu devo": o verde, a tela, e embaixo a faixa (sem Pro) e as abas.
+  Widget euDevo(Map<String, dynamic> lidos, {bool anuncio = false}) => Scaffold(
+    backgroundColor: CoresDaMarca.verde,
+    body: Column(
+      children: [
+        Expanded(
+          child: SafeArea(
+            bottom: false,
+            child: TelaEuDevo(
+              lidos: Acompanhamentos.fromJson(lidos)!,
+              hoje: hojeDoEuDevo,
+              troca: TrocaDasMetades(euDevo: true, aoTrocar: (_) {}),
+              aoNotificacoes: () {},
+              aoAbrirQuemEmprestou: (_) {},
+              aoAbrirQuitadas: () {},
+              aoDispensarAviso: (_) {},
+            ),
+          ),
+        ),
+        if (anuncio) const BannerDeAnuncio(),
+        BarraDeAbas(ativa: Aba.inicio, aoTrocar: (_) {}),
+      ],
+    ),
+  );
+
+  testWidgets('50a — Eu devo', (tester) async {
+    await retratar(tester, euDevo(acompanhamentos(quem: [marina, bianca])), '50a-eu-devo');
+  });
+
+  testWidgets('50j — Eu devo sem Pro, com o anúncio', (tester) async {
+    await retratar(
+      tester,
+      euDevo(acompanhamentos(quem: [marina, bianca]), anuncio: true),
+      '50j-eu-devo-com-anuncio',
+    );
+  });
+
+  testWidgets('50e — Eu devo vazio', (tester) async {
+    await retratar(tester, euDevo(acompanhamentos()), '50e-eu-devo-vazio');
+  });
+
+  testWidgets('50f — só quitadas', (tester) async {
+    final quitada = quemEmprestou(
+      nome: 'Bianca Andrade',
+      status: 'quitada',
+      dividas: [
+        dividaAcompanhada(
+          valor: 20000,
+          pago: 20000,
+          emprestadoEm: '2026-07-14',
+          status: 'quitada',
+          quitadaEm: '2026-08-05',
+        ),
+      ],
+    );
+    await retratar(tester, euDevo(acompanhamentos(quem: [quitada])), '50f-so-quitadas');
+  });
+
+  testWidgets('50g — o acompanhamento que acabou do outro lado', (tester) async {
+    await retratar(
+      tester,
+      euDevo(
+        acompanhamentos(
+          quem: [bianca],
+          avisos: [
+            {'id': 'a-1', 'nome': 'Marina Alves'},
+          ],
+        ),
+      ),
+      '50g-fim-do-outro-lado',
+    );
+  });
+
+  testWidgets('50b — o detalhe só para ver, com a dívida aberta', (tester) async {
+    await retratar(
+      tester,
+      TelaDoAcompanhado(
+        quem: QuemEmprestou.fromJson(marina),
+        hoje: hojeDoEuDevo,
+        aberta: 'm-1',
+        aoTocarDivida: (_) {},
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+      ),
+      '50b-detalhe-so-leitura',
+    );
+  });
+
+  testWidgets('50h — o detalhe quando o acompanhamento acaba', (tester) async {
+    await retratar(
+      tester,
+      TelaDoAcompanhamentoEncerrado(aoVoltar: () {}),
+      '50h-acompanhamento-encerrado',
+    );
+  });
+
+  testWidgets('50i — as quitadas de Eu devo', (tester) async {
+    await retratar(
+      tester,
+      TelaQuitadasDoEuDevo(
+        quemEmprestou: [QuemEmprestou.fromJson(marina)!],
+        hoje: hojeDoEuDevo,
+        aoAbrirQuemEmprestou: (_) {},
+        aoVoltar: () {},
+      ),
+      '50i-quitadas-eu-devo',
     );
   });
 }

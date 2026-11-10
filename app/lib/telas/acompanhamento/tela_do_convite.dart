@@ -29,8 +29,12 @@ class FluxoDoConvite extends ConsumerStatefulWidget {
     required this.aoTrocarDeConta,
     this.convite,
     this.conviteId,
+    this.aoAceito,
     super.key,
   }) : assert((convite == null) != (conviteId == null), 'pelo link ou pela notificação');
+
+  /// `49a` — "Aceitar" leva direto ao detalhe de quem emprestou em "Eu devo" (`50b`).
+  final ValueChanged<String>? aoAceito;
 
   /// Aberto por um link: o convite guardado no cofre (`t49`).
   final ConviteAberto? convite;
@@ -122,8 +126,8 @@ class _FluxoDoConviteState extends ConsumerState<FluxoDoConvite> {
       );
       await _esquecerDoCofre();
       if (!mounted) return;
-      // ponytail: o "Eu devo" (`50b`) entra na Fatia 4; até lá, o aceite volta ao Início.
       _sair('Agora você acompanha ${aceito?.nome ?? _previa!.quemConvidou}');
+      if (aceito != null) widget.aoAceito?.call(aceito.quemEmprestouId);
     } catch (bruto) {
       _decidindo = false;
       if (!mounted) return;

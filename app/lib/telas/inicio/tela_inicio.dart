@@ -47,6 +47,7 @@ class TelaInicio extends StatefulWidget {
     this.aoBuscar,
     this.aoNotificacoes,
     this.notificacoesNovas = 0,
+    this.troca,
     this.busca = '',
     this.aoLimparBusca,
     super.key,
@@ -62,6 +63,9 @@ class TelaInicio extends StatefulWidget {
   /// `48a` — o sino do topo verde.
   final VoidCallback? aoNotificacoes;
   final int notificacoesNovas;
+
+  /// `50a` — a troca "Me devem · Eu devo", no topo verde de todos os estados.
+  final Widget? troca;
 
   /// O que está sendo procurado agora. Com busca ativa, a lista mostra o recorte e uma linha
   /// diz o que está filtrando — senão "nenhum resultado" se lê como "você não tem ninguém".
@@ -224,9 +228,9 @@ class _TelaInicioState extends State<TelaInicio> {
 
   Widget _miolo(BuildContext context, {required bool contaNova}) {
     if (widget.estado == EstadoDoInicio.carregando) {
-      return const Column(
+      return Column(
         children: [
-          TopoVerdeParado(totalFormatado: '', carregando: true),
+          TopoVerdeParado(totalFormatado: '', carregando: true, troca: widget.troca),
           Expanded(child: _Carregando()),
         ],
       );
@@ -239,6 +243,7 @@ class _TelaInicioState extends State<TelaInicio> {
             frase: 'Quando alguém te dever, o total aparece aqui.',
             aoNotificacoes: widget.aoNotificacoes,
             notificacoesNovas: widget.notificacoesNovas,
+            troca: widget.troca,
           ),
           Expanded(
             child: FolhaVazia(aoAnotar: widget.aoNovaDivida, aoContarProTeo: widget.aoAbrirTeo),
@@ -264,12 +269,17 @@ class _TelaInicioState extends State<TelaInicio> {
         SliverPersistentHeader(
           pinned: true,
           delegate: TopoVerdeDoInicio(
-            medidas: MedidasDoTopoVerde(escala, comPar: par.isNotEmpty),
+            medidas: MedidasDoTopoVerde(
+              escala,
+              comPar: par.isNotEmpty,
+              comTroca: widget.troca != null,
+            ),
             totalFormatado: dados?.totalAbertoFormatado ?? 'R\$ 0,00',
             par: par,
             aoBuscar: widget.aoBuscar,
             aoNotificacoes: widget.aoNotificacoes,
             notificacoesNovas: widget.notificacoesNovas,
+            troca: widget.troca,
           ),
         ),
         SliverPersistentHeader(

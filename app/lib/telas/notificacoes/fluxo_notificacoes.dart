@@ -21,7 +21,15 @@ import '../acompanhamento/tela_do_convite.dart';
 
 /// `48b`, `48c` e `48e` — Notificações, aberta pelo sino. Nesta versão, só convites (RN-197).
 class FluxoDasNotificacoes extends ConsumerStatefulWidget {
-  const FluxoDasNotificacoes({required this.hoje, required this.aoTrocarDeConta, super.key});
+  const FluxoDasNotificacoes({
+    required this.hoje,
+    required this.aoTrocarDeConta,
+    this.aoAceito,
+    super.key,
+  });
+
+  /// `49a` → `50b`: aceito daqui, o detalhe de quem emprestou abre por cima.
+  final ValueChanged<String>? aoAceito;
 
   /// Injetado pela casca — a tela não lê o relógio (RN-061).
   final DateTime hoje;
@@ -102,6 +110,7 @@ class _FluxoDasNotificacoesState extends ConsumerState<FluxoDasNotificacoes> {
           conviteId: convite.id,
           hoje: widget.hoje,
           aoTrocarDeConta: widget.aoTrocarDeConta,
+          aoAceito: widget.aoAceito,
         ),
       ),
     );

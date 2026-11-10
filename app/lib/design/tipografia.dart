@@ -246,6 +246,27 @@ abstract final class Tipos {
     height: 1.2,
   );
 
+  /// 12/600 — "2 dívidas · falta pagar", embaixo do valor na linha de `50a`.
+  static final apoioDaFolha = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 40/800 — "3 dívidas", o herói de "Eu devo" (`50a`): conta dívidas, não soma dinheiro.
+  static final contagemDoEuDevo = _base.copyWith(
+    fontSize: 40,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.4,
+    height: 1.05,
+  );
+
+  /// 26/800/1,2 — "Tudo pago", "Nada pra acompanhar" (`50f`, `50e`).
+  static final fraseDoEuDevo = _base.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+  );
+
+  /// 14/700 — "1 atrasada · 2 em dia" no verde (`50a`).
+  static final contaSobreVerde = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
   /// 15/1,4 — "Marina Alves te convidou pra acompanhar o que você deve." (`48b`).
   static final textoDaNotificacao = _base.copyWith(fontSize: 15, height: 1.4);
 

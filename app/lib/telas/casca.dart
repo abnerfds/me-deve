@@ -7,14 +7,17 @@ import 'package:medeve_api/api.dart';
 import '../dados/convite.dart';
 import '../dados/lembretes.dart';
 import '../design/componentes/inicio.dart';
+import '../design/componentes/inicio_verde.dart' show TrocaDasMetades;
 import '../design/medidas.dart';
 import '../estado/chamada.dart';
 import '../estado/convite.dart';
+import '../estado/metade.dart';
 import '../estado/provedores.dart';
 import '../estado/vigia_de_compras.dart';
 import 'acompanhamento/tela_do_convite.dart';
 import 'ajustes/fluxo_ajustes.dart';
 import 'dividas/fluxo_detalhe.dart';
+import 'eu_devo/fluxo_eu_devo.dart';
 import 'dividas/fluxo_nova_divida.dart';
 import 'inicio/fluxo_inicio.dart';
 import 'notificacoes/fluxo_notificacoes.dart';
@@ -59,6 +62,8 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   void initState() {
     super.initState();
     unawaited(_carregarPerfil());
+    // `48a`/`50a` — a metade que a pessoa usou por último.
+    unawaited(ref.read(metadeProvider.notifier).carregar());
     // `49a` — o convite que chegou antes do login (ou com o app fechado) abre logo na entrada.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (ref.read(conviteProvider) case final convite?) unawaited(_abrirConvite(convite));
@@ -76,6 +81,7 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
         convite: convite,
         hoje: _hoje,
         aoTrocarDeConta: () => unawaited(sairDaConta(ref, widget.aoSairDaConta)),
+        aoAceito: _aoAceitar,
       ),
     );
     _conviteNaTela = false;
@@ -130,6 +136,24 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
   }
 
   Future<void> _abrirPro() => _abrir(const FluxoDoPro());
+
+  /// `50b` — o detalhe de quem emprestou, só para ver.
+  Future<void> _abrirAcompanhado(String quemEmprestouId) =>
+      _abrir(FluxoDoAcompanhado(quemEmprestouId: quemEmprestouId, hoje: _hoje));
+
+  /// `49a` → `50b`: depois de aceitar, o Início passa a abrir em "Eu devo".
+  void _aoAceitar(String quemEmprestouId) {
+    unawaited(ref.read(metadeProvider.notifier).escolher(euDevo: true));
+    unawaited(_abrirAcompanhado(quemEmprestouId));
+  }
+
+  Future<void> _abrirNotificacoes() => _abrir(
+    FluxoDasNotificacoes(
+      hoje: _hoje,
+      aoTrocarDeConta: () => unawaited(sairDaConta(ref, widget.aoSairDaConta)),
+      aoAceito: _aoAceitar,
+    ),
+  );
 
   Future<void> _abrirTeo() {
     return _abrir(
@@ -186,21 +210,41 @@ class _CascaDoAppState extends ConsumerState<CascaDoApp> {
     // abrir um devedor não pode trazer "Atrasados" de volta por cima da escolha da pessoa.
     final filtroDoInicio = _filtroAoAbrirOInicio;
     _filtroAoAbrirOInicio = '';
+    final euDevo = ref.watch(metadeProvider);
+    final troca = TrocaDasMetades(
+      euDevo: euDevo,
+      aoTrocar: (eu) => unawaited(ref.read(metadeProvider.notifier).escolher(euDevo: eu)),
+    );
     return switch (_aba) {
+      Aba.inicio when euDevo => FluxoDoEuDevo(
+        key: _chaveDoInicio,
+        hoje: _hoje,
+        troca: troca,
+        aoAbrirQuemEmprestou: (id) => unawaited(_abrirAcompanhado(id)),
+        aoAbrirQuitadas: (quem) => unawaited(
+          _abrir(
+            Builder(
+              builder: (contexto) => TelaQuitadasDoEuDevo(
+                quemEmprestou: quem,
+                hoje: _hoje,
+                aoAbrirQuemEmprestou: (id) => unawaited(_abrirAcompanhado(id)),
+                aoVoltar: () => Navigator.of(contexto).pop(),
+              ),
+            ),
+          ),
+        ),
+        aoAbrirNotificacoes: () => unawaited(_abrirNotificacoes()),
+        aoTrocarAba: (aba) => setState(() => _aba = aba),
+        aoAbrirTeo: () => unawaited(_abrirTeo()),
+      ),
       Aba.inicio => FluxoDoInicio(
         key: _chaveDoInicio,
         hoje: _hoje,
         filtroInicial: filtroDoInicio,
         aoAbrirDevedor: (devedor) => unawaited(_abrirDevedor(devedor.id)),
         aoNovaDivida: () => unawaited(_abrirNovaDivida()),
-        aoAbrirNotificacoes: () => unawaited(
-          _abrir(
-            FluxoDasNotificacoes(
-              hoje: _hoje,
-              aoTrocarDeConta: () => unawaited(sairDaConta(ref, widget.aoSairDaConta)),
-            ),
-          ),
-        ),
+        aoAbrirNotificacoes: () => unawaited(_abrirNotificacoes()),
+        troca: troca,
         aoAbrirQuitados: () => unawaited(
           _abrir(
             FluxoDeQuitados(
