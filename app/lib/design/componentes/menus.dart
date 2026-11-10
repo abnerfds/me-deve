@@ -70,7 +70,7 @@ class MenuDoDevedor extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Avatar(inicial: inicial, status: status, lado: 40),
+              Avatar(inicial: inicial, status: status, lado: 40, foraDaLista: true),
               const SizedBox(width: Medidas.espaco12),
               Expanded(
                 child: Column(
@@ -295,7 +295,12 @@ class _PessoaDoSheet extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: Medidas.espaco8),
             child: Row(
               children: [
-                Avatar(inicial: pessoa.inicial, status: statusDoTexto(pessoa.status), lado: 40),
+                Avatar(
+                  inicial: pessoa.inicial,
+                  status: statusDoTexto(pessoa.status),
+                  lado: 40,
+                  foraDaLista: true,
+                ),
                 const SizedBox(width: Medidas.espaco12),
                 Expanded(
                   child: Text(
@@ -363,7 +368,7 @@ class _SheetDeRenomearState extends State<SheetDeRenomear> {
       children: [
         Row(
           children: [
-            Avatar(inicial: widget.inicial, status: widget.status, lado: 40),
+            Avatar(inicial: widget.inicial, status: widget.status, lado: 40, foraDaLista: true),
             const SizedBox(width: Medidas.espaco12),
             Expanded(child: Text('Renomear pessoa', style: Tipos.tituloDoSheet)),
           ],

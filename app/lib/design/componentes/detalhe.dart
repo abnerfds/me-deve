@@ -75,7 +75,7 @@ class CabecalhoDoDevedor extends StatelessWidget {
         const SizedBox(height: Medidas.espaco8),
         Row(
           children: [
-            Avatar(inicial: inicial, status: status, lado: 44),
+            Avatar(inicial: inicial, status: status, lado: 44, foraDaLista: true),
             const SizedBox(width: Medidas.espaco12),
             Expanded(
               child: Column(

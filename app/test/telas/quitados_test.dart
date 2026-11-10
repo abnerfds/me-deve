@@ -597,6 +597,33 @@ void main() {
       expect(abertos, ['Bianca Andrade']);
     });
 
+    testWidgets('segurar a faixa não acende o cartão, e ela não é parada do teclado', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        tela(quitados: [bianca], quitacoes: [quitacao(bianca.id)], aoDesfazerQuitacao: (_) {}),
+      );
+
+      final dedo = await tester.startGesture(tester.getCenter(find.text('Quitado agora')));
+      await tester.pump(const Duration(milliseconds: 250));
+      final material = Material.of(tester.element(find.text('Bianca Andrade')));
+      // ignore: avoid_dynamic_calls
+      final tintas = ((material as dynamic).debugInkFeatures as List<InkFeature>?) ?? const [];
+      for (final tinta in tintas) {
+        // ignore: avoid_dynamic_calls
+        expect(((tinta as dynamic).color as Color).a, 0, reason: 'o cartão acendeu');
+      }
+      await dedo.up();
+
+      // Paradas do teclado no cartão: ele e o botão — não a faixa.
+      final focaveis = tester
+          .widgetList<Focus>(
+            find.descendant(of: find.byType(CardDeQuitado), matching: find.byType(Focus)),
+          )
+          .where((f) => f.canRequestFocus);
+      expect(focaveis, hasLength(2));
+    });
+
     testWidgets('sem quem desfaça, nenhum cartão ganha a faixa', (tester) async {
       await tester.pumpWidget(tela(quitados: [bianca], quitacoes: [quitacao(bianca.id)]));
       expect(find.byType(FaixaDoDesfazer), findsNothing);

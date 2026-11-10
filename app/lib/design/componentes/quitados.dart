@@ -137,6 +137,8 @@ class CardDeQuitado extends StatelessWidget {
                   // `GestureDetector`, para o cartão também não acender.
                   InkWell(
                     onTap: () {},
+                    // Sem som de clique nem aviso de "clicado": o toque não fez nada.
+                    enableFeedback: false,
                     excludeFromSemantics: true,
                     canRequestFocus: false,
                     splashFactory: NoSplash.splashFactory,

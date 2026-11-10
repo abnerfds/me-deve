@@ -260,6 +260,7 @@ class _TelaNovaDividaState extends State<TelaNovaDivida> {
                               status: reconhecido.status,
                               lado: 32,
                               tamanhoDaInicial: 14,
+                              foraDaLista: true,
                             ),
                     ),
                     if (reconhecido != null) ...[

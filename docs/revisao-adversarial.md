@@ -1858,3 +1858,11 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   o botão quebrado desce à direita; o degradê só com mais embaixo; no escuro o disco continua
   `#1F5A30` (token `discoSobreRealce`, branco no claro).
 
+- [x] AN86 [MÉDIA] A inicial do avatar "pagando" no escuro caía para 4,1:1 sobre o `discoVerde`;
+  o disco #1F5A30 fica só para o ✓ (ícone), e a letra volta ao container.
+- [x] AN87 [BAIXA] A zona sem ação da faixa soava clique; e o foco do teclado e o realce do cartão
+  não tinham teste.
+- [x] AN88 [BAIXA] Faltava o teste do cartão em Quitados com pagamento parcial antes da quitação.
+- [x] AN89 App 3, "Estilo herdado": o avatar fora das listas (cabeçalho, menus, `7a`, `11d`) é disco
+  cinza com letra (`superficieApoio` e `letraDoAvatar`), e só o atrasado fica vermelho.
+- Ícone do "Desfazer": o Claude Design confirmou o `undo` do set do app (12e).

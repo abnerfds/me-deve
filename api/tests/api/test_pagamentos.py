@@ -971,3 +971,19 @@ async def test_reaberta_uma_das_duas_a_quitacao_inteira_deixa_de_valer(
     assert (await _detalhe(cliente, marina, carlos))["quitacao_recente"] is None
     quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
     assert quitados["quitacoes_recentes"] == []
+
+
+async def test_pagou_uma_parte_e_depois_quitou_ganha_o_desfazer_em_quitados(
+    cliente: AsyncClient, marina: Conta, aplicacao: FastAPI
+) -> None:
+    """`52k` — o pagamento de antes não tira o cartão: a quitação veio por último."""
+    carlos, _ = await _pagar_cem(cliente, marina)
+    depois = RelogioFixo(cenario.RELOGIO.agora() + timedelta(minutes=1))
+    aplicacao.dependency_overrides[obter_relogio] = lambda: depois
+    quitado = (
+        await cliente.post(f"/devedores/{carlos['id']}/quitar", headers=marina.cabecalho)
+    ).json()
+
+    quitados = (await cliente.get("/devedores/quitados", headers=marina.cabecalho)).json()
+    (cartao,) = quitados["quitacoes_recentes"]
+    assert cartao["journal_id"] == quitado["desfazer"]["journal_id"]

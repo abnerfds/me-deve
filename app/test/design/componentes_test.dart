@@ -1337,4 +1337,51 @@ void main() {
       expect(texto.style?.color, paletaEscura.sobreAcao);
     });
   });
+
+  group('Avatar — App 3, "Estilo herdado"', () {
+    Future<BoxDecoration> disco(WidgetTester tester, Avatar avatar, {bool escuro = false}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: escuro ? construirTemaEscuro() : construirTema(),
+          home: Scaffold(body: Center(child: avatar)),
+        ),
+      );
+      return tester.widget<Container>(find.byType(Container).last).decoration! as BoxDecoration;
+    }
+
+    testWidgets('fora das listas, o quitado tem a letra num disco cinza, sem o ✓', (tester) async {
+      final decoracao = await disco(
+        tester,
+        const Avatar(inicial: 'C', status: StatusVisual.quitada, foraDaLista: true),
+      );
+      expect(decoracao.color, paletaClara.superficieApoio);
+      expect(find.text('C'), findsOneWidget);
+      expect(find.byIcon(Icones.confirmado.desenho), findsNothing);
+    });
+
+    testWidgets('fora das listas, o atrasado segue vermelho', (tester) async {
+      final decoracao = await disco(
+        tester,
+        const Avatar(inicial: 'C', status: StatusVisual.atrasada, foraDaLista: true),
+      );
+      expect(decoracao.color, paletaClara.containerVermelho);
+    });
+
+    testWidgets('na lista, no escuro: o ✓ no disco verde; a letra do "pagando" no container', (
+      tester,
+    ) async {
+      final quitado = await disco(
+        tester,
+        const Avatar(inicial: 'C', status: StatusVisual.quitada),
+        escuro: true,
+      );
+      expect(quitado.color, paletaEscura.discoVerde);
+      final pagando = await disco(
+        tester,
+        const Avatar(inicial: 'C', status: StatusVisual.emDia, pagando: true),
+        escuro: true,
+      );
+      expect(pagando.color, paletaEscura.containerVerde);
+    });
+  });
 }

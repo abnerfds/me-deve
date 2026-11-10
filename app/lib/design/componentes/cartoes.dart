@@ -45,8 +45,14 @@ class Avatar extends StatelessWidget {
     this.tamanhoDaInicial,
     this.pagando = false,
     this.fundo,
+    this.foraDaLista = false,
     super.key,
   });
+
+  /// App 3, "Estilo herdado" — fora das listas (cabeçalho do detalhe, menus, `7a`, `11d`), o
+  /// disco é cheio no tom do status: atrasado em vermelho; os demais em cinza, com a letra —
+  /// sem o ✓ e sem o verde, que são da lista.
+  final bool foraDaLista;
 
   /// `52k` — o disco sobre o cartão realçado: no verde-claro do realce, o disco verde-claro
   /// sumia.
@@ -69,25 +75,34 @@ class Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cores = context.cores;
     final atrasado = status == StatusVisual.atrasada;
-    final verde = status == StatusVisual.quitada || pagando;
+    final quitado = status == StatusVisual.quitada && !foraDaLista;
+    final verde = !foraDaLista && (quitado || pagando);
     final fundo =
         this.fundo ??
         (atrasado
-            ? context.cores.containerVermelho
-            // `27a`/`27b`/`27e` — o disco verde é o `discoVerde` (#1F5A30 no escuro, não o
-            // container), como o `52d` registrou para o `16e`.
-            : (verde ? context.cores.discoVerde : context.cores.divisor));
+            ? cores.containerVermelho
+            : foraDaLista
+            ? cores.superficieApoio
+            // `27e` — o disco do ✓ é o `discoVerde` (#1F5A30 no escuro), como o `52d` registrou
+            // para o `16e`. O "pagando" mostra a **letra**, e sobre #1F5A30 ela daria 4,1:1
+            // (`decisoes.md`): fica no container.
+            : quitado
+            ? cores.discoVerde
+            : (verde ? cores.containerVerde : cores.divisor));
     final tinta = atrasado
-        ? context.cores.erro
-        : (verde ? context.cores.acao : context.cores.texto);
+        ? cores.erro
+        : foraDaLista
+        ? cores.letraDoAvatar
+        : (verde ? cores.acao : cores.texto);
 
     return Container(
       width: lado,
       height: lado,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: fundo, shape: BoxShape.circle),
-      child: status == StatusVisual.quitada
+      child: quitado
           ? Icon(
               Icones.confirmado.desenho,
               size: lado * (20 / Medidas.ladoAvatar),

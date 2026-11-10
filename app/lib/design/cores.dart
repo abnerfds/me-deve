@@ -41,6 +41,7 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.containerVerde,
     required this.discoVerde,
     required this.discoSobreRealce,
+    required this.letraDoAvatar,
     required this.blocoNoCartao,
     required this.containerVermelho,
     required this.bordaDoAtrasado,
@@ -117,6 +118,10 @@ class Paleta extends ThemeExtension<Paleta> {
   /// `52k`/`52n` — o disco do ✓ sobre o cartão realçado: branco no claro (o realce tem a cor do
   /// disco, e ele sumia); no escuro, o mesmo [discoVerde], que já difere do realce.
   final Color discoSobreRealce;
+
+  /// App 3, "Estilo herdado" — a letra do avatar fora das listas, sobre [superficieApoio]:
+  /// #3C4043 no claro (`52h`), #E8EAED no escuro (`52j`).
+  final Color letraDoAvatar;
 
   /// `52c`/`52d` — o bloco de pagamento dentro do cartão da dívida aberta (`7b`): o cartão já é
   /// [superficie], e o bloco na mesma cor sumia.
@@ -201,6 +206,7 @@ const paletaClara = Paleta(
   containerVerde: Color(0xFFE6F4EA),
   discoVerde: Color(0xFFE6F4EA),
   discoSobreRealce: Color(0xFFFFFFFF),
+  letraDoAvatar: Color(0xFF3C4043),
   blocoNoCartao: Color(0xFFF8F9FA),
   containerVermelho: Color(0xFFFCE8E6),
   bordaDoAtrasado: Color(0xFFFADAD7),
@@ -261,6 +267,7 @@ const paletaEscura = Paleta(
   containerVerde: Color(0xFF17331F),
   discoVerde: Color(0xFF1F5A30),
   discoSobreRealce: Color(0xFF1F5A30),
+  letraDoAvatar: Color(0xFFE8EAED),
   blocoNoCartao: Color(0xFF24282B),
   containerVermelho: Color(0xFF3A1F1F),
   bordaDoAtrasado: Color(0xFF5A2E2A),
