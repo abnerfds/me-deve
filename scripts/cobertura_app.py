@@ -114,7 +114,7 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: 247 → 249: os dois `if (!mounted) return;` do desfazer da quitação em Quitados (`52k`): a
 #: releitura depois do desfazer, e o cartão que some quando a janela fecha.
 #:
-#: 249 → 263: a Fatia 1 do acompanhamento (`47c`–`47h`). Oito construtores `const` das folhas
+#: 249 → 263: a Fatia 1 do acompanhamento (`47c` a `47h`). Oito construtores `const` das folhas
 #: do convite; os dois `if (!mounted) return;` da folha de convidar depois da rede; e quatro no
 #: detalhe: depois do convite, do convite pendente, da resposta única e de parar de compartilhar.
 #:
@@ -122,15 +122,15 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #: vez); o `if (!mounted) return null;` de `_nomeDaConta`, que relê o perfil; e os dois de
 #: `_convidar` e `_convitePendente` depois dele.
 #:
-#: 267 → 277: a Fatia 2 (`49a`–`49d`). Os construtores `const` de `ConviteAberto`,
+#: 267 → 277: a Fatia 2 (`49a` a `49d`). Os construtores `const` de `ConviteAberto`,
 #: `FaixaDoConvite`, `FluxoDoConvite`, `TelaDoConvite` e `TelaDoConviteIndisponivel`; e os cinco
 #: `if (!mounted) return;` da tela do convite, depois da prévia, do aceite e da recusa.
 #:
-#: 277 → 288: a Fatia 3 (`48a`–`48e`). Os construtores `const` de `FluxoDasNotificacoes`,
+#: 277 → 288: a Fatia 3 (`48a` a `48e`). Os construtores `const` de `FluxoDasNotificacoes`,
 #: `TelaDasNotificacoes`, `FluxoDoCodigo` e `TelaDoCodigo`; os seis `if (!mounted) return;` das
 #: notificações e do código, depois da rede; e o do sino no Início, depois de ler as notificações.
 #:
-#: 288 → 303: a Fatia 4 ("Eu devo", `50a`–`50j`). Os construtores `const` de `TrocaDasMetades`,
+#: 288 → 303: a Fatia 4 ("Eu devo", `50a` a `50j`). Os construtores `const` de `TrocaDasMetades`,
 #: `SinoNoVerde` (virou público para o topo de "Eu devo"), `FluxoDoEuDevo`, `TelaEuDevo` e o
 #: `.carregando`, `FluxoDoAcompanhado`, `TelaDoAcompanhado`, `TelaDoAcompanhamentoEncerrado` e
 #: `TelaQuitadasDoEuDevo`; e os seis `if (!mounted) return;` de "Eu devo" e do detalhe, depois da
