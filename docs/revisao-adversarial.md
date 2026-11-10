@@ -1872,3 +1872,10 @@ App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no
   #202124.
 - [ ] AN91 [desenho] Peso da inicial do avatar: 800 nos artboards do App 3, 700 nos do App 2.
 - [ ] AN92 [desenho] A sheet "Trocar" do 11d: avatar de lista (anel) ou de menu (disco)?
+- [ ] AN93 [MÉDIA, t52 congelado] O `foraDaLista` de menus, `7a` e `11d` não tem teste (os goldens usam
+  pessoa atrasada).
+- [ ] AN94 [BAIXA, t52 congelado] O "pagando" do `Avatar` só existe no `CardDeDevedor`, que nenhuma tela
+  usa; o teste mede um componente morto.
+- [ ] AN95 [BAIXA, t52 congelado] O `enableFeedback: false` da zona sem ação não tem teste.
+- [ ] AN96 [BAIXA, t52 congelado] O TalkBack lê a inicial do avatar do cabeçalho como item separado
+  (falta `ExcludeSemantics`).
