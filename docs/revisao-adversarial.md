@@ -1994,3 +1994,9 @@ aparece sem ir à API, que gastaria uma das 5 tentativas), e o campo do código 
 - [ ] AN130 [BAIXA] A `49d` aberta pelo `48b`: "Ir pro Início" volta ao `48b`, e "Trocar de
   conta" não ajuda num convite do próprio e-mail. `_falhou` sem guarda de `mounted`.
 - [ ] AN131 [BAIXA] Sem `autofillHints: [AutofillHints.oneTimeCode]` no campo do código.
+
+**Fatia 3 fechada em 2026-11-10.** Cenário no A25 (tema escuro) contra a API local, com um e-mail
+real do dono: A convida por e-mail; conta nova com aquele e-mail → o sino no Início vazio
+(achado e corrigido no aparelho, `0f2e2ac`) → `48c` sem dizer se há convite → `48d` com o código
+que chegou pelo Resend → `48b` com o convite de A → `49a` pelo id → aceitar → o cartão vira
+"Você aceitou · 10/11".
