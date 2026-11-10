@@ -1835,6 +1835,27 @@ void main() {
       expect(find.bySemanticsLabel('Notificações, com convite novo'), findsOneWidget);
     });
 
+    testWidgets('`48a` — o sino também na conta nova, de quem só deve', (tester) async {
+      usarFrameDoDesign(tester);
+      final api = ApiDeTeste()
+        ..responder('GET /devedores', 200, {
+          'devedores': <Object>[],
+          'proximo_cursor': null,
+          'total_aberto_centavos': 0,
+          'total_aberto_formatado': r'R$ 0,00',
+          'total_recebido_centavos': 0,
+          'total_recebido_formatado': r'R$ 0,00',
+          'percentual_recebido': 0,
+          'quantidade_quitados': 0,
+        })
+        ..responder('GET /configuracoes', 200, perfil())
+        ..responder('GET /notificacoes', 200, lidas(novas: 1));
+      await tester.pumpWidget(montar(api).arvore);
+      await tester.pumpAndSettle();
+      expect(find.text('Ninguém te deve nada — ainda.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Notificações, com convite novo'), findsOneWidget);
+    });
+
     testWidgets('`48b` — novos em cima, o histórico em "Antes", e o ponto marcado como visto', (
       tester,
     ) async {

@@ -234,9 +234,11 @@ class _TelaInicioState extends State<TelaInicio> {
     if (contaNova) {
       return Column(
         children: [
-          const TopoVerdeParado(
+          TopoVerdeParado(
             totalFormatado: 'R\$ 0,00',
             frase: 'Quando alguém te dever, o total aparece aqui.',
+            aoNotificacoes: widget.aoNotificacoes,
+            notificacoesNovas: widget.notificacoesNovas,
           ),
           Expanded(
             child: FolhaVazia(aoAnotar: widget.aoNovaDivida, aoContarProTeo: widget.aoAbrirTeo),

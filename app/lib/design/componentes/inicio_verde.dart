@@ -370,6 +370,8 @@ class TopoVerdeParado extends StatelessWidget {
     required this.totalFormatado,
     this.frase,
     this.carregando = false,
+    this.aoNotificacoes,
+    this.notificacoesNovas = 0,
     super.key,
   });
 
@@ -377,6 +379,11 @@ class TopoVerdeParado extends StatelessWidget {
 
   /// `38a` — "Quando alguém te dever, o total aparece aqui."
   final String? frase;
+
+  /// `48a` — o sino também na conta nova: quem só deve, sem nada anotado, é quem mais recebe
+  /// convite, e sem ele não chegaria às Notificações.
+  final VoidCallback? aoNotificacoes;
+  final int notificacoesNovas;
 
   /// Enquanto a lista não chegou, o total é uma faixa clara no lugar do número.
   final bool carregando;
@@ -395,6 +402,14 @@ class TopoVerdeParado extends StatelessWidget {
                 const SeloDaMarca(),
                 const SizedBox(width: 10),
                 Text('Me Deve', style: Tipos.nomeDaMarca.copyWith(color: CoresDaMarca.sobreVerde)),
+                if (aoNotificacoes case final aoTocar?) ...[
+                  const Spacer(),
+                  // O alvo de 48 passa da margem, como a lupa do topo que rola.
+                  Transform.translate(
+                    offset: const Offset(12, 0),
+                    child: _SinoNoVerde(aoTocar: aoTocar, novas: notificacoesNovas),
+                  ),
+                ],
               ],
             ),
           ),
