@@ -820,13 +820,19 @@ async def test_recorte_sem_sentido_e_recusado(
 
 
 async def test_exportacao_geral_sem_pro_responde_402(cliente: AsyncClient, marina: Conta) -> None:
-    """RN-145 — sem assinatura o botão de `25b` vira "Assinar pra exportar" e abre `4f`."""
+    """RN-145 — sem assinatura o botão de `25b` vira "Assinar pra exportar" e abre `4f`.
+
+    A prévia continua de pé: na web, o cadeado diz "a prévia acima é exatamente o que sairia".
+    """
     await _cenario_de_exportacao(cliente, marina)
 
-    for caminho in ("previa", "dados.csv", "dados.pdf"):
+    for caminho in ("dados.csv", "dados.pdf"):
         resposta = await cliente.get(f"/exportacoes/{caminho}", headers=marina.cabecalho)
         assert resposta.status_code == 402, caminho
         assert resposta.json()["regra"] == "RN-145"
+    previa = await cliente.get("/exportacoes/previa", headers=marina.cabecalho)
+    assert previa.status_code == 200
+    assert previa.json() == {"dividas": 2, "pagamentos": 1, "pessoas": 2, "titulo": "Tudo"}
 
 
 async def test_o_pdf_geral_abre_e_traz_as_duas_pessoas(

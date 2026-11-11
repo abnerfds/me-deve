@@ -413,8 +413,9 @@ faixa âmbar de `12b`.
 **RN-144** — sem Pro, o Téo dá **3 comandos grátis por dia**, contados no fuso de São Paulo, com o
 contador zerando à meia-noite. O 4º comando responde `402` e o app abre o convite de `4f`.
 
-**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`. Cada exportação que
-**terminou** é registrada, e `12b` mostra quantas saíram no mês corrente, no fuso de São Paulo —
+**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`. A prévia (RN-177) não: ela
+só conta o que a pessoa já vê na lista, e é ela que mostra a quem não assina o que sairia. Cada
+exportação que **terminou** é registrada, e `12b` mostra quantas saíram no mês corrente, no fuso de São Paulo —
 o desenho pede ali um dado real da conta, e não uma frase fixa. Uma exportação que falhou no meio
 não conta: o número na tela desmentiria o que a pessoa recebeu.
 

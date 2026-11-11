@@ -537,10 +537,12 @@ async def previa(
     Ela sai da **mesma** seleção que gera o arquivo: contada por outro caminho, a frase
     prometeria 38 dívidas e o arquivo traria outras tantas, e ninguém confere um número desses
     depois de abrir a planilha.
+
+    Não exige Pro (RN-145): a frase só conta o que a pessoa já vê na própria lista, e é ela que
+    mostra a quem não assina o que o Pro geraria.
     """
     validar_recorte(recorte)
     devedores = await carregar_do_recorte(sessao, usuario, recorte)
-    exigir_pro(usuario, agora)
 
     hoje = agora.astimezone(FUSO).date()
     escolhidos = selecionar(devedores, recorte, hoje)
