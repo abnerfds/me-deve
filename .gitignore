@@ -57,3 +57,6 @@ design/design_handoff_me_deve/
 # Artefatos de build que o Gradle e o tsc geram fora das pastas acima.
 app/android/build/
 *.tsbuildinfo
+
+# Memória local do projectmem; só serve à máquina de quem usa.
+.projectmem/
