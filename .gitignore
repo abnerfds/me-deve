@@ -53,3 +53,7 @@ design/uploads/
 design/.thumbnail
 design/CLAUDE.md
 design/design_handoff_me_deve/
+
+# Artefatos de build que o Gradle e o tsc geram fora das pastas acima.
+app/android/build/
+*.tsbuildinfo
