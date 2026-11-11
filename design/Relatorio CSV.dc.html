@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#F3F4F6}a{color:#197A34}a:hover{color:#15662D}</style>
+</helmet>
+<div style="max-width:1120px;margin:0 auto;padding:40px 28px 64px;font-family:Figtree,sans-serif;color:#202124;font-variant-numeric:tabular-nums">
+  <div style="font-size:26px;font-weight:800;letter-spacing:-.4px">Exportar como planilha (CSV)</div>
+  <p style="margin:8px 0 0;max-width:760px;font-size:15px;line-height:1.5;color:#5F6368">Mesmo botão "Exportar" do PDF, mesmo recorte (tudo, mês, período ou pessoas). Sai um arquivo só, com o histórico de movimentações — o dado bruto. O resumo por pessoa não vai: sai dele com uma tabela dinâmica.</p>
+
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;margin-top:28px;align-items:start">
+    <div style="min-width:0">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:10px">
+        <div style="font-size:14px;font-weight:700">me-deve_2026-10-30.csv <span style="font-weight:400;color:#5F6368">· 14 linhas · aberto no Planilhas</span></div>
+        <a href="me-deve_2026-10-30.csv" download style="font-size:14px;font-weight:700;text-decoration:none">Baixar o arquivo</a>
+      </div>
+      <div style="background:#FFFFFF;border:1px solid #DADCE0;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)">
+        <div style="overflow-x:auto">
+        <table style="border-collapse:collapse;font-size:13px;line-height:1.3;min-width:900px;width:100%">
+          <thead>
+            <tr style="background:#F8F9FA;color:#5F6368;font-weight:600">
+              <td style="padding:7px 8px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;width:28px;text-align:center"></td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">A</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">B</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">C</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">D</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">E</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">F</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">G</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #E3E5E8">H</td>
+            </tr>
+            <tr style="font-weight:700">
+              <td style="padding:7px 8px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;background:#F8F9FA;color:#5F6368;text-align:center;font-weight:600">1</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">Data</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">Pessoa</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">Dívida</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">Tipo</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;text-align:right">Valor</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;text-align:right">Saldo da dívida</td>
+              <td style="padding:7px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">Vencimento</td>
+              <td style="padding:7px 10px;border-bottom:1px solid #E3E5E8">Situação</td>
+            </tr>
+          </thead>
+          <tbody>
+            <sc-for list="{{ rows }}" as="r" hint-placeholder-count="14">
+              <tr>
+                <td style="padding:6px 8px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;background:#F8F9FA;color:#5F6368;text-align:center;font-weight:600">{{ r.n }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;white-space:nowrap">{{ r.data }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;white-space:nowrap">{{ r.pessoa }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;white-space:nowrap">{{ r.divida }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">{{ r.tipo }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;text-align:right">{{ r.valor }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8;text-align:right">{{ r.saldo }}</td>
+                <td style="padding:6px 10px;border-right:1px solid #E3E5E8;border-bottom:1px solid #E3E5E8">{{ r.venc }}</td>
+                <td style="padding:6px 10px;border-bottom:1px solid #E3E5E8">{{ r.sit }}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:13px;font-weight:700;color:#5F6368">O mesmo arquivo, como texto</div>
+      <pre style="margin:6px 0 0;padding:14px 16px;background:#202124;color:#E8EAED;border-radius:10px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-x:auto">{{ raw }}</pre>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:18px;font-size:14px;line-height:1.5">
+      <div>
+        <div style="font-weight:800;margin-bottom:6px">Colunas</div>
+        <div style="display:flex;flex-direction:column;gap:6px;color:#5F6368">
+          <div><b style="color:#202124">Data</b> · da movimentação, dd/mm/aaaa.</div>
+          <div><b style="color:#202124">Pessoa</b> e <b style="color:#202124">Dívida</b> · como estão no app.</div>
+          <div><b style="color:#202124">Tipo</b> · Empréstimo ou Pagamento.</div>
+          <div><b style="color:#202124">Valor</b> · sempre positivo; o tipo diz o sinal.</div>
+          <div><b style="color:#202124">Saldo da dívida</b> · o que faltava daquela dívida logo após a movimentação.</div>
+          <div><b style="color:#202124">Vencimento</b> · da dívida; vazio quando não tem data.</div>
+          <div><b style="color:#202124">Situação</b> · Atrasado, Em dia ou Quitado, na data da exportação. Repete em todas as linhas da mesma dívida, para filtrar.</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight:800;margin-bottom:6px">Formato</div>
+        <div style="display:flex;flex-direction:column;gap:6px;color:#5F6368">
+          <div>Separador <b style="color:#202124">;</b> — no Brasil a vírgula é o decimal, e o Excel em português só abre ";" sem assistente.</div>
+          <div>Valores <b style="color:#202124">982654,32</b>: sem "R$", sem ponto de milhar, para a planilha somar.</div>
+          <div><b style="color:#202124">UTF-8 com BOM</b>, para os acentos não quebrarem no Excel — por isso os títulos podem ter acento e espaço, como no app.</div>
+          <div>Uma linha por movimentação, mais antiga primeiro. Sem linha de total — quem soma é a planilha.</div>
+          <div>Nome do arquivo: <b style="color:#202124">me-deve_aaaa-mm-dd.csv</b>, com a data da exportação. Nos recortes: <b style="color:#202124">me-deve_outubro-2026.csv</b>, <b style="color:#202124">me-deve_2026-09-01_a_2026-10-30.csv</b>, <b style="color:#202124">me-deve_3-pessoas_2026-10-30.csv</b>.</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-weight:800;margin-bottom:6px">Recortes</div>
+        <div style="color:#5F6368">Seguem o PDF: mês ou período filtram pela <b style="color:#202124">Data</b> da movimentação; pessoas filtram pela <b style="color:#202124">Pessoa</b>. "Tudo" traz quem já quitou também — no PDF, não.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { rows: [], raw: '' };
+  componentDidMount() {
+    fetch('me-deve_2026-10-30.csv').then(r => r.text()).then(txt => {
+      const clean = txt.replace(/^\uFEFF/, '');
+      const lines = clean.trim().split(/\r?\n/);
+      const rows = lines.slice(1).map((l, i) => {
+        const c = l.split(';');
+        return { n: i + 2, data: c[0], pessoa: c[1], divida: c[2], tipo: c[3], valor: c[4], saldo: c[5], venc: c[6], sit: c[7] };
+      });
+      this.setState({ rows, raw: clean.trim() });
+    });
+  }
+  renderVals() { return { rows: this.state.rows, raw: this.state.raw }; }
+}
+</script>
+</body>
+</html>

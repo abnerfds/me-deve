@@ -1,0 +1,48 @@
+/* components/ajustes — `1l`, `25a`, `2a`, `12b`. */
+.md-grupo{display:flex;flex-direction:column;align-items:stretch;padding:6px 18px;border-radius:var(--raio-card-grande);background:var(--cor-superficie);color:var(--cor-texto);font-family:var(--fonte-ui)}
+.md-grupo__rotulo{padding:12px 0 2px;font:var(--tipo-rotulo-do-grupo);letter-spacing:var(--espaco-letras-rotulo);color:var(--cor-texto-secundario)}
+.md-grupo__linha{border-bottom:1px solid var(--cor-divisor)}.md-grupo__linha:last-child{border-bottom:0}
+.md-linha-seta{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--altura-linha-de-ajuste);padding:8px 0;border:0;background:transparent;text-align:left;cursor:pointer;color:var(--cor-texto);border-radius:8px;transition:background-color var(--tempo-hover)}
+.md-linha-seta:hover{background:var(--cor-hover-superficie);margin:0 -8px;padding:8px 8px;width:calc(100% + 16px)}
+.md-linha-seta:focus-visible{outline:none;box-shadow:var(--anel-de-foco-interno)}
+.md-linha-seta__caixa{width:40px;height:40px;flex:none;border-radius:var(--raio-apoio);background:var(--cor-container-verde);color:var(--cor-acao);display:grid;place-items:center}
+.md-linha-seta__texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.md-linha-seta__titulo{font:var(--tipo-linha-de-ajuste);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-linha-seta--destrutiva .md-linha-seta__titulo{color:var(--cor-erro)}
+.md-linha-seta__descricao{font:var(--tipo-status);color:var(--cor-texto-secundario)}
+.md-perfil{display:flex;align-items:center;gap:12px;min-height:var(--altura-linha-de-ajuste);padding:8px 0;font-family:var(--fonte-ui);color:var(--cor-texto)}
+.md-perfil__avatar{width:40px;height:40px;flex:none;border-radius:50%;background:var(--cor-container-verde);color:var(--cor-texto);display:grid;place-items:center;font:800 16px/1 var(--fonte-ui)}
+.md-perfil__texto{flex:1;min-width:0;display:flex;flex-direction:column}
+.md-perfil__nome{font:var(--tipo-linha-de-ajuste);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-perfil__email{font:var(--tipo-status);color:var(--cor-texto-secundario);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- CardDoPro ---- */
+.md-card-pro{display:flex;flex-direction:column;align-items:stretch;padding:18px;border-radius:var(--raio-card-grande);background:var(--cor-container-verde);color:var(--cor-texto);font-family:var(--fonte-ui);border:0;text-align:left;width:100%}
+.md-card-pro--ativa{cursor:pointer;transition:filter var(--tempo-hover)}.md-card-pro--ativa:hover{filter:brightness(.97)}
+.md-card-pro--ativa:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+.md-card-pro__topo{display:flex;align-items:center;gap:8px}
+.md-card-pro__titulo{flex:1;min-width:0;font:800 17px/1.3 var(--fonte-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-card-pro__descricao{margin-top:6px;font:400 13px/1.5 var(--fonte-ui);color:color-mix(in srgb,var(--cor-acao-escura) 90%,transparent)}
+.md-card-pro--ativa .md-card-pro__descricao{color:var(--cor-texto)}
+.md-card-pro__botao{margin-top:14px;height:var(--altura-botao-do-pro);border:0;border-radius:var(--raio-pill);background:var(--cor-acao);color:var(--cor-sobre-acao);font:var(--tipo-botao-do-pro);cursor:pointer;padding:0 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color var(--tempo-hover)}
+.md-card-pro__botao:hover{background:var(--cor-acao-hover)}.md-card-pro__botao:active{background:var(--cor-acao-pressionada)}.md-card-pro__botao:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+.md-card-pro__preco{margin-top:8px;text-align:center;font:var(--tipo-minimo);color:var(--cor-acao-escura)}
+/* ---- CardDeBeneficio ---- */
+.md-beneficio{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--raio-card);background:var(--cor-fundo);color:var(--cor-texto);font-family:var(--fonte-ui)}
+.md-beneficio--destaque{background:var(--cor-container-verde)}
+.md-beneficio__marca{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center}
+.md-beneficio__marca--vermelho{background:var(--cor-container-vermelho)}.md-beneficio__marca--vermelho i{width:16px;height:16px;border-radius:5px;background:var(--cor-erro)}
+.md-beneficio__marca--ambar{background:var(--cor-container-aviso)}.md-beneficio__marca--ambar i{width:14px;height:14px;border-radius:4px;background:var(--cor-aviso);transform:rotate(45deg)}
+.md-beneficio__texto{flex:1;min-width:0;display:flex;flex-direction:column}
+.md-beneficio__titulo{font:700 15px/1.3 var(--fonte-ui)}
+.md-beneficio--destaque .md-beneficio__titulo{color:var(--cor-acao-escura);font-weight:800}
+.md-beneficio__descricao{font:400 12px/1.4 var(--fonte-ui);color:var(--cor-texto-secundario)}
+.md-beneficio--destaque .md-beneficio__descricao{color:color-mix(in srgb,var(--cor-acao-escura) 85%,transparent)}
+/* ---- FaixaDePreco / FaixaDeCarencia ---- */
+.md-preco{display:flex;align-items:center;gap:8px;padding:14px 18px;border-radius:var(--raio-card);background:var(--cor-fundo);color:var(--cor-texto);font-family:var(--fonte-ui)}
+.md-preco__esquerda{flex:1;min-width:0;display:flex;flex-direction:column}
+.md-preco__oferta{font:700 12px/1.3 var(--fonte-ui);color:var(--cor-acao)}
+.md-preco__condicao{font:var(--tipo-status);color:var(--cor-texto-secundario)}
+.md-preco__valor{font:var(--tipo-preco);font-feature-settings:"tnum" 1;white-space:nowrap}
+.md-preco__periodo{font:600 14px/1.3 var(--fonte-ui);color:var(--cor-texto-secundario)}
+.md-carencia{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;border-radius:var(--raio-card);background:var(--cor-container-aviso);color:var(--cor-texto);font:var(--tipo-aviso-ambar);text-align:left;cursor:pointer}
+.md-carencia:hover{filter:brightness(.98)}.md-carencia:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}

@@ -1,0 +1,23 @@
+/* Vocabulário de movimento do Téo (design/CLAUDE.md, handoff) e os poucos movimentos do app.
+   respirar = presença · anéis = espera/escuta/processamento (só o ritmo muda) · pulo = conquista · tremida = falha.
+   Loops só em espera e nunca acima de 2,5s; reações são one-shot de 200–600ms e terminam no repouso.
+   Nunca animação sobre dinheiro. prefers-reduced-motion desliga tudo. */
+@keyframes teoBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes teoBlink{0%,88%,100%{transform:scaleY(1)}92%{transform:scaleY(.12)}96%{transform:scaleY(1)}}
+@keyframes teoRing{0%,100%{transform:scale(.9);opacity:.22}50%{transform:scale(1.08);opacity:.6}}
+@keyframes teoAppear{0%{transform:scale(.55);opacity:0}14%{transform:scale(1.1);opacity:1}26%{transform:scale(1)}100%{transform:scale(1);opacity:1}}
+@keyframes teoWave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes teoTalk{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes teoTalkEye{0%,100%{transform:scaleY(1)}40%{transform:scaleY(.5)}70%{transform:scaleY(1.15)}}
+@keyframes teoSquash{0%,58%,100%{transform:scale(1,1)}66%{transform:scale(1.12,.86)}78%{transform:scale(.95,1.06)}88%{transform:scale(1,1)}}
+@keyframes teoCheck{0%,55%{stroke-dashoffset:34}78%,100%{stroke-dashoffset:0}}
+@keyframes teoJump{0%,52%,100%{transform:translateY(0) scale(1,1)}60%{transform:translateY(3px) scale(1.12,.88)}74%{transform:translateY(-13px) scale(.93,1.09)}88%{transform:translateY(0) scale(1.05,.95)}}
+@keyframes teoWaveOut{0%,52%{transform:scale(.65);opacity:0}70%{opacity:.45}100%{transform:scale(1.55);opacity:0}}
+@keyframes teoShake{0%,58%,100%{transform:translateX(0)}64%{transform:translateX(-4px)}71%{transform:translateX(4px)}78%{transform:translateX(-3px)}85%{transform:translateX(2px)}92%{transform:translateX(0)}}
+/* o app */
+@keyframes mdShimmer{0%,100%{opacity:1}50%{opacity:.55}}                 /* esqueleto: 1,2s indo e voltando */
+@keyframes mdSheetSobe{from{transform:translateY(100%)}to{transform:translateY(0)}} /* 240ms decelerate */
+@keyframes mdToastEntra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}} /* 180ms */
+@keyframes mdFade{from{opacity:0}to{opacity:1}}                          /* troca de aba 150ms */
+@keyframes mdGira{to{transform:rotate(360deg)}}                          /* spinner do botão em envio */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

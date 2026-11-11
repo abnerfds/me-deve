@@ -1,0 +1,11 @@
+/* Reset mínimo + utilitários de tema. Quem consome liga só styles.css. */
+html{-webkit-text-size-adjust:100%}
+body.md{margin:0;background:var(--cor-fundo);color:var(--cor-texto);font:var(--tipo-corpo);font-feature-settings:var(--numeros-tabulares);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.md *,.md *::before,.md *::after{box-sizing:border-box}
+.md a{color:var(--cor-acao);text-decoration:none;font-weight:700}
+.md a:hover{color:var(--cor-acao-hover);text-decoration:underline}
+.md button{font:inherit;color:inherit}
+.md :focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+.md ::selection{background:var(--cor-container-verde);color:var(--cor-acao-escura)}
+.tabular{font-feature-settings:"tnum" 1}
+.visualmente-oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

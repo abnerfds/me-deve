@@ -1,0 +1,123 @@
+/* Me Deve — cores. Transcritas de app/lib/design/cores.dart (paletaClara = "Verde Claro", paletaEscura = "Verde Noite").
+   Semântica em --cor-*; a marca (igual nos dois temas) em --marca-*; a paleta bruta em --verde-*, --vermelho-*, --ambar-*, --cinza-*, --grafite-*.
+   Tema escuro: ponha data-theme="dark" no <html> ou em qualquer contêiner. */
+:root{
+  /* ---- paleta bruta — Verde Claro (cores Google) ---- */
+  --verde-900:#145C28;--verde-800:#15662D;--verde-700:#197A34;--verde-500:#4C9E68;--verde-300:#6FCB80;--verde-200:#A8E3B3;--verde-100:#E6F4EA;
+  --verde-noite-container:#17331F;--verde-noite-balao:#1F5A30;--verde-noite-barra:#3E7A52;
+  --vermelho-800:#B3261E;--vermelho-700:#C5221F;--vermelho-300:#F28B82;--vermelho-200:#FADAD7;--vermelho-100:#FCE8E6;
+  --vermelho-noite-container:#3A1F1F;--vermelho-noite-borda:#5A2E2A;--vermelho-noite-sobre:#1F0605;
+  --ambar-800:#7A5900;--ambar-500:#F9AB00;--ambar-300:#FDD663;--ambar-200:#FFD98A;--ambar-100:#FFF8E1;--ambar-noite-container:#3A3020;
+  --whatsapp-700:#0F7A41;--whatsapp-400:#25D366;--whatsapp-300:#4CC96A;
+  --cinza-50:#F8F9FA;--cinza-100:#F1F3F4;--cinza-150:#EEF0F1;--cinza-200:#E8EAED;--cinza-300:#DADCE0;--cinza-500:#82898A;--cinza-600:#6B7570;--cinza-700:#5F6368;--cinza-800:#3C4043;--cinza-900:#202124;
+  --grafite-950:#0E1013;--grafite-900:#121417;--grafite-800:#1E2124;--grafite-700:#24282B;--grafite-600:#2E3236;--grafite-500:#3C4144;--grafite-400:#82888D;--grafite-300:#9AA0A6;--grafite-200:#C6CBCD;--grafite-100:#E8EAED;
+  --branco:#FFFFFF;--quase-preto-verde:#0B2612;
+
+  /* ---- marca — não muda com o tema (topo verde do Início, ícone, splash) ---- */
+  --marca-verde:#197A34;--marca-sobre-verde:#FFFFFF;--marca-apoio-sobre-verde:#E6F4EA;--marca-ponto-do-selo:#6FCB80;--marca-grafite:#1E2124;
+
+  /* ---- semântica (Paleta) — Verde Claro ---- */
+  --cor-acao:var(--verde-700);            /* ação e dinheiro recebido */
+  --cor-acao-escura:var(--verde-800);     /* texto sobre --cor-container-verde */
+  --cor-sobre-acao:var(--branco);         /* texto em cima do verde cheio */
+  --cor-erro:var(--vermelho-700);         /* atraso e erro */
+  --cor-destrutiva:var(--vermelho-800);   /* botão "Apagar"/"Excluir" */
+  --cor-sobre-destrutiva:var(--branco);
+  --cor-aviso:var(--ambar-500);           /* aviso de verdade, nunca decoração */
+  --cor-aviso-escura:var(--ambar-800);
+  --cor-whatsapp:var(--whatsapp-700);     /* contorno do botão "Cobrar pelo WhatsApp" */
+  --cor-whatsapp-icone:var(--whatsapp-400);
+  --cor-fundo:var(--cinza-50);
+  --cor-superficie:var(--branco);         /* card, barra de navegação, sheet */
+  --cor-texto:var(--cinza-900);
+  --cor-texto-secundario:var(--cinza-700);
+  --cor-dica:var(--cinza-600);            /* placeholder e legenda — mínimo 12px */
+  --cor-borda:var(--cinza-500);           /* campo em repouso, trilho do toggle desligado */
+  --cor-divisor:var(--cinza-200);         /* divisor e trilha da barra de progresso */
+  --cor-superficie-apoio:var(--cinza-100);/* chip em repouso, disco do voltar, campo da conversa */
+  --cor-container-verde:var(--verde-100);
+  --cor-container-vermelho:var(--vermelho-100);
+  --cor-borda-do-atrasado:var(--vermelho-200);
+  --cor-container-aviso:var(--ambar-100);
+  --cor-barra-grafico:var(--verde-500);
+  --cor-ponto-inativo:var(--cinza-300);
+  --cor-veu-do-sheet:rgba(32,33,36,.55);
+  --cor-balao-do-usuario:var(--verde-700);
+  --cor-branco:var(--branco);             /* branco de verdade: ícone do WhatsApp, anel interno de foco */
+  --cor-folha:var(--branco);              /* a folha que sobe sobre o topo verde */
+  --cor-contorno:var(--cinza-300);        /* alça, círculo da inicial, chip desligado */
+  --cor-divisor-da-lista:var(--cinza-150);
+  --cor-texto-de-apoio:var(--cinza-800);  /* a inicial no círculo, texto do chip desligado */
+  --cor-vence-hoje:var(--ambar-800);
+  --cor-ponto-de-vence-hoje:var(--ambar-500);
+  --cor-fundo-do-anuncio:var(--cinza-100);
+  --cor-barra-do-mes:var(--verde-100);    /* barras não escolhidas do "Recebi por mês" */
+
+  /* ---- estados de interação (web) — derivados dos pares que o app já declara ---- */
+  --cor-acao-hover:var(--verde-800);      /* primário em hover = acaoEscura */
+  --cor-acao-pressionada:var(--verde-900);
+  --cor-destrutiva-hover:#9C1F19;
+  --cor-hover-superficie:var(--cinza-100);/* linha/card em hover */
+  --cor-hover-verde:var(--verde-100);     /* botão contornado/texto em hover = splash do Flutter */
+  --cor-hover-vermelho:var(--vermelho-100);
+  --cor-selecao:var(--verde-100);         /* linha selecionada numa tabela */
+
+  /* ---- sombras — só existem no claro; no escuro a elevação é superfície mais clara ---- */
+  --sombra-fab:0 6px 16px rgba(25,122,52,.4); /* @kind shadow */
+  --sombra-flutuante:0 8px 24px rgba(32,33,36,.12); /* @kind shadow */
+  --sombra-card-hover:0 2px 8px rgba(32,33,36,.08); /* @kind shadow */
+  --anel-de-foco:0 0 0 3px var(--cor-branco),0 0 0 6px var(--cor-acao);/* @kind shadow */
+  --anel-de-foco-interno:0 0 0 2px var(--cor-acao);/* @kind shadow */  /* web: dentro de tabelas e menus, onde o anel duplo não cabe */
+  color-scheme:light;
+  --esquema:light; /* @kind other */
+}
+
+[data-theme="dark"]{
+  /* "Verde Noite" — a mesma hierarquia em outro material. Fundo grafite, nunca preto puro; sem sombras;
+     o verde troca de papel (#6FCB80 vira ação, com texto escuro em cima). Contrastes medidos contra o card #1E2124. */
+  --cor-acao:var(--verde-300);
+  --cor-acao-escura:var(--verde-200);
+  --cor-sobre-acao:var(--quase-preto-verde);
+  --cor-erro:var(--vermelho-300);
+  --cor-destrutiva:var(--vermelho-300);
+  --cor-sobre-destrutiva:var(--vermelho-noite-sobre);
+  --cor-aviso:var(--ambar-500);
+  --cor-aviso-escura:var(--ambar-200);
+  --cor-whatsapp:var(--whatsapp-300);
+  --cor-whatsapp-icone:var(--whatsapp-400);
+  --cor-fundo:var(--grafite-900);
+  --cor-superficie:var(--grafite-800);
+  --cor-texto:var(--grafite-100);
+  --cor-texto-secundario:var(--grafite-300);
+  --cor-dica:var(--grafite-400);
+  --cor-borda:var(--grafite-500);
+  --cor-divisor:var(--grafite-600);
+  --cor-superficie-apoio:var(--grafite-700);
+  --cor-container-verde:var(--verde-noite-container);
+  --cor-container-vermelho:var(--vermelho-noite-container);
+  --cor-borda-do-atrasado:var(--vermelho-noite-borda);
+  --cor-container-aviso:var(--ambar-noite-container);
+  --cor-barra-grafico:var(--verde-noite-barra);
+  --cor-ponto-inativo:var(--grafite-500);
+  --cor-veu-do-sheet:rgba(0,0,0,.6);
+  --cor-balao-do-usuario:var(--verde-noite-balao);
+  --cor-folha:var(--grafite-900);
+  --cor-contorno:var(--grafite-600);
+  --cor-divisor-da-lista:var(--grafite-800);
+  --cor-texto-de-apoio:var(--grafite-200);
+  --cor-vence-hoje:var(--ambar-300);
+  --cor-ponto-de-vence-hoje:var(--ambar-300);
+  --cor-fundo-do-anuncio:var(--grafite-950);
+  --cor-barra-do-mes:var(--verde-noite-balao);
+  --cor-acao-hover:#84D593;
+  --cor-acao-pressionada:#5BBB6E;
+  --cor-destrutiva-hover:#F5A39C;
+  --cor-hover-superficie:var(--grafite-700);
+  --cor-hover-verde:var(--verde-noite-container);
+  --cor-hover-vermelho:var(--vermelho-noite-container);
+  --cor-selecao:var(--verde-noite-container);
+  --sombra-fab:none; /* @kind shadow */
+  --sombra-flutuante:none; /* @kind shadow */
+  --sombra-card-hover:none; /* @kind shadow */
+  --esquema:dark; /* @kind other */
+}

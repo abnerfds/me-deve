@@ -1,0 +1,14 @@
+/* components/estados — `1f`, `1m`, `1b`, `38e`. */
+.md-estado{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 40px;font-family:var(--fonte-ui);color:var(--cor-texto)}
+.md-estado__circulo{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:var(--cor-container-verde)}
+.md-estado--erro .md-estado__circulo{background:var(--cor-container-vermelho)}
+.md-estado__quadrado{width:56px;height:56px;border-radius:var(--raio-card);background:var(--cor-acao);color:var(--cor-sobre-acao);display:grid;place-items:center}
+.md-estado__losango{width:52px;height:52px;border-radius:16px;background:var(--cor-erro);transform:rotate(45deg)}
+.md-estado__titulo{margin:16px 0 0;font:var(--tipo-titulo-de-estado);text-wrap:pretty}
+.md-estado__descricao{margin:16px 0 0;font:var(--tipo-corpo-longo);color:var(--cor-texto-secundario);text-wrap:pretty}
+.md-estado__acoes{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:16px}
+.md-estado__acoes .md-botao{width:auto;padding:0 40px}
+.md-passos{display:flex;align-items:center;gap:8px}.md-passos--centro{justify-content:center}
+.md-passos__ponto{width:6px;height:6px;border-radius:3px;background:var(--cor-ponto-inativo);transition:width var(--tempo-troca-de-aba),background-color var(--tempo-troca-de-aba)}
+.md-passos__ponto--feito{background:var(--cor-acao)}.md-passos__ponto--atual{width:20px;background:var(--cor-acao)}
+.md-banner{height:var(--altura-banner);width:100%;display:grid;place-items:center;background:var(--cor-fundo-do-anuncio);border-top:1px solid var(--cor-divisor);font:var(--tipo-minimo);color:var(--cor-texto);overflow:hidden;flex:none}
