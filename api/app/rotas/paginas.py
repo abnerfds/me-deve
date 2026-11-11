@@ -127,7 +127,7 @@ _PRIVACIDADE = _pagina(
     "Política de Privacidade",
     f"""
 <h1>Política de Privacidade</h1>
-<p class="sub">Última atualização: 10 de novembro de 2026.</p>
+<p class="sub">Última atualização: 11 de novembro de 2026.</p>
 
 <h2>O que guardamos</h2>
 <ul>
@@ -149,6 +149,10 @@ _PRIVACIDADE = _pagina(
 <h2>O que fica só no seu aparelho</h2>
 <ul>
   <li><b>Lembretes</b> — os avisos de cobrança são agendados no próprio aparelho.</li>
+  <li><b>O cookie da versão web</b> — no navegador, um único cookie mantém você conectado por
+      até 60 dias. Ele só vai para as rotas que renovam e encerram a sessão, o código da
+      página não consegue lê-lo, e sair da conta o apaga. Não usamos cookie de anúncio nem de
+      medição.</li>
 </ul>
 
 <h2>Acompanhar dívidas entre duas contas</h2>
@@ -186,6 +190,12 @@ escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra
       tela, o áudio do que você fala vai para o serviço de voz do Android, que devolve o texto.
       O Me Deve recebe só o texto: o áudio não passa pelos nossos servidores e não é guardado
       por nós.</li>
+  <li><b>Quem fez o seu navegador (reconhecimento de voz da versão web)</b> — no Me Deve pelo
+      navegador, o Téo ouve pelo reconhecimento de voz do próprio navegador, e só depois que
+      você permite o microfone. Enquanto a escuta está aberta, o áudio vai para o serviço de
+      voz de quem fez o navegador — o Google no Chrome, a Apple no Safari, a Microsoft no
+      Edge —, que devolve o texto. O Me Deve recebe só o texto: o áudio não passa pelos nossos
+      servidores e não é guardado por nós.</li>
   <!--modelo-do-teo-->
   <li><b>Google (AdMob)</b> — mostra os anúncios para quem não assina o Pro. Recebe o
       identificador de publicidade do aparelho, o endereço IP (e a região aproximada que ele

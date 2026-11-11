@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app.configuracoes import Configuracoes
 from app.principal import CABECALHOS_DE_SEGURANCA, criar_app
 from tests.api.test_paginas_publicas import RAIZ, _Marcacao
 
@@ -75,3 +76,13 @@ async def test_sem_a_web_compilada_app_nao_existe(
     transporte = ASGITransport(app=criar_app())
     async with AsyncClient(transport=transporte, base_url="http://teste") as c:
         assert (await c.get("/app/")).status_code == 404
+
+
+async def test_a_politica_conta_o_que_a_web_faz(web: AsyncClient) -> None:
+    """O microfone de `/app` e o cookie da sessão (RN-106) só valem com a política dizendo."""
+    pagina = (await web.get("/privacidade")).text
+    dias = Configuracoes.model_fields["dias_do_token_de_renovacao"].default
+
+    assert "reconhecimento de voz da versão web" in pagina
+    assert "o Google no Chrome, a Apple no Safari, a Microsoft no" in pagina
+    assert f"conectado por\n      até {dias} dias" in pagina
