@@ -2008,7 +2008,7 @@ void main() {
           ..responderVazio('POST /conta/email/confirmar', 204)
           ..responder('GET /notificacoes', 200, lidas()),
       );
-      expect(find.textContaining('Reenviar em 1:00'), findsOneWidget);
+      expect(find.text('Não chegou? Dá pra pedir outro em 1:00.'), findsOneWidget);
       await tester.enterText(find.byType(TextField), '12a34');
       await tester.pump();
       // O TalkBack acha o campo invisível por baixo das caixas.
@@ -2019,11 +2019,15 @@ void main() {
       expect(find.text('Código errado. Confira e tente de novo.'), findsOneWidget);
       expect(api.chamadas, isNot(contains('POST /conta/email/confirmar')));
 
+      // `48f` — mexeu no código, a mensagem some.
       await tester.enterText(find.byType(TextField), '481999');
       await tester.pump();
+      expect(find.text('Código errado. Confira e tente de novo.'), findsNothing);
       await tester.tap(find.text('Confirmar e-mail'));
       await tester.pumpAndSettle();
       expect(find.text('Código errado. Confira e tente de novo.'), findsOneWidget);
+      // Os números ficam, para a pessoa conferir.
+      expect(find.text('9'), findsNWidgets(3));
 
       // O "enviar" do teclado faz o mesmo que o botão.
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -2033,7 +2037,9 @@ void main() {
       expect(find.text('Nenhuma notificação'), findsOneWidget);
     });
 
-    testWidgets('`48d` — o reenvio espera um minuto, e a falha dele avisa', (tester) async {
+    testWidgets('`48f` — a contagem é só texto; no zero, "Reenviar código", e a falha avisa', (
+      tester,
+    ) async {
       final api = await abrirCodigo(
         tester,
         (api) => api
@@ -2045,22 +2051,93 @@ void main() {
           ..responderVazio('POST /conta/email/codigo', 204),
       );
       await tester.pump(const Duration(seconds: 59));
-      expect(find.textContaining('Reenviar em 0:01'), findsOneWidget);
+      expect(find.text('Não chegou? Dá pra pedir outro em 0:01.'), findsOneWidget);
+      expect(find.text('Reenviar código'), findsNothing);
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.text('Não chegou? Reenviar o código'));
+      await tester.tap(find.text('Reenviar código'));
       await tester.pumpAndSettle();
       expect(find.text('Espere um pouco antes de pedir outro código.'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Não chegou? Reenviar o código'));
+      await tester.enterText(find.byType(TextField), '481');
+      await tester.tap(find.text('Reenviar código'));
       await tester.pump();
-      expect(find.textContaining('Reenviar em 1:00'), findsOneWidget);
+      // Código novo: as caixas se limpam, o aviso sai e a contagem volta a 1:00.
+      expect(find.text('Mandamos um código novo'), findsOneWidget);
+      expect(find.text('Não chegou? Dá pra pedir outro em 1:00.'), findsOneWidget);
+      expect(find.text('4'), findsNothing);
       expect(api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(3));
       // Voltar sem confirmar não relê nada.
       final leituras = api.chamadas.where((c) => c == 'GET /notificacoes').length;
       await tester.tap(find.bySemanticsLabel('Voltar'));
       await tester.pumpAndSettle();
       expect(api.chamadas.where((c) => c == 'GET /notificacoes'), hasLength(leituras));
+    });
+
+    testWidgets('`48f` — o quinto erro mata o código: tudo travado até pedir outro', (
+      tester,
+    ) async {
+      final api = await abrirCodigo(
+        tester,
+        (api) => api
+          ..responder('POST /conta/email/confirmar', 422, {
+            'mensagem': 'Muitas tentativas. Peça um código novo.',
+            'regra': 'RN-190',
+            'campo': null,
+          })
+          ..responderVazio('POST /conta/email/codigo', 204),
+      );
+      await tester.enterText(find.byType(TextField), '481999');
+      await tester.pump();
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Muitas tentativas. Peça um código novo.'), findsOneWidget);
+      // As caixas ficam vazias e sem toque, e o botão desligado.
+      expect(find.text('9'), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pump();
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/confirmar'), hasLength(1));
+
+      // `48g` — de volta ao `48c` antes do minuto: nada de código novo, e continua travado.
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Muitas tentativas. Peça um código novo.'), findsOneWidget);
+      expect(find.textContaining('ainda vale'), findsNothing);
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(1));
+
+      await tester.pump(const Duration(seconds: 60));
+      await tester.tap(find.text('Reenviar código'));
+      await tester.pumpAndSettle();
+      expect(find.text('Muitas tentativas. Peça um código novo.'), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+    });
+
+    testWidgets('`48g` — de volta antes do minuto, o código de antes ainda vale', (tester) async {
+      final api = await abrirCodigo(
+        tester,
+        (api) => api.responderVazio('POST /conta/email/codigo', 204),
+      );
+      await tester.pump(const Duration(seconds: 20));
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('há pouco ainda vale'), findsOneWidget);
+      // A contagem continua de onde parou, e nenhum código sai.
+      expect(find.text('Não chegou? Dá pra pedir outro em 0:40.'), findsOneWidget);
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(1));
+
+      // Passado o minuto, o toque manda um código novo e a frase de cima volta.
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 41));
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Mandamos 6 números'), findsOneWidget);
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(2));
     });
 
     testWidgets('`48c` — o pedido do código recusado avisa e fica', (tester) async {
@@ -2101,6 +2178,57 @@ void main() {
       noAr.complete();
       await tester.pumpAndSettle();
       expect(api.chamadas.where((c) => c == 'POST /conta/email/confirmar'), hasLength(1));
+    });
+
+    testWidgets('`48g` — quem sai com o pedido do código no ar e volta cai no "ainda vale"', (
+      tester,
+    ) async {
+      final aberto = await abrirSino(
+        tester,
+        (api) => api
+          ..responder('GET /notificacoes', 200, lidas(confirmado: false))
+          ..responderVazio('POST /notificacoes/vistas', 204)
+          ..responderVazio('POST /conta/email/codigo', 204)
+          ..responder('GET /notificacoes', 200, lidas(confirmado: false))
+          ..responderVazio('POST /notificacoes/vistas', 204),
+        novas: 0,
+      );
+      final noAr = aberto.api.segurar('POST /conta/email/codigo');
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Voltar'));
+      await tester.pumpAndSettle();
+      noAr.complete();
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel(RegExp('^Notificações')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('há pouco ainda vale'), findsOneWidget);
+      expect(aberto.api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(1));
+    });
+
+    testWidgets('`48f` — com o chute no ar, "Reenviar código" não responde', (tester) async {
+      final api = await abrirCodigo(
+        tester,
+        (api) => api.responder('POST /conta/email/confirmar', 422, {
+          'mensagem': 'Muitas tentativas. Peça um código novo.',
+          'regra': 'RN-190',
+          'campo': null,
+        }),
+      );
+      await tester.pump(const Duration(seconds: 60));
+      await tester.enterText(find.byType(TextField), '481999');
+      await tester.pump();
+      final noAr = api.segurar('POST /conta/email/confirmar');
+      await tester.tap(find.text('Confirmar e-mail'));
+      await tester.pump();
+      await tester.tap(find.text('Reenviar código'));
+      await tester.pump();
+      noAr.complete();
+      await tester.pumpAndSettle();
+      expect(api.chamadas.where((c) => c == 'POST /conta/email/codigo'), hasLength(1));
+      expect(find.text('Muitas tentativas. Peça um código novo.'), findsOneWidget);
     });
   });
 
@@ -2228,6 +2356,8 @@ void main() {
       expect(find.text('Nada pra acompanhar'), findsOneWidget);
       expect(find.text('Ninguém compartilhou dívidas com você'), findsOneWidget);
       expect(find.byType(BannerDeAnuncio), findsNothing);
+      // Como no `38a`, sem lupa no vazio: não há o que buscar.
+      expect(find.bySemanticsLabel('Buscar'), findsNothing);
       await tester.tap(find.text('Ver notificações'));
       await tester.pumpAndSettle();
       expect(find.text('Nenhuma notificação'), findsOneWidget);
@@ -2246,6 +2376,7 @@ void main() {
             emprestadoEm: '2026-07-14',
             status: 'quitada',
             quitadaEm: '2026-08-05',
+            pagamentos: [pagamentoAcompanhado(20000, '2026-08-05')],
           ),
         ],
       );
@@ -2260,6 +2391,10 @@ void main() {
             pago: 30000,
             status: 'quitada',
             quitadaEm: '2026-07-20',
+            pagamentos: [
+              pagamentoAcompanhado(10000, '2026-07-20'),
+              pagamentoAcompanhado(20000, '2026-07-02'),
+            ],
           ),
           dividaAcompanhada(
             id: 'q-3',
@@ -2267,8 +2402,15 @@ void main() {
             pago: 33000,
             status: 'quitada',
             quitadaEm: '2026-07-28',
+            pagamentos: [pagamentoAcompanhado(33000, '2026-07-28')],
           ),
-          dividaAcompanhada(id: 'q-4', valor: 1000, pago: 1000, status: 'quitada'),
+          dividaAcompanhada(
+            id: 'q-4',
+            valor: 1000,
+            pago: 1000,
+            status: 'quitada',
+            pagamentos: [pagamentoAcompanhado(1000, '2026-07-01')],
+          ),
         ],
       );
       await abrirEuDevo(
@@ -2281,14 +2423,18 @@ void main() {
       );
       expect(find.text('Tudo pago'), findsOneWidget);
       expect(find.text('Nada em aberto com quem você acompanha'), findsOneWidget);
-      expect(find.text('Peguei R\$ 200,00 em 14/07 · quitada em 05/08'), findsOneWidget);
-      expect(find.text('3 dívidas · quitadas em 28/07'), findsOneWidget);
+      // A contagem de pagamentos nunca some: toda quitação gera pelo menos um.
+      expect(
+        find.text('Peguei R\$ 200,00 em 14/07 · 1 pagamento · quitada em 05/08'),
+        findsOneWidget,
+      );
+      expect(find.text('3 dívidas · 4 pagamentos · quitadas em 28/07'), findsOneWidget);
       expect(
         find.text('Elas continuam aqui enquanto você acompanhar quem te emprestou.'),
         findsOneWidget,
       );
       // O cartão abre o detalhe: só quitadas, e o resumo conta as dívidas.
-      await tester.tap(find.text('3 dívidas · quitadas em 28/07'));
+      await tester.tap(find.text('3 dívidas · 4 pagamentos · quitadas em 28/07'));
       await tester.pumpAndSettle();
       expect(find.text('QUITADAS'), findsOneWidget);
       expect(find.text('3 dívidas'), findsOneWidget);
@@ -2329,6 +2475,67 @@ void main() {
       return aberto.api;
     }
 
+    testWidgets('`50a` — a lupa busca só nesta metade, sem acento e com as quitadas', (
+      tester,
+    ) async {
+      final antonio = quemEmprestou(
+        id: 'u-3',
+        nome: 'Bruno Antônio',
+        status: 'quitada',
+        dividas: [
+          dividaAcompanhada(
+            id: 'q-1',
+            valor: 20000,
+            pago: 20000,
+            status: 'quitada',
+            quitadaEm: '2026-08-05',
+            pagamentos: [pagamentoAcompanhado(20000, '2026-08-05')],
+          ),
+        ],
+      );
+      await abrirEuDevo(
+        tester,
+        (api) => api.responder(
+          'GET /acompanhando',
+          200,
+          acompanhamentos(quem: [marina, bianca, antonio]),
+        ),
+      );
+      Future<void> buscar(String termo) async {
+        await tester.tap(find.bySemanticsLabel('Buscar'));
+        await tester.pumpAndSettle();
+        expect(find.text('Buscar quem me emprestou'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), termo);
+        await tester.tap(find.widgetWithText(BotaoMeDeve, 'Buscar'));
+        await tester.pumpAndSettle();
+      }
+
+      // Fechar a folha sem buscar não muda nada.
+      await tester.tap(find.bySemanticsLabel('Buscar'));
+      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(200, 40));
+      await tester.pumpAndSettle();
+      expect(find.text('Marina Alves'), findsOneWidget);
+
+      await buscar('BIAN');
+      expect(find.text('Mostrando "BIAN"'), findsOneWidget);
+      expect(find.text('Bianca Andrade'), findsOneWidget);
+      expect(find.text('Marina Alves'), findsNothing);
+
+      // Quem só tem quitadas aparece na linha de "Quitadas"; "antonio" acha "Antônio".
+      await buscar('antonio');
+      expect(find.text('Quitadas'), findsOneWidget);
+      expect(find.text('Bruno Antônio'), findsOneWidget);
+      expect(find.text('Bianca Andrade'), findsNothing);
+
+      await buscar('zz');
+      expect(find.text('Ninguém com "zz"'), findsOneWidget);
+      await tester.tap(find.text('Mostrar todo mundo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Marina Alves'), findsOneWidget);
+      expect(find.text('Bianca Andrade'), findsOneWidget);
+    });
+
     testWidgets('`50b` — só para ver: o título é valor e data, e os pagamentos com o que sobrou', (
       tester,
     ) async {
@@ -2336,12 +2543,19 @@ void main() {
       expect(find.text('Só acompanho · quem anota é Marina'), findsOneWidget);
       expect(find.text('Falta pagar no total'), findsOneWidget);
       expect(find.text('Peguei R\$ 450,00 em 02/06'), findsOneWidget);
-      expect(find.text('falta R\$ 300,00 · 33% pago'), findsOneWidget);
+      // O cartão do `7b`: o prazo embaixo do título, e o status ao lado.
+      expect(find.text('era pra 02/06'), findsOneWidget);
       expect(find.text('atrasada há 86 dias'), findsOneWidget);
+      expect(find.text('Dívidas (3)'), findsOneWidget);
+      expect(find.text('Toque numa dívida para ver os pagamentos dela'), findsOneWidget);
+      // O saldo do `27b`, na voz de quem deve.
+      expect(find.textContaining('Já paguei ('), findsOneWidget);
+      expect(find.text('Peguei'), findsOneWidget);
       // Duas do mesmo dia e do mesmo valor: a mais nova ganha "· 2ª do dia".
       expect(find.text('Peguei R\$ 180,00 em 27/07'), findsOneWidget);
       expect(find.text('Peguei R\$ 180,00 em 27/07 · 2ª do dia'), findsOneWidget);
-      expect(find.text('nada pago ainda'), findsNWidgets(2));
+      expect(find.text('sem prazo'), findsNWidgets(2));
+      expect(find.text('em dia'), findsNWidgets(2));
       // Sem nenhum botão de ação.
       expect(find.text('Registrar pagamento'), findsNothing);
       expect(find.text('Cobrar pelo WhatsApp'), findsNothing);
@@ -2374,6 +2588,9 @@ void main() {
       );
       await tester.tap(find.bySemanticsLabel('Mais opções'));
       await tester.pumpAndSettle();
+      // `50d` — o cabeçalho do `47h` e uma linha só.
+      expect(find.textContaining('você deve R\$'), findsOneWidget);
+      expect(find.text('você deixa de ver estas dívidas'), findsOneWidget);
       await tester.tap(find.text('Parar de acompanhar'));
       await tester.pumpAndSettle();
       expect(find.text('Parar de acompanhar Marina Alves?'), findsOneWidget);

@@ -524,22 +524,33 @@ async def test_o_id_do_convite_nao_abre_convite_de_outro_email(
 async def test_codigo_errado_conta_e_o_quinto_erro_mata_o_codigo(
     cliente: AsyncClient, carlos: Conta, correio: CorreioSilencioso
 ) -> None:
-    """RN-190 — cinco erros e nem o código certo serve mais."""
+    """RN-190 — o quinto erro já mata o código, e nem o certo serve mais."""
     await cliente.post("/conta/email/codigo", headers=carlos.cabecalho)
     _, codigo = correio.codigos[-1]
     errado = "000000" if codigo != "000000" else "111111"
 
-    for _ in range(5):
+    for _ in range(4):
         resposta = await cliente.post(
             "/conta/email/confirmar", json={"codigo": errado}, headers=carlos.cabecalho
         )
         assert resposta.status_code == 422
         assert resposta.json()["mensagem"] == "Código errado. Confira e tente de novo."
+        assert resposta.json()["campo"] == "codigo"
 
+    # `48f` — sem `campo`: o app sabe que não há o que redigitar.
+    morto = {
+        "mensagem": "Muitas tentativas. Peça um código novo.",
+        "campo": None,
+        "regra": "RN-190",
+    }
+    quinto = await cliente.post(
+        "/conta/email/confirmar", json={"codigo": errado}, headers=carlos.cabecalho
+    )
+    assert quinto.json() == morto
     travado = await cliente.post(
         "/conta/email/confirmar", json={"codigo": codigo}, headers=carlos.cabecalho
     )
-    assert travado.json()["mensagem"] == "Muitas tentativas. Peça um código novo."
+    assert travado.json() == morto
 
 
 async def test_codigo_vencido_e_pedido_cedo_demais(
@@ -566,6 +577,7 @@ async def test_codigo_vencido_e_pedido_cedo_demais(
         "/conta/email/confirmar", json={"codigo": codigo}, headers=carlos.cabecalho
     )
     assert vencido.json()["mensagem"] == "Esse código expirou. Peça um novo."
+    assert vencido.json()["campo"] is None
 
     # Passado o minuto, um código novo derruba o anterior.
     assert (await cliente.post("/conta/email/codigo", headers=carlos.cabecalho)).status_code == 204

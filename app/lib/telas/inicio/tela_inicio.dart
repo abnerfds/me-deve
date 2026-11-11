@@ -294,7 +294,7 @@ class _TelaInicioState extends State<TelaInicio> {
         if (widget.busca.isNotEmpty)
           SliverToBoxAdapter(
             child: _NaFolha(
-              child: _LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
+              child: LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
             ),
           ),
         if (dados != null && widget.filtro.isNotEmpty)
@@ -527,8 +527,8 @@ class _LinhasDoEsqueleto extends StatelessWidget {
 }
 
 /// `27a` — o que a busca está filtrando, com a saída para desfazer.
-class _LinhaDaBusca extends StatelessWidget {
-  const _LinhaDaBusca({required this.termo, required this.aoLimpar});
+class LinhaDaBusca extends StatelessWidget {
+  const LinhaDaBusca({required this.termo, required this.aoLimpar, super.key});
 
   final String termo;
   final VoidCallback? aoLimpar;

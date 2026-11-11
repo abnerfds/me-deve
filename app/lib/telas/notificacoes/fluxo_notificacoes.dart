@@ -84,23 +84,34 @@ class _FluxoDasNotificacoesState extends ConsumerState<FluxoDasNotificacoes> {
 
   /// `48c` → `48d`: o código vai, e a tela do código abre.
   Future<void> _pedirCodigo() async {
-    // Sem trava aqui: o botão fica desligado enquanto o pedido está no ar.
-    setState(() => _pedindoCodigo = true);
-    try {
-      await chamarApi(ref, () => ref.read(acompanhamentoApiProvider).pedirCodigo());
+    final email = ref.read(perfilProvider)?.email ?? '';
+    final espera = ref.read(esperaDoCodigoProvider);
+    final contagem = ref.read(esperaDoCodigoProvider.notifier);
+    // `48g` — de volta antes do minuto: o código de antes ainda vale, e nenhum outro sai.
+    final aindaVale = espera != null && espera.email == email && espera.faltam > 0;
+    if (!aindaVale) {
+      // Sem trava aqui: o botão fica desligado enquanto o pedido está no ar.
+      setState(() => _pedindoCodigo = true);
+      try {
+        await chamarApi(ref, () => ref.read(acompanhamentoApiProvider).pedirCodigo());
+      } catch (bruto) {
+        if (!mounted) return;
+        setState(() => _pedindoCodigo = false);
+        ref.read(avisosProvider).mostrar(context, FalhaNaTela.de(bruto).mensagem);
+        return;
+      }
+      // Antes da guarda: quem saiu com o pedido no ar e volta antes do minuto cai no `48g`, em
+      // vez de pedir outro código que o servidor recusa.
+      contagem.enviado(email);
       if (!mounted) return;
       setState(() => _pedindoCodigo = false);
-      final confirmou = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => FluxoDoCodigo(email: ref.read(perfilProvider)?.email ?? ''),
-        ),
-      );
-      if (confirmou == true && mounted) await _ler();
-    } catch (bruto) {
-      if (!mounted) return;
-      setState(() => _pedindoCodigo = false);
-      ref.read(avisosProvider).mostrar(context, FalhaNaTela.de(bruto).mensagem);
     }
+    final confirmou = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => FluxoDoCodigo(email: email, aindaVale: aindaVale),
+      ),
+    );
+    if (confirmou == true && mounted) await _ler();
   }
 
   Future<void> _verConvite(ConviteRecebido convite) async {
@@ -327,7 +338,7 @@ class TelaDasNotificacoes extends StatelessWidget {
         ],
         if (antes.isNotEmpty) ...[
           Text('ANTES', style: rotulo),
-          const SizedBox(height: 4),
+          const SizedBox(height: Medidas.espaco12),
           for (final convite in antes) _Resolvido(convite: convite, situacao: _situacao(convite)),
           const SizedBox(height: 18),
         ],
@@ -435,7 +446,8 @@ class _Pendente extends StatelessWidget {
                 width: 8,
                 height: 8,
                 margin: const EdgeInsets.only(top: 6, left: Medidas.espaco8),
-                decoration: BoxDecoration(color: cores.aviso, shape: BoxShape.circle),
+                // O âmbar de ponto, o mesmo do sino (`48a`).
+                decoration: BoxDecoration(color: cores.pontoDeVenceHoje, shape: BoxShape.circle),
               ),
             ],
           ),
@@ -458,7 +470,8 @@ class _Resolvido extends StatelessWidget {
     final cores = context.cores;
     final aceito = convite.estado == 'aceito';
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: Medidas.espaco12, horizontal: 2),
+      // `48b` — as linhas da lista do Início (`39b`): 12 em cima e embaixo, sem recuo.
+      padding: const EdgeInsets.symmetric(vertical: Medidas.espaco12),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: cores.divisorDaLista)),
       ),
@@ -493,11 +506,55 @@ class _Resolvido extends StatelessWidget {
   }
 }
 
+/// RN-190 — um código por minuto. A contagem mora fora da tela do código: quem volta ao `48c` e
+/// toca de novo antes do minuto reabre o `48d` com a contagem de onde parou (`48g`).
+typedef Espera = ({String email, int faltam, bool morto});
+
+class EsperaDoCodigo extends StateNotifier<Espera?> {
+  EsperaDoCodigo() : super(null);
+
+  /// O intervalo entre códigos que a API aceita.
+  static const intervalo = Duration(minutes: 1);
+
+  Timer? _relogio;
+
+  /// O código acabou de sair para [email]: o próximo, só daqui a um minuto.
+  void enviado(String email) {
+    state = (email: email, faltam: intervalo.inSeconds, morto: false);
+    _relogio?.cancel();
+    _relogio = Timer.periodic(const Duration(seconds: 1), (relogio) {
+      final atual = state!;
+      state = (email: atual.email, faltam: atual.faltam - 1, morto: atual.morto);
+      if (atual.faltam <= 1) relogio.cancel();
+    });
+  }
+
+  /// `48f` — o servidor derrubou o código (5 erros): até o próximo, não há o que digitar.
+  void morreu() {
+    if (state case final atual?) {
+      state = (email: atual.email, faltam: atual.faltam, morto: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _relogio?.cancel();
+    super.dispose();
+  }
+}
+
+final esperaDoCodigoProvider = StateNotifierProvider<EsperaDoCodigo, Espera?>(
+  (ref) => EsperaDoCodigo(),
+);
+
 /// `48d` — provar o e-mail com o código de 6 números (RN-190). Ao acertar, volta para `48b`.
 class FluxoDoCodigo extends ConsumerStatefulWidget {
-  const FluxoDoCodigo({required this.email, super.key});
+  const FluxoDoCodigo({required this.email, this.aindaVale = false, super.key});
 
   final String email;
+
+  /// `48g` — aberto de novo antes do minuto, sem código novo: o de antes ainda vale.
+  final bool aindaVale;
 
   @override
   ConsumerState<FluxoDoCodigo> createState() => _FluxoDoCodigoState();
@@ -505,7 +562,9 @@ class FluxoDoCodigo extends ConsumerStatefulWidget {
 
 class _FluxoDoCodigoState extends ConsumerState<FluxoDoCodigo> {
   String? _erro;
+  bool _erroNoCodigo = false;
   bool _confirmando = false;
+  late bool _aindaVale = widget.aindaVale;
 
   Future<void> _confirmar(String codigo) async {
     if (_confirmando) return;
@@ -524,29 +583,49 @@ class _FluxoDoCodigoState extends ConsumerState<FluxoDoCodigo> {
       Navigator.of(context).pop(true);
     } catch (bruto) {
       if (!mounted) return;
+      final falha = FalhaNaTela.de(bruto);
+      // `48f` — a RN-190 sem campo é o código que morreu (5 erros ou vencido): nada a redigitar.
+      if (falha.regra == 'RN-190' && falha.campo == null) {
+        ref.read(esperaDoCodigoProvider.notifier).morreu();
+      }
       // "Código errado. Confira e tente de novo." — embaixo das caixas, só no envio.
       setState(() {
         _confirmando = false;
-        _erro = FalhaNaTela.de(bruto).mensagem;
+        _erro = falha.mensagem;
+        _erroNoCodigo = falha.campo == 'codigo';
       });
     }
   }
 
   Future<bool> _reenviar() async {
+    final espera = ref.read(esperaDoCodigoProvider.notifier);
     try {
       await chamarApi(ref, () => ref.read(acompanhamentoApiProvider).pedirCodigo());
-      return true;
     } catch (bruto) {
       if (mounted) ref.read(avisosProvider).mostrar(context, FalhaNaTela.de(bruto).mensagem);
       return false;
     }
+    espera.enviado(widget.email);
+    if (mounted) {
+      ref.read(avisosProvider).mostrar(context, 'Mandamos um código novo');
+      setState(() {
+        _erro = null;
+        _aindaVale = false;
+      });
+    }
+    return true;
   }
 
   @override
   Widget build(BuildContext context) {
+    final espera = ref.watch(esperaDoCodigoProvider);
     return TelaDoCodigo(
       email: widget.email,
+      faltam: espera?.faltam ?? 0,
+      morto: espera?.morto ?? false,
+      aindaVale: _aindaVale,
       erro: _erro,
+      erroNoCodigo: _erroNoCodigo,
       confirmando: _confirmando,
       aoConfirmar: _confirmar,
       aoReenviar: _reenviar,
@@ -555,27 +634,42 @@ class _FluxoDoCodigoState extends ConsumerState<FluxoDoCodigo> {
   }
 }
 
-/// As seis caixas, o botão e o "Reenviar em 0:42" (RN-190: um código por minuto).
+/// As seis caixas, o botão e a contagem até o próximo código (`48d`, `48f`, `48g`).
 class TelaDoCodigo extends StatefulWidget {
   const TelaDoCodigo({
     required this.email,
+    required this.faltam,
     required this.aoConfirmar,
     required this.aoReenviar,
     required this.aoVoltar,
+    this.morto = false,
+    this.aindaVale = false,
     this.erro,
+    this.erroNoCodigo = false,
     this.confirmando = false,
     super.key,
   });
 
   final String email;
+
+  /// Segundos até o próximo código poder sair (RN-190).
+  final int faltam;
+
+  /// `48f` — o código morreu: caixas cinza e vazias, e o botão desligado.
+  final bool morto;
+
+  /// `48g` — muda só a frase de cima.
+  final bool aindaVale;
+
   final String? erro;
+
+  /// O erro é do que foi digitado: as seis caixas ganham a borda vermelha.
+  final bool erroNoCodigo;
+
   final bool confirmando;
   final ValueChanged<String> aoConfirmar;
   final Future<bool> Function() aoReenviar;
   final VoidCallback aoVoltar;
-
-  /// O intervalo entre códigos que a API aceita (RN-190).
-  static const espera = Duration(minutes: 1);
 
   @override
   State<TelaDoCodigo> createState() => _TelaDoCodigoState();
@@ -584,29 +678,42 @@ class TelaDoCodigo extends StatefulWidget {
 class _TelaDoCodigoState extends State<TelaDoCodigo> {
   final _codigo = TextEditingController();
   final _foco = FocusNode();
-  Timer? _relogio;
-  late int _faltam;
+  String _anterior = '';
+
+  /// `48f` — ao apagar ou digitar, a mensagem some e as caixas voltam ao normal.
+  bool _mexeu = false;
 
   @override
   void initState() {
     super.initState();
-    _codigo.addListener(() => setState(() {}));
+    _codigo.addListener(_aoMudar);
     _foco.addListener(() => setState(() {}));
-    _contar();
   }
 
-  /// O código acabou de sair: o próximo só daqui a um minuto.
-  void _contar() {
-    _faltam = TelaDoCodigo.espera.inSeconds;
-    _relogio?.cancel();
-    _relogio = Timer.periodic(const Duration(seconds: 1), (relogio) {
-      setState(() => _faltam--);
-      if (_faltam <= 0) relogio.cancel();
+  void _aoMudar() {
+    // O controlador também avisa quando só o cursor anda.
+    final mudou = _codigo.text != _anterior;
+    _anterior = _codigo.text;
+    setState(() {
+      if (mudou) {
+        _mexeu = true;
+        _incompleto = null;
+      }
     });
   }
 
+  @override
+  void didUpdateWidget(TelaDoCodigo antes) {
+    super.didUpdateWidget(antes);
+    if (widget.erro != antes.erro) _mexeu = false;
+  }
+
+  /// `48f` — código novo: as caixas se limpam para ele.
   Future<void> _reenviar() async {
-    if (await widget.aoReenviar() && mounted) setState(_contar);
+    if (await widget.aoReenviar() && mounted) {
+      _codigo.clear();
+      _foco.requestFocus();
+    }
   }
 
   /// O botão fica ligado, como no desenho. Com menos de 6 números o código está errado, e isso
@@ -624,7 +731,6 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
 
   @override
   void dispose() {
-    _relogio?.cancel();
     _codigo.dispose();
     _foco.dispose();
     super.dispose();
@@ -633,9 +739,17 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
   @override
   Widget build(BuildContext context) {
     final cores = context.cores;
-    final digitos = _codigo.text;
-    final minutos = _faltam ~/ 60;
-    final segundos = (_faltam % 60).toString().padLeft(2, '0');
+    final morto = widget.morto;
+    final digitos = morto ? '' : _codigo.text;
+    final doServidor = _mexeu ? null : widget.erro;
+    final erro = morto
+        ? widget.erro ?? 'Muitas tentativas. Peça um código novo.'
+        : _incompleto ?? doServidor;
+    final caixasEmErro =
+        !morto && (_incompleto != null || (doServidor != null && widget.erroNoCodigo));
+    final faltam = widget.faltam;
+    final minutos = faltam ~/ 60;
+    final segundos = (faltam % 60).toString().padLeft(2, '0');
     return Scaffold(
       backgroundColor: cores.superficie,
       body: SafeArea(
@@ -652,18 +766,24 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                   const SizedBox(height: Medidas.espaco16),
                   Text.rich(
                     TextSpan(
-                      text: 'Mandamos 6 números pra ',
+                      text: widget.aindaVale && !morto
+                          ? 'O código que mandamos pra '
+                          : 'Mandamos 6 números pra ',
                       children: [
                         TextSpan(
                           text: widget.email,
                           style: TextStyle(fontWeight: FontWeight.w700, color: cores.texto),
                         ),
-                        const TextSpan(text: '. Olhe também no spam.'),
+                        TextSpan(
+                          text: widget.aindaVale && !morto
+                              ? ' há pouco ainda vale. Olhe também no spam.'
+                              : '. Olhe também no spam.',
+                        ),
                       ],
                     ),
                     style: Tipos.corpoLongo.copyWith(color: cores.textoSecundario),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: Medidas.espaco16),
                   // Um campo só, por baixo das caixas: o teclado numérico, e colar o código do
                   // e-mail preenche as seis de uma vez.
                   Stack(
@@ -675,8 +795,10 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                             Expanded(
                               child: _Caixa(
                                 digito: i < digitos.length ? digitos[i] : '',
-                                atual: i == digitos.length && _foco.hasFocus,
+                                atual: !morto && i == digitos.length && _foco.hasFocus,
                                 preenchida: i < digitos.length,
+                                emErro: caixasEmErro,
+                                travada: morto,
                               ),
                             ),
                           ],
@@ -691,6 +813,7 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                             controller: _codigo,
                             focusNode: _foco,
                             autofocus: true,
+                            enabled: !morto,
                             keyboardType: TextInputType.number,
                             inputFormatters: [
                               FilteringTextInputFormatter.digitsOnly,
@@ -706,9 +829,9 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                       ),
                     ],
                   ),
-                  if (_incompleto ?? widget.erro case final erro?) ...[
+                  if (erro != null) ...[
                     const SizedBox(height: Medidas.espaco8),
-                    Text(erro, style: Tipos.erroDeCampo.copyWith(color: cores.destrutiva)),
+                    Text(erro, style: Tipos.erroDeCampo.copyWith(color: cores.erro)),
                   ],
                   const SizedBox(height: Medidas.espaco16),
                   BotaoMeDeve.primario(
@@ -716,34 +839,28 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
                     altura: 54,
                     rotuloForte: true,
                     carregando: widget.confirmando,
-                    aoTocar: () => _enviar(digitos),
+                    // `48f` — o do `12d`, desligado: sem código vivo, não há o que confirmar.
+                    aoTocar: morto ? null : () => _enviar(digitos),
                   ),
-                  const SizedBox(height: Medidas.espaco8),
-                  Center(
-                    child: _faltam > 0
-                        ? Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Text.rich(
-                              TextSpan(
-                                text: 'Não chegou? ',
-                                children: [
-                                  TextSpan(
-                                    text: 'Reenviar em $minutos:$segundos',
-                                    style: TextStyle(
-                                      color: cores.acao,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                  const SizedBox(height: Medidas.espaco16),
+                  // `48f` — enquanto o servidor espera, a contagem é só texto: sem toque.
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Medidas.alvoMinimo),
+                    child: Center(
+                      child: faltam > 0
+                          ? Text(
+                              'Não chegou? Dá pra pedir outro em $minutos:$segundos.',
                               style: Tipos.apoio.copyWith(color: cores.textoSecundario),
+                              textAlign: TextAlign.center,
+                            )
+                          : BotaoDeTexto(
+                              rotulo: 'Reenviar código',
+                              cor: cores.acao,
+                              // Com o chute no ar, não: a resposta dele chegando depois do
+                              // código novo travaria ou gastaria o novo.
+                              aoTocar: widget.confirmando ? null : () => unawaited(_reenviar()),
                             ),
-                          )
-                        : BotaoDeTexto(
-                            rotulo: 'Não chegou? Reenviar o código',
-                            cor: cores.acao,
-                            aoTocar: () => unawaited(_reenviar()),
-                          ),
+                    ),
                   ),
                 ],
               ),
@@ -756,11 +873,23 @@ class _TelaDoCodigoState extends State<TelaDoCodigo> {
 }
 
 class _Caixa extends StatelessWidget {
-  const _Caixa({required this.digito, required this.atual, required this.preenchida});
+  const _Caixa({
+    required this.digito,
+    required this.atual,
+    required this.preenchida,
+    required this.emErro,
+    required this.travada,
+  });
 
   final String digito;
   final bool atual;
   final bool preenchida;
+
+  /// `48f` — borda de 2 em vermelho, com o número no lugar para a pessoa conferir.
+  final bool emErro;
+
+  /// `48f` — o código morreu: cinza e vazia.
+  final bool travada;
 
   @override
   Widget build(BuildContext context) {
@@ -769,12 +898,15 @@ class _Caixa extends StatelessWidget {
       height: 60,
       alignment: Alignment.center,
       decoration: BoxDecoration(
+        color: travada ? cores.superficieApoio : null,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          width: 1.5,
-          color: atual
+          width: emErro ? 2 : 1.5,
+          color: emErro
+              ? cores.erro
+              : atual
               ? cores.acao
-              : preenchida
+              : preenchida || travada
               ? cores.divisor
               : cores.borda,
         ),

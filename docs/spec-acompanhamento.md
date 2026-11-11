@@ -81,6 +81,11 @@ convite abre em seguida. Um link usado ou expirado cai na `49d`.
 
 **Cenário no A25:** B confirma o e-mail pelo código, vê o convite de A no sino e aceita.
 
+`48f` (os estados do código: contagem, zero, erro e muitas tentativas) e `48g` (voltar antes de
+um minuto) são a resposta ao prompt da fatia, na versão `1794357892-9292`, junto com o âmbar do
+ponto (#F9AB00 com anel branco) e as linhas de "Antes" do `48b`. O quinto erro já derruba o código
+na API, que responde sem `campo` quando não há o que redigitar.
+
 ## Fatia 4 — o lado de quem deve (`50a` a `50j`)
 
 | Tela | O que entra |
@@ -97,6 +102,10 @@ convite abre em seguida. Um link usado ou expirado cai na `49d`.
 
 **Cenário no A25:** B vê as dívidas de A sem observação e sem apelido, vê um pagamento que A
 anotou, sai do acompanhamento, e A vê a faixa do fim (`50g` do outro lado).
+
+A resposta ao prompt da fatia, na mesma versão `1794357892-9292`: o `50b` vira o detalhe do
+`27b`/`7b` peça por peça, o menu ⋯ ganha o `50d`, a lupa busca nesta metade (e some no `50e`), e
+as quitadas do `50f` sempre contam os pagamentos.
 
 ## Fatia 5 — política e Play
 

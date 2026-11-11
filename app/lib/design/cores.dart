@@ -309,9 +309,6 @@ abstract final class CoresDaMarca {
 
   /// `50a` — o rótulo da metade ativa da troca, sobre o branco.
   static const verdeEscuro = Color(0xFF15662D);
-
-  /// `48a` — o ponto âmbar do sino: aviso, não atraso (vermelho só é atraso).
-  static const pontoDoSino = Color(0xFFFDD663);
 }
 
 /// A paleta desta tela.

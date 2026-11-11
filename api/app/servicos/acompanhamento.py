@@ -823,13 +823,17 @@ async def confirmar_email(
         )
         .with_for_update()
     )
+    # Sem `campo`, o código morreu e não há o que redigitar: o app apaga e trava as caixas (`48f`).
     if atual is None:
-        raise ErroDeRegra("RN-190", "Esse código expirou. Peça um novo.", "codigo")
+        raise ErroDeRegra("RN-190", "Esse código expirou. Peça um novo.")
     if atual.erros >= ERROS_DO_CODIGO:
-        raise ErroDeRegra("RN-190", "Muitas tentativas. Peça um código novo.", "codigo")
+        raise ErroDeRegra("RN-190", "Muitas tentativas. Peça um código novo.")
     if not hmac.compare_digest(atual.codigo_hash, seguranca.resumir_token(codigo.strip())):
         atual.erros += 1
         await sessao.flush()
+        # `48f` — o quinto erro já derruba o código, sem esperar um sexto chute.
+        if atual.erros >= ERROS_DO_CODIGO:
+            raise ErroDeRegra("RN-190", "Muitas tentativas. Peça um código novo.")
         raise ErroDeRegra("RN-190", "Código errado. Confira e tente de novo.", "codigo")
 
     atual.usado_em = agora

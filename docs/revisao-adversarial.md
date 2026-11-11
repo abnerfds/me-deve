@@ -2028,7 +2028,7 @@ Corrigidos no mesmo commit:
   apoio medem 89 contra 85; o aviso do `50g` a 8 do título (18); o separador do herói estreito;
   a entrelinha do herói; o vazio do `50e` não centralizado; olhos cheios (`50e`, `50h`); o ✕
   do `50g` 7 dp à esquerda; o círculo do voltar do `50h` com 48.
-- [ ] AN138 [desenho] `50b` feito com os componentes do `27b`/`7b`: "Paguei (36%)"/"Peguei no
+- [x] AN138 [desenho] `50b` feito com os componentes do `27b`/`7b`: "Paguei (36%)"/"Peguei no
   total" no lugar de "Paguei R$ X de R$ Y (24%)", "Falta pagar" em vermelho, "em dia · sem prazo"
   em verde, pagamento sem "+" e sem a grade EMPRESTADO · PRAZO · PAGO. A lupa omitida em "Eu
   devo" (o desenho a mostra sem dizer o que ela busca). `50f` sem a contagem de pagamentos que o
@@ -2041,3 +2041,35 @@ API local: B entra, troca para "Eu devo" e vê "Marina Alves", o nome da conta, 
 batendo com os pagamentos; A para de compartilhar com o `50b` aberto, e voltar ao app vira `50h`;
 "Eu devo" mostra a faixa do fim antes do vazio; religado, B para de acompanhar pelo ⋯ (`50c`), e
 A passa a ver "Carlos Henrique Souza" no fim do vínculo. **Falta repetir no A25.**
+
+### Resposta do Claude Design às Fatias 3 e 4 (versão `1794357892-9292`, 2026-11-10)
+
+Aplicada: AN138 resolvido pelo desenho (`50b` no molde do `27b`/`7b`, `50d`, a lupa, a contagem
+do `50f`), e os estados `48f`/`48g` do código. Uma rodada dos dois revisores; os graves foram
+corrigidos (o pedido do código no ar ao sair do `48c`, o reenvio com um chute no ar, o golden do
+erro, a cor do erro, o ícone cinza do `50d`, os respiros do `48b` e do `48d`). O trilho vermelho
+do `50b` ficou no divisor, registrado em `decisoes.md`.
+
+- [ ] AN140 [MÉDIA] O "ainda vale" do `48g` só existe na memória: app morto, resposta perdida ou o
+  teto do dia ("Você já pediu códigos demais hoje") só avisam e não abrem o `48d`, embora o último
+  código valha 15 minutos. Abrir o `48d` em modo `aindaVale` quando o pedido falha com a RN-190 de
+  espera ou de teto.
+- [ ] AN141 [BAIXA] Depois de "Reenviar código" a partir do código morto, o campo não ganha foco: o
+  `requestFocus()` roda com o `TextField` ainda desligado.
+- [ ] AN142 [BAIXA] A espera do código não é zerada ao sair da conta; só a comparação de e-mail
+  segura, e nenhum teste prova a troca de conta. Quem exclui e recria a conta com o mesmo e-mail em
+  menos de 60 s cai no `48g` sem código.
+- [ ] AN143 [BAIXA] No código morto, o TalkBack ainda lê os números antigos do controlador.
+- [ ] AN144 [BAIXA] E-mail já confirmado em outro aparelho: `confirmar_email` responde "expirou" e o
+  app trava as caixas; o reenvio devolve 204 em silêncio. Só voltar ao `48b` resolve.
+- [ ] AN145 [BAIXA] A busca de "Eu devo" tira acento por tabela fixa, e a de "Me devem" por NFD:
+  "pena" não acha "Peña", e nome gravado em NFD não é achado.
+- [ ] AN146 [BAIXA] O `50d` de quem só tem quitadas mostra "você deve R$ 0,00"; o título da folha
+  de busca "Buscar quem me emprestou" não está em artboard nenhum.
+- [ ] AN147 [desenho] A folha do `50d` (e do `47h`) desenhada não é a do `4e` que o app usa (sem
+  divisor, ícone solto de 22, título 16/700, linha de 60); a nota diz que é a mesma.
+- [ ] AN148 [BAIXA] `48f`: botão desligado em 800 (desenho 700) e a mensagem sem o recuo de 4;
+  "Quitadas" do `50f`/busca com 4 a mais embaixo; sino e lupa de "Eu devo" 2 dp à esquerda dos do
+  Início e uns 4 dp à esquerda do desenho nas duas; entrelinha 1,3 de `Tipos.minimo` onde o
+  desenho usa a normal (`48b`, selo e cartões do `50b`).
+

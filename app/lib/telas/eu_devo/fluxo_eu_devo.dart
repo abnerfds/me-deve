@@ -27,6 +27,18 @@ import '../../design/tipografia.dart';
 import '../../estado/avisos.dart';
 import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
+import '../inicio/sheet_busca.dart';
+import '../inicio/tela_inicio.dart' show LinhaDaBusca;
+
+/// "Márcia" acha "marcia": a busca ignora caixa e acento, como a de "Me devem" (`27a`).
+String _semAcento(String texto) {
+  const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
+  const para = 'aaaaaeeeeiiiiooooouuuuc';
+  return String.fromCharCodes([
+    for (final letra in texto.toLowerCase().split(''))
+      if (de.indexOf(letra) case final i when i >= 0) para.codeUnitAt(i) else ...letra.codeUnits,
+  ]);
+}
 
 /// As dívidas em aberto de quem emprestou: as quitadas vão para "Quitadas" (`50i`).
 List<DividaAcompanhada> _abertas(QuemEmprestou quem) => [
@@ -98,11 +110,23 @@ class _FluxoDoEuDevoState extends ConsumerState<FluxoDoEuDevo> {
   int _falhasSeguidas = 0;
   int _notificacoesNovas = 0;
 
+  /// `50a` — a lupa procura nesta metade, e só nela.
+  String _busca = '';
+
   @override
   void initState() {
     super.initState();
     unawaited(_ler());
     unawaited(_lerNotificacoes());
+  }
+
+  Future<void> _buscar() async {
+    final procurado = await abrirSheet<String>(
+      context,
+      (_) => SheetDeBusca(inicial: _busca, titulo: 'Buscar quem me emprestou'),
+    );
+    if (procurado == null || !mounted) return;
+    setState(() => _busca = procurado);
   }
 
   Future<void> _ler() async {
@@ -206,6 +230,10 @@ class _FluxoDoEuDevoState extends ConsumerState<FluxoDoEuDevo> {
                   aoAbrirQuemEmprestou: widget.aoAbrirQuemEmprestou,
                   aoAbrirQuitadas: () => widget.aoAbrirQuitadas(lidos.quemEmprestou),
                   aoDispensarAviso: (aviso) => unawaited(_dispensar(aviso)),
+                  // Como no `38a`, a lupa some no vazio (`50e`): não há o que buscar.
+                  aoBuscar: temDivida ? () => unawaited(_buscar()) : null,
+                  busca: _busca,
+                  aoLimparBusca: () => setState(() => _busca = ''),
                 ),
               },
             ),
@@ -241,6 +269,9 @@ class TelaEuDevo extends StatelessWidget {
     required this.aoAbrirQuitadas,
     required this.aoDispensarAviso,
     this.notificacoesNovas = 0,
+    this.aoBuscar,
+    this.busca = '',
+    this.aoLimparBusca,
     super.key,
   });
 
@@ -253,7 +284,17 @@ class TelaEuDevo extends StatelessWidget {
        hoje = null,
        aoAbrirQuemEmprestou = null,
        aoAbrirQuitadas = null,
-       aoDispensarAviso = null;
+       aoDispensarAviso = null,
+       aoBuscar = null,
+       busca = '',
+       aoLimparBusca = null;
+
+  /// `50a` — nula no vazio (`50e`).
+  final VoidCallback? aoBuscar;
+
+  /// O que a lupa procura agora: com ela ativa, a folha mostra o recorte.
+  final String busca;
+  final VoidCallback? aoLimparBusca;
 
   final Acompanhamentos? lidos;
   final DateTime? hoje;
@@ -315,7 +356,13 @@ class TelaEuDevo extends StatelessWidget {
                     const Spacer(),
                     Transform.translate(
                       offset: const Offset(12, 0),
-                      child: SinoNoVerde(aoTocar: aoNotificacoes, novas: notificacoesNovas),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SinoNoVerde(aoTocar: aoNotificacoes, novas: notificacoesNovas),
+                          if (aoBuscar case final aoBuscar?) BuscaNoVerde(aoTocar: aoBuscar),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -340,7 +387,9 @@ class TelaEuDevo extends StatelessWidget {
               _ => [
                 for (final aviso in lidos.avisos)
                   _AvisoDeFim(aviso: aviso, aoDispensar: () => aoDispensarAviso!(aviso)),
-                if (soQuitadas)
+                if (busca.isNotEmpty)
+                  ..._resultado(context, quem)
+                else if (soQuitadas)
                   ..._soQuitadas(context, quem)
                 else
                   ..._lista(context, comAberta, quitadas.length),
@@ -375,23 +424,66 @@ class TelaEuDevo extends StatelessWidget {
           ],
         ),
       ),
-      for (final quem in comAberta)
-        LinhaDeDevedor(
-          nome: quem.nome,
-          inicial: quem.inicial,
-          valorFormatado: quem.totalAbertoFormatado,
-          prazo: prazoDaLinha(
-            diasDeAtraso: quem.diasDeAtraso,
-            diasParaVencer: quem.diasParaVencer,
-            // O desenho não troca o prazo por "N% pago" aqui: quem deve lê o prazo.
-            pagouAlgo: false,
-            percentualPago: quem.percentualPago,
-            hoje: hoje!,
-          ),
-          apoio: '${_dividas(_abertas(quem).length)} · falta pagar',
-          aoTocar: () => aoAbrirQuemEmprestou!(quem.id),
-        ),
+      for (final quem in comAberta) _linhaDe(quem),
       const _SoAcompanho(),
+    ];
+  }
+
+  Widget _linhaDe(QuemEmprestou quem) => LinhaDeDevedor(
+    nome: quem.nome,
+    inicial: quem.inicial,
+    valorFormatado: quem.totalAbertoFormatado,
+    prazo: prazoDaLinha(
+      diasDeAtraso: quem.diasDeAtraso,
+      diasParaVencer: quem.diasParaVencer,
+      // O desenho não troca o prazo por "N% pago" aqui: quem deve lê o prazo.
+      pagouAlgo: false,
+      percentualPago: quem.percentualPago,
+      hoje: hoje!,
+    ),
+    apoio: '${_dividas(_abertas(quem).length)} · falta pagar',
+    aoTocar: () => aoAbrirQuemEmprestou!(quem.id),
+  );
+
+  /// `50a` — a busca pelo nome da conta de quem emprestou, com as quitadas: quem só tem
+  /// quitadas aparece na linha de "Quitadas".
+  List<Widget> _resultado(BuildContext context, List<QuemEmprestou> quem) {
+    final alvo = _semAcento(busca);
+    final achados = [
+      for (final q in quem)
+        if (_semAcento(q.nome).contains(alvo)) q,
+    ];
+    final soQuitadas = [
+      for (final q in achados)
+        if (_abertas(q).isEmpty) q,
+    ];
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+        child: LinhaDaBusca(termo: busca, aoLimpar: aoLimparBusca),
+      ),
+      if (achados.isEmpty)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, Medidas.espaco16, 24, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Ninguém com "$busca"', style: Tipos.tituloDaLista),
+              const SizedBox(height: Medidas.espaco8),
+              BotaoDeTexto(rotulo: 'Mostrar todo mundo', aoTocar: aoLimparBusca),
+            ],
+          ),
+        ),
+      for (final q in achados)
+        if (_abertas(q).isNotEmpty) _linhaDe(q),
+      if (soQuitadas.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 4),
+          child: Text('Quitadas', style: Tipos.tituloDaLista.copyWith(color: context.cores.texto)),
+        ),
+        for (final q in soQuitadas)
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: _linhaQuitadaDe(q)),
+      ],
     ];
   }
 
@@ -404,21 +496,7 @@ class TelaEuDevo extends StatelessWidget {
         child: Text('Quitadas', style: Tipos.tituloDaLista.copyWith(color: cores.texto)),
       ),
       for (final q in quem)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: _LinhaQuitada(
-            nome: q.nome,
-            valorFormatado: q.totalPagoFormatado,
-            contexto: switch (_quitadas(q)) {
-              [final uma] => _contextoDaQuitada(uma),
-              final todas => [
-                _dividas(todas.length),
-                if (_ultimaQuitacao(todas) case final quando?) 'quitadas em ${_diaEMes(quando)}',
-              ].join(' · '),
-            },
-            aoTocar: () => aoAbrirQuemEmprestou!(q.id),
-          ),
-        ),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: _linhaQuitadaDe(q)),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
         child: Text(
@@ -428,6 +506,27 @@ class TelaEuDevo extends StatelessWidget {
         ),
       ),
     ];
+  }
+
+  /// `50f` — "2 dívidas · 4 pagamentos · quitadas em 28/10": a contagem de pagamentos nunca some,
+  /// porque toda quitação gera pelo menos um.
+  Widget _linhaQuitadaDe(QuemEmprestou q) {
+    final quitadas = _quitadas(q);
+    final pagamentos = quitadas.fold(0, (soma, d) => soma + d.pagamentos.length);
+    return _LinhaQuitada(
+      nome: q.nome,
+      valorFormatado: q.totalPagoFormatado,
+      contexto: switch (quitadas) {
+        [final uma] => _contextoDaQuitada(uma),
+        final todas => [
+          _dividas(todas.length),
+          // Duas ou mais quitadas têm pelo menos dois pagamentos: o plural basta.
+          '$pagamentos pagamentos',
+          if (_ultimaQuitacao(todas) case final quando?) 'quitadas em ${_diaEMes(quando)}',
+        ].join(' · '),
+      },
+      aoTocar: () => aoAbrirQuemEmprestou!(q.id),
+    );
   }
 
   DateTime? _ultimaQuitacao(List<DividaAcompanhada> quitadas) {
@@ -793,17 +892,19 @@ class _FluxoDoAcompanhadoState extends ConsumerState<FluxoDoAcompanhado> {
   Future<void> _abrirMenu(QuemEmprestou quem) async {
     await abrirSheet<void>(
       context,
+      // `50d` — a folha do `47h`, com o mesmo cabeçalho e uma linha só: quem deve não edita nada.
       (contexto) => MenuDoDevedor(
         nome: quem.nome,
         inicial: quem.inicial,
-        resumo: _resumo(quem),
+        resumo: 'você deve ${quem.totalAbertoFormatado}',
         status: statusDoTexto(quem.status),
         itens: [
+          // Em cinza, como as linhas do `4e`: o vermelho fica para o botão da confirmação.
           ItemDeMenu(
             titulo: 'Parar de acompanhar',
             descricao: 'você deixa de ver estas dívidas',
             icone: Icones.naoVe.desenho,
-            destrutivo: true,
+            neutro: true,
             aoTocar: () {
               Navigator.of(contexto).pop();
               unawaited(_parar(quem));
@@ -880,7 +981,8 @@ String _resumo(QuemEmprestou quem) {
       : '${_dividas(n)} · ${atrasadas == 1 ? '1 atrasada' : '$atrasadas atrasadas'}';
 }
 
-/// `50b` — mesma estrutura do detalhe de quem emprestou (`27b`/`7b`), sem botão nenhum.
+/// `50b` — o detalhe de quem emprestou (`27b`/`7b`), peça por peça, na voz de quem deve e sem o
+/// rodapé de ações. Como no `47j`, só a barra de topo fica fixa.
 class TelaDoAcompanhado extends StatelessWidget {
   const TelaDoAcompanhado({
     required this.quem,
@@ -912,86 +1014,123 @@ class TelaDoAcompanhado extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 children: const [EsqueletoDeCard(), SizedBox(height: 12), EsqueletoDeCard()],
               )
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CabecalhoDoDevedor(
-                    nome: quem.nome,
-                    inicial: quem.inicial,
-                    resumo: _resumo(quem),
-                    status: statusDoTexto(quem.status),
-                    aoVoltar: aoVoltar,
-                    aoAbrirMenu: aoAbrirMenu,
+                  Padding(
+                    // Os 10 do `27b`: a linha do cabeçalho mede 48 para o alvo de toque.
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                    child: CabecalhoDoDevedor(
+                      nome: quem.nome,
+                      inicial: quem.inicial,
+                      resumo: _resumo(quem),
+                      status: statusDoTexto(quem.status),
+                      aoVoltar: aoVoltar,
+                      aoAbrirMenu: aoAbrirMenu,
+                    ),
                   ),
-                  const SizedBox(height: Medidas.espaco12),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _SeloSoLeitura(primeiroNome: quem.nome.split(' ').first),
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        ListView(
+                          // No fim, 48 livres: o degradê não cobre o último item.
+                          padding: const EdgeInsets.fromLTRB(20, 14, 20, 48),
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _SeloSoLeitura(primeiroNome: quem.nome.split(' ').first),
+                            ),
+                            const SizedBox(height: Medidas.espaco12),
+                            _saldo(quem),
+                            if (_abertas(quem) case final abertas when abertas.isNotEmpty) ...[
+                              const SizedBox(height: Medidas.espaco12),
+                              Text('Dívidas (${abertas.length})', style: Tipos.tituloDaLista),
+                              for (final divida in abertas) ...[
+                                const SizedBox(height: Medidas.espaco8),
+                                _divida(divida, quem.dividas),
+                              ],
+                              const SizedBox(height: Medidas.espaco8),
+                              Text(
+                                'Toque numa dívida para ver os pagamentos dela',
+                                style: Tipos.minimo.copyWith(color: cores.textoSecundario),
+                              ),
+                            ],
+                            if (_quitadas(quem) case final quitadas when quitadas.isNotEmpty) ...[
+                              const SizedBox(height: 18),
+                              const RotuloDeBloco(texto: 'QUITADAS'),
+                              for (final divida in quitadas) ...[
+                                const SizedBox(height: Medidas.espaco8),
+                                // O título já diz "Peguei…": a linha de baixo traz só o resto.
+                                _LinhaQuitada(
+                                  nome: _tituloDe(divida, quem.dividas),
+                                  valorFormatado: divida.valorFormatado,
+                                  contexto: _contextoDaQuitada(divida, comOQuePeguei: false),
+                                ),
+                              ],
+                            ],
+                          ],
+                        ),
+                        // `47j` — o degradê no fim avisa que há mais embaixo.
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 48,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [cores.fundo.withValues(alpha: 0), cores.fundo],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: Medidas.espaco12),
-                  CartaoDeSaldo(
-                    rotulo: 'Falta pagar no total',
-                    valorFormatado: quem.totalAbertoFormatado,
-                    centavos: quem.totalAbertoCentavos,
-                    percentual: quem.percentualPago,
-                    status: statusDoTexto(quem.status),
-                    linhas: [
-                      (
-                        rotulo: 'Paguei (${quem.percentualPago}%)',
-                        valor: quem.totalPagoFormatado,
-                        destaque: true,
-                      ),
-                      (
-                        rotulo: 'Peguei no total',
-                        valor: quem.totalEmprestadoFormatado,
-                        destaque: false,
-                      ),
-                    ],
-                    rotuloDaBarra:
-                        'Paguei ${quem.totalPagoFormatado} de ${quem.totalEmprestadoFormatado}, '
-                        '${quem.percentualPago} por cento',
-                  ),
-                  if (_abertas(quem) case final abertas when abertas.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    RotuloDeBloco(texto: 'DÍVIDAS (${abertas.length})'),
-                    for (final divida in abertas) ...[
-                      const SizedBox(height: Medidas.espaco8),
-                      _divida(divida, quem.dividas),
-                    ],
-                  ],
-                  if (_quitadas(quem) case final quitadas when quitadas.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    const RotuloDeBloco(texto: 'QUITADAS'),
-                    for (final divida in quitadas) ...[
-                      const SizedBox(height: Medidas.espaco8),
-                      // O título já diz "Peguei…": a linha de baixo traz só o resto.
-                      _LinhaQuitada(
-                        nome: _tituloDe(divida, quem.dividas),
-                        valorFormatado: divida.valorFormatado,
-                        contexto: _contextoDaQuitada(divida, comOQuePeguei: false),
-                      ),
-                    ],
-                  ],
                 ],
               ),
       ),
     );
   }
 
+  /// O cartão de saldo do `27b`, na voz de quem deve.
+  Widget _saldo(QuemEmprestou quem) => CartaoDeSaldo(
+    rotulo: 'Falta pagar no total',
+    respiroDaBarra: 14,
+    valorFormatado: quem.totalAbertoFormatado,
+    centavos: quem.totalAbertoCentavos,
+    percentual: quem.percentualPago,
+    status: statusDoTexto(quem.status),
+    linhas: [
+      (
+        rotulo: 'Já paguei (${quem.percentualPago}%)',
+        valor: quem.totalPagoFormatado,
+        destaque: true,
+      ),
+      (rotulo: 'Peguei', valor: quem.totalEmprestadoFormatado, destaque: false),
+    ],
+    rotuloDaBarra:
+        'Já paguei ${quem.totalPagoFormatado} de ${quem.totalEmprestadoFormatado}, '
+        '${quem.percentualPago} por cento',
+  );
+
+  /// O cartão do `7b`: as datas estão no título ("em 02/06") e na linha de baixo ("era pra 15/08").
   Widget _divida(DividaAcompanhada divida, List<DividaAcompanhada> todas) {
     final status = statusDoTexto(divida.status);
     final dias = divida.diasDeAtraso;
+    final prazo = divida.venceEm;
     return LinhaDeDivida(
       titulo: _tituloDe(divida, todas),
       valorFormatado: divida.saldoFormatado,
-      // A voz de quem deve: "falta R$ 300,00 · 33% pago".
-      datas: divida.totalPagoCentavos == 0
-          ? 'nada pago ainda'
-          : 'falta ${divida.saldoFormatado} · ${divida.percentualPago}% pago',
+      datas: prazo == null ? 'sem prazo' : 'era pra ${_diaEMes(prazo)}',
       textoDeStatus: switch (status) {
         StatusVisual.atrasada => dias == 1 ? 'atrasada há 1 dia' : 'atrasada há $dias dias',
         // Só as abertas chegam aqui: as quitadas vão para "QUITADAS".
-        _ => divida.venceEm == null ? 'em dia · sem prazo' : 'em dia',
+        _ => 'em dia',
       },
       percentual: divida.percentualPago,
       status: status,

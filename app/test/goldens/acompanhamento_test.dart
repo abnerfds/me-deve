@@ -229,20 +229,68 @@ void main() {
     );
   });
 
+  Widget codigo({
+    int faltam = 42,
+    bool morto = false,
+    bool aindaVale = false,
+    String? erro,
+    bool erroNoCodigo = false,
+  }) => TelaDoCodigo(
+    email: 'carlos.h@gmail.com',
+    faltam: faltam,
+    morto: morto,
+    aindaVale: aindaVale,
+    erro: erro,
+    erroNoCodigo: erroNoCodigo,
+    aoConfirmar: (_) {},
+    aoReenviar: () async => true,
+    aoVoltar: () {},
+  );
+
   testWidgets('48d — o código', (tester) async {
     await retratar(
       tester,
-      TelaDoCodigo(
-        email: 'carlos.h@gmail.com',
-        aoConfirmar: (_) {},
-        aoReenviar: () async => true,
-        aoVoltar: () {},
-      ),
+      codigo(),
       '48d-codigo',
+      antes: (t) => t.enterText(find.byType(TextField), '4819'),
+      animado: true,
+    );
+  });
+
+  testWidgets('48f — o código errado: as seis caixas em vermelho', (tester) async {
+    // O erro chega depois do número digitado, como no aparelho: digitar apaga a mensagem.
+    final erro = ValueNotifier<String?>(null);
+    addTearDown(erro.dispose);
+    await retratar(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: erro,
+        builder: (_, mensagem, _) => codigo(faltam: 31, erro: mensagem, erroNoCodigo: true),
+      ),
+      '48f-codigo-errado',
       antes: (t) async {
-        await t.enterText(find.byType(TextField), '4819');
-        await t.pump(const Duration(seconds: 18));
+        await t.enterText(find.byType(TextField), '481902');
+        await t.pump();
+        erro.value = 'Código errado. Confira e tente de novo.';
       },
+      animado: true,
+    );
+  });
+
+  testWidgets('48f — muitas tentativas, com a contagem no zero', (tester) async {
+    await retratar(
+      tester,
+      codigo(faltam: 0, morto: true, erro: 'Muitas tentativas. Peça um código novo.'),
+      '48f-muitas-tentativas',
+      animado: true,
+    );
+  });
+
+  testWidgets('48g — de volta antes do minuto: o código de antes ainda vale', (tester) async {
+    await retratar(
+      tester,
+      codigo(faltam: 35, aindaVale: true),
+      '48g-codigo-ainda-vale',
       animado: true,
     );
   });
@@ -293,7 +341,7 @@ void main() {
   );
 
   /// A moldura de "Eu devo": o verde, a tela, e embaixo a faixa (sem Pro) e as abas.
-  Widget euDevo(Map<String, dynamic> lidos, {bool anuncio = false}) => Scaffold(
+  Widget euDevo(Map<String, dynamic> lidos, {bool anuncio = false, String busca = ''}) => Scaffold(
     backgroundColor: CoresDaMarca.verde,
     body: Column(
       children: [
@@ -308,6 +356,10 @@ void main() {
               aoAbrirQuemEmprestou: (_) {},
               aoAbrirQuitadas: () {},
               aoDispensarAviso: (_) {},
+              // `50e` — sem lupa no vazio.
+              aoBuscar: Acompanhamentos.fromJson(lidos)!.quemEmprestou.isEmpty ? null : () {},
+              busca: busca,
+              aoLimparBusca: () {},
             ),
           ),
         ),
@@ -319,6 +371,29 @@ void main() {
 
   testWidgets('50a — Eu devo', (tester) async {
     await retratar(tester, euDevo(acompanhamentos(quem: [marina, bianca])), '50a-eu-devo');
+  });
+
+  testWidgets('50a — a busca de Eu devo, com quem só tem quitadas', (tester) async {
+    final quitou = quemEmprestou(
+      id: 'u-3',
+      nome: 'Bruno Mendes',
+      status: 'quitada',
+      dividas: [
+        dividaAcompanhada(
+          id: 'q-1',
+          valor: 20000,
+          pago: 20000,
+          status: 'quitada',
+          quitadaEm: '2026-08-20',
+          pagamentos: [pagamentoAcompanhado(20000, '2026-08-20')],
+        ),
+      ],
+    );
+    await retratar(
+      tester,
+      euDevo(acompanhamentos(quem: [marina, bianca, quitou]), busca: 'b'),
+      '50a-eu-devo-busca',
+    );
   });
 
   testWidgets('50j — Eu devo sem Pro, com o anúncio', (tester) async {
@@ -344,6 +419,8 @@ void main() {
           emprestadoEm: '2026-07-14',
           status: 'quitada',
           quitadaEm: '2026-08-05',
+          // Toda quitação gera pelo menos um pagamento.
+          pagamentos: [pagamentoAcompanhado(20000, '2026-08-05')],
         ),
       ],
     );

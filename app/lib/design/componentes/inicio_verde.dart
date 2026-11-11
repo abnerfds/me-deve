@@ -58,8 +58,8 @@ class SeloDaMarca extends StatelessWidget {
 }
 
 /// A lupa do topo verde. Desenho de 44, alvo de 48.
-class _BuscaNoVerde extends StatelessWidget {
-  const _BuscaNoVerde({required this.aoTocar});
+class BuscaNoVerde extends StatelessWidget {
+  const BuscaNoVerde({required this.aoTocar, super.key});
 
   final VoidCallback aoTocar;
 
@@ -90,7 +90,8 @@ class SinoNoVerde extends StatelessWidget {
         children: [
           Icon(Icones.notificacoes.desenho, size: 22, color: CoresDaMarca.apoioSobreVerde),
           if (novas > 0)
-            // 9 de âmbar com a borda de 2 por fora, como no desenho: 13 ao todo.
+            // 9 de âmbar com a borda de 2 por fora, como no desenho: 13 ao todo. O âmbar de ponto
+            // do app (o "vence hoje" de `39b`), com anel branco: sozinho sobre o verde dá 2,8:1.
             Positioned(
               top: -4,
               right: -4,
@@ -98,9 +99,9 @@ class SinoNoVerde extends StatelessWidget {
                 width: 13,
                 height: 13,
                 decoration: BoxDecoration(
-                  color: CoresDaMarca.pontoDoSino,
+                  color: context.cores.pontoDeVenceHoje,
                   shape: BoxShape.circle,
-                  border: Border.all(color: CoresDaMarca.verde, width: 2),
+                  border: Border.all(color: CoresDaMarca.sobreVerde, width: 2),
                 ),
               ),
             ),
@@ -323,7 +324,7 @@ class TopoVerdeDoInicio extends SliverPersistentHeaderDelegate {
                   ),
                   if (aoNotificacoes != null)
                     SinoNoVerde(aoTocar: aoNotificacoes!, novas: notificacoesNovas),
-                  if (aoBuscar != null) _BuscaNoVerde(aoTocar: aoBuscar!),
+                  if (aoBuscar != null) BuscaNoVerde(aoTocar: aoBuscar!),
                 ],
               ),
             ),

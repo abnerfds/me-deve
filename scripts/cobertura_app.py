@@ -138,7 +138,10 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 303 → 304: a revisão da Fatia 4. O `if (!mounted) return;` da falha ao parar de acompanhar,
 #: antes de reler a lista (o vínculo pode ter acabado do outro lado e virar `50h`).
-TETO_DE_DISPENSAS = 304
+#:
+#: 304 → 306: a resposta do Claude Design à Fatia 4. Os construtores `const` de `BuscaNoVerde` e
+#: `LinhaDaBusca`, que ficaram públicos para a lupa de "Eu devo" (`50a`).
+TETO_DE_DISPENSAS = 306
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
