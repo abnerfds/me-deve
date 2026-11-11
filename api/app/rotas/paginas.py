@@ -11,7 +11,11 @@ site separado seria outro deploy, outro domínio e outro jeito de sair do ar.
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+import re
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Header
 from fastapi.responses import HTMLResponse, Response
 
 from app.configuracoes import CONTATO
@@ -123,7 +127,7 @@ _PRIVACIDADE = _pagina(
     "Política de Privacidade",
     f"""
 <h1>Política de Privacidade</h1>
-<p class="sub">Última atualização: 28 de outubro de 2026.</p>
+<p class="sub">Última atualização: 11 de novembro de 2026.</p>
 
 <h2>O que guardamos</h2>
 <ul>
@@ -134,12 +138,41 @@ _PRIVACIDADE = _pagina(
   <li><b>Sua conversa com o Téo</b> — o que você dita ou digita e o que ele respondeu, para a
       conversa continuar de onde parou.</li>
   <li><b>Sua assinatura</b> — se o Pro está ativo e até quando, confirmado com o Google Play.</li>
+  <li><b>Convites para acompanhar</b> — quando você convida alguém por e-mail, o endereço que
+      você digitou fica guardado enquanto o convite estiver aberto, para que só a conta daquele
+      e-mail possa aceitar. Do link do convite guardamos só um resumo criptográfico, nunca o
+      link em si.</li>
+  <li><b>A confirmação do seu e-mail</b> — se você pedir para ver convites, a data em que provou
+      que o e-mail é seu. O código de 6 números é guardado só como resumo e vale 15 minutos.</li>
 </ul>
 
 <h2>O que fica só no seu aparelho</h2>
 <ul>
   <li><b>Lembretes</b> — os avisos de cobrança são agendados no próprio aparelho.</li>
+  <li><b>O cookie da versão web</b> — no navegador, um único cookie mantém você conectado por
+      até 60 dias. Ele só vai para as rotas que renovam e encerram a sessão, o código da
+      página não consegue lê-lo, e sair da conta o apaga. Não usamos cookie de anúncio nem de
+      medição.</li>
 </ul>
+
+<h2>Acompanhar dívidas entre duas contas</h2>
+<p>Quem emprestou pode convidar a pessoa que deve para acompanhar, no app dela, as dívidas que
+anotou. Só acontece se a pessoa aceitar o convite, e qualquer um dos dois pode encerrar quando
+quiser.</p>
+<ul>
+  <li><b>O que a conta que aceitou vê</b> — o nome da conta de quem emprestou, e de cada dívida
+      o valor, a data do empréstimo, o prazo, o status, quanto falta e os pagamentos com data e
+      valor. Só lê: não anota, não muda e não apaga nada.</li>
+  <li><b>O que ela nunca vê</b> — as observações das dívidas, o nome que você deu a ela na sua
+      lista e o seu e-mail.</li>
+  <li><b>O que quem emprestou vê</b> — o nome da conta que aceitou e desde quando ela
+      acompanha. Nunca o e-mail dela.</li>
+  <li><b>Quando acaba</b> — por qualquer um dos dois, ou porque uma das contas foi excluída, a
+      outra deixa de ver na hora. Quem emprestou continua vendo, na pessoa da lista, o nome da
+      conta que acompanhava e quando parou, até fazer um convite novo.</li>
+</ul>
+<p>As dívidas que você acompanha não entram nos seus lembretes, no Resumo, nas exportações nem
+nas conversas com o Téo.</p>
 
 <h2>Registros técnicos</h2>
 <p>O servidor registra cada acesso — endereço IP, horário e o tipo de aparelho — para segurança
@@ -157,6 +190,12 @@ escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra
       tela, o áudio do que você fala vai para o serviço de voz do Android, que devolve o texto.
       O Me Deve recebe só o texto: o áudio não passa pelos nossos servidores e não é guardado
       por nós.</li>
+  <li><b>Quem fez o seu navegador (reconhecimento de voz da versão web)</b> — no Me Deve pelo
+      navegador, o Téo ouve pelo reconhecimento de voz do próprio navegador, e só depois que
+      você permite o microfone. Enquanto a escuta está aberta, o áudio vai para o serviço de
+      voz de quem fez o navegador — o Google no Chrome, a Apple no Safari, a Microsoft no
+      Edge —, que devolve o texto. O Me Deve recebe só o texto: o áudio não passa pelos nossos
+      servidores e não é guardado por nós.</li>
   <!--modelo-do-teo-->
   <li><b>Google (AdMob)</b> — mostra os anúncios para quem não assina o Pro. Recebe o
       identificador de publicidade do aparelho, o endereço IP (e a região aproximada que ele
@@ -164,7 +203,9 @@ escolhe um contato, o nome vem do seletor do próprio Android e só o nome entra
       os anúncios. Você pode zerar ou desligar esse
       identificador nas configurações do Android, em Privacidade &rsaquo; Anúncios. Quem assina
       o Pro não carrega anúncio nenhum.</li>
-  <li><b>Resend</b> — envia o e-mail de "esqueci minha senha".</li>
+  <li><b>Resend</b> — envia o e-mail de "esqueci minha senha", o e-mail de convite para
+      acompanhar e o código de confirmação do e-mail. O e-mail de convite leva só o nome da
+      conta de quem convidou, nunca um valor.</li>
 </ul>
 <p>Não vendemos dado nenhum, e a rede de anúncios não tem acesso às suas anotações: nomes,
 valores e conversas nunca vão para o AdMob.</p>
@@ -182,7 +223,7 @@ página</a>. Para qualquer outro pedido, escreva para <a href="mailto:{CONTATO}"
 
 <h2>Segurança</h2>
 <p>O tráfego é criptografado, a senha é guardada só como resumo, e cada conta enxerga apenas os
-próprios dados.</p>
+próprios dados, mais as dívidas que alguém escolheu compartilhar com ela pelo convite.</p>
 """,
 )
 
@@ -436,3 +477,276 @@ async def excluir_conta() -> HTMLResponse:
 async def script_de_excluir_conta() -> Response:
     """O script de `/excluir-conta`. Com `text/javascript`: a API manda `nosniff`."""
     return Response(_SCRIPT_EXCLUIR, media_type="text/javascript")
+
+
+# ---------------------------------------------------------------------------------------------
+# `/convite` — a página do link do convite, fora do app ("Convite Pagina Web"). Só aparece quando
+# o app não abre: não instalado, ou o link aberto no computador ou no iPhone. Ela não sabe nada do
+# convite: o token vem depois do `#`, que o navegador não manda ao servidor (RN-188), e quem o lê
+# é o script, para repassá-lo ao app e à Google Play (Play Install Referrer).
+# ---------------------------------------------------------------------------------------------
+
+#: A Play Store do app. O script acrescenta o `referrer` com o token.
+LOJA = "https://play.google.com/store/apps/details?id=br.com.medeve.app"
+
+_ESTILO_DO_CONVITE = """
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #202124;
+         font-family: Figtree, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { min-height: 100vh; max-width: 480px; margin: 0 auto; padding: 28px 24px 24px;
+         display: flex; flex-direction: column; gap: 22px; }
+  .marca { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: #197A34; position: relative;
+          display: flex; align-items: center; justify-content: center; flex: none; }
+  .logo span { font: 800 18px/1 Figtree, sans-serif; color: #fff; letter-spacing: -1px;
+               margin-left: -2px; }
+  .logo i { position: absolute; right: 6px; bottom: 9px; width: 4px; height: 4px;
+            border-radius: 50%; background: #6FCB80; }
+  .nome { font: 800 20px/1 Figtree, sans-serif; letter-spacing: -.5px; }
+  .topo { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  h1 { margin: 0; font: 800 28px/1.2 Figtree, sans-serif; letter-spacing: -.5px; }
+  .sub { margin: 0; font: 400 16px/1.5 Figtree, sans-serif; color: #5F6368; }
+  .principal { height: 56px; border-radius: 999px; background: #197A34; color: #fff;
+               display: flex; align-items: center; justify-content: center;
+               font: 800 17px/1 Figtree, sans-serif; text-decoration: none; }
+  .passos { display: flex; flex-direction: column; gap: 14px; }
+  .passo { display: flex; gap: 14px; align-items: flex-start; font: 400 16px/1.5 Figtree,
+           sans-serif; color: #3C4043; }
+  .passo b { color: #202124; }
+  .numero { width: 32px; height: 32px; border-radius: 50%; background: #E6F4EA; color: #197A34;
+            display: flex; align-items: center; justify-content: center;
+            font: 800 15px/1 Figtree, sans-serif; flex: none; }
+  .seguranca { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px;
+               border-radius: 14px; background: #F1F3F4; font: 500 14px/1.45 Figtree, sans-serif;
+               color: #3C4043; }
+  .seguranca svg, .android svg { flex: none; margin-top: 1px; }
+  .android { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border-radius: 16px;
+             border: 1px solid #E8EAED; font: 400 15px/1.5 Figtree, sans-serif; color: #3C4043; }
+  .android b { color: #202124; }
+  .copiar { display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px;
+            border-radius: 999px; border: 1.5px solid #82898A; background: #fff; color: #202124;
+            font: 700 17px/1 Figtree, sans-serif; cursor: pointer; width: 100%; }
+  .fim { flex: 1; }
+  .dica { font: 500 13px/1.5 Figtree, sans-serif; color: #5F6368; text-align: center; margin: 0; }
+  .links { display: flex; justify-content: center; gap: 16px;
+           font: 600 13px/1.4 Figtree, sans-serif; }
+  .links a { color: #5F6368; }
+  /* P2 — o computador: barra no topo e o cartão com o código ao lado. */
+  body.computador { background: #F8F9FA; }
+  .computador main { max-width: none; min-height: 100vh; padding: 0; gap: 0; }
+  .computador .barra { padding: 24px 48px; background: #fff; border-bottom: 1px solid #E8EAED; }
+  .computador .meio { flex: 1; display: flex; align-items: center; justify-content: center;
+                      padding: 40px 48px; }
+  .computador .cartao { width: 100%; max-width: 920px; background: #fff; border: 1px solid #E8EAED;
+                        border-radius: 28px; padding: 48px; display: flex; gap: 56px;
+                        align-items: center; flex-wrap: wrap; }
+  .computador .texto { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column;
+                       gap: 22px; }
+  .computador h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.6px; }
+  .computador .sub { font-size: 17px; line-height: 1.55; }
+  .computador .codigo { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center;
+                        gap: 14px; margin: 0 auto; }
+  .computador .quadro { padding: 16px; border-radius: 24px; border: 1px solid #E8EAED;
+                        background: #fff; width: 232px; height: 232px; }
+  .computador .quadro img { width: 200px; height: 200px; display: block;
+                            image-rendering: pixelated; }
+  .computador .legenda { font: 700 14px/1.3 Figtree, sans-serif; }
+  .computador .copiar { height: 44px; width: auto; padding: 0 16px; font-size: 14px; gap: 8px; }
+  .computador .links { padding: 20px 48px 28px; }
+"""
+
+#: O cadeado do aviso de segurança e o ícone de copiar, desenhados aqui: a página não carrega
+#: fonte de ícones de outra origem.
+_CADEADO = (
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5F6368" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+)
+_COPIAR = (
+    '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#202124" '
+    'd="M8 3h10a2 2 0 0 1 2 2v12h-2V5H8V3zM5 7h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 '
+    '1-2-2V9a2 2 0 0 1 2-2zm0 2v11h10V9H5z"/></svg>'
+)
+_CELULAR = (
+    '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#197A34" '
+    'd="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm4 '
+    '14.5h2v1h-2z"/></svg>'
+)
+
+_MARCA = (
+    '<div class="marca"><div class="logo"><span>md</span><i></i></div>'
+    '<span class="nome">Me Deve</span></div>'
+)
+_SEGURANCA = (
+    f'<div class="seguranca">{_CADEADO}<span>Por segurança, esta página não mostra nada do '
+    "convite. Você vê de quem é só dentro do app, depois de entrar.</span></div>"
+)
+_LINKS = (
+    '<div class="links"><a href="/termos">Termos de Uso</a><a href="/privacidade">Privacidade</a>'
+    f'<a href="mailto:{CONTATO}">Ajuda</a></div>'
+)
+
+
+def _passo(numero: int, forte: str, resto: str) -> str:
+    return (
+        f'<div class="passo"><div class="numero">{numero}</div>'
+        f"<div><b>{forte}</b> {resto}</div></div>"
+    )
+
+
+def _pagina_do_convite(corpo: str, *, classe: str = "") -> str:
+    """A moldura do convite, sem o cartão de `_pagina`: o desenho ocupa a tela inteira."""
+    atributo = f' class="{classe}"' if classe else ""
+    return f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Convite · Me Deve</title>
+<style>{_ESTILO_DO_CONVITE}</style>
+</head>
+<body{atributo}>
+<main>
+{corpo}
+</main>
+<script src="/convite.js" defer></script>
+</body>
+</html>
+"""
+
+
+#: P1 — Android sem o app. Sem o script, o botão leva à loja (sem o convite).
+_CONVITE_ANDROID = _pagina_do_convite(
+    f"""{_MARCA}
+<div class="topo">
+<h1>Você recebeu um convite no Me Deve</h1>
+<p class="sub">O Me Deve é um app para anotar dinheiro emprestado e os pagamentos. Para ver o
+convite, continue no app.</p>
+</div>
+<a id="continuar" class="principal" href="{LOJA}">Continuar no app Me Deve</a>
+<div class="passos">
+{_passo(1, "Abra o app.", "Se você ainda não tem, a Google Play abre para instalar. É grátis.")}
+{_passo(2, "Entre ou crie sua conta.", "O convite abre logo depois, sem precisar voltar aqui.")}
+{_passo(3, "Veja de quem é e decida.", "Se aceitar, você só acompanha: não anota nem muda nada.")}
+</div>
+{_SEGURANCA}
+<div class="fim"></div>
+<p class="dica">Instalou e o convite não abriu? Toque de novo no link que você recebeu.</p>
+{_LINKS}"""
+)
+
+_OU_O_LINK = "Ou abra no celular o link que você recebeu, no e-mail ou na mensagem."
+_ABRE_SOZINHO = "Depois de entrar ou criar a conta, o convite abre sozinho."
+
+#: P2 — computador: o código do mesmo link, para abrir no celular.
+_CONVITE_COMPUTADOR = _pagina_do_convite(
+    f"""<div class="barra">{_MARCA}</div>
+<div class="meio"><div class="cartao">
+<div class="texto">
+<h1>Abra este convite no seu celular Android</h1>
+<p class="sub">O Me Deve é um app para anotar dinheiro emprestado e os pagamentos. Por enquanto,
+convites só podem ser aceitos no app para Android, e não aqui no computador.</p>
+<div class="passos">
+{_passo(1, "Aponte a câmera do celular para o código.", _OU_O_LINK)}
+{_passo(2, "Abra o app ou instale pela Google Play.", _ABRE_SOZINHO)}
+</div>
+{_SEGURANCA}
+</div>
+<div class="codigo">
+<div class="quadro"><img id="codigo" alt="Código do convite para a câmera do celular"></div>
+<div class="legenda">Aponte a câmera do celular</div>
+<button id="copiar" class="copiar" type="button">{_COPIAR}<span>Copiar link</span></button>
+</div>
+</div></div>
+{_LINKS}""",
+    classe="computador",
+)
+
+#: P3 — iPhone ou iPad: não há app para iOS.
+_CONVITE_IPHONE = _pagina_do_convite(
+    f"""{_MARCA}
+<div class="topo">
+<h1>O convite só abre no app para Android</h1>
+<p class="sub">O Me Deve é um app para anotar dinheiro emprestado e os pagamentos. Por enquanto,
+ele só aceita convites no Android.</p>
+</div>
+<div class="android">{_CELULAR}<span><b>Tem um celular Android?</b> Abra nele o link que
+você recebeu, no e-mail ou na mensagem. Se precisar, copie o link abaixo e mande para você
+mesmo.</span></div>
+<button id="copiar" class="copiar" type="button">{_COPIAR}<span>Copiar link</span></button>
+{_SEGURANCA}
+<div class="fim"></div>
+{_LINKS}"""
+)
+
+#: O gerador de QR (qrcode-generator 1.4.4, MIT, Kazuhiko Arase), servido junto com o script da
+#: página: o token não sai do navegador, então o código só pode nascer nele.
+_GERADOR_DE_QR = (Path(__file__).parent / "vendor" / "qrcode-generator-1.4.4.js").read_text(
+    encoding="utf-8"
+)
+
+_SCRIPT_CONVITE = (
+    _GERADOR_DE_QR
+    + """
+;(function () {
+  'use strict';
+  // RN-188 — o token vem no fragmento, com `e.` na frente quando o link é do e-mail.
+  var fragmento = location.hash.slice(1);
+  var token = /^(e\\.)?[A-Za-z0-9_-]{20,128}$/.test(fragmento) ? fragmento : '';
+  var loja = '"""
+    + LOJA
+    + """';
+
+  var continuar = document.getElementById('continuar');
+  if (continuar && token) {
+    // A URL `intent://` usa o `#` para si: o token vai no caminho. Sem o app, o Android abre a
+    // loja com o convite no `referrer`, e o app o lê na primeira abertura.
+    var naLoja = loja + '&referrer=' + encodeURIComponent('convite=' + token);
+    continuar.href = 'intent://' + location.host + '/convite/' + token +
+      '#Intent;scheme=https;package=br.com.medeve.app;S.browser_fallback_url=' +
+      encodeURIComponent(naLoja) + ';end';
+  }
+
+  var codigo = document.getElementById('codigo');
+  if (codigo) {
+    var qr = qrcode(0, 'M');
+    qr.addData(location.href);
+    qr.make();
+    codigo.src = qr.createDataURL(8, 0);
+  }
+
+  var copiar = document.getElementById('copiar');
+  if (copiar) {
+    copiar.addEventListener('click', function () {
+      var rotulo = copiar.querySelector('span');
+      navigator.clipboard.writeText(location.href).then(function () {
+        rotulo.textContent = 'Link copiado';
+      });
+    });
+  }
+})();
+"""
+)
+
+
+def _versao_do_convite(navegador: str) -> str:
+    """Escolhida pelo user agent, e nada do convite entra nela."""
+    if re.search(r"iPhone|iPad|iPod", navegador):
+        return _CONVITE_IPHONE
+    if "Android" in navegador:
+        return _CONVITE_ANDROID
+    return _CONVITE_COMPUTADOR
+
+
+@rotas.get("/convite", response_class=HTMLResponse, include_in_schema=False)
+async def convite(user_agent: Annotated[str, Header()] = "") -> HTMLResponse:
+    """A página do link do convite, para quando o app não abre."""
+    return HTMLResponse(_versao_do_convite(user_agent), headers={"Vary": "User-Agent"})
+
+
+@rotas.get("/convite.js", include_in_schema=False)
+async def script_do_convite() -> Response:
+    """O script de `/convite`, com o gerador de QR na frente."""
+    return Response(_SCRIPT_CONVITE, media_type="text/javascript")

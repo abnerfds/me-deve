@@ -34,6 +34,14 @@ on:
         type: choice
         options: [draft, completed]
         default: draft
+      outra_mudanca_em_revisao:
+        # O Play exige o parâmetro `changesNotSentForReview` quando outra mudança do app está em
+        # revisão ("Changes cannot be sent for review automatically") e o recusa quando não há
+        # nenhuma ("The query parameter changesNotSentForReview must not be set"). Não há como
+        # saber de fora qual é o caso: quem dispara escolhe, e o erro do Play diz se errou.
+        description: Outra mudança do app está em revisão no Play (ficha, formulário)?
+        type: boolean
+        default: false
 
 concurrency:
   group: release
@@ -65,7 +73,7 @@ jobs:
           # Só os jobs do `ci.yml`. Sem o filtro entram todos os checks do commit — inclusive o
           # Noturno, que roda no HEAD de madrugada: com ele vermelho, a Release de 2026-11-01
           # parou aqui mesmo com o CI todo verde.
-          check-regexp: "^(API: estilo|App: análise|Contrato: o pacote|Telas iguais|Migrations sobre)"
+          check-regexp: "^(API: estilo|App: análise|Web: tipos|Contrato: o pacote|Telas iguais|Migrations sobre)"
 
   bundle:
     name: Gerar o .aab assinado e enviar ao Play
@@ -194,10 +202,9 @@ jobs:
           releaseFiles: app/build/app/outputs/bundle/release/app-release.aab
           tracks: ${{ inputs.faixa }}
           status: ${{ inputs.situacao }}
-          # Com outra mudança do app em revisão no Play (a ficha da loja, por exemplo), a API recusa
-          # mandar esta para revisão sozinha: "Changes cannot be sent for review automatically".
-          # A versão chega ao Console e quem a envia é o "Enviar para revisão" de lá.
-          changesNotSentForReview: true
+          # Ver a entrada `outra_mudanca_em_revisao`: com ela, a versão chega ao Console e quem a
+          # envia é o "Enviar para revisão" de lá.
+          changesNotSentForReview: ${{ inputs.outra_mudanca_em_revisao }}
           # O mapa do R8 vai junto: sem ele, o relatório de erro do Play vem com os nomes
           # trocados e não aponta linha nenhuma.
           mappingFile: app/build/app/outputs/mapping/release/mapping.txt

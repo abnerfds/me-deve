@@ -198,6 +198,103 @@ abstract final class Tipos {
     fontFeatures: _tabular,
   );
 
+  /// 15/800 — "Convidar pra acompanhar", a linha de `47a` quando ninguém está vinculado.
+  static final tituloDeConvidar = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    height: 18 / 15,
+  );
+
+  /// 14/700 — "Convite pendente · vale até 16/11" e "Acompanhado por …" (`47b`).
+  static final tituloDoAcompanhamento = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    height: 17 / 14,
+  );
+
+  /// 12/400 — a linha de baixo de `47b`: "Por e-mail · ninguém aceitou ainda".
+  static final apoioDoAcompanhamento = _base.copyWith(fontSize: 12, height: 14 / 12);
+
+  /// 11/800 — "PAGAMENTOS" dentro do cartão da dívida aberta (`52c`, a versão do `7b`).
+  static final rotuloNoCartao = _base.copyWith(
+    fontSize: 11,
+    fontWeight: FontWeight.w800,
+    letterSpacing: 0.4,
+    height: 13 / 11,
+  );
+
+  /// 12,5/1,45 — a prévia do convite (`47c`): "Vê" / "Não vê" e o que vem embaixo de cada um.
+  static final listaDaPrevia = _base.copyWith(fontSize: 12.5, height: 1.45);
+
+  /// 12/1,45 — as legendas pequenas das folhas do convite (`47c`, `47e`).
+  static final legendaDoConvite = _base.copyWith(fontSize: 12, height: 1.45);
+
+  /// 14/600/1,45 — o aviso com ícone das folhas do convite (`47i`, `47f`, `47d`).
+  static final avisoDoConvite = _base.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.45,
+  );
+
+  /// 17/800 — o nome da conta que aceitou (`47f`).
+  static final nomeDaConta = _base.copyWith(fontSize: 17, fontWeight: FontWeight.w800);
+
+  /// 26/800/1,2 — "Marina Alves te convidou pra acompanhar o que você deve" (`49a`).
+  static final tituloDoConviteAberto = _base.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+  );
+
+  /// 12/600 — "2 dívidas · falta pagar", embaixo do valor na linha de `50a`.
+  static final apoioDaFolha = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 40/800 — "3 dívidas", o herói de "Eu devo" (`50a`): conta dívidas, não soma dinheiro.
+  static final contagemDoEuDevo = _base.copyWith(
+    fontSize: 40,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.4,
+    height: 1.05,
+  );
+
+  /// 26/800/1,2 — "Tudo pago", "Nada pra acompanhar" (`50f`, `50e`).
+  static final fraseDoEuDevo = _base.copyWith(
+    fontSize: 26,
+    fontWeight: FontWeight.w800,
+    height: 1.2,
+  );
+
+  /// 14/700 — "1 atrasada · 2 em dia" no verde (`50a`).
+  static final contaSobreVerde = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w700);
+
+  /// 15/1,4 — "Marina Alves te convidou pra acompanhar o que você deve." (`48b`).
+  static final textoDaNotificacao = _base.copyWith(fontSize: 15, height: 1.4);
+
+  /// 16/800 — "Confirme seu e-mail pra receber convites aqui" (`48c`).
+  static final tituloDoAvisoDeEmail = _base.copyWith(fontSize: 16, fontWeight: FontWeight.w800);
+
+  /// 26/800 — cada número do código, nas seis caixas (`48d`).
+  static final digitoDoCodigo = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w800);
+
+  /// 26/800 — a inicial de quem convidou, no disco de 64 (`49a`).
+  static final inicialDoConvite = _base.copyWith(fontSize: 26, fontWeight: FontWeight.w800);
+
+  /// 15/800 — "Você marcou as 2 dívidas como quitadas" (`52h`).
+  static final tituloDaQuitacao = _base.copyWith(
+    fontSize: 15,
+    fontWeight: FontWeight.w800,
+    height: 18 / 15,
+  );
+
+  /// 13/400, entrelinha 1,45 — "Os R$ 430,00 que faltavam viraram…" (`52h`).
+  static final textoDaQuitacao = _base.copyWith(fontSize: 13, height: 1.45);
+
+  /// 12/600 — "Anotado agora", na faixa do pagamento recém-anotado (`52c`).
+  static final anotadoAgora = _base.copyWith(fontSize: 12, fontWeight: FontWeight.w600);
+
+  /// 14/800 — o botão de texto "Desfazer" da mesma faixa (`52c`).
+  static final desfazerDaFaixa = _base.copyWith(fontSize: 14, fontWeight: FontWeight.w800);
+
   /// 15/700 — "Conserto do carro" na lista de dívidas (`7b`).
   static final tituloDaDivida = _base.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
 

@@ -60,8 +60,29 @@ abstract final class Icones {
   /// de blocos que já têm nome próprio (`1m`, `1t`, `12b`).
   static const confirmado = Icone(Icons.check_rounded, 'Pronto');
   static const abatido = Icone(Icons.arrow_downward_rounded, 'Abatido');
+  static const desfazer = Icone(Icons.undo_rounded, 'Desfazer');
+
+  // `47` — o acompanhamento. Os dois olhos são o mesmo glifo da senha, e por isso ficam fora de
+  // [todos]: a tabela de `12e` não aceita desenho repetido com outro nome.
+  static const acompanhar = Icone(Icons.visibility_rounded, 'Acompanhar');
+  static const naoVe = Icone(Icons.visibility_off_rounded, 'Não vê');
+  static const soLeitura = Icone(Icons.lock_outline_rounded, 'Só leitura');
+  static const email = Icone(Icons.mail_outline_rounded, 'E-mail');
+  static const informacao = Icone(Icons.info_outline_rounded, 'Informação');
+  static const sairQuandoQuiser = Icone(Icons.logout_rounded, 'Sair');
+
+  /// `48a`/`48e` — o sino de contorno, como a lupa ao lado. O cheio é o de [lembretes].
+  static const notificacoes = Icone(Icons.notifications_none_rounded, 'Notificações');
+  static const conviteIndisponivel = Icone(Icons.link_off_rounded, 'Convite indisponível');
   static const cobrancaFalhou = Icone(Icons.error_outline_rounded, 'Cobrança falhou');
   static const pessoas = Icone(Icons.groups_rounded, 'Devedores');
+
+  /// `47b` — a linha de acompanhamento do detalhe, nos três estados.
+  static const convidar = Icone(Icons.link_rounded, 'Convidar pra acompanhar');
+  static const convitePendente = Icone(Icons.schedule_rounded, 'Convite pendente');
+
+  /// O olho de "Mostrar senha" já tem dono: este é o outro desenho de olho do mesmo set.
+  static const acompanhado = Icone(Icons.remove_red_eye_rounded, 'Quem acompanha');
 
   /// A lista inteira, para o teste que confere a tabela de `12e` e para não deixar entrada órfã.
   static const todos = <Icone>[
@@ -95,5 +116,14 @@ abstract final class Icones {
     abatido,
     cobrancaFalhou,
     pessoas,
+    convidar,
+    convitePendente,
+    acompanhado,
+    soLeitura,
+    email,
+    informacao,
+    sairQuandoQuiser,
+    conviteIndisponivel,
+    notificacoes,
   ];
 }

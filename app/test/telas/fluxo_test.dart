@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:medeve/dados/convite.dart';
+import 'package:medeve/estado/convite.dart';
 import 'package:medeve/app.dart';
 import 'package:medeve/dados/anuncios_do_dispositivo.dart';
 import 'package:medeve/dados/lembretes.dart';
@@ -113,6 +115,7 @@ Map<String, dynamic> get _listaComCarlos => lista;
       anunciosProvider.overrideWith((ref) => SemAnuncios()),
       lembretesProvider.overrideWithValue(const SemLembretes()),
       versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+      entradaDeConvitesProvider.overrideWithValue(EntradaAnotada()),
     ],
     child: MaterialApp(
       theme: construirTema(),
@@ -433,6 +436,7 @@ void main() {
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
             versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+            entradaDeConvitesProvider.overrideWithValue(EntradaAnotada()),
           ],
           child: AppMeDeve(key: UniqueKey()),
         ),
@@ -459,7 +463,7 @@ void main() {
   });
 
   group('raiz do app', () {
-    Widget appCom(ApiRoteirizada api, CofreEmMemoria cofre) {
+    Widget appCom(ApiRoteirizada api, CofreEmMemoria cofre, {EntradaAnotada? entrada}) {
       addTearDown(api.semRoteiroSobrando);
       return ProviderScope(
         overrides: [
@@ -468,6 +472,7 @@ void main() {
           enderecoProvider.overrideWithValue('http://teste'),
           // Fronteira de plataforma: sem isto, o vigia de compras falaria com o Play de verdade.
           lojaProvider.overrideWithValue(const LojaIndisponivel()),
+          entradaDeConvitesProvider.overrideWithValue(entrada ?? EntradaAnotada()),
         ],
         // Sem `const`, o construtor é de fato chamado — em contexto const ele é avaliado
         // em tempo de compilação e some da medição de cobertura.
@@ -494,6 +499,115 @@ void main() {
 
     testWidgets('sem sessão guardada abre o onboarding', (tester) async {
       await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria()));
+      await tester.pumpAndSettle();
+      expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
+    });
+
+    testWidgets('`49b`/`49c` — o link sem login: entrar ou criar a conta, e o convite abre', (
+      tester,
+    ) async {
+      final api = ApiRoteirizada()
+        ..responder('POST /auth/cadastro', 201, {'sessao': _sessao, 'perfil': _perfil})
+        ..responder('GET /devedores', 200, {
+          'devedores': <Object>[],
+          'proximo_cursor': null,
+          'total_aberto_centavos': 0,
+          'total_aberto_formatado': r'R$ 0,00',
+          'total_recebido_centavos': 0,
+          'total_recebido_formatado': r'R$ 0,00',
+          'percentual_recebido': 0,
+          'quantidade_quitados': 0,
+        })
+        ..responder('GET /configuracoes', 200, _perfil)
+        ..responder('POST /convites/previa', 200, {
+          'quem_convidou': 'Carlos Henrique Souza',
+          'quantidade_de_dividas': 2,
+          'ja_acompanha': false,
+          'vale_ate': '2026-09-03T13:00:00Z',
+        });
+      final entrada = EntradaAnotada(
+        inicial: 'https://medeve.atoslogos.com/convite#e.AAAAAAAAAAAAAAAAAAAAAAAA',
+      );
+      await tester.pumpWidget(appCom(api, CofreEmMemoria(), entrada: entrada));
+      await tester.pumpAndSettle();
+
+      // `49b` — "Entrar", e não as boas-vindas: a faixa não diz de quem é o convite.
+      expect(find.text('Bom te ver de novo'), findsOneWidget);
+      expect(find.text('Entre pra abrir o convite.'), findsOneWidget);
+      expect(find.textContaining('Carlos'), findsNothing);
+
+      // `49c` — "Criar conta" vai direto ao nome, com a faixa e a frase de quem convidou.
+      await tester.tap(find.bySemanticsLabel('Primeira vez aqui? Criar conta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Como podemos te chamar?'), findsOneWidget);
+      expect(
+        find.text(
+          'É assim que o app e o Téo vão falar com você. Quem te convidou também vê esse nome.',
+        ),
+        findsOneWidget,
+      );
+      // Sem as boas-vindas, o cadastro tem 3 passos e começa no primeiro.
+      expect(find.bySemanticsLabel('Passo 1 de 3'), findsOneWidget);
+      // Por e-mail: a segunda linha pede o mesmo e-mail, sem revelá-lo.
+      expect(
+        find.text(
+          'Crie a conta e o convite abre em seguida.\nUse o e-mail em que você recebeu o convite.',
+        ),
+        findsOneWidget,
+      );
+
+      // O voltar do sistema leva de volta a "Entrar".
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Entre pra abrir o convite.'), findsOneWidget);
+
+      await tester.tap(find.bySemanticsLabel('Primeira vez aqui? Criar conta'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Marina');
+      await tester.pump();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Use o e-mail em que você recebeu o convite.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo 2 de 3'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'marina@gmail.com');
+      await tester.pump();
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Crie a conta e o convite abre em seguida.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Passo 3 de 3'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'senha-boa');
+      await tester.pump();
+      await tester.tap(find.text('Criar conta'));
+      await tester.pumpAndSettle();
+
+      // `49a` — direto, sem passar pelo Início.
+      expect(
+        find.text('Carlos Henrique Souza te convidou pra acompanhar o que você deve'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('`49b` — "Entrar" com o convite é a primeira tela: voltar sai do app', (
+      tester,
+    ) async {
+      final entrada = EntradaAnotada(
+        inicial: 'https://medeve.atoslogos.com/convite#AAAAAAAAAAAAAAAAAAAAAAAA',
+      );
+      await tester.pumpWidget(appCom(ApiRoteirizada(), CofreEmMemoria(), entrada: entrada));
+      await tester.pumpAndSettle();
+      // Convite por link: o cadastro não pede um e-mail específico.
+      await tester.tap(find.bySemanticsLabel('Primeira vez aqui? Criar conta'));
+      await tester.pumpAndSettle();
+      expect(find.text('Crie a conta e o convite abre em seguida.'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(await tester.binding.handlePopRoute(), isFalse);
+    });
+
+    testWidgets('o canal do convite fora do ar não prende a abertura', (tester) async {
+      await tester.pumpWidget(
+        appCom(ApiRoteirizada(), CofreEmMemoria(), entrada: EntradaAnotada(falhar: true)),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Lembre quem te deve, sem constrangimento'), findsOneWidget);
     });
@@ -650,6 +764,7 @@ void main() {
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
             versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+            entradaDeConvitesProvider.overrideWithValue(EntradaAnotada()),
           ],
           child: const AppMeDeve(),
         ),
@@ -724,6 +839,7 @@ void main() {
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
             versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+            entradaDeConvitesProvider.overrideWithValue(EntradaAnotada()),
           ],
           child: Consumer(
             builder: (context, ref, _) {
@@ -772,6 +888,7 @@ void main() {
             anunciosProvider.overrideWith((ref) => SemAnuncios()),
             lembretesProvider.overrideWithValue(const SemLembretes()),
             versaoProvider.overrideWithValue(const VersaoFixa('1.0.0')),
+            entradaDeConvitesProvider.overrideWithValue(EntradaAnotada()),
           ],
           child: AppMeDeve(key: UniqueKey()),
         ),

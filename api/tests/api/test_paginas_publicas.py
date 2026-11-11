@@ -196,7 +196,10 @@ async def test_o_javascript_da_exclusao_tem_sintaxe_valida(cliente: AsyncClient)
 #: Arquivos de texto que o site serve ao lado das páginas — nunca HTML (`test_o_gate_...` confere).
 ARQUIVOS_DE_TEXTO = ["/app-ads.txt"]
 
-PAGINAS = ["/", "/excluir-conta", "/nova-senha", "/privacidade", "/suporte", "/termos"]
+#: As páginas cujo script não fala com rede nenhuma.
+SEM_REDE = {"/convite"}
+
+PAGINAS = ["/", "/convite", "/excluir-conta", "/nova-senha", "/privacidade", "/suporte", "/termos"]
 
 #: A cadeia de recuo de cada tipo de recurso: sem a diretiva específica, vale a seguinte.
 _SCRIPT = ("script-src-elem", "script-src", "default-src")
@@ -360,7 +363,12 @@ def test_html_so_nasce_nos_modulos_de_pagina() -> None:
         for arquivo in app.rglob("*.py")
         if re.search(servir_html, arquivo.read_text(encoding="utf-8"))
     }
-    assert com_html == {"rotas/pagina.py", "rotas/paginas.py"}, com_html
+    # `principal.py` monta a web em `/app`: a saída do Vite a partir de `web/index.html`, que
+    # `test_web.py` audita com a mesma régua. Só o import e a montagem — HTML escrito ali, não.
+    assert com_html == {"principal.py", "rotas/pagina.py", "rotas/paginas.py"}, com_html
+    principal = (app / "principal.py").read_text(encoding="utf-8")
+    assert re.findall(servir_html, principal) == ["StaticFiles", "StaticFiles"]
+    com_html.remove("principal.py")
     # E nenhum `.html` solto para ser servido do disco: o HTML mora dentro dos dois módulos.
     assert not [*app.rglob("*.htm*")], [*app.rglob("*.htm*")]
 
@@ -416,6 +424,10 @@ async def test_a_pagina_roda_sob_a_propria_csp(cliente: AsyncClient, caminho: st
         # A API manda `nosniff`: servido com outro tipo, o navegador não executa.
         assert arquivo.headers["content-type"].startswith("text/javascript"), src
 
+        # A página do convite não consulta nada (RN-188): o token não pode sair do navegador.
+        if caminho in SEM_REDE:
+            assert not re.search(r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket", arquivo.text)
+            continue
         # O script fala com a API por `fetch` — e só a mesma origem, liberada em `connect-src`.
         chamadas = re.findall(r"fetch\('([^']+)'", arquivo.text)
         assert chamadas, src

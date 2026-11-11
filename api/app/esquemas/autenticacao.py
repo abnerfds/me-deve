@@ -88,6 +88,9 @@ class Perfil(BaseModel):
 
     em_carencia: bool
 
+    #: RN-190 — o e-mail da conta já foi provado (`48c` some, e os convites aparecem).
+    email_confirmado: bool = False
+
     #: RN-142 — cancelada no Play: o Pro vale até `pro_ate` e não renova. `12b` troca a
     #: "próxima cobrança" pelo fim do Pro.
     assinatura_cancelada: bool = False
@@ -95,6 +98,18 @@ class Perfil(BaseModel):
 
 class ContaCriada(BaseModel):
     sessao: Sessao
+    perfil: Perfil
+
+
+class SessaoDaWeb(BaseModel):
+    """RN-106 — só o token de acesso. O de renovação vai no cookie, longe do JavaScript."""
+
+    token_de_acesso: str
+    expira_em: datetime
+
+
+class ContaNaWeb(BaseModel):
+    sessao: SessaoDaWeb
     perfil: Perfil
 
 

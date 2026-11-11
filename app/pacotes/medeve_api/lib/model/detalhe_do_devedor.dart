@@ -20,6 +20,7 @@ class DetalheDoDevedor {
     required this.mensagemDeCobranca,
     required this.nome,
     required this.percentualPago,
+    this.quitacaoRecente,
     required this.status,
     required this.totalAbertoCentavos,
     required this.totalAbertoFormatado,
@@ -44,6 +45,8 @@ class DetalheDoDevedor {
 
   int percentualPago;
 
+  QuitacaoDesfazivel? quitacaoRecente;
+
   String status;
 
   int totalAbertoCentavos;
@@ -67,6 +70,7 @@ class DetalheDoDevedor {
     other.mensagemDeCobranca == mensagemDeCobranca &&
     other.nome == nome &&
     other.percentualPago == percentualPago &&
+    other.quitacaoRecente == quitacaoRecente &&
     other.status == status &&
     other.totalAbertoCentavos == totalAbertoCentavos &&
     other.totalAbertoFormatado == totalAbertoFormatado &&
@@ -85,6 +89,7 @@ class DetalheDoDevedor {
     (mensagemDeCobranca.hashCode) +
     (nome.hashCode) +
     (percentualPago.hashCode) +
+    (quitacaoRecente == null ? 0 : quitacaoRecente!.hashCode) +
     (status.hashCode) +
     (totalAbertoCentavos.hashCode) +
     (totalAbertoFormatado.hashCode) +
@@ -94,7 +99,7 @@ class DetalheDoDevedor {
     (totalPagoFormatado.hashCode);
 
   @override
-  String toString() => 'DetalheDoDevedor[diasDeAtraso=$diasDeAtraso, dividas=$dividas, id=$id, inicial=$inicial, mensagemDeCobranca=$mensagemDeCobranca, nome=$nome, percentualPago=$percentualPago, status=$status, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalEmprestadoCentavos=$totalEmprestadoCentavos, totalEmprestadoFormatado=$totalEmprestadoFormatado, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
+  String toString() => 'DetalheDoDevedor[diasDeAtraso=$diasDeAtraso, dividas=$dividas, id=$id, inicial=$inicial, mensagemDeCobranca=$mensagemDeCobranca, nome=$nome, percentualPago=$percentualPago, quitacaoRecente=$quitacaoRecente, status=$status, totalAbertoCentavos=$totalAbertoCentavos, totalAbertoFormatado=$totalAbertoFormatado, totalEmprestadoCentavos=$totalEmprestadoCentavos, totalEmprestadoFormatado=$totalEmprestadoFormatado, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -105,6 +110,11 @@ class DetalheDoDevedor {
       json[r'mensagem_de_cobranca'] = this.mensagemDeCobranca;
       json[r'nome'] = this.nome;
       json[r'percentual_pago'] = this.percentualPago;
+    if (this.quitacaoRecente != null) {
+      json[r'quitacao_recente'] = this.quitacaoRecente;
+    } else {
+      json[r'quitacao_recente'] = null;
+    }
       json[r'status'] = this.status;
       json[r'total_aberto_centavos'] = this.totalAbertoCentavos;
       json[r'total_aberto_formatado'] = this.totalAbertoFormatado;
@@ -165,6 +175,7 @@ class DetalheDoDevedor {
         mensagemDeCobranca: mapValueOfType<String>(json, r'mensagem_de_cobranca')!,
         nome: mapValueOfType<String>(json, r'nome')!,
         percentualPago: mapValueOfType<int>(json, r'percentual_pago')!,
+        quitacaoRecente: QuitacaoDesfazivel.fromJson(json[r'quitacao_recente']),
         status: mapValueOfType<String>(json, r'status')!,
         totalAbertoCentavos: mapValueOfType<int>(json, r'total_aberto_centavos')!,
         totalAbertoFormatado: mapValueOfType<String>(json, r'total_aberto_formatado')!,

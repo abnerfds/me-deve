@@ -89,6 +89,8 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // `49a` — o convite guardado para a primeira abertura depois de instalar pela Play Store.
+    implementation("com.android.installreferrer:installreferrer:2.2")
 }
 
 flutter {

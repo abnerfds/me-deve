@@ -1057,7 +1057,7 @@ class DevedoresApi {
 
   /// Listar Quitados
   ///
-  /// `11c`, agora sob o desenho de `27e`.
+  /// `11c`, agora sob o desenho de `27e`; com o cartão do `52k`.
   ///
   /// Note: This method returns the HTTP [Response].
   ///
@@ -1096,7 +1096,7 @@ class DevedoresApi {
 
   /// Listar Quitados
   ///
-  /// `11c`, agora sob o desenho de `27e`.
+  /// `11c`, agora sob o desenho de `27e`; com o cartão do `52k`.
   ///
   /// Parameters:
   ///

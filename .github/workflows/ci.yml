@@ -130,6 +130,31 @@ jobs:
         run: flutter build apk --debug
         working-directory: app
 
+  web:
+    name: "Web: tipos, testes e build"
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v7
+      - name: Instalar o Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Instalar as dependências da web
+        run: npm ci
+        working-directory: web
+      - name: "Web: tipos (tsc)"
+        run: npx tsc --noEmit
+        working-directory: web
+      - name: "Web: testes com cobertura de 100%"
+        run: npm test
+        working-directory: web
+      - name: "Web: compila"
+        run: npx vite build
+        working-directory: web
+
   contrato:
     name: "Contrato: o pacote do app bate com a API"
     runs-on: ubuntu-24.04

@@ -87,7 +87,61 @@ _CLASSE = re.compile(r"^(?:abstract |final |sealed |base )*class ([A-Za-z0-9_]+)
 #:
 #: 240 → 241: a permissão passou a ser pedida antes de salvar, e o `if (!mounted) return;` de
 #: depois do diálogo ganhou um irmão: o que guarda `reagendarLembretes` depois da rede.
-TETO_DE_DISPENSAS = 241
+#:
+#: 241 → 242: o construtor `const` de `LinhaDeAcompanhamento` (`47b`), a forma dispensada.
+#:
+#: 242 → 243: o `if (!mounted) return;` de `_aplicarQuandoChegar` — a linha de `47a` chega depois
+#: do detalhe numa recarga, e a pessoa pode ter saído da tela nesse meio-tempo.
+#:
+#: 243 → 244: o `if (!mounted) return;` de `_aoMudarForaDoDetalhe` na casca — o "Desfazer" do
+#: toast pode chegar depois de a pessoa sair da conta.
+#:
+#: 244 → 246 → 244: os dois `if (!mounted) return;` de `_desfazerNaTela` saíram com ele — eram
+#: justamente as guardas que descartavam o desfazer quando a pessoa saía da tela no meio.
+#:
+#: 244 → 243: o `if (!mounted) return;` de `_aoMudarForaDoDetalhe` saiu com ela — a casca passou a
+#: ouvir o sinal `dadosMudaramProvider` em vez de receber o aviso do detalhe.
+#:
+#: 243 → 244: o construtor `const` de `PilulaDeAcao` (`52c`), a forma dispensada.
+#:
+#: 244 → 245: o `if (!mounted) return;` de `_tirarODesfazer` (`52c`): o toast de uma tela já
+#: fechada chama por ele, e esse caminho não tem como ser tocado pela tela (o "Pagamento desfeito"
+#: toma o lugar do toast).
+#:
+#: 245 → 247: os construtores `const` de `FaixaDoDesfazer` (agora pública, usada também pelo cartão)
+#: e de `CartaoDaQuitacao` (`52h`).
+#:
+#: 247 → 249: os dois `if (!mounted) return;` do desfazer da quitação em Quitados (`52k`): a
+#: releitura depois do desfazer, e o cartão que some quando a janela fecha.
+#:
+#: 249 → 263: a Fatia 1 do acompanhamento (`47c` a `47h`). Oito construtores `const` das folhas
+#: do convite; os dois `if (!mounted) return;` da folha de convidar depois da rede; e quatro no
+#: detalhe: depois do convite, do convite pendente, da resposta única e de parar de compartilhar.
+#:
+#: 263 → 267: a revisão da Fatia 1. O `if (!mounted) return;` da trava de `47e` (uma ação por
+#: vez); o `if (!mounted) return null;` de `_nomeDaConta`, que relê o perfil; e os dois de
+#: `_convidar` e `_convitePendente` depois dele.
+#:
+#: 267 → 277: a Fatia 2 (`49a` a `49d`). Os construtores `const` de `ConviteAberto`,
+#: `FaixaDoConvite`, `FluxoDoConvite`, `TelaDoConvite` e `TelaDoConviteIndisponivel`; e os cinco
+#: `if (!mounted) return;` da tela do convite, depois da prévia, do aceite e da recusa.
+#:
+#: 277 → 288: a Fatia 3 (`48a` a `48e`). Os construtores `const` de `FluxoDasNotificacoes`,
+#: `TelaDasNotificacoes`, `FluxoDoCodigo` e `TelaDoCodigo`; os seis `if (!mounted) return;` das
+#: notificações e do código, depois da rede; e o do sino no Início, depois de ler as notificações.
+#:
+#: 288 → 303: a Fatia 4 ("Eu devo", `50a` a `50j`). Os construtores `const` de `TrocaDasMetades`,
+#: `SinoNoVerde` (virou público para o topo de "Eu devo"), `FluxoDoEuDevo`, `TelaEuDevo` e o
+#: `.carregando`, `FluxoDoAcompanhado`, `TelaDoAcompanhado`, `TelaDoAcompanhamentoEncerrado` e
+#: `TelaQuitadasDoEuDevo`; e os seis `if (!mounted) return;` de "Eu devo" e do detalhe, depois da
+#: rede e da confirmação de parar.
+#:
+#: 303 → 304: a revisão da Fatia 4. O `if (!mounted) return;` da falha ao parar de acompanhar,
+#: antes de reler a lista (o vínculo pode ter acabado do outro lado e virar `50h`).
+#:
+#: 304 → 306: a resposta do Claude Design à Fatia 4. Os construtores `const` de `BuscaNoVerde` e
+#: `LinhaDaBusca`, que ficaram públicos para a lupa de "Eu devo" (`50a`).
+TETO_DE_DISPENSAS = 306
 
 #: Quantas linhas de código podem estar dentro de blocos `// coverage:ignore-start/end`.
 #:
@@ -113,7 +167,20 @@ TETO_DE_DISPENSAS = 241
 #: 230 → 235: `LembretesDoAndroid.bloqueadas`, que só repassa o `areNotificationsEnabled` do
 #: plugin. O que Ajustes faz com a resposta — interruptor desligado, aviso, releitura na volta
 #: ao app — tem teste em `casca_test.dart`.
-TETO_DE_LINHAS_IGNORADAS = 235
+#:
+#: 235 → 241: `AnunciosDoAdMob.mostrarIntersticial` passou a esperar o anúncio **fechar**
+#: (`52a`), com o `Completer` ligado aos dois callbacks do SDK. O que a tela faz com a espera —
+#: o toast do pagamento só depois do anúncio — tem teste em `casca_test.dart`.
+#:
+#: 241 → 246: `SaidasDoAndroid.compartilharTexto` (`47c`), que só repassa o texto ao `share_plus`.
+#: O que o detalhe manda compartilhar — o link do convite, novo ou refeito — tem teste em
+#: `casca_test.dart`, pelas `SaidasAnotadas`.
+#:
+#: 246 → 261: `EntradaDoAndroid` (`49a`), que só repassa o canal `medeve/convite` da
+#: `MainActivity`. O que o app faz com o link e o `referrer` tem teste em `convite_test.dart`,
+#: `fluxo_test.dart` e `casca_test.dart`, pela `EntradaAnotada`; o canal dos dois lados, em
+#: `api/tests/qualidade/test_convite_android.py`.
+TETO_DE_LINHAS_IGNORADAS = 261
 
 
 def _linhas_ignoradas(raiz: Path | None = None) -> list[tuple[str, int]]:

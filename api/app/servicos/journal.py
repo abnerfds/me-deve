@@ -8,11 +8,13 @@ a confirmação destrutiva que nomeia a perda.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from enum import StrEnum
-from typing import Any
+from typing import Any, NamedTuple
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.configuracoes import Configuracoes
@@ -53,6 +55,131 @@ def expira_em(acao: tabelas.JournalAcao, configuracoes: Configuracoes) -> dateti
     return acao.criado_em + timedelta(minutes=configuracoes.minutos_para_desfazer)
 
 
+async def desfaziveis_por_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime, configuracoes: Configuracoes
+) -> dict[str, tuple[uuid.UUID, datetime]]:
+    """`52c` — cada pagamento que ainda pode ser desfeito, com o journal e o fim da janela.
+
+    Só pagamento: a quitação se desfaz inteira pelo cartão do detalhe (RN-201). Um pagamento
+    rateado entre duas dívidas (RN-082) aparece nas duas linhas com o mesmo journal, e desfazer
+    por qualquer uma desfaz o pagamento inteiro.
+    """
+    janela = timedelta(minutes=configuracoes.minutos_para_desfazer)
+    acoes = await sessao.scalars(
+        select(tabelas.JournalAcao).where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo == TipoDeAcao.PAGAMENTO.value,
+            tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.encerrado_em.is_(None),
+            tabelas.JournalAcao.criado_em >= agora - janela,
+        )
+    )
+    desfaziveis: dict[str, tuple[uuid.UUID, datetime]] = {}
+    for acao in acoes:
+        pagamentos: list[str] = acao.payload_reversao["pagamentos"]  # type: ignore[assignment]
+        for pagamento in pagamentos:
+            desfaziveis[str(pagamento)] = (acao.id, expira_em(acao, configuracoes))
+    return desfaziveis
+
+
+class QuitacaoNoJournal(NamedTuple):
+    """Uma quitação que ainda pode ser desfeita, como o journal a guardou."""
+
+    journal_id: uuid.UUID
+    expira_em: datetime
+    pagamentos: list[str]
+    #: `52l` — quantas dívidas a ação deixou em aberto. O texto do cartão sai daqui, e não da
+    #: contagem de agora: uma dívida anotada depois faria o cartão dizer "continua em aberto"
+    #: de algo que nem existia. Nulo nas quitações de antes de o número ser guardado.
+    abertas_depois: int | None
+
+
+async def quitacoes_desfaziveis(
+    sessao: AsyncSession, usuario_id: uuid.UUID, agora: datetime, configuracoes: Configuracoes
+) -> list[QuitacaoNoJournal]:
+    """`52h` — as quitações que ainda podem ser desfeitas: journal, fim da janela e pagamentos.
+
+    Da mais nova para a mais antiga.
+    """
+    janela = timedelta(minutes=configuracoes.minutos_para_desfazer)
+    acoes = await sessao.scalars(
+        select(tabelas.JournalAcao)
+        .where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo == TipoDeAcao.QUITACAO.value,
+            tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.encerrado_em.is_(None),
+            tabelas.JournalAcao.criado_em >= agora - janela,
+        )
+        .order_by(tabelas.JournalAcao.criado_em.desc())
+    )
+    desfaziveis: list[QuitacaoNoJournal] = []
+    for acao in acoes:
+        pagamentos: list[str] = acao.payload_reversao["pagamentos"]  # type: ignore[assignment]
+        abertas: int | None = acao.payload_reversao.get("abertas_depois")  # type: ignore[assignment]
+        desfaziveis.append(
+            QuitacaoNoJournal(acao.id, expira_em(acao, configuracoes), pagamentos, abertas)
+        )
+    return desfaziveis
+
+
+async def pagamentos_de_quitacao(sessao: AsyncSession, usuario_id: uuid.UUID) -> frozenset[str]:
+    """RN-201 — os pagamentos que uma quitação criou: "09/11 · quitação" no histórico.
+
+    Lidos do journal, que guarda os ids e nunca é apagado: vale também para as quitações de
+    antes desta marca existir, sem migração que reescreva dado.
+    """
+    payloads = await sessao.scalars(
+        select(tabelas.JournalAcao.payload_reversao).where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo == TipoDeAcao.QUITACAO.value,
+        )
+    )
+    ids: set[str] = set()
+    for payload in payloads:
+        pagamentos: list[str] = payload["pagamentos"]  # type: ignore[assignment]
+        ids.update(pagamentos)
+    return frozenset(ids)
+
+
+async def encerrar_por_pagamento(
+    sessao: AsyncSession, usuario_id: uuid.UUID, pagamento_id: uuid.UUID, agora: datetime
+) -> None:
+    """RN-200 — o pagamento foi editado: o desfazer do registro dele (ou da quitação) acaba.
+
+    Encerra o journal inteiro: um pagamento rateado (RN-082) não se desfaz pela metade.
+    """
+    await encerrar_por_pagamentos(sessao, usuario_id, [pagamento_id], agora)
+
+
+async def encerrar_por_pagamentos(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    pagamentos: Sequence[uuid.UUID],
+    agora: datetime | None = None,
+) -> None:
+    """RN-200 — encerra o desfazer de toda entrada que toca um destes pagamentos.
+
+    Sem `agora`, o instante é o do banco: quem apaga a dívida ou a pessoa não tem relógio na
+    mão, e o instante só marca que acabou.
+    """
+    if not pagamentos:
+        return
+    await sessao.execute(
+        update(tabelas.JournalAcao)
+        .where(
+            tabelas.JournalAcao.usuario_id == usuario_id,
+            tabelas.JournalAcao.tipo.in_([TipoDeAcao.PAGAMENTO.value, TipoDeAcao.QUITACAO.value]),
+            tabelas.JournalAcao.revertido_em.is_(None),
+            tabelas.JournalAcao.encerrado_em.is_(None),
+            tabelas.JournalAcao.payload_reversao["pagamentos"].has_any(
+                postgresql.array([str(p) for p in pagamentos])
+            ),
+        )
+        .values(encerrado_em=agora if agora is not None else func.now())
+    )
+
+
 async def desfazer(
     sessao: AsyncSession,
     usuario_id: uuid.UUID,
@@ -72,10 +199,23 @@ async def desfazer(
     acao = (await sessao.scalars(consulta)).one_or_none()
     if acao is None:
         raise NaoEncontrado
-    if acao.revertido_em is not None or agora > expira_em(acao, configuracoes):
+    tipo = TipoDeAcao(acao.tipo)
+    if tipo in (TipoDeAcao.PAGAMENTO, TipoDeAcao.QUITACAO):
+        # RN-200 — a mesma ordem de travas da edição: o devedor primeiro, depois a entrada.
+        # Sem isto, um desfazer e uma edição simultâneos passavam os dois (o pagamento editado
+        # saía desfeito, e o encerramento valia nada) ou se travavam um ao outro em deadlock.
+        await _travar_devedores(sessao, usuario_id, acao.payload_reversao)
+    # Relida travada: a entrada pode ter sido encerrada ou desfeita enquanto esperava.
+    acao = (
+        await sessao.scalars(consulta.with_for_update().execution_options(populate_existing=True))
+    ).one()
+    if (
+        acao.revertido_em is not None
+        or acao.encerrado_em is not None
+        or agora > expira_em(acao, configuracoes)
+    ):
         raise ForaDoPrazo
 
-    tipo = TipoDeAcao(acao.tipo)
     if tipo in (TipoDeAcao.PAGAMENTO, TipoDeAcao.QUITACAO):
         await _reverter_pagamentos(sessao, acao.payload_reversao, agora)
     elif tipo is TipoDeAcao.VENCIMENTO:
@@ -86,6 +226,27 @@ async def desfazer(
     acao.revertido_em = agora
     await sessao.flush()
     return tipo
+
+
+async def _travar_devedores(
+    sessao: AsyncSession, usuario_id: uuid.UUID, payload: dict[str, Any]
+) -> None:
+    """Trava, em ordem de id, os devedores dos pagamentos da entrada (RN-082 pode ter dois)."""
+    identificadores = [uuid.UUID(i) for i in payload["pagamentos"]]
+    dos_pagamentos = (
+        select(tabelas.Divida.devedor_id)
+        .join(tabelas.Pagamento, tabelas.Pagamento.divida_id == tabelas.Divida.id)
+        .where(tabelas.Pagamento.id.in_(identificadores))
+    )
+    await sessao.execute(
+        select(tabelas.Devedor.id)
+        .where(
+            tabelas.Devedor.id.in_(dos_pagamentos),
+            tabelas.Devedor.usuario_id == usuario_id,
+        )
+        .order_by(tabelas.Devedor.id)
+        .with_for_update()
+    )
 
 
 async def _reverter_pagamentos(

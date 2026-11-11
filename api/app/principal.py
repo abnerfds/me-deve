@@ -6,10 +6,12 @@ Os erros do domínio viram respostas HTTP num lugar só. O formato é sempre o m
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request, Response, status
@@ -17,6 +19,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
+from fastapi.staticfiles import StaticFiles
 
 from app.configuracoes import obter_configuracoes
 from app.dominio.erros import (
@@ -29,7 +32,7 @@ from app.dominio.erros import (
 from app.esquemas.erros import ErroDaApi
 from app.infra.limite import Limitador, Teto
 from app.infra.observabilidade import gritar, registrar
-from app.rotas import autenticacao, devedores, pagina, paginas, play, teo
+from app.rotas import acompanhamento, autenticacao, devedores, pagina, paginas, play, teo
 
 #: RN-165 — quanta tentativa cabe em cada porta de entrada, por origem.
 #:
@@ -48,7 +51,18 @@ _TETOS = {
     # ainda serve de oráculo — 409 para e-mail que já tem conta, 201 para o que não tem, o que
     # anula o cuidado de RN-101 e RN-103 em não revelar quem é cliente.
     "/auth/cadastro": Teto(tentativas=10, janela_em_segundos=300),
+    # RN-191 — prévia e aceite de convite contam como porta de entrada: ninguém adivinha token
+    # no chute, mas também não ganha chutes à vontade. O código de `48d` já morre em 5 erros.
+    "/convites/previa": Teto(tentativas=10, janela_em_segundos=60),
+    "/convites/aceitar": Teto(tentativas=10, janela_em_segundos=60),
+    "/conta/email/confirmar": Teto(tentativas=10, janela_em_segundos=300),
+    # RN-190 — e o pedido do código, por origem, além do teto diário por conta.
+    "/conta/email/codigo": Teto(tentativas=5, janela_em_segundos=300),
 }
+
+#: RN-106 — a porta da web conta no mesmo balde da do app. Com balde próprio, quem força a senha
+#: ganharia o dobro de chutes por minuto só alternando as duas.
+_MESMA_PORTA = {"/auth/web/login": "/auth/login", "/auth/web/cadastro": "/auth/cadastro"}
 
 #: Os cabeçalhos de segurança de toda resposta — a do JSON do app e a das páginas web (`12f`).
 #:
@@ -69,6 +83,19 @@ CABECALHOS_DE_SEGURANCA = {
         "geolocation=(), microphone=(), camera=(), payment=(), interest-cohort=()"
     ),
 }
+
+#: A web (`web/`) pede o microfone para o Téo: só em `/app`, e só para a própria origem. O resto
+#: (páginas, JSON) continua sem ele.
+_PERMISSOES_DA_WEB = "geolocation=(), microphone=(self), camera=(), payment=(), interest-cohort=()"
+
+
+def _pasta_da_web() -> Path:
+    """A web compilada, que o `Dockerfile` põe na imagem. Fora dela não existe, e `/app` não monta.
+
+    O smoke (`scripts/smoke.sh`) exige `/app/` no ar: uma imagem sem a web não passa do deploy.
+    """
+    return Path(os.environ.get("MEDEVE_WEB", "/app/web"))
+
 
 #: A documentação interativa (só com `MEDEVE_DOCS=1`, nunca em produção) carrega o Swagger e o
 #: ReDoc de CDN, com script inline: sob a CSP acima, abria em branco.
@@ -125,6 +152,16 @@ def _origem(pedido: Request, proxies: frozenset[str]) -> str:
         if candidato and candidato not in proxies:
             return candidato[:_TAMANHO_DA_ORIGEM]
     return conhecido[:_TAMANHO_DA_ORIGEM]
+
+
+async def _email_do_login(pedido: Request) -> str | None:
+    """O e-mail tentado, comparado como no login (RN-003). O Starlette guarda o corpo lido aqui e
+    o entrega de novo à rota; corpo que não é JSON com e-mail fica sem alvo, e não é perdoado."""
+    try:
+        email = json.loads(await pedido.body()).get("email")
+    except (ValueError, AttributeError):
+        return None
+    return email.strip().lower() if isinstance(email, str) else None
 
 
 def _corpo(mensagem: str, campo: str | None = None, regra: str | None = None) -> dict[str, Any]:
@@ -239,7 +276,8 @@ def criar_app() -> FastAPI:
         e dez requisições de qualquer pessoa fechariam o login do app todo. Contagem em memória:
         a API roda numa instância só.
         """
-        teto = _TETOS.get(pedido.url.path)
+        porta = _MESMA_PORTA.get(pedido.url.path, pedido.url.path)
+        teto = _TETOS.get(porta)
         if teto is None or pedido.method != "POST":
             return await seguir(pedido)
 
@@ -248,7 +286,8 @@ def criar_app() -> FastAPI:
         ler = app.dependency_overrides.get(obter_configuracoes, obter_configuracoes)
         origem = _origem(pedido, ler().proxies)
         limitador: Limitador = app.state.limitador
-        if not limitador.permitir(f"{pedido.url.path}|{origem}", teto, time.monotonic()):
+        alvo = await _email_do_login(pedido) if porta == "/auth/login" else None
+        if not limitador.permitir(f"{porta}|{origem}", teto, time.monotonic(), alvo):
             # O 429 volta daqui, antes do roteamento, e por isso `scope["route"]` fica vazio: no
             # log, toda força bruta contra o login caía em "(desconhecida)", no mesmo balde das
             # URLs inventadas por scanner. O caminho é literal e está na tabela de tetos — não
@@ -264,10 +303,10 @@ def criar_app() -> FastAPI:
             )
 
         resposta = await seguir(pedido)
-        # Quem acertou a senha não continua pagando pelas tentativas que errou antes — é o que
-        # impede um escritório atrás do mesmo IP de se trancar fora depois de alguns enganos.
-        if pedido.url.path == "/auth/login" and resposta.status_code < 400:
-            limitador.esquecer(f"{pedido.url.path}|{origem}")
+        # Quem acertou a senha não paga pelos erros que cometeu contra o próprio e-mail — e um
+        # escritório atrás do mesmo IP não se tranca fora. Os chutes contra outros e-mails ficam.
+        if alvo is not None and resposta.status_code < 400:
+            limitador.perdoar(f"{porta}|{origem}", alvo)
         return resposta
 
     @app.middleware("http")
@@ -314,6 +353,17 @@ def criar_app() -> FastAPI:
         resposta.headers.update(CABECALHOS_DE_SEGURANCA)
         if pedido.url.path in _DOCUMENTACAO:
             del resposta.headers["Content-Security-Policy"]
+        if pedido.url.path.startswith("/app/"):
+            resposta.headers["Permissions-Policy"] = _PERMISSOES_DA_WEB
+            # Os arquivos de `assets/` têm o hash no nome: mudou, é outro arquivo. O `index.html`
+            # sempre pergunta, para uma versão nova chegar no próximo carregamento. Erro não
+            # entra em cache nenhum — um 404 "imutável" ficaria preso no navegador.
+            if resposta.status_code == 200:
+                resposta.headers["Cache-Control"] = (
+                    "public, max-age=31536000, immutable"
+                    if pedido.url.path.startswith("/app/assets/")
+                    else "no-cache"
+                )
         return resposta
 
     @app.exception_handler(RequestValidationError)
@@ -411,12 +461,16 @@ def criar_app() -> FastAPI:
 
     app.include_router(autenticacao.rotas)
     app.include_router(devedores.rotas)
+    app.include_router(acompanhamento.rotas)
     app.include_router(teo.rotas)
     app.include_router(play.rotas)
     # A página de `11e`, servida pela própria API: é o destino do link do e-mail.
     app.include_router(pagina.rotas)
     # E as quatro que o app abre no navegador: termos, privacidade, suporte e exclusão pela web.
     app.include_router(paginas.rotas)
+    # A web (RN-106), na mesma origem da API: o cookie da sessão é preso a ela.
+    if _pasta_da_web().is_dir():
+        app.mount("/app", StaticFiles(directory=_pasta_da_web(), html=True), name="web")
 
     def openapi() -> dict[str, Any]:
         if not app.openapi_schema:

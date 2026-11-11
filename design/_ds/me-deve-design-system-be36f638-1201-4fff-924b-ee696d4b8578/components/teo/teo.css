@@ -1,0 +1,62 @@
+/* components/teo — a conversa (`3b`, `4b`, `4c`, `4d`) e o toast (`1u`). */
+.md-teo{flex:none}
+.md-balao{padding:12px 16px;font:var(--tipo-balao);color:var(--cor-texto);overflow-wrap:anywhere}
+.md-balao--pessoa{align-self:flex-end;max-width:78%;background:var(--cor-balao-do-usuario);color:var(--cor-branco);border-radius:20px 20px 6px 20px;line-height:1.4}
+.md-balao--teo{align-self:flex-start;max-width:88%;background:var(--cor-fundo);border-radius:20px 20px 20px 6px}
+.md-balao--teo b{font-weight:700}
+.md-resposta{align-self:flex-start;max-width:88%;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.md-resposta--larga{max-width:90%}
+.md-resposta .md-balao--teo{max-width:100%}
+.md-acoes-conversa{display:flex;flex-wrap:wrap;gap:8px}
+/* ---- DevedorNaConversa ---- */
+.md-devedor-conversa{display:flex;align-items:center;gap:8px;width:100%;padding:12px 14px;border-radius:var(--raio-campo);background:var(--cor-superficie);border:1px solid var(--cor-divisor);color:var(--cor-texto);text-align:left;font-family:var(--fonte-ui)}
+.md-devedor-conversa[type]{cursor:pointer}.md-devedor-conversa[type]:hover{background:var(--cor-hover-superficie)}
+.md-devedor-conversa__meio{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.md-devedor-conversa__nome{font:700 14px/1.3 var(--fonte-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-devedor-conversa__barra{display:block;height:6px;border-radius:3px;overflow:hidden}
+.md-devedor-conversa__barra span{display:block;height:100%;background:var(--cor-acao)}
+.md-devedor-conversa__saldo{font:800 14px/1.3 var(--fonte-ui);font-feature-settings:"tnum" 1;white-space:nowrap}
+/* ---- FeitoNaConversa ---- */
+.md-feito{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:var(--raio-campo);background:var(--cor-container-verde);color:var(--cor-texto);font-family:var(--fonte-ui);width:100%}
+.md-feito__texto{flex:1;min-width:0;display:flex;flex-direction:column}
+.md-feito__titulo{font:700 14px/1.3 var(--fonte-ui)}.md-feito__detalhe{font:var(--tipo-minimo)}
+.md-feito__acao,.md-toast__acao{border:0;background:transparent;padding:14px 4px;min-height:var(--alvo-minimo);cursor:pointer;font:800 14px/1.3 var(--fonte-ui);color:var(--cor-texto);text-decoration:underline;border-radius:8px;white-space:nowrap}
+.md-feito__acao:hover,.md-toast__acao:hover{background:color-mix(in srgb,var(--cor-acao) 12%,transparent)}
+.md-feito__acao:focus-visible,.md-toast__acao:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+/* ---- PropostaNaConversa ---- */
+.md-proposta{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:var(--raio-card);background:var(--cor-superficie);border:var(--borda-campo-repouso) solid var(--cor-acao);color:var(--cor-texto);font-family:var(--fonte-ui);min-width:252px}
+.md-proposta__topo{display:flex;align-items:center;gap:8px}
+.md-proposta__nome{flex:1;min-width:0;font:700 15px/1.3 var(--fonte-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-proposta__nota{font:var(--tipo-minimo);color:var(--cor-texto-secundario);white-space:nowrap}
+.md-proposta__linha{display:flex;align-items:baseline;gap:8px}
+.md-proposta__rotulo{font:400 13px/1.3 var(--fonte-ui);color:var(--cor-texto-secundario)}
+.md-proposta__valor{flex:1;min-width:0;text-align:right;font:700 13px/1.3 var(--fonte-ui);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- ConfirmacaoNaConversa ---- */
+.md-confirmacao-conversa{padding:14px 16px;border-radius:var(--raio-card);background:var(--cor-container-vermelho);color:var(--cor-texto);font-family:var(--fonte-ui)}
+.md-confirmacao-conversa__titulo{font:800 14px/1.3 var(--fonte-ui);color:var(--cor-erro)}
+.md-confirmacao-conversa__aviso{margin:4px 0 0;font:400 13px/1.45 var(--fonte-ui)}.md-confirmacao-conversa__aviso b{font-weight:700}
+/* ---- CampoDaConversa ---- */
+.md-composer{display:flex;align-items:center;gap:12px;height:var(--altura-campo);padding:0 8px 0 16px;border-radius:var(--raio-pill);background:var(--cor-fundo);border:var(--borda-campo-repouso) solid var(--cor-borda);transition:border-color var(--tempo-hover)}
+.md-composer:focus-within{border-color:var(--cor-acao);box-shadow:inset 0 0 0 .5px var(--cor-acao)}
+.md-composer__entrada{flex:1;min-width:0;min-height:var(--alvo-minimo);border:0;background:transparent;outline:none;font:400 14px/1.3 var(--fonte-ui);color:var(--cor-texto);caret-color:var(--cor-acao)}
+.md-composer__entrada::placeholder{color:var(--cor-dica)}
+.md-composer__disco{width:var(--lado-mic);height:var(--lado-mic);flex:none;border-radius:50%;border:0;background:var(--cor-acao);color:var(--cor-sobre-acao);display:grid;place-items:center;cursor:pointer;transition:background-color var(--tempo-hover)}
+.md-composer__disco:hover{background:var(--cor-acao-hover)}.md-composer__disco:active{background:var(--cor-acao-pressionada)}
+.md-composer__disco:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+.md-composer__spinner{width:18px;height:18px;border-radius:50%;border:2.4px solid color-mix(in srgb,currentColor 35%,transparent);border-top-color:currentColor;animation:mdGira .8s linear infinite}
+/* ---- Toast ---- */
+.md-toast{display:flex;align-items:center;gap:8px;padding:0 4px 0 14px;border-radius:var(--raio-campo);background:var(--cor-container-verde);color:var(--cor-texto);font-family:var(--fonte-ui);animation:mdToastEntra var(--tempo-toast) var(--curva-decelerate) both;box-shadow:var(--sombra-flutuante)}
+.md-toast__mensagem{flex:1;min-width:0;padding:14px 0;font:700 14px/1.3 var(--fonte-ui)}
+.md-toast__acao{padding:0 14px}
+/* ---- CabecalhoDoTeo ---- */
+.md-cabecalho-teo{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--cor-superficie-apoio);color:var(--cor-texto);font-family:var(--fonte-ui)}
+.md-cabecalho-teo__voltar{width:var(--alvo-minimo);height:var(--alvo-minimo);flex:none;border-radius:50%;border:0;background:var(--cor-superficie-apoio);color:var(--cor-texto);display:grid;place-items:center;cursor:pointer}
+.md-cabecalho-teo__voltar:hover{background:var(--cor-divisor)}.md-cabecalho-teo__voltar:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+.md-cabecalho-teo__texto{flex:1;min-width:0;display:flex;flex-direction:column}
+.md-cabecalho-teo__nome{font:var(--tipo-nome-do-teo)}
+.md-cabecalho-teo__situacao{font:700 12px/1.3 var(--fonte-ui);color:var(--cor-acao)}
+.md-cabecalho-teo__situacao--neutra{font-weight:600;color:var(--cor-texto-secundario)}
+.md-cabecalho-teo__assinar{height:var(--alvo-minimo);padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;border-radius:var(--raio-pill)}
+.md-cabecalho-teo__assinar-pilula{display:inline-flex;align-items:center;padding:10px 16px;border-radius:var(--raio-pill);background:var(--cor-acao);color:var(--cor-sobre-acao);font:700 12px/1.3 var(--fonte-ui);transition:background-color var(--tempo-hover)}
+.md-cabecalho-teo__assinar:hover .md-cabecalho-teo__assinar-pilula{background:var(--cor-acao-hover)}
+.md-cabecalho-teo__assinar:focus-visible{outline:none}.md-cabecalho-teo__assinar:focus-visible .md-cabecalho-teo__assinar-pilula{box-shadow:var(--anel-de-foco)}

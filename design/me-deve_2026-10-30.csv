@@ -1,0 +1,15 @@
+Data;Pessoa;Dívida;Tipo;Valor;Saldo da dívida;Vencimento;Situação
+12/05/2026;Construtora Horizonte;Material da obra, nota 4471;Empréstimo;999054,32;999054,32;30/06/2026;Atrasado
+18/06/2026;Construtora Horizonte;Material da obra, nota 4471;Pagamento;16400,00;982654,32;30/06/2026;Atrasado
+03/07/2026;Carla Mendes;Passagem pra Recife;Empréstimo;2400,00;2400,00;25/09/2026;Quitado
+02/08/2026;Rafa Moura;Churrasco;Empréstimo;90,00;90,00;15/09/2026;Quitado
+14/08/2026;Bruno Sales;Conserto do carro;Empréstimo;2076,93;2076,93;29/10/2026;Atrasado
+20/08/2026;Juliana Reis;Farmácia;Empréstimo;157,79;157,79;;Em dia
+12/09/2026;Rafa Moura;Churrasco;Pagamento;90,00;0,00;15/09/2026;Quitado
+22/09/2026;Dona Lúcia;Remédios e mercado;Empréstimo;1200,00;1200,00;22/10/2026;Atrasado
+26/09/2026;Carla Mendes;Passagem pra Recife;Pagamento;2400,00;0,00;25/09/2026;Quitado
+09/10/2026;Rafa Moura;Ingressos;Empréstimo;652,22;652,22;30/10/2026;Em dia
+14/10/2026;Rafa Moura;Ingressos;Pagamento;2,22;650,00;30/10/2026;Em dia
+21/10/2026;Marcos Vinícius;Conta de luz;Empréstimo;890,00;890,00;31/10/2026;Em dia
+24/10/2026;Pedro Alencar;Parcela do notebook;Empréstimo;1200,00;1200,00;06/11/2026;Em dia
+28/10/2026;Ana Paula;Mercado;Empréstimo;480,00;480,00;11/11/2026;Em dia

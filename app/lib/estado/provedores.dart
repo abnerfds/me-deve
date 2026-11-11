@@ -118,6 +118,32 @@ final devedoresApiProvider = Provider<DevedoresApi>(
   (ref) => DevedoresApi(ref.watch(clienteProvider)),
 );
 
+final acompanhamentoApiProvider = Provider<AcompanhamentoApi>(
+  (ref) => AcompanhamentoApi(ref.watch(clienteProvider)),
+);
+
+/// RN-120 — um "Desfazer" mudou dados que outras telas estão mostrando.
+///
+/// O toast do desfazer sobrevive à tela que o criou: a pessoa pode tocá-lo já no Início, durante a
+/// animação de saída do detalhe, ou com o detalhe da mesma pessoa reaberto. Decidir pela tela quem
+/// relê deixava sempre um desses de fora, com o saldo de antes; com o sinal, quem está na tela relê.
+final dadosMudaramProvider = StateProvider<int>((ref) => 0);
+
+/// RN-120 — os journals cujo desfazer já saiu, de qualquer tela. O toast da tela velha e a pílula
+/// da tela reaberta são de telas diferentes: com um controle por tela, os dois mandavam o POST, o
+/// segundo levava 410, e o erro tomava o lugar de "Pagamento desfeito".
+final desfazeresProvider = Provider<Desfazeres>((ref) => Desfazeres());
+
+/// O que já saiu e o que está no ar, separados: tirar a faixa no segundo toque com o primeiro
+/// ainda no ar a perdia de vez quando o primeiro falhava.
+class Desfazeres {
+  /// No ar: o segundo toque espera em silêncio, sem tirar nada da tela.
+  final noAr = <String>{};
+
+  /// Feitos: uma faixa que volta numa leitura velha sai no toque, sem mandar de novo.
+  final feitos = <String>{};
+}
+
 /// Perfil de quem está logado (`1l`, `12b`). Nulo antes de entrar.
 final perfilProvider = StateProvider<Perfil?>((ref) => null);
 

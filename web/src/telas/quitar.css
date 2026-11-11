@@ -1,0 +1,10 @@
+.quitar { padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.quitar p { margin: 0; font: 400 16px/1.5 var(--fonte-ui); color: var(--cor-texto-secundario); text-wrap: pretty; }
+.quitar__botoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
+.quitar__cancelar, .quitar__confirmar {
+  height: 52px; border: 0; border-radius: 14px; font: 700 16px/1 var(--fonte-ui); cursor: pointer;
+}
+.quitar__cancelar { padding: 0 18px; background: transparent; color: var(--cor-texto); }
+.quitar__cancelar:hover { background: var(--cor-hover-superficie); }
+.quitar__confirmar { padding: 0 20px; background: var(--cor-acao); color: var(--cor-sobre-acao); font-weight: 800; }
+.quitar__confirmar:hover { background: var(--cor-acao-hover); }

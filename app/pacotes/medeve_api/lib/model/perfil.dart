@@ -17,6 +17,7 @@ class Perfil {
     this.assinaturaCancelada = false,
     required this.emCarencia,
     required this.email,
+    this.emailConfirmado = false,
     required this.id,
     required this.lembreteAtraso,
     required this.lembreteDiario,
@@ -34,6 +35,8 @@ class Perfil {
   bool emCarencia;
 
   String email;
+
+  bool emailConfirmado;
 
   String id;
 
@@ -57,6 +60,7 @@ class Perfil {
     other.assinaturaCancelada == assinaturaCancelada &&
     other.emCarencia == emCarencia &&
     other.email == email &&
+    other.emailConfirmado == emailConfirmado &&
     other.id == id &&
     other.lembreteAtraso == lembreteAtraso &&
     other.lembreteDiario == lembreteDiario &&
@@ -73,6 +77,7 @@ class Perfil {
     (assinaturaCancelada.hashCode) +
     (emCarencia.hashCode) +
     (email.hashCode) +
+    (emailConfirmado.hashCode) +
     (id.hashCode) +
     (lembreteAtraso.hashCode) +
     (lembreteDiario.hashCode) +
@@ -83,7 +88,7 @@ class Perfil {
     (tema.hashCode);
 
   @override
-  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, assinaturaCancelada=$assinaturaCancelada, emCarencia=$emCarencia, email=$email, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte, relatoriosNoMes=$relatoriosNoMes, tema=$tema]';
+  String toString() => 'Perfil[assinanteDesde=$assinanteDesde, assinaturaCancelada=$assinaturaCancelada, emCarencia=$emCarencia, email=$email, emailConfirmado=$emailConfirmado, id=$id, lembreteAtraso=$lembreteAtraso, lembreteDiario=$lembreteDiario, nome=$nome, pro=$pro, proAte=$proAte, relatoriosNoMes=$relatoriosNoMes, tema=$tema]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -95,6 +100,7 @@ class Perfil {
       json[r'assinatura_cancelada'] = this.assinaturaCancelada;
       json[r'em_carencia'] = this.emCarencia;
       json[r'email'] = this.email;
+      json[r'email_confirmado'] = this.emailConfirmado;
       json[r'id'] = this.id;
       json[r'lembrete_atraso'] = this.lembreteAtraso;
       json[r'lembrete_diario'] = this.lembreteDiario;
@@ -144,6 +150,7 @@ class Perfil {
         assinaturaCancelada: mapValueOfType<bool>(json, r'assinatura_cancelada') ?? false,
         emCarencia: mapValueOfType<bool>(json, r'em_carencia')!,
         email: mapValueOfType<String>(json, r'email')!,
+        emailConfirmado: mapValueOfType<bool>(json, r'email_confirmado') ?? false,
         id: mapValueOfType<String>(json, r'id')!,
         lembreteAtraso: mapValueOfType<bool>(json, r'lembrete_atraso')!,
         lembreteDiario: mapValueOfType<bool>(json, r'lembrete_diario')!,

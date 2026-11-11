@@ -29,6 +29,14 @@ void main() {
     test('texto passa em AA sobre o fundo em que é usado', () {
       // 4,5:1 é o mínimo para texto normal.
       expect(contraste(paletaClara.acao, paletaClara.branco), greaterThanOrEqualTo(4.5));
+      // App 3 — a letra do avatar fora das listas, e a inicial do avatar "pagando" (a letra
+      // sobre o container; sobre o `discoVerde` do escuro daria 4,1:1).
+      for (final paleta in [paletaClara, paletaEscura]) {
+        expect(contraste(paleta.letraDoAvatar, paleta.superficieApoio), greaterThanOrEqualTo(4.5));
+        expect(contraste(paleta.acao, paleta.containerVerde), greaterThanOrEqualTo(4.5));
+        // O ✓ é ícone: 3:1 sobre o disco.
+        expect(contraste(paleta.acao, paleta.discoVerde), greaterThanOrEqualTo(3.0));
+      }
       expect(contraste(paletaClara.texto, paletaClara.fundo), greaterThanOrEqualTo(4.5));
       expect(
         contraste(paletaClara.textoSecundario, paletaClara.superficie),

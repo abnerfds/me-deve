@@ -58,8 +58,8 @@ class SeloDaMarca extends StatelessWidget {
 }
 
 /// A lupa do topo verde. Desenho de 44, alvo de 48.
-class _BuscaNoVerde extends StatelessWidget {
-  const _BuscaNoVerde({required this.aoTocar});
+class BuscaNoVerde extends StatelessWidget {
+  const BuscaNoVerde({required this.aoTocar, super.key});
 
   final VoidCallback aoTocar;
 
@@ -69,6 +69,103 @@ class _BuscaNoVerde extends StatelessWidget {
       aoTocar: aoTocar,
       rotuloSemantico: Icones.buscar.nome,
       child: Icon(Icones.buscar.desenho, size: 22, color: CoresDaMarca.apoioSobreVerde),
+    );
+  }
+}
+
+/// `48a` — o sino, com o ponto âmbar quando há convite que a pessoa ainda não viu.
+class SinoNoVerde extends StatelessWidget {
+  const SinoNoVerde({required this.aoTocar, required this.novas, super.key});
+
+  final VoidCallback aoTocar;
+  final int novas;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlvoDeToque(
+      aoTocar: aoTocar,
+      rotuloSemantico: novas > 0 ? 'Notificações, com convite novo' : 'Notificações',
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(Icones.notificacoes.desenho, size: 22, color: CoresDaMarca.apoioSobreVerde),
+          if (novas > 0)
+            // 9 de âmbar com a borda de 2 por fora, como no desenho: 13 ao todo. O âmbar de ponto
+            // do app (o "vence hoje" de `39b`), com anel branco: sozinho sobre o verde dá 2,8:1.
+            Positioned(
+              top: -4,
+              right: -4,
+              child: Container(
+                width: 13,
+                height: 13,
+                decoration: BoxDecoration(
+                  color: context.cores.pontoDeVenceHoje,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: CoresDaMarca.sobreVerde, width: 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// `48a`/`50a` — a troca "Me devem · Eu devo" no topo verde. Muda o que o herói conta: "Me
+/// devem" é o Início de sempre; "Eu devo", o que outras pessoas anotaram para esta conta.
+class TrocaDasMetades extends StatelessWidget {
+  const TrocaDasMetades({required this.euDevo, required this.aoTrocar, super.key});
+
+  final bool euDevo;
+  final ValueChanged<bool> aoTrocar;
+
+  /// A pílula inteira: 40 de cada lado e 4 de respiro.
+  static const altura = 48.0;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget lado(String rotulo, {required bool ativo, required bool paraEuDevo}) => Expanded(
+      child: Semantics(
+        button: true,
+        selected: ativo,
+        label: rotulo,
+        excludeSemantics: true,
+        onTap: ativo ? null : () => aoTrocar(paraEuDevo),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: ativo ? null : () => aoTrocar(paraEuDevo),
+          child: Container(
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: ativo ? CoresDaMarca.sobreVerde : null,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              rotulo,
+              style: Tipos.acaoTexto.copyWith(
+                color: ativo ? CoresDaMarca.verdeEscuro : CoresDaMarca.apoioSobreVerde,
+                fontWeight: ativo ? FontWeight.w800 : FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Container(
+      height: altura,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: CoresDaMarca.sobreVerde.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        children: [
+          lado('Me devem', ativo: !euDevo, paraEuDevo: false),
+          const SizedBox(width: 4),
+          lado('Eu devo', ativo: euDevo, paraEuDevo: true),
+        ],
+      ),
     );
   }
 }
@@ -86,8 +183,9 @@ class CelulaDoTopo {
 /// Escalam com a fonte do sistema: em 1,3× o total de 40 ocupa 52, e um topo de altura fixa
 /// cortaria o par de baixo.
 class MedidasDoTopoVerde {
-  MedidasDoTopoVerde(TextScaler escala, {required bool comPar})
+  MedidasDoTopoVerde(TextScaler escala, {required bool comPar, bool comTroca = false})
     : aberto =
+          (comTroca ? _comTroca : 0) +
           22 +
           _linhaDaMarca +
           30 +
@@ -99,6 +197,10 @@ class MedidasDoTopoVerde {
       fechado = 10 + _linhaDaMarca + 12;
 
   static const _linhaDaMarca = 44.0;
+
+  /// `50a` — a troca entra 18 abaixo da linha do selo, e o rótulo do herói 22 abaixo dela, no
+  /// lugar dos 30 de sempre.
+  static const _comTroca = 18 + TrocaDasMetades.altura + 22 - 30;
 
   /// O verde que aparece entre o par e a folha, e que some quando a folha sobe.
   static const _respiroAteAFolha = 28.0;
@@ -120,12 +222,22 @@ class TopoVerdeDoInicio extends SliverPersistentHeaderDelegate {
     required this.totalFormatado,
     this.par = const [],
     this.aoBuscar,
+    this.aoNotificacoes,
+    this.notificacoesNovas = 0,
+    this.troca,
   });
+
+  /// `50a` — a troca "Me devem · Eu devo", que sobe e some com o total.
+  final Widget? troca;
 
   final MedidasDoTopoVerde medidas;
   final String totalFormatado;
   final List<CelulaDoTopo> par;
   final VoidCallback? aoBuscar;
+
+  /// `48a` — o sino, ao lado da lupa. Com convite novo, ganha o ponto âmbar.
+  final VoidCallback? aoNotificacoes;
+  final int notificacoesNovas;
 
   @override
   double get maxExtent => medidas.aberto;
@@ -148,11 +260,26 @@ class TopoVerdeDoInicio extends SliverPersistentHeaderDelegate {
       child: ClipRect(
         child: Stack(
           children: [
+            if (troca case final troca?)
+              Positioned(
+                left: 24,
+                right: 24,
+                top: 22 + MedidasDoTopoVerde._linhaDaMarca + 18 - shrinkOffset,
+                child: ExcludeSemantics(
+                  excluding: fechado,
+                  child: Opacity(opacity: (1 - t * 2).clamp(0.0, 1.0), child: troca),
+                ),
+              ),
             // O total grande e o par sobem com a rolagem e somem antes de chegar à linha do selo.
             Positioned(
               left: 24,
               right: 24,
-              top: 22 + MedidasDoTopoVerde._linhaDaMarca + 30 - shrinkOffset,
+              top:
+                  22 +
+                  MedidasDoTopoVerde._linhaDaMarca +
+                  30 +
+                  (troca == null ? 0 : MedidasDoTopoVerde._comTroca) -
+                  shrinkOffset,
               child: ExcludeSemantics(
                 excluding: fechado,
                 child: Opacity(
@@ -195,7 +322,9 @@ class TopoVerdeDoInicio extends SliverPersistentHeaderDelegate {
                       ],
                     ),
                   ),
-                  if (aoBuscar != null) _BuscaNoVerde(aoTocar: aoBuscar!),
+                  if (aoNotificacoes != null)
+                    SinoNoVerde(aoTocar: aoNotificacoes!, novas: notificacoesNovas),
+                  if (aoBuscar != null) BuscaNoVerde(aoTocar: aoBuscar!),
                 ],
               ),
             ),
@@ -325,13 +454,24 @@ class TopoVerdeParado extends StatelessWidget {
     required this.totalFormatado,
     this.frase,
     this.carregando = false,
+    this.aoNotificacoes,
+    this.notificacoesNovas = 0,
+    this.troca,
     super.key,
   });
+
+  /// `50a` — a troca "Me devem · Eu devo".
+  final Widget? troca;
 
   final String totalFormatado;
 
   /// `38a` — "Quando alguém te dever, o total aparece aqui."
   final String? frase;
+
+  /// `48a` — o sino também na conta nova: quem só deve, sem nada anotado, é quem mais recebe
+  /// convite, e sem ele não chegaria às Notificações.
+  final VoidCallback? aoNotificacoes;
+  final int notificacoesNovas;
 
   /// Enquanto a lista não chegou, o total é uma faixa clara no lugar do número.
   final bool carregando;
@@ -350,10 +490,23 @@ class TopoVerdeParado extends StatelessWidget {
                 const SeloDaMarca(),
                 const SizedBox(width: 10),
                 Text('Me Deve', style: Tipos.nomeDaMarca.copyWith(color: CoresDaMarca.sobreVerde)),
+                if (aoNotificacoes case final aoTocar?) ...[
+                  const Spacer(),
+                  // O alvo de 48 passa da margem, como a lupa do topo que rola.
+                  Transform.translate(
+                    offset: const Offset(12, 0),
+                    child: SinoNoVerde(aoTocar: aoTocar, novas: notificacoesNovas),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 30),
+          if (troca case final troca?) ...[
+            const SizedBox(height: 18),
+            troca,
+            const SizedBox(height: 22),
+          ] else
+            const SizedBox(height: 30),
           Text(
             'Ainda tenho a receber',
             style: Tipos.rotuloSobreVerde.copyWith(color: CoresDaMarca.apoioSobreVerde),
@@ -624,6 +777,7 @@ class LinhaDeDevedor extends StatelessWidget {
     required this.valorFormatado,
     required this.prazo,
     required this.aoTocar,
+    this.apoio,
     super.key,
   });
 
@@ -632,6 +786,9 @@ class LinhaDeDevedor extends StatelessWidget {
   final String valorFormatado;
   final TextoDoPrazo prazo;
   final VoidCallback aoTocar;
+
+  /// `50a` — "2 dívidas · falta pagar", embaixo do valor.
+  final String? apoio;
 
   @override
   Widget build(BuildContext context) {
@@ -647,7 +804,7 @@ class LinhaDeDevedor extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '$nome, $valorFormatado, ${prazo.texto}',
+      label: [nome, valorFormatado, prazo.texto, ?apoio].join(', '),
       onTap: aoTocar,
       excludeSemantics: true,
       child: Material(
@@ -722,6 +879,13 @@ class LinhaDeDevedor extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if (apoio case final apoio?) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              apoio,
+                              style: Tipos.apoioDaFolha.copyWith(color: cores.textoSecundario),
+                            ),
+                          ],
                         ],
                       ),
                     ),

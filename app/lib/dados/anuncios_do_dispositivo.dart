@@ -22,7 +22,8 @@ abstract class Anuncios extends ChangeNotifier {
   /// Pede um intersticial à rede para ter um pronto quando a hora chegar (RN-151).
   Future<void> prepararIntersticial();
 
-  /// Mostra o intersticial já carregado. `false` quando não havia nenhum.
+  /// Mostra o intersticial já carregado e só termina quando ele **fecha** (`52a`). `false`
+  /// quando não havia nenhum.
   Future<bool> mostrarIntersticial();
 
   /// Libera o que estiver carregado — quem virou Pro não vê mais nada (RN-152).
@@ -142,15 +143,23 @@ class AnunciosDoAdMob extends Anuncios {
     }
 
     _intersticial = null;
+    // `52a` — quem chamou espera o anúncio **fechar**, não só abrir: o toast "Pagamento anotado ·
+    // Desfazer" vem depois, à vista, e não por baixo do anúncio.
+    final fechou = Completer<void>();
     anuncio.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {
         a.dispose();
+        fechou.complete();
         // Já deixa o próximo a caminho: carregar na hora H atrasaria a volta para a lista.
         unawaited(prepararIntersticial());
       },
-      onAdFailedToShowFullScreenContent: (a, _) => a.dispose(),
+      onAdFailedToShowFullScreenContent: (a, _) {
+        a.dispose();
+        fechou.complete();
+      },
     );
     await anuncio.show();
+    await fechou.future;
     return true;
   }
 

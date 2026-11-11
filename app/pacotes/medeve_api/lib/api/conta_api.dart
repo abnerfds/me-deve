@@ -138,6 +138,63 @@ class ContaApi {
     return null;
   }
 
+  /// Cadastrar Na Web
+  ///
+  /// Criar conta pela web — RN-106.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [PedidoDeCadastro] pedidoDeCadastro (required):
+  Future<Response> cadastrarNaWebWithHttpInfo(PedidoDeCadastro pedidoDeCadastro, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/auth/web/cadastro';
+
+    // ignore: prefer_final_locals
+    Object? postBody = pedidoDeCadastro;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Cadastrar Na Web
+  ///
+  /// Criar conta pela web — RN-106.
+  ///
+  /// Parameters:
+  ///
+  /// * [PedidoDeCadastro] pedidoDeCadastro (required):
+  Future<ContaNaWeb?> cadastrarNaWeb(PedidoDeCadastro pedidoDeCadastro, { Future<void>? abortTrigger, }) async {
+    final response = await cadastrarNaWebWithHttpInfo(pedidoDeCadastro, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ContaNaWeb',) as ContaNaWeb;
+    
+    }
+    return null;
+  }
+
   /// Entrar
   ///
   /// `8c` — \"Bom te ver de novo\".
@@ -190,6 +247,63 @@ class ContaApi {
     // FormatException when trying to decode an empty string.
     if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
       return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ContaCriada',) as ContaCriada;
+    
+    }
+    return null;
+  }
+
+  /// Entrar Na Web
+  ///
+  /// Entrar pela web — RN-106.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [PedidoDeLogin] pedidoDeLogin (required):
+  Future<Response> entrarNaWebWithHttpInfo(PedidoDeLogin pedidoDeLogin, { Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/auth/web/login';
+
+    // ignore: prefer_final_locals
+    Object? postBody = pedidoDeLogin;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>['application/json'];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Entrar Na Web
+  ///
+  /// Entrar pela web — RN-106.
+  ///
+  /// Parameters:
+  ///
+  /// * [PedidoDeLogin] pedidoDeLogin (required):
+  Future<ContaNaWeb?> entrarNaWeb(PedidoDeLogin pedidoDeLogin, { Future<void>? abortTrigger, }) async {
+    final response = await entrarNaWebWithHttpInfo(pedidoDeLogin, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'ContaNaWeb',) as ContaNaWeb;
     
     }
     return null;
@@ -468,6 +582,63 @@ class ContaApi {
     return null;
   }
 
+  /// Renovar Na Web
+  ///
+  /// RN-102 + RN-106 — a aba recarregada volta logada sem ver o token de renovação.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] medeveRenovacao:
+  Future<Response> renovarNaWebWithHttpInfo({ String? medeveRenovacao, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/auth/web/renovar';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Renovar Na Web
+  ///
+  /// RN-102 + RN-106 — a aba recarregada volta logada sem ver o token de renovação.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] medeveRenovacao:
+  Future<SessaoDaWeb?> renovarNaWeb({ String? medeveRenovacao, Future<void>? abortTrigger, }) async {
+    final response = await renovarNaWebWithHttpInfo(medeveRenovacao: medeveRenovacao, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+    // When a remote server returns no body with a status of 204, we shall not decode it.
+    // At the time of writing this, `dart:convert` will throw an "Unexpected end of input"
+    // FormatException when trying to decode an empty string.
+    if (response.body.isNotEmpty && response.statusCode != HttpStatus.noContent) {
+      return await apiClient.deserializeAsync(await _decodeBodyBytes(response), 'SessaoDaWeb',) as SessaoDaWeb;
+    
+    }
+    return null;
+  }
+
   /// Sair
   ///
   /// `9b` — os dados ficam na nuvem, e só este aparelho sai.
@@ -516,6 +687,55 @@ class ContaApi {
   /// * [String] authorization:
   Future<void> sair({ String? authorization, Future<void>? abortTrigger, }) async {
     final response = await sairWithHttpInfo(authorization: authorization, abortTrigger: abortTrigger,);
+    if (response.statusCode >= HttpStatus.badRequest) {
+      throw ApiException(response.statusCode, await _decodeBodyBytes(response));
+    }
+  }
+
+  /// Sair Na Web
+  ///
+  /// `9b` na web — derruba a sessão do cookie e apaga o cookie, mesmo com o acesso vencido.
+  ///
+  /// Note: This method returns the HTTP [Response].
+  ///
+  /// Parameters:
+  ///
+  /// * [String] medeveRenovacao:
+  Future<Response> sairNaWebWithHttpInfo({ String? medeveRenovacao, Future<void>? abortTrigger, }) async {
+    // ignore: prefer_const_declarations
+    final path = r'/auth/web/sair';
+
+    // ignore: prefer_final_locals
+    Object? postBody;
+
+    final queryParams = <QueryParam>[];
+    final headerParams = <String, String>{};
+    final formParams = <String, String>{};
+
+    const contentTypes = <String>[];
+
+
+    return apiClient.invokeAPI(
+      path,
+      'POST',
+      queryParams,
+      postBody,
+      headerParams,
+      formParams,
+      contentTypes.isEmpty ? null : contentTypes.first,
+      abortTrigger: abortTrigger,
+    );
+  }
+
+  /// Sair Na Web
+  ///
+  /// `9b` na web — derruba a sessão do cookie e apaga o cookie, mesmo com o acesso vencido.
+  ///
+  /// Parameters:
+  ///
+  /// * [String] medeveRenovacao:
+  Future<void> sairNaWeb({ String? medeveRenovacao, Future<void>? abortTrigger, }) async {
+    final response = await sairNaWebWithHttpInfo(medeveRenovacao: medeveRenovacao, abortTrigger: abortTrigger,);
     if (response.statusCode >= HttpStatus.badRequest) {
       throw ApiException(response.statusCode, await _decodeBodyBytes(response));
     }

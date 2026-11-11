@@ -1,0 +1,27 @@
+/* O <helmet> e a raiz de `design/Me Deve Web v2.dc.html`. */
+@import './fontes.css';
+@import './cores.css';
+@import './tipografia.css';
+@import './icones.css';
+
+:root { --fonte-ui: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html, body, #raiz { margin: 0; height: 100%; background: #197A34; }
+body { font-family: 'Figtree', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+#raiz {
+  position: relative; overflow: hidden;
+  color: var(--cor-texto); font-family: var(--fonte-ui); font-variant-numeric: tabular-nums;
+}
+a { color: var(--cor-acao); font-weight: 700; }
+a:hover { color: var(--cor-acao-hover); }
+input::placeholder { color: var(--cor-dica); font-weight: 600; }
+@keyframes mdFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes mdPulse { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+@keyframes teoBreath { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.05) } }
+@keyframes teoBlink { 0%, 88%, 100% { transform: scaleY(1) } 92% { transform: scaleY(.12) } 96% { transform: scaleY(1) } }
+@keyframes teoRing { 0%, 100% { transform: scale(.9); opacity: .22 } 50% { transform: scale(1.08); opacity: .6 } }
+@keyframes teoTalk { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.03) } }
+@keyframes teoTalkEye { 0%, 100% { transform: scaleY(1) } 40% { transform: scaleY(.5) } 70% { transform: scaleY(1.15) } }
+@keyframes teoSquash { 0%, 58%, 100% { transform: scale(1, 1) } 66% { transform: scale(1.12, .86) } 78% { transform: scale(.95, 1.06) } 88% { transform: scale(1, 1) } }
+@keyframes teoJump { 0%, 52%, 100% { transform: translateY(0) scale(1, 1) } 60% { transform: translateY(3px) scale(1.12, .88) } 74% { transform: translateY(-13px) scale(.93, 1.09) } 88% { transform: translateY(0) scale(1.05, .95) } }
+@keyframes teoShake { 0%, 58%, 100% { transform: translateX(0) } 64% { transform: translateX(-4px) } 71% { transform: translateX(4px) } 78% { transform: translateX(-3px) } 85% { transform: translateX(2px) } 92% { transform: translateX(0) } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

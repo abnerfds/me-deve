@@ -1,0 +1,6 @@
+/* Ícones — Material Symbols Rounded, peso 500, preenchido (FILL 1) quando ativo (app/lib/design/icones.dart, `12e`).
+   O app Flutter embute o set; na web ele vem do Google Fonts. Use <span class="icone">home</span>
+   ou o componente <Icone nome="home" />. Tamanhos do desenho: 18 (abas, caixas de menu), 20 (voltar, botão), 22 (lupa, mic), 30 (FAB). */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,0..1,0&display=block');
+.icone,.material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:500;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;user-select:none;flex:none}
+.icone[data-cheio="true"],.icone.cheio{font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24}

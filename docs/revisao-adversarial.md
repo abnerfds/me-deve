@@ -1633,3 +1633,443 @@ por mensagem, contra ~US$ 0,019 do Opus, medindo 1.962 tokens de entrada por cha
   Claude tinha de manter uma chave inútil. O compose liga `TEO_EXIGIR_CHAVE`, e a API recusa subir
   sem a chave **do provedor escolhido**. E a política de privacidade, que dizia "Google (Gemini)"
   fixo, passa a nomear quem `TEO_PROVEDOR` escolhe.
+
+## AN. Vigésima quarta rodada — o acompanhamento pelos dois lados (API e 47a/47b)
+
+API (`b5809bc`): o aceite e o teto diário de e-mails não eram serializados (dois aceites davam
+"aceito" às duas contas; quatro convites simultâneos estouravam o teto), o código de confirmação
+não tinha teto diário, e "Trocar" a última dívida apagava a pessoa sem a faixa de `50g`. Corrigidos
+com trava e teste de corrida, provados vermelhos.
+
+App (`ae2c4ca` a `6667952`), quatro rodadas do `caca-defeito` e duas do `olho-no-desenho`:
+
+- [x] AN01 [MÉDIA] Altura de linha 1,3 e borda verde por dentro do padding na linha de `47b`.
+- [x] AN02 [MÉDIA] Campo nulo, ou estado que o app não conhece, derrubava o detalhe ou desenhava
+  "Convidar" por cima de um vínculo. A linha some.
+- [x] AN03 [ALTA] Esperar a rota nova a cada recarga deixava o saldo velho na tela depois do
+  pagamento. Só a primeira abertura espera, até 600 ms.
+- [x] AN04 [MÉDIA, antigo] Entre o pagamento entrar e o detalhe novo chegar, "Registrar pagamento"
+  ficava ativo, e dava para pagar duas vezes. A recarga roda dentro da trava, no pagamento e em
+  `_executar`.
+- [x] AN05 [MÉDIA, antigo] "Desfazer" tocado enquanto outra ação está em voo some sem desfazer:
+  `_comRetorno` devolve nulo com `_trabalhando` de pé, e o aviso já se escondeu
+  (`fluxo_detalhe.dart` `_desfazer`, `estado/avisos.dart`). A trava mais longa de AN04 alargou a
+  janela.
+- [x] AN06 [MÉDIA, antigo] "Desfazer" tocado no Início, depois de sair do detalhe, chama
+  `setState` num estado já descartado: o journal não é chamado e nada avisa.
+  Correção dos dois: o "Desfazer" toma a sessão, a API e o `Overlay` da raiz quando o toast nasce,
+  e não passa mais pela trava nem pelo `ref` da tela; recarrega o detalhe só se ele ainda estiver
+  aberto.
+- [ ] AN07 [BAIXA] O app não tem timeout HTTP (`http.Client()` puro): uma leitura pendurada deixa o
+  rodapé travado até sair da tela.
+- [ ] AN08 [BAIXA] O timer do `timeout` de 600 ms da primeira abertura sobrevive a quem sai da tela
+  antes dele; em produção esbarra no `if (!mounted) return;`, mas um teste que saia nesse
+  intervalo acusa timer pendente.
+- [ ] AN09 [BAIXA] Sem número de geração, uma leitura antiga da linha pode chegar depois da nova.
+  Hoje não faz estrago (nada nesta tela muda o estado); entra com `47e`/`47f`.
+- [x] AN05b [MÉDIA] A primeira correção de AN05 tirou o desfazer da trava: com a tela aberta, o
+  rodapé ficava ativo sobre o saldo velho durante o desfazer, e com uma quitação em voo as duas
+  cruzavam e o último aviso dizia "quitado" com dinheiro em aberto. Agora, com a tela aberta, o
+  desfazer espera a ação em voo terminar e roda dentro da trava; fechada, segue por fora.
+- [x] AN05c [BAIXA] Sair da conta com um desfazer no ar avisava num `Overlay` descartado e lançava
+  dentro do `unawaited`. `Avisos.mostrarNo` ignora o `Overlay` que já saiu.
+- [ ] AN10 [MÉDIA, antigo] "Desfazer" tocado dentro da edição `11d` atualiza o detalhe atrás, mas
+  a edição segue mostrando o pagamento desfeito: ela recebe o devedor uma vez só
+  (`_registrarDeDentroDaEdicao`), e o desfazer não tem como avisá-la.
+- [ ] AN11 [MÉDIA, desenho] O intersticial de RN-151 cobre o toast do pagamento, e o tempo do
+  toast corre por baixo: fechado o anúncio, o "Desfazer" muitas vezes já sumiu. Mandado ao Claude
+  Design como problema em 2026-11-09.
+- [x] AN05d [MÉDIA] A versão com a fila (`61b462e`) perdia o desfazer quando a pessoa saía da tela
+  antes de ele terminar: as guardas de `mounted` voltavam sem chamar. Agora a chamada sai sempre,
+  com o que foi tomado na criação do toast; a tela só entra para travar o rodapé e reler o saldo,
+  e o fim decide quem relê (a tela ou o Início).
+- [ ] AN12 [BAIXA] O rodapé do detalhe estima a própria altura por dp fixos; o "Marcar…" é só
+  altura mínima de 48 e cresce com a fonte linear de 2,0× (268 contra 208), e em 320×497 a área
+  que rola chega a 0. Na escala não linear do Android 14 pode nem acontecer; medir no aparelho.
+- [ ] AN13 [BAIXA, antigo] `LinhaDeDivida` estoura na horizontal com fonte linear de 2,0× em 360.
+- [ ] AN14 [BAIXA] O botão do WhatsApp tem 54; o `47a` desenha 50 com borda de 1,5 fora da caixa
+  (53 por fora). 1 dp, e o desenho é ambíguo sobre a intenção.
+- [x] AN05e [MÉDIA] Decidir pela tela quem relê depois do desfazer deixava sempre um caso de fora:
+  durante a animação de saída a tela ainda contava como aberta e o Início não relia; com a mesma
+  pessoa reaberta, o detalhe novo ficava com o saldo de antes. Agora o desfazer levanta um sinal
+  (`dadosMudaramProvider`), e quem está na tela relê pela trava.
+- [ ] AN15 [BAIXA, antigo] Com uma ação em voo, o menu `4e` continua abrindo, e o item escolhido é
+  descartado em silêncio pela trava (`_comRetorno` devolve nulo sem aviso).
+- [ ] AN16 [MÉDIA] Um toast antigo (de um detalhe já fechado) tocado com o mesmo devedor reaberto e
+  outra ação no ar: o sinal esbarra na trava da tela nova e a releitura se perde; e o desfazer não
+  espera a fila dela (a fila é de cada tela), cruzando a quitação. Raiz comum de AN16 a AN20: o
+  toast sobrevive à tela. Perguntado ao Claude Design se ele deve acabar com o detalhe, agora que
+  o `52c` deixa o "Desfazer" na linha por 5 minutos.
+- [ ] AN17 [BAIXA] O detalhe reaberto lê no `initState` sem trava; a releitura do sinal pode chegar
+  antes e ser sobrescrita pela leitura velha (sem número de geração, como AN09).
+- [ ] AN18 [BAIXA] O sinal relê o Início trocando a `UniqueKey`: chip, busca e rolagem voltam ao
+  começo no meio do uso.
+- [ ] AN19 [BAIXA] Quitados não ouve o sinal e segue mostrando quem deixou de estar quitado.
+- [ ] AN20 [BAIXA] Uma leitura a mais do Início depois de um desfazer feito no próprio detalhe.
+
+- [x] AN21 [ALTA] No `7b`, o TalkBack não alcançava o "Desfazer" da linha: o `excludeSemantics` da
+  `LinhaDeDivida` cobria o cartão inteiro, pagamentos abertos junto. Agora o nó da dívida cobre só
+  o cabeçalho.
+- [x] AN22 [MÉDIA] A pílula só aceitava o dedo nos 32 desenhados; o alvo de 48 existia só para o
+  TalkBack, e no `7b` o toque logo abaixo fechava a dívida. Agora um `GestureDetector` opaco cobre
+  os 48, e a linha desconta a sobra do respiro para não crescer (59: a pílula mais 24, a regra
+  da linha do `1h`). A pílula
+  passou a 35 por fora (`content-box` do `52c`) e o espaço antes dela, a 10.
+- [x] AN23 [MÉDIA] O "Desfazer" da linha podia não sumir nunca: a releitura do vencimento esbarrava
+  na trava, falhava calada sem rede e, com o relógio do aparelho adiantado, nem era agendada. Agora
+  cada pagamento tem seu timer, que tira o botão da memória sem reler; e um 410 tira na hora.
+- [x] AN24 [MÉDIA] Dois toques na pílula mandavam dois POSTs; o segundo levava 410 e o aviso de erro
+  tomava o lugar de "Pagamento desfeito". Agora é um desfazer no ar por journal.
+- [x] AN25 [MÉDIA, desenho] Em 360 a pílula toma ~85 da coluna: com R$ 999.999,99 o valor quebra em
+  2 ou 3 linhas na fonte de 1,3×, e "agora · sobrou …" em 2 já na 1,0×. Perguntar ao Claude Design.
+- [x] AN26 [BAIXA, desenho] No escuro a borda da pílula (`borda` #3C4144) mede 1,57:1 contra o card;
+  o `52c` não tem versão escura. Perguntar ao Claude Design.
+- [x] AN27 [BAIXA, desenho] "agora" num pagamento anotado agora com data retroativa (ou editado em
+  `11d` para outra data) esconde a data dele, e a linha fica no meio do histórico. Perguntar ao
+  Claude Design o que a linha diz nesse caso.
+- [ ] AN28 [BAIXA] O toast recomeça os 6 s inteiros na volta ao app mesmo depois de a janela de 5
+  minutos fechar (o toque dá 410); e um toast que nasce com o app já escondido conta escondido.
+- [ ] AN29 [BAIXA, suspeita] `FlutterInterstitialAd.show()` volta sem callback quando a activity é
+  nula; o `await` do fechar não termina e somem o toast, o `_comemorar` e o `_absorver` de `11d`.
+  Sem cenário de aparelho que reproduza.
+- [ ] AN30 [BAIXA] `test_o_desfazer_da_linha_de_outra_conta_nao_aparece` não fica vermelho sem o
+  `where usuario_id` de `journal.py`: ids de pagamento são únicos, o filtro não muda a saída.
+- [x] AN31 [MÉDIA] Segurar o dedo na faixa entre o desenho da pílula e os 48 acendia o cartão da
+  dívida, e quem disparava era o "Desfazer": um `GestureDetector` não avisa o `InkWell` de fora.
+  Agora é um `InkWell` sem tinta, com `Material` próprio.
+- [x] AN32 [MÉDIA] O quadro do TalkBack da dívida tinha encolhido para o cabeçalho (AN21). Agora o nó
+  volta a ser o cartão, sem `excludeSemantics`; só o cabeçalho fica de fora.
+- [x] AN33 [BAIXA, desenho] O `52c` desenha o pagamento dentro da dívida aberta numa linha própria
+  (fio em cima, "+R$" verde, sem círculo nem fundo); o app usa a linha do `1h`, como o `7b` já fazia.
+  Perguntar ao Claude Design qual vale.
+- [x] AN34 [MÉDIA] Desfeito com a releitura falhando, o botão ficava; o segundo toque levava 410. Agora
+  o botão sai no sucesso, antes de reler.
+- [x] AN35 [MÉDIA] O controle de um desfazer por journal era de cada tela: o toast da tela velha e a
+  pílula da reaberta mandavam dois POSTs. Agora é do app (`desfazeresProvider`); só uma falha
+  devolve a vez.
+- [x] AN36 [MÉDIA] O 410 vem também de um desfazer feito em outro lugar (RN-122): tirar só o botão
+  escondia o saldo velho. Agora relê.
+- [x] AN37 [BAIXA] O timer da janela mudava o objeto que a tela usava como "antes", e uma releitura
+  logo depois reabria a dívida fechada no `7b`. Agora a tela lembra os pagamentos que já mostrou.
+- [x] AN38 [MÉDIA] O toque do TalkBack na dívida não tinha teste que ficasse vermelho.
+- [ ] AN39 [BAIXA, suspeita] O `Timer` não anda com o aparelho dormindo: na volta, a pílula pode durar
+  até 4 minutos além da janela (o toque leva 410 e relê). Com o relógio do aparelho adiantado, ela
+  sai antes do prazo do servidor — escolha de AN23.
+- [ ] AN40 [BAIXA] Depois de "Marcar como quitado" com duas dívidas, as duas linhas oferecem "Desfazer o
+  pagamento de R$ X" com o mesmo journal, e o toque desfaz a quitação inteira.
+- [ ] AN41 [BAIXA] O `_emVoo` do Téo (`fluxo_teo.dart`) é outro controle para os mesmos journals.
+- [ ] AN42 [BAIXA] O 410 de um desfazer já feito (RN-122) diz "O prazo para desfazer já passou.".
+- Resolvidos pelo desenho novo do `52c` a `52f` (2026-11-09): o "Desfazer" saiu da linha do valor e
+  virou a faixa "Anotado agora · Desfazer" embaixo do bloco de sempre (AN25, AN33); botão de texto
+  na cor de ação, sem contorno (AN26); a segunda linha mostra sempre a data (AN27).
+- [x] AN43 [MÉDIA] "Só uma falha devolve a vez" não tinha teste que ficasse vermelho.
+- [x] AN44 [BAIXA] Uma faixa de journal já desfeito, trazida de volta por uma leitura velha, virava
+  botão mudo. Agora o toque a tira, sem mandar de novo.
+- [ ] AN45 [desenho] `52f`: falta dizer quais pagamentos ganham o realce verde-claro e a rolagem ao
+  voltar do formulário, e qual é o realce no escuro. Perguntado ao Claude Design.
+
+- [x] AN46 [ALTA] Dentro da dívida aberta (`7b`) o bloco do pagamento era branco sobre o cartão
+  branco. Token novo `blocoNoCartao` (#F8F9FA / #24282B, do `52c`/`52d`). Com ele, o rótulo
+  "PAGAMENTOS" (11/800) dentro do cartão e o fim só com o respiro do cartão, sem os 8 a mais.
+- [x] AN47 [MÉDIA] O alvo e a tinta do "Desfazer" paravam no fim do texto; o desenho avança 6 sobre o
+  respiro (`margin-right:-6px`), e ali o toque fechava a dívida do `7b`.
+- [x] AN48 [MÉDIA] Disco do bloco no escuro: `#1F5A30` (`52d`), não o container verde. Token novo
+  `discoVerde`.
+- [x] AN49 [MÉDIA] Um segundo toque com o primeiro desfazer no ar tirava a faixa, e ela não voltava
+  se o primeiro falhasse. Agora "no ar" e "feito" são separados.
+- [x] AN50 [MÉDIA] O espaço inseparável do "sobrou R$ …" partia o número no meio quando nem ele
+  sozinho cabia, e o valor sem quebra perdia dígitos na borda. Agora o "sobrou" só fica inteiro
+  quando cabe, e o valor encolhe.
+- [x] AN51 [BAIXA] O teste do `52e` media com a fonte de quadrados.
+- [x] AN52 [MÉDIA] O desfazer não travava nada: com uma edição simultânea, passavam os dois ou dava
+  deadlock (`8fc36c0`). E remover o pagamento não encerrava o desfazer (204 sem efeito).
+- [ ] AN53 [BAIXA] O 410 de entrada encerrada pela edição (RN-200) também diz "O prazo para desfazer
+  já passou." (família de AN42).
+- [ ] AN54 [BAIXA, não confirmado] "Desfazer" 1px abaixo do desenho; suspeita da altura 1.3 herdada.
+- [ ] AN55 [conferir] O `52d` diz que o 27a, o 27b e o 27e usam o disco `#1F5A30` no escuro; ver se o
+  app usa o container verde neles.
+- [ ] AN56 [desenho] Perguntado ao Claude Design: a dívida quitada sai ou fica na lista do detalhe
+  (52i contra 52h); o texto do cartão para a pessoa com uma dívida só e para o 52k no singular;
+  o cabeçalho do cartão de dívida do 52c contra o do 7b; a borda transparente dos blocos do 52c.
+- [x] AN57 `52h`–`52j`: a quitação se desfaz inteira por um cartão no topo do detalhe (RN-201), com
+  os textos do `52l`; os blocos de quitação dizem "· quitação" e não têm a faixa. O realce do `52f`
+  passou a ser por dentro, e o "PAGAMENTOS" do `7b` ganhou 14 acima.
+- [ ] AN58 [desenho] `52k` (Quitados) espera o Claude Design: o `27e` lista pessoas inteiramente
+  quitadas, uma linha por pessoa; o `52k` fala em uma linha por dívida, incluindo a de quem ainda
+  tem outras em aberto. Também perguntados: título "Sem observação" contra "Dívida de dd/mm",
+  quitar a última em aberto de quem já tem quitadas, e duas quitações recentes da mesma pessoa.
+- [x] AN59 [MÉDIA] Trocar a dívida de pessoa levava a quitação junto: o cartão aparecia na pessoa
+  nova, e o desfazer reabria a dívida da antiga. Trocar agora encerra o desfazer (RN-200).
+- [x] AN60 [MÉDIA] O cartão afirmava uma quitação que já não valia (um pagamento de antes dela foi
+  desfeito e a dívida voltou a dever). Agora só sai com as dívidas ainda quitadas.
+- [x] AN61 [MÉDIA] No mesmo dia, a ordem dos pagamentos era decidida pelo id aleatório; agora é pelo
+  `criado_em`.
+- [x] AN62 [BAIXA] Apagar a dívida ou a pessoa não encerrava o desfazer dos pagamentos dela.
+- [x] AN63 [BAIXA] O pagamento de quitação editado continuava marcado "quitação".
+- [x] AN64 [BAIXA] A releitura travada da entrada (dois desfazeres de vencimento) não tinha teste.
+- [ ] AN65 [BAIXA] Os filtros por conta de `quitacoes_desfaziveis` e `pagamentos_de_quitacao` não
+  ficam vermelhos sem o `usuario_id` (família de AN30).
+- [ ] AN66 [BAIXA, latente] Só o GET do detalhe traz `quitacao` e `quitacao_recente`; as respostas de
+  quitar e editar trazem os padrões. Nenhum consumidor desenha a partir delas hoje.
+- [ ] AN67 [BAIXA] `pagamentos_de_quitacao` lê todas as quitações da conta a cada detalhe; cresce com
+  o histórico. Um movimento de dívida (Trocar) também tira a marca "quitação" do pagamento movido.
+- [x] AN68 [MÉDIA] Medidas da v9 do desenho: a faixa do pagamento colada no fio (o bloco com faixa
+  mede 110, não 112); entrelinhas de 18/15 no título da quitação e de 13/11 no "PAGAMENTOS"; na
+  faixa quebrada em duas linhas, o alvo avança 2 sobre o texto. Golden do `7b` no escuro.
+- [x] AN69 [MÉDIA] Com dois retroativos seguidos, a rolagem do `52f` ia ao primeiro realçado, e o
+  novo ficava fora da tela. Agora vai ao que acabou de chegar.
+- [ ] AN70 [desenho] Perguntado ao Claude Design: a linha da dívida quitada e o cabeçalho do
+  52h/52i/52j (valor quitado e "quitada em", "Quitado em 09/11 · 2 dívidas"), o 52e desenhado no
+  7b, e a dívida recém-quitada abrindo sozinha.
+- [x] AN71 `52k`/`52l`: os textos do cartão saem do resultado da ação (quantas quitou, se sobrou
+  dívida em aberto); sem observação, a dívida é dita pelo valor e pela data. Quitados traz o
+  cartão de quem a quitação acabou de pôr lá, com o desfazer, a janela e o mesmo controle de um
+  desfazer por journal. A ordem do detalhe voltou a ser só pela data do empréstimo.
+- [x] AN72 [MÉDIA] O texto do cartão contava as dívidas abertas de agora; a quitação passa a guardar
+  quantas deixou em aberto (`abertas_depois`), e Quitados só mostra o cartão de quem ela pôs lá.
+- [x] AN73 [MÉDIA] Quitados não relia depois de um desfazer feito em outra tela; agora ouve o sinal.
+- [x] AN74 [BAIXA] Mexer num pagamento da quitação tirava a marca dos outros; a marca vale enquanto a
+  dívida do pagamento está quitada.
+- [x] AN75 [BAIXA] `has_any` com vários pagamentos e a ordem dos cartões de Quitados sem teste.
+- [x] AN76 [BAIXA] Em Quitados, dois cartões tinham botões com o mesmo nome no TalkBack.
+- [x] AN77 `52k` (versão nova do desenho): o cartão fica acima do "Já voltou pra mim"; o texto do
+  cartão prende as duas últimas palavras (`text-wrap:pretty`).
+- [x] AN78 `52k`/`52m` (versão nova do desenho): o "Desfazer quitação" vai no cartão da própria
+  pessoa, com o realce dos 5 minutos; só a barra fica fixa em Quitados, e o total, os meses e o
+  rodapé rolam juntos, com o degradê no fim. Sem cartões fixos no topo, a lista não some mais
+  numa tela pequena.
+- [x] AN79 [MÉDIA] Quitada, reaberta (11d com valor maior, pagamento de antes desfeito) e quitada de
+  novo por um pagamento comum, a quitação voltava a ter cartão e marca. A quitação só vale se o
+  pagamento dela é o último anotado na dívida, e a dívida segue quitada.
+- [x] AN80 [MÉDIA] "1 dívida continua em aberto" de quem já não devia nada: o texto usa o menor entre
+  o que a quitação deixou e o que há agora.
+- [x] AN81 [BAIXA] O rótulo do botão passa a conter o texto visível ("Desfazer quitação").
+- [ ] AN82 [BAIXA] O pagamento de quitação com a data editada mantém a marca "quitação" — ele segue
+  sendo o que quitou. O endpoint de desfazer de uma quitação que já não vale (reaberta e quitada de
+  novo) ainda aceita, se alguém o chamar por uma tela velha.
+- [x] AN83 [BAIXA] Quem saía de Quitados (dívida nova) e voltava por um pagamento comum ganhava o
+  "Desfazer quitação": o cartão agora exige que nenhum pagamento da pessoa seja posterior.
+- [x] AN84 [MÉDIA] Quitação de duas dívidas com só uma reaberta e quitada de novo: sem teste.
+- [x] AN55 O disco verde do avatar no escuro é o `discoVerde` (#1F5A30).
+- [x] AN85 [desenho, respondido no 52k/52n] Perguntado ao Claude Design: o toque na faixa fora do botão (hoje abre a
+  pessoa), o botão quebrado à esquerda ou à direita, o degradê sempre ou só quando há mais, e o
+  disco do ✓ sobre o realce no escuro (hoje `superficie`).
+- `52k`/`52n` respondidos: a faixa do cartão em Quitados é zona sem ação (só o botão desfaz);
+  o botão quebrado desce à direita; o degradê só com mais embaixo; no escuro o disco continua
+  `#1F5A30` (token `discoSobreRealce`, branco no claro).
+
+- [x] AN86 [MÉDIA] A inicial do avatar "pagando" no escuro caía para 4,1:1 sobre o `discoVerde`;
+  o disco #1F5A30 fica só para o ✓ (ícone), e a letra volta ao container.
+- [x] AN87 [BAIXA] A zona sem ação da faixa soava clique; e o foco do teclado e o realce do cartão
+  não tinham teste.
+- [x] AN88 [BAIXA] Faltava o teste do cartão em Quitados com pagamento parcial antes da quitação.
+- [x] AN89 App 3, "Estilo herdado": o avatar fora das listas (cabeçalho, menus, `7a`, `11d`) é disco
+  cinza com letra (`superficieApoio` e `letraDoAvatar`), e só o atrasado fica vermelho.
+- Ícone do "Desfazer": o Claude Design confirmou o `undo` do set do app (12e).
+- **`t52` congelado em 2026-11-09** (spec do acompanhamento, `spec-acompanhamento.md`). O que
+  aparecer daqui em diante sobre ele vai para o backlog, sem reabrir:
+- [ ] AN90 [desenho] Letra do avatar fora das listas: a nota diz #3C4043, e o 52h/52i desenham
+  #202124.
+- [ ] AN91 [desenho] Peso da inicial do avatar: 800 nos artboards do App 3, 700 nos do App 2.
+- [ ] AN92 [desenho] A sheet "Trocar" do 11d: avatar de lista (anel) ou de menu (disco)?
+- [ ] AN93 [MÉDIA, t52 congelado] O `foraDaLista` de menus, `7a` e `11d` não tem teste (os goldens usam
+  pessoa atrasada).
+- [ ] AN94 [BAIXA, t52 congelado] O "pagando" do `Avatar` só existe no `CardDeDevedor`, que nenhuma tela
+  usa; o teste mede um componente morto.
+- [ ] AN95 [BAIXA, t52 congelado] O `enableFeedback: false` da zona sem ação não tem teste.
+- [ ] AN96 [BAIXA, t52 congelado] O TalkBack lê a inicial do avatar do cabeçalho como item separado
+  (falta `ExcludeSemantics`).
+
+### Fatia 1 do acompanhamento (`47c`–`47h`), revisão única (2026-11-09)
+
+Corrigidos no mesmo commit: o toque duplo em `47e` (uma ação por vez, com `carregando`), o
+"enviar" do teclado com o envio no ar, a folha sem perfil (relê `/configuracoes`; sem rede,
+avisa e não abre), o aviso de falha cobrindo "Cancelar convite" (`ReservaDoAviso`), o rótulo
+16 em "Compartilhar link", a data do golden de `47e` e os ícones novos em `Icones.todos`.
+
+- [x] AN97 [desenho, respondido no 47i: vale o 12d, `#E8EAED`] O botão desligado de `47i` é `#F1F3F4` (`superficieApoio`); a regra geral de
+  `12d` que o app segue é `#E8EAED` (`divisor`). Qual vale?
+- [ ] AN98 [BAIXA] `BotaoDeTexto` em 14/700; as folhas de `47e` ("Cancelar convite", altura 48) e
+  `47f` ("Fechar", altura 44) desenham 16/700. Componente do app inteiro.
+- [ ] AN99 [BAIXA] Espaço entre ícone e rótulo nos botões: 8 no app, 10 nas folhas de `47`.
+  Componente do app inteiro.
+- [ ] AN100 [BAIXA] `47f`: "Carlinhos" em negrito no desenho; `CaixaDoConvite` só aceita texto
+  de um estilo.
+- [ ] AN101 [BAIXA] Entrelinha normal no desenho onde o app usa 1,45/1,5: os pares de `47e`
+  (cartão 103 contra 91), a última linha da prévia de `47c`, o nome no cartão de `47f`, a caixa
+  de `47d` e a legenda "Outro e-mail ou link".
+- [x] AN102 [desenho, respondido no 47k, 47l e 47m] `47h`: o subtítulo só aparece em "Convidar pra acompanhar"; o app repete nos
+  outros dois estados. E a faixa "Isso cancela o convite pendente" de `47c` e o plural de
+  "também acompanha" de `47f` não têm desenho.
+- [ ] AN103 [ALTA, gate] 12 de 14 mutações sobreviveram aos testes da fatia: tirar a releitura
+  depois de `47e`/`47g`, compartilhar também no reenvio por e-mail, UTC no lugar de
+  `diaEmSaoPaulo` (o fixture `13:00Z` não vê fuso), ignorar `convitesPorEmailEsgotados` em `47c`
+  e `47e`, botão de reenviar que nunca desliga, a legenda do esgotado, o nome no texto do link.
+  O `47e` esgotado não tem teste de widget nem golden.
+- [ ] AN104 [MÉDIA] Fechar a folha de `47c` com o e-mail no ar perde o `47d` e relê antes do
+  commit: a linha `47a` fica em "Convidar" com um convite pendente.
+- [ ] AN105 [BAIXA] O reenvio decide link ou e-mail pelo estado da tela, não pela resposta
+  (`convite.por`): com o estado velho, compartilha `link: null`.
+- [ ] AN106 [BAIXA] O formato de e-mail do app aceita `a@.b.c`; o servidor recusa (RN-003) e o
+  erro vira aviso, não erro no campo.
+- [ ] AN107 [desenho] `47f`: o disco da inicial é `#E6F4EA` sobre o cartão `#E6F4EA`, e some no
+  claro e no escuro. O app segue o desenho; visto no A25 em 2026-11-10.
+
+**Fatia 1 fechada em 2026-11-10.** Cenário no A25 (tema escuro) contra a API local: link pela
+folha do Android, convidar de outro jeito (`47k`) por e-mail, `47d`, reenviar, cancelar; B
+vinculado pela API, linha, menu (`47l`) e `47f`; parar de compartilhar (`47g`) e a lembrança do
+fim na linha.
+
+### Fatia 2 do acompanhamento (`49a`–`49d`, página `/convite`), revisão única (2026-11-10)
+
+Corrigidos no mesmo commit: o link reentregue pelos Recentes (`FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY`)
+reabria um convite já decidido; o voltar do sistema na `49a` deixava o convite no cofre, aberto a
+outra conta no mesmo aparelho; "Esqueci minha senha" sem o verde (`8c`, `49b`); o escudo no lugar
+do cadeado da página; `ASSETLINKS_SHA256` documentada em `credenciais.md`.
+
+- [ ] AN108 [BAIXA] A página `/convite` (e as outras públicas) não carrega a Figtree: no aparelho
+  sai em Roboto/SF/Segoe e as quebras de linha mudam.
+- [x] AN109 [desenho, respondido na v`1794341816-5ab7`: frase em cima, botão de texto de 48 embaixo] `49d`: "Trocar de conta" é `BotaoDeTexto` (14, alvo 48, 16 px de folga
+  depois do "·"); o desenho é um link de 13/700 na frase. O rodapé sobe ~30 px.
+- [ ] AN110 [BAIXA] `49a`: o disco do ✕ é 48 (`BotaoVoltar`); o desenho, 40.
+- [ ] AN111 [BAIXA] Página P2: `text-wrap: pretty` no título e no subtítulo; quadro do QR
+  242×246 com imagem de 208; "Copiar link" com 46; ícone de 18; ícones de contorno (copiar,
+  celular); QR em `#202124` em vez de preto; "Link copiado" não está no desenho.
+- [ ] AN112 [MÉDIA] Um link B que chega com a `49a` de A aberta é apagado quando A é decidido
+  (`esquecer` não confere qual convite); o comentário da casca promete o contrário.
+- [ ] AN113 [BAIXA, gate] O teste do canal que falha não mede o `timeout` de 3 s: um canal que
+  trava (e não lança) prenderia a abertura, e a suíte fica verde sem o `timeout`.
+- [ ] AN114 [BAIXA] `singleTop` com `taskAffinity=""`: o link aberto pelo WhatsApp sem
+  `NEW_TASK` pode criar uma segunda `MainActivity` e um segundo engine, com a sessão em
+  memória própria. Conferir com `dumpsys activity activities` no A25.
+- [ ] AN115 [BAIXA] `referrer_lido` é gravado antes de ler: com a Play Store desconectando logo
+  depois da instalação, o convite do referrer se perde (a página orienta tocar de novo no link).
+  E o link que o `onNewIntent` empurra antes da assinatura do stream cai no vazio.
+- [ ] AN116 [BAIXA] O ✕ e o voltar não respeitam `_decidindo`: fechar com o aceite no ar fecha a
+  tela, e o aceite completa sem aviso.
+- [ ] AN117 [BAIXA, gate] `SEM_REDE` não pega `new Image().src`; `test_convite_android.py` é
+  casamento de texto; as telas `49` não estão em `alvos_de_toque_test.dart` (medidas por fora,
+  passaram).
+- [ ] AN118 [BAIXA] `pathPrefix="/convite"` também captura `/convite.js` e `/convites…`.
+
+**Fatia 2 fechada em 2026-11-10.** Cenário no A25 (tema escuro) contra a API local, com o link
+entregue por `am start -a VIEW` (o App Link só verifica contra produção): link deslogado → `49b`
+com a faixa → entrar com conta → `49a` → aceitar ("Agora você acompanha…", vínculo ativo na API);
+o mesmo link de novo com o app aberto (`onNewIntent`) → `49d` → "Ir pro Início"; link por e-mail
+sem conta → `49c` com a segunda linha → cadastro → `49a` direto → recusar ("Convite recusado").
+
+Prompt único da Fatia 2 respondido na versão `1794341816-5ab7`: `49b` é a `8c` com a faixa a 24;
+`49c`/`49e`/`49f` são `1c`/`8a`/`8b` com a faixa a 24 e os pontinhos em 3 passos; `49d` com a frase
+em cima e "Trocar de conta" como botão de texto; os ícones da página no tamanho cheio (18 e 22).
+- [ ] AN119 [desenho] `49f` diz "Pelo menos 6 caracteres"; a regra do app (decisão do dono em
+  2026-10-17) é 8, e o app mantém 8.
+
+### Fatia 3 do acompanhamento (`48a`–`48e`), revisão única (2026-11-10)
+
+Corrigidos no mesmo commit: o sino de contorno (`Icones.notificacoes`), o ponto âmbar com 9 e a
+borda de 2 por fora, "Confirmar e-mail" ligado como no desenho (com menos de 6 números o erro
+aparece sem ir à API, que gastaria uma das 5 tentativas), e o campo do código visível ao TalkBack.
+
+- [ ] AN120 [BAIXA] Rótulo dos primários de 48 ("Ver convite", "Confirmar e-mail" do `48c`) em
+  17/700; o desenho pede 16/800.
+- [ ] AN121 [BAIXA] `48b`: falta o gap de 12 entre as linhas de "Antes" e de "ANTES" à primeira
+  linha (4 no app); o ponto do cartão a 8 do texto (12 no desenho).
+- [ ] AN122 [BAIXA] O cabeçalho das Notificações e do `48d` desce 4 (alvo de 48 contra disco de
+  40); `48c` 4 mais alto (entrelinha do título); cartão pendente 3 mais alto (data com 1,3);
+  caixas do código com 60 (o desenho soma a borda: 63); o reenvio a 26 do botão (19).
+- [ ] AN123 [MÉDIA] Voltar do `48d` com a confirmação no ar: o servidor confirma, o `48b` não
+  relê, e o `48c` reabre um `48d` que não mandou código ("Esse código expirou").
+- [ ] AN124 [MÉDIA] Voltar do `48d` e tocar "Confirmar e-mail" antes de 1 minuto: "Espere um
+  pouco…" e o `48d` não abre, embora o código anterior valha; depois de 1 minuto, um código novo
+  derruba o anterior e gasta 1 dos 5 do dia.
+- [ ] AN125 [MÉDIA] Sem o perfil, `48c`/`48d` mostram o e-mail vazio ("pelo seu e-mail, ."); o
+  `47c` já relê o perfil antes de abrir.
+- [ ] AN126 [MÉDIA, gate] Nada mede o ponto do sino apagar na volta: trocar o `_abrir` por um
+  `push` sem recriar o Início, ou o rótulo "com convite novo" sempre, fica verde.
+- [ ] AN127 [MÉDIA] Em 360×640 com fonte 1,3× e o teclado aberto, o botão e o erro do `48d`
+  ficam atrás do teclado.
+- [ ] AN128 [BAIXA] Colar com dígitos já digitados soma ("48" + "481999" = "484819").
+- [ ] AN129 [BAIXA] Corrida do ponto: o `GET /notificacoes` do Início pode chegar antes do
+  `POST /notificacoes/vistas`; e o ponto não se relê quando o app volta do segundo plano.
+- [ ] AN130 [BAIXA] A `49d` aberta pelo `48b`: "Ir pro Início" volta ao `48b`, e "Trocar de
+  conta" não ajuda num convite do próprio e-mail. `_falhou` sem guarda de `mounted`.
+- [ ] AN131 [BAIXA] Sem `autofillHints: [AutofillHints.oneTimeCode]` no campo do código.
+
+**Fatia 3 fechada em 2026-11-10.** Cenário no A25 (tema escuro) contra a API local, com um e-mail
+real do dono: A convida por e-mail; conta nova com aquele e-mail → o sino no Início vazio
+(achado e corrigido no aparelho, `0f2e2ac`) → `48c` sem dizer se há convite → `48d` com o código
+que chegou pelo Resend → `48b` com o convite de A → `49a` pelo id → aceitar → o cartão vira
+"Você aceitou · 10/11".
+
+### Fatia 4 do acompanhamento (`50a`–`50j`), revisão única (2026-11-10)
+
+Corrigidos no mesmo commit:
+- a faixa do fim (`50g`) que não aparecia quando o único vínculo acabava;
+- a troca que sumia com "Eu devo" em erro, prendendo a pessoa longe do "Me devem";
+- a linha vermelha do Resumo, que caía em "Eu devo" e perdia o filtro (`45a`);
+- o `50h` com a tela aberta: o detalhe relê ao voltar ao app, e parar depois de o outro lado
+  encerrar cai no `50h`;
+- a metade do Início, que passava de uma conta para a outra no mesmo aparelho;
+- a caixa do cadeado;
+- as quitadas como linhas, e não cartões, em `50f`, `50i` e no `50b`, sem repetir o "Peguei…";
+- o fundo branco do `50i`.
+
+- [ ] AN132 [MÉDIA] Parar de acompanhar com a rede lenta: sem estado de envio, o ⋯ reabre e o
+  `pop` da resposta fecha o menu, e não o `50b`.
+- [ ] AN133 [BAIXA] A metade gravada não vale no primeiro quadro: "Me devem" aparece e pede
+  `GET /devedores` à toa antes de "Eu devo" entrar.
+- [ ] AN134 [BAIXA] Trocar de metade recria o Início: a busca, o chip e a rolagem se perdem.
+- [ ] AN135 [BAIXA] Cada lado da troca tem 40 de alvo; nenhuma tela da Fatia 4 está em
+  `alvos_de_toque_test.dart`.
+- [ ] AN136 [BAIXA, gate] Tirar o `.reversed` do "sobrou" só o golden pega; nenhum teste prova
+  que Pro fica sem anúncio em "Eu devo".
+- [ ] AN137 [BAIXA] A troca sobe por baixo da linha do selo ao rolar (opacidade 0,67 dentro da
+  linha); o cabeçalho "Quem anota pra mim" fica alto pelo alvo de "Quitadas · N →"; linhas com
+  apoio medem 89 contra 85; o aviso do `50g` a 8 do título (18); o separador do herói estreito;
+  a entrelinha do herói; o vazio do `50e` não centralizado; olhos cheios (`50e`, `50h`); o ✕
+  do `50g` 7 dp à esquerda; o círculo do voltar do `50h` com 48.
+- [x] AN138 [desenho] `50b` feito com os componentes do `27b`/`7b`: "Paguei (36%)"/"Peguei no
+  total" no lugar de "Paguei R$ X de R$ Y (24%)", "Falta pagar" em vermelho, "em dia · sem prazo"
+  em verde, pagamento sem "+" e sem a grade EMPRESTADO · PRAZO · PAGO. A lupa omitida em "Eu
+  devo" (o desenho a mostra sem dizer o que ela busca). `50f` sem a contagem de pagamentos que o
+  `50i` mostra. O menu ⋯ do `50b` sem artboard.
+- [ ] AN139 [BAIXA] Os goldens de "Eu devo" saem sem o Téo na barra, e o `50c` não tem golden.
+
+**Fatia 4 verificada em 2026-11-10 no emulador `medeve34`** (o A25 estava desconectado) contra a
+API local: B entra, troca para "Eu devo" e vê "Marina Alves", o nome da conta, e não o apelido
+"Carlos do bar"; o detalhe sem a observação, com "Peguei R$ 450,00 em 02/06" e o "sobrou"
+batendo com os pagamentos; A para de compartilhar com o `50b` aberto, e voltar ao app vira `50h`;
+"Eu devo" mostra a faixa do fim antes do vazio; religado, B para de acompanhar pelo ⋯ (`50c`), e
+A passa a ver "Carlos Henrique Souza" no fim do vínculo. **Falta repetir no A25.**
+
+### Resposta do Claude Design às Fatias 3 e 4 (versão `1794357892-9292`, 2026-11-10)
+
+Aplicada: AN138 resolvido pelo desenho (`50b` no molde do `27b`/`7b`, `50d`, a lupa, a contagem
+do `50f`), e os estados `48f`/`48g` do código. Uma rodada dos dois revisores; os graves foram
+corrigidos (o pedido do código no ar ao sair do `48c`, o reenvio com um chute no ar, o golden do
+erro, a cor do erro, o ícone cinza do `50d`, os respiros do `48b` e do `48d`). O trilho vermelho
+do `50b` ficou no divisor, registrado em `decisoes.md`.
+
+- [ ] AN140 [MÉDIA] O "ainda vale" do `48g` só existe na memória: app morto, resposta perdida ou o
+  teto do dia ("Você já pediu códigos demais hoje") só avisam e não abrem o `48d`, embora o último
+  código valha 15 minutos. Abrir o `48d` em modo `aindaVale` quando o pedido falha com a RN-190 de
+  espera ou de teto.
+- [ ] AN141 [BAIXA] Depois de "Reenviar código" a partir do código morto, o campo não ganha foco: o
+  `requestFocus()` roda com o `TextField` ainda desligado.
+- [ ] AN142 [BAIXA] A espera do código não é zerada ao sair da conta; só a comparação de e-mail
+  segura, e nenhum teste prova a troca de conta. Quem exclui e recria a conta com o mesmo e-mail em
+  menos de 60 s cai no `48g` sem código.
+- [ ] AN143 [BAIXA] No código morto, o TalkBack ainda lê os números antigos do controlador.
+- [ ] AN144 [BAIXA] E-mail já confirmado em outro aparelho: `confirmar_email` responde "expirou" e o
+  app trava as caixas; o reenvio devolve 204 em silêncio. Só voltar ao `48b` resolve.
+- [ ] AN145 [BAIXA] A busca de "Eu devo" tira acento por tabela fixa, e a de "Me devem" por NFD:
+  "pena" não acha "Peña", e nome gravado em NFD não é achado.
+- [ ] AN146 [BAIXA] O `50d` de quem só tem quitadas mostra "você deve R$ 0,00"; o título da folha
+  de busca "Buscar quem me emprestou" não está em artboard nenhum.
+- [ ] AN147 [desenho] A folha do `50d` (e do `47h`) desenhada não é a do `4e` que o app usa (sem
+  divisor, ícone solto de 22, título 16/700, linha de 60); a nota diz que é a mesma.
+- [ ] AN148 [BAIXA] `48f`: botão desligado em 800 (desenho 700) e a mensagem sem o recuo de 4;
+  "Quitadas" do `50f`/busca com 4 a mais embaixo; sino e lupa de "Eu devo" 2 dp à esquerda dos do
+  Início e uns 4 dp à esquerda do desenho nas duas; entrelinha 1,3 de `Tipos.minimo` onde o
+  desenho usa a normal (`48b`, selo e cartões do `50b`).
+

@@ -1,0 +1,10 @@
+/* Ícones — Material Symbols Rounded, peso 500, preenchido (FILL 1) quando ativo (app/lib/design/icones.dart, `12e`).
+   O app Flutter embute o set; a web também, sem Google Fonts: a CSP é `'self'` e a política de privacidade
+   não lista o Google como quem recebe o IP de quem abre a página. Use <span class="icone">home</span>
+   ou o componente <Icone nome="home" />. Tamanhos do desenho: 18 (abas, caixas de menu), 20 (voltar, botão), 22 (lupa, mic), 30 (FAB).
+   O arquivo é o `material-symbols-rounded.woff2` do npm `material-symbols@0.48.1` (Apache-2.0, LICENSE ao lado)
+   com wght 500, GRAD 0 e opsz 24 fixos — os únicos que o desenho usa; só o FILL continua variável (5,2 MB → 589 KB):
+     uvx --from 'fonttools[woff]==4.55.0' python -I -c "from fontTools.ttLib import TTFont; from fontTools.varLib.instancer import instantiateVariableFont as i; f=i(TTFont('material-symbols-rounded.woff2'),{'wght':500,'GRAD':0,'opsz':24}); f.flavor='woff2'; f.save('MaterialSymbolsRounded.woff2')" */
+@font-face{font-family:'Material Symbols Rounded';font-style:normal;font-weight:500;font-display:block;src:url('./fontes/MaterialSymbolsRounded.woff2') format('woff2')}
+.icone,.material-symbols-rounded{font-family:'Material Symbols Rounded';font-weight:500;font-style:normal;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;user-select:none;flex:none}
+.icone[data-cheio="true"],.icone.cheio{font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24}

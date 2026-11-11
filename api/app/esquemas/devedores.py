@@ -14,6 +14,18 @@ from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 
+class AcaoDesfazivel(BaseModel):
+    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120).
+
+    O instante é completo, com fuso: a janela é de **cinco minutos** (RN-121), e uma data seria
+    precisão de menos para dizer quando o botão morre — "hoje" não ajuda ninguém a decidir se
+    ainda dá tempo.
+    """
+
+    journal_id: str
+    expira_em: datetime
+
+
 class PagamentoLido(BaseModel):
     """Uma linha do histórico de `1h`: "+ R$ 100,00 · 10/07 · ficou faltando R$ 450"."""
 
@@ -28,6 +40,15 @@ class PagamentoLido(BaseModel):
     #: chega sem valor não pode derrubar a tela de quem ainda roda contra um servidor mais
     #: antigo. Foi assim que o detalhe do devedor parou de abrir no aparelho.
     origem: str = "manual"
+
+    #: `52h` — criado por "Marcar como quitado": "09/11 · quitação", sem faixa de desfazer
+    #: (RN-201). Com padrão, pelo mesmo motivo de [origem].
+    quitacao: bool = False
+
+    #: `52c` — o pagamento que ainda pode ser desfeito (RN-120): "agora · Desfazer" na própria
+    #: linha, por quem perdeu o toast. Nulo fora da janela, já desfeito, ou em respostas que não
+    #: são a leitura do detalhe.
+    desfazer: AcaoDesfazivel | None = None
 
 
 class DividaLida(BaseModel):
@@ -128,6 +149,17 @@ class PaginaDeDevedores(BaseModel):
     proximo_vencimento_formatado: str | None = None
 
 
+class QuitacaoNosQuitados(BaseModel):
+    """`52k` — a quitação que fez a pessoa entrar em Quitados, e que ainda pode ser desfeita.
+
+    O "Desfazer quitação" vai no cartão da própria pessoa, que o app acha por `devedor_id`.
+    """
+
+    journal_id: str
+    expira_em: datetime
+    devedor_id: str
+
+
 class ListaDeQuitados(BaseModel):
     """`27e` — quem já acertou, e o total que a lista resume."""
 
@@ -141,8 +173,25 @@ class ListaDeQuitados(BaseModel):
     #: Quantas dívidas foram acertadas ao todo — uma pessoa pode ter acertado várias.
     quantidade_de_dividas: int
 
+    #: `52k` — a quitação desfazível de cada pessoa que acabou de entrar aqui.
+    quitacoes_recentes: list[QuitacaoNosQuitados] = Field(default_factory=list)
+
     #: A quitação mais antiga da lista, para o "desde abril" do topo. Nula na lista vazia.
     desde: date | None = None
+
+
+class QuitacaoDesfazivel(BaseModel):
+    """`52h`/`52i` — a quitação que ainda pode ser desfeita, inteira, por um cartão só (RN-201)."""
+
+    journal_id: str
+    expira_em: datetime
+    #: O que faltava no momento da quitação: "Os R$ 430,00 que faltavam…".
+    valor_formatado: str
+    #: As dívidas quitadas por ela; o app diz qual foi, ou quantas.
+    dividas: list[str]
+    #: `52l` — quantas a ação deixou em aberto: o texto sai do resultado, não da contagem de
+    #: agora. Nulo nas quitações de antes de o número ser guardado.
+    abertas_depois: int | None = None
 
 
 class DetalheDoDevedor(BaseModel):
@@ -162,6 +211,8 @@ class DetalheDoDevedor(BaseModel):
     percentual_pago: int
     dividas: list[DividaLida]
     mensagem_de_cobranca: str = Field(description="Texto pronto do WhatsApp, editável no app")
+    #: `52h` — nula fora dos 5 minutos, ou nas respostas que não leem o journal.
+    quitacao_recente: QuitacaoDesfazivel | None = None
 
 
 class PedidoDeDivida(BaseModel):
@@ -220,18 +271,6 @@ class PedidoDePagamento(BaseModel):
     valor_centavos: int
     pago_em: date
     divida_id: str | None = None
-
-
-class AcaoDesfazivel(BaseModel):
-    """Toda ação reversível volta com isto, para o app desenhar o "Desfazer" (RN-120).
-
-    O instante é completo, com fuso: a janela é de **cinco minutos** (RN-121), e uma data seria
-    precisão de menos para dizer quando o botão morre — "hoje" não ajuda ninguém a decidir se
-    ainda dá tempo.
-    """
-
-    journal_id: str
-    expira_em: datetime
 
 
 class DividaEditada(BaseModel):

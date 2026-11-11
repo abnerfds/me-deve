@@ -1,0 +1,6 @@
+/* Figtree — a única família do app (app/assets/fontes). Pesos 400/500/600/700/800. */
+@font-face{font-family:'Figtree';font-style:normal;font-weight:400;font-display:swap;src:url('./fontes/Figtree-Regular.ttf') format('truetype')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:500;font-display:swap;src:url('./fontes/Figtree-Medium.ttf') format('truetype')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:600;font-display:swap;src:url('./fontes/Figtree-SemiBold.ttf') format('truetype')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:700;font-display:swap;src:url('./fontes/Figtree-Bold.ttf') format('truetype')}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:800;font-display:swap;src:url('./fontes/Figtree-ExtraBold.ttf') format('truetype')}

@@ -1,0 +1,53 @@
+/* Me Deve — forma, espaçamento, alvo de toque e movimento. Transcritos de app/lib/design/medidas.dart (Medidas, Tempos).
+   Espaço em passos de 4 (1–3 só dentro de ícones). Raios: nunca 999 em card, sheet ou imagem. Todo alvo de toque ≥ 48. */
+:root{
+  --espaco-4:4px;--espaco-8:8px;--espaco-12:12px;--espaco-16:16px;--espaco-20:20px;--espaco-24:24px;--espaco-32:32px;
+  --margem-lateral:20px;            /* telas comuns */
+  --margem-lateral-folha:24px;      /* a folha do Início, o Resumo, sheets e onboarding */
+  --padding-de-tela:16px 20px 20px;/* @kind spacing */
+  --padding-do-sheet:14px 24px 28px;/* @kind spacing */
+
+  --raio-apoio:12px;                /* caixa de ícone do menu, selo do produto */
+  --raio-bloco:14px;                /* observação e linha de pagamento */
+  --raio-campo:16px;                /* campo, chip de linha, toast, card da conversa */
+  --raio-card:18px;                 /* card de devedor e de benefício */
+  --raio-card-grande:20px;          /* cartão de saldo, grupo de ajustes */
+  --raio-sheet:28px;                /* bottom sheet e cabeçalho do Início (cantos de baixo) */
+  --raio-cabecalho:28px;
+  --raio-fab:20px;
+  --raio-pill:999px;                /* botões, chips, toggle, selos */
+  --raio-balao:20px;--raio-balao-canto:6px;
+
+  --alvo-minimo:48px;
+  --altura-botao-primario:56px;--altura-botao-principal-do-detalhe:58px;--altura-botao-secundario:48px;--altura-botao-whatsapp:54px;--altura-botao-do-pro:50px;
+  --altura-chip:40px;--altura-chip-folha:36px;
+  --altura-barra-de-abas:76px;--orbe-da-barra:56px;--orbe-do-cabecalho:40px;--orbe-da-conversa:96px;--orbe-da-abertura:72px;
+  --lado-fab:60px;--folga-do-fab:20px;--lado-mic:48px;
+  --largura-toggle:52px;--altura-toggle:30px;--pino-toggle:24px;
+  --altura-linha-de-ajuste:56px;
+  --altura-campo:54px;--altura-campo-de-dinheiro:64px;--altura-campo-de-data:52px;
+  --altura-banner:50px;
+  --altura-barra-de-progresso:8px;--altura-barra-de-progresso-card:6px;--altura-barra-de-progresso-divida:7px;--altura-barra-de-progresso-saldo:10px;
+  --lado-avatar:46px;--lado-avatar-card:38px;--lado-avatar-detalhe:44px;--lado-avatar-linha:36px;--lado-avatar-menu:40px;
+  --lado-selo-da-marca:34px;--raio-selo-da-marca:9px;
+  --alca-do-sheet:40px 4px;/* @kind spacing */--alca-da-folha:40px 5px;/* @kind spacing */
+  --capa-do-onboarding:404px;
+
+  --borda-campo-repouso:1.5px;--borda-campo-foco:2px;--borda-chip-selecionado:2px;--borda-card:1px;
+  --anel-de-foco-largura:3px;
+
+  /* ---- movimento (Tempos) — movimento é parte do desenho, não enfeite ---- */
+  --tempo-sheet:240ms;/* @kind other */--tempo-toast:180ms;/* @kind other */--tempo-shimmer:1200ms;/* @kind other */--tempo-troca-de-aba:150ms;/* @kind other */--tempo-crossfade-teo:160ms;/* @kind other */--tempo-orbe-cresce:280ms;/* @kind other */--tempo-hover:120ms;/* @kind other */
+  --curva-decelerate:cubic-bezier(0,0,.2,1);/* @kind other */--curva-teo:cubic-bezier(.2,.8,.2,1);/* @kind other */--curva-padrao:cubic-bezier(.2,0,0,1);/* @kind other */
+  --deslocamento-do-toast:8px;/* @kind spacing */
+
+  /* ---- web: layout responsivo (novo — não existe no app) ----
+     Breakpoints (use nos @media; custom property não entra em media query):
+       compacto  < 600px   → uma coluna, barra de abas embaixo, FAB
+       médio     600–1023  → uma coluna larga, barra superior, barra lateral recolhida (80px) opcional
+       expandido ≥ 1024px  → barra lateral 264px + conteúdo; ≥ 1280px ganha painel de detalhe à direita */
+  --bp-compacto:600px;/* @kind other */--bp-medio:840px;/* @kind other */--bp-expandido:1024px;/* @kind other */--bp-largo:1280px;/* @kind other */
+  --largura-barra-lateral:264px;--largura-barra-lateral-recolhida:80px;--altura-barra-superior:64px;
+  --largura-conteudo-max:1120px;--largura-painel-de-detalhe:420px;--largura-modal:520px;--largura-modal-larga:720px;
+  --margem-lateral-web:32px;--altura-linha-de-tabela:56px;--altura-cabecalho-de-tabela:44px;
+}

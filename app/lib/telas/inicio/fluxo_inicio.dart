@@ -10,6 +10,7 @@ import '../../dados/lembretes.dart';
 import '../../design/componentes/inicio.dart';
 import '../../design/componentes/sheet.dart';
 import 'sheet_busca.dart';
+import '../../estado/chamada.dart';
 import '../../estado/provedores.dart';
 import 'tela_inicio.dart';
 
@@ -25,9 +26,17 @@ class FluxoDoInicio extends ConsumerStatefulWidget {
     required this.aoAbrirQuitados,
     required this.aoAbrirTeo,
     required this.aoTrocarAba,
+    this.aoAbrirNotificacoes,
+    this.troca,
     this.filtroInicial = '',
     super.key,
   });
+
+  /// `48a` — o sino. A casca abre `48b` e recria o Início na volta, e o ponto se relê.
+  final VoidCallback? aoAbrirNotificacoes;
+
+  /// `50a` — a troca "Me devem · Eu devo", que a casca monta.
+  final Widget? troca;
 
   /// Injetado pela casca — a tela não lê o relógio (RN-061).
   final DateTime hoje;
@@ -60,10 +69,28 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
   /// aceso — a tela mostrava a lista inteira dizendo que estava filtrada.
   int _pedido = 0;
 
+  /// `48a` — convites que a pessoa ainda não viu: o ponto âmbar do sino.
+  int _notificacoesNovas = 0;
+
   @override
   void initState() {
     super.initState();
     unawaited(carregar());
+    unawaited(_lerNotificacoes());
+  }
+
+  /// À parte da lista: o sino é um detalhe, e a falha dele não pode derrubar o Início.
+  Future<void> _lerNotificacoes() async {
+    try {
+      final lidas = await chamarApi(
+        ref,
+        () => ref.read(acompanhamentoApiProvider).lerNotificacoes(),
+      );
+      if (!mounted) return;
+      setState(() => _notificacoesNovas = lidas?.novas ?? 0);
+    } catch (_) {
+      // Sem o ponto desta vez: a lista continua, e a próxima abertura do Início lê de novo.
+    }
   }
 
   Future<void> carregar() async {
@@ -244,6 +271,9 @@ class _FluxoDoInicioState extends ConsumerState<FluxoDoInicio> {
         unawaited(carregar());
       },
       aoBuscar: () => unawaited(_abrirBusca()),
+      aoNotificacoes: widget.aoAbrirNotificacoes,
+      notificacoesNovas: _notificacoesNovas,
+      troca: widget.troca,
       busca: _busca,
       aoLimparBusca: () {
         setState(() => _busca = '');

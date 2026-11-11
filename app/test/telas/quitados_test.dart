@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/design/icones.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/detalhe.dart' show FaixaDoDesfazer;
 import 'package:medeve/design/componentes/quitados.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
@@ -76,6 +77,8 @@ Widget tela({
   ValueChanged<DevedorNaLista>? aoAbrirDevedor,
   VoidCallback? aoVoltar,
   VoidCallback? aoTentarDeNovo,
+  List<QuitacaoNosQuitados> quitacoes = const [],
+  ValueChanged<String>? aoDesfazerQuitacao,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -92,9 +95,18 @@ Widget tela({
       aoAbrirDevedor: aoAbrirDevedor ?? (_) {},
       aoVoltar: aoVoltar ?? () {},
       aoTentarDeNovo: aoTentarDeNovo ?? () {},
+      quitacoes: quitacoes,
+      aoDesfazerQuitacao: aoDesfazerQuitacao,
     ),
   );
 }
+
+/// `52k` — a quitação de quem tem o [devedorId], que ainda pode ser desfeita.
+QuitacaoNosQuitados quitacao(String devedorId) => QuitacaoNosQuitados(
+  journalId: 'j-$devedorId',
+  expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+  devedorId: devedorId,
+);
 
 void main() {
   // Sem as fontes reais toda medida de largura vira ficção: quem afirma que algo cabe mede com
@@ -536,6 +548,120 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('52k — o "Desfazer quitação" no cartão da pessoa', () {
+    testWidgets('a faixa vai só no cartão de quem acabou de entrar, e desfaz a dela', (
+      tester,
+    ) async {
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        tela(
+          quitados: [bianca, rafael],
+          quitacoes: [quitacao(bianca.id)],
+          aoDesfazerQuitacao: desfeitos.add,
+        ),
+      );
+
+      final cartoes = tester.widgetList<CardDeQuitado>(find.byType(CardDeQuitado)).toList();
+      expect([for (final c in cartoes) c.aoDesfazerQuitacao != null], [true, false]);
+      expect(find.text('Quitado agora'), findsOneWidget);
+      await tester.tap(find.text('Desfazer quitação'));
+      expect(desfeitos, ['j-${bianca.id}']);
+      // O comando de voz acha o botão pelo que aparece nele.
+      expect(find.bySemanticsLabel('Desfazer quitação de Bianca Andrade'), findsOneWidget);
+    });
+
+    testWidgets('a faixa é zona sem ação: fora do botão, o toque não abre a pessoa', (
+      tester,
+    ) async {
+      final abertos = <String>[];
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        tela(
+          quitados: [bianca],
+          quitacoes: [quitacao(bianca.id)],
+          aoAbrirDevedor: (d) => abertos.add(d.nome),
+          aoDesfazerQuitacao: desfeitos.add,
+        ),
+      );
+
+      await tester.tap(find.text('Quitado agora'));
+      await tester.pump();
+      expect(abertos, isEmpty);
+      expect(desfeitos, isEmpty);
+
+      // Fora da faixa, o cartão abre a pessoa, como sempre.
+      await tester.tap(find.text('Bianca Andrade'));
+      expect(abertos, ['Bianca Andrade']);
+    });
+
+    testWidgets('segurar a faixa não acende o cartão, e ela não é parada do teclado', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        tela(quitados: [bianca], quitacoes: [quitacao(bianca.id)], aoDesfazerQuitacao: (_) {}),
+      );
+
+      final dedo = await tester.startGesture(tester.getCenter(find.text('Quitado agora')));
+      await tester.pump(const Duration(milliseconds: 250));
+      final material = Material.of(tester.element(find.text('Bianca Andrade')));
+      // ignore: avoid_dynamic_calls
+      final tintas = ((material as dynamic).debugInkFeatures as List<InkFeature>?) ?? const [];
+      for (final tinta in tintas) {
+        // ignore: avoid_dynamic_calls
+        expect(((tinta as dynamic).color as Color).a, 0, reason: 'o cartão acendeu');
+      }
+      await dedo.up();
+
+      // Paradas do teclado no cartão: ele e o botão — não a faixa.
+      final focaveis = tester
+          .widgetList<Focus>(
+            find.descendant(of: find.byType(CardDeQuitado), matching: find.byType(Focus)),
+          )
+          .where((f) => f.canRequestFocus);
+      expect(focaveis, hasLength(2));
+    });
+
+    testWidgets('sem quem desfaça, nenhum cartão ganha a faixa', (tester) async {
+      await tester.pumpWidget(tela(quitados: [bianca], quitacoes: [quitacao(bianca.id)]));
+      expect(find.byType(FaixaDoDesfazer), findsNothing);
+    });
+
+    testWidgets('`52m` — só a barra é fixa: o total rola, e o degradê avisa que há mais', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 640), textScaler: TextScaler.linear(1.3)),
+          child: tela(
+            quitados: [bianca, rafael, bianca, rafael],
+            quitacoes: [quitacao(bianca.id)],
+            aoDesfazerQuitacao: (_) {},
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final degrade = find.byWidgetPredicate(
+        (w) =>
+            w is DecoratedBox &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).gradient != null,
+      );
+      expect(degrade, findsOneWidget);
+      final topo = tester.getTopLeft(find.byType(TopoDosQuitados)).dy;
+      await tester.drag(find.byType(ListView), const Offset(0, -60));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(TopoDosQuitados)).dy, lessThan(topo));
+      // No fim da lista, não há mais o que avisar.
+      await tester.drag(find.byType(ListView), const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      expect(degrade, findsNothing);
     });
   });
 }

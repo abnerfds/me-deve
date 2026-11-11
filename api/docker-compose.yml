@@ -25,7 +25,10 @@ services:
       - dados-do-banco:/var/lib/postgresql
 
   api:
-    build: .
+    # A raiz é o contexto: a imagem também compila a web (`web/`), servida em `/app`.
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
     depends_on:
       banco:
         condition: service_healthy
@@ -78,6 +81,9 @@ services:
       # por vencimento continua cuidando das renovações.
       RTDN_AUDIENCIA: ${RTDN_AUDIENCIA:-}
       RTDN_CONTA: ${RTDN_CONTA:-}
+      # App Links do convite (`49a`): a digital da chave de assinatura do Play. Vazia, o link abre
+      # a página `/convite` em vez do app.
+      ASSETLINKS_SHA256: ${ASSETLINKS_SHA256:-}
     ports: ["8000:8000"]
     command: >
       sh -c "alembic upgrade head &&

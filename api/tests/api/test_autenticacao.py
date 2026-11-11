@@ -402,6 +402,43 @@ async def test_quem_acerta_a_senha_zera_o_proprio_teto(cliente: AsyncClient, mar
     assert codigos == [401] * 10
 
 
+async def test_entrar_na_propria_conta_nao_perdoa_os_chutes_contra_outra(
+    cliente: AsyncClient, marina: Conta, bob: Conta
+) -> None:
+    """RN-165 — o ataque que zerar o balde inteiro permitia, provado em 2026-11-05.
+
+    Nove chutes na senha da Marina, um login certo na conta do próprio atacante, e de novo:
+    45 chutes sem nenhum 429. Agora o login certo só perdoa os erros contra o próprio e-mail.
+    """
+    chute = {"email": marina.email, "senha": "chute"}
+    codigos = []
+    for _ in range(3):
+        codigos += [(await cliente.post("/auth/login", json=chute)).status_code for _ in range(9)]
+        await cliente.post("/auth/login", json={"email": bob.email, "senha": "senha-boa"})
+
+    assert 429 in codigos
+
+
+async def test_corpo_sem_email_conta_como_tentativa_e_nao_e_perdoado(
+    cliente: AsyncClient, marina: Conta
+) -> None:
+    """RN-165 — o que não traz e-mail entra na conta sem alvo, e nenhum login certo o apaga."""
+    for corpo in ("nao e json", "[1, 2]", '{"email": 7}'):
+        resposta = await cliente.post(
+            "/auth/login", content=corpo, headers={"Content-Type": "application/json"}
+        )
+        assert resposta.status_code == 422
+    for _ in range(6):
+        await cliente.post("/auth/login", json={"email": marina.email, "senha": "chute"})
+    await cliente.post("/auth/login", json={"email": marina.email, "senha": "senha-boa"})
+
+    codigos = [
+        (await cliente.post("/auth/login", json={"email": "x@y.z", "senha": "c"})).status_code
+        for _ in range(8)
+    ]
+    assert codigos == [401] * 7 + [429]
+
+
 async def test_o_limite_nao_alcanca_o_resto_da_api(cliente: AsyncClient, marina: Conta) -> None:
     """O teto é das portas de entrada; quem já está dentro não tem por que ser contado."""
     for _ in range(11):

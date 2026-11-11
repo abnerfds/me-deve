@@ -1,0 +1,14 @@
+# O contexto da imagem é a raiz do repositório; entra só o que o `Dockerfile` copia. Lista do que
+# entra, e não do que sai: um arquivo novo na raiz (um `.env`, um APK, o `design/`) fica de fora
+# sem ninguém lembrar dele.
+*
+!api/pyproject.toml
+!api/uv.lock
+!api/alembic.ini
+!api/app
+!api/ferramentas
+!web
+web/node_modules
+web/dist
+web/coverage
+**/__pycache__

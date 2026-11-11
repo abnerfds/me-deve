@@ -263,6 +263,10 @@ muda por qualquer caminho.
 **RN-105** — alterar a senha (`9a`) exige a senha atual e invalida todos os tokens de renovação
 existentes.
 
+**RN-106** — na web, o token de renovação nunca chega ao JavaScript: vai num cookie `HttpOnly`,
+`Secure`, `SameSite=Strict`, preso a `/auth/web`, e nunca no corpo da resposta. O de acesso fica só
+na memória da aba. As portas de entrada da web dividem o teto de tentativas com as do app (RN-165).
+
 ---
 
 ## 9. Validação dos formulários
@@ -331,6 +335,19 @@ Desfazer depois de 5 minutos responde `410`.
 
 **RN-122** — desfazer é idempotente: a segunda chamada sobre a mesma entrada responde `410`.
 
+**RN-200** — editar o valor ou a data de um pagamento ainda desfazível **encerra** o desfazer dele
+(`52f`): a edição já é a correção, e "desfazer" ficaria ambíguo — a edição ou o pagamento? Remover
+o pagamento (RN-114) também encerra: não sobra o que desfazer. Encerra a
+entrada inteira (um pagamento rateado entre duas dívidas, ou a quitação, não se desfaz pela metade),
+e o desfazer dela passa a responder `410`. Salvar sem mudar nada não encerra.
+
+**RN-201** — a quitação ("Marcar como quitado", ou uma dívida só pelo ⋯) é **uma** ação e se desfaz
+inteira, por um cartão no detalhe da pessoa (`52h`, `52i`). Os pagamentos que ela cria ficam
+marcados como de quitação ("09/11 · quitação") e não ganham o desfazer de pagamento (`52c`): um
+desfazer por bloco faria parecer que desfaz só aquele valor. Em Quitados, o cartão só aparece
+quando a quitação fez a pessoa entrar lá (`52k`); duas quitações da mesma pessoa dentro da janela
+têm um cartão só, o da mais recente.
+
 **RN-123** — apagar dívida e excluir conta **não** são desfazíveis; exigem a confirmação destrutiva
 que nomeia a perda (`4c`, `9c`).
 
@@ -396,8 +413,9 @@ faixa âmbar de `12b`.
 **RN-144** — sem Pro, o Téo dá **3 comandos grátis por dia**, contados no fuso de São Paulo, com o
 contador zerando à meia-noite. O 4º comando responde `402` e o app abre o convite de `4f`.
 
-**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`. Cada exportação que
-**terminou** é registrada, e `12b` mostra quantas saíram no mês corrente, no fuso de São Paulo —
+**RN-145** — exportar PDF/CSV é recurso Pro. Sem Pro responde `402`. A prévia (RN-177) não: ela
+só conta o que a pessoa já vê na lista, e é ela que mostra a quem não assina o que sairia. Cada
+exportação que **terminou** é registrada, e `12b` mostra quantas saíram no mês corrente, no fuso de São Paulo —
 o desenho pede ali um dado real da conta, e não uma frase fixa. Uma exportação que falhou no meio
 não conta: o número na tela desmentiria o que a pessoa recebeu.
 
@@ -466,7 +484,9 @@ servidor: na query ele apareceria em texto puro no log de acesso.
 **RN-165** — tentar entrar, pedir link de senha ou redefinir tem limite por origem: passando do
 teto na janela, a API responde `429` com "Muitas tentativas. Espere um pouco e tente de novo."
 Senha curta (RN-004) sem limite é senha adivinhada, e cada tentativa custa um Argon2
-inteiro de CPU — o que faz do próprio login um alvo de negação de serviço.
+inteiro de CPU — o que faz do próprio login um alvo de negação de serviço. Entrar com a senha
+certa tira da conta só as tentativas feitas contra aquele e-mail; as feitas contra outros e-mails
+continuam contando.
 
 ---
 
@@ -550,3 +570,101 @@ em que **todo** valor é isso (`27e`).
 exportação), `me-deve_outubro-2026.csv`, `me-deve_2026.csv`, `me-deve_2026-09-01_a_2026-10-30.csv`,
 e `me-deve_3-pessoas_…` quando há pessoas escolhidas. Quem recebe o arquivo meses depois sabe o que
 tem dentro sem abrir.
+
+---
+
+## 16. Acompanhamento pelos dois lados
+
+Quem emprestou anota tudo, como sempre. Quem deve passa a ver, no app dele, as dívidas e os
+pagamentos que foram anotados para ele, sem registrar nada. Decidido pelo dono em 2026-11-09.
+
+**RN-185** — o vínculo é por **devedor** (a pessoa, RN-010), não por dívida: vale para todas as
+dívidas daquele devedor, inclusive as criadas depois. Um devedor tem no máximo uma conta
+acompanhando; uma conta pode acompanhar devedores de várias pessoas.
+
+**RN-186** — o convite sai por dois caminhos, que convivem:
+- **por e-mail**: quem emprestou digita o e-mail exato de quem deve. Se existe conta com ele, o
+  convite aparece nas notificações do app dessa conta; o e-mail com o link sai sempre, tenha conta
+  ou não;
+- **por link**: quem emprestou copia o link e manda por onde quiser.
+
+Não há busca nem sugestão enquanto se digita, e não existe nome de usuário nesta versão.
+
+**RN-187** — quem emprestou recebe **a mesma resposta** ao convidar por e-mail, exista conta com
+ele ou não, e o estado do vínculo fica `convidado` até alguém aceitar: nem "não tem conta", nem
+"recusou". Resposta diferente diria a qualquer um quais e-mails usam o Me Deve, o que RN-101 e
+RN-103 escondem. Recusar some com o convite só para quem recusou; para quem emprestou, ele expira.
+
+**RN-188** — o convite tem token de 32 bytes aleatórios, e o banco guarda só o hash sha256, como
+o da redefinição de senha. Vale 7 dias e é de uso único. Cada devedor tem no máximo um convite
+aberto: gerar outro invalida o anterior, e desvincular também. Como o servidor não guarda o
+token, reenviar o e-mail ou compartilhar de novo gera um token novo, com a **mesma** validade, e o
+link anterior para de funcionar onde quer que esteja (`47e`). O token viaja no **fragmento** da URL
+(`#`), que não chega ao servidor nem ao log do nginx. O link do e-mail leva `e.` antes do token,
+para o app saber, antes do login, que o convite veio por e-mail (`49c`); a API aceita o token com
+ou sem a marca. Na página do link (`/convite`), o botão abre o app com o token no caminho
+(`/convite/<token>`), porque a URL `intent://` usa o `#` para si.
+
+**RN-189** — antes de aceitar, a pessoa vê só o nome da conta de quem convidou e quantas dívidas
+são; nem o e-mail nem a notificação trazem valor, porque um e-mail digitado errado chega a um
+estranho. O link aberto sem login não mostra nada. Quem não tem conta cria uma, e o convite espera
+no aparelho até ela entrar.
+
+**RN-190** — o convite por e-mail é **preso ao e-mail**: só a conta com aquele e-mail aceita. Como
+o cadastro não verifica o e-mail, a conta precisa provar que o e-mail é dela antes de ver convites
+nas notificações; quem aceita tocando no link do próprio e-mail já provou, e não refaz o passo. O
+convite por link aceita qualquer conta logada. O código de confirmação tem 6 números, vale 15
+minutos, é de uso único e morre depois de 5 erros (`48d`). Sai no máximo um por minuto e cinco por
+dia por conta: como o cadastro não confere o e-mail, uma conta com o endereço de outra pessoa
+mandaria um código por minuto para ela, assinado pelo Me Deve. Quem cria a conta pelo link do convite
+por e-mail, com aquele mesmo e-mail, já sai com o e-mail confirmado (`49c`).
+
+**RN-191** — o aceite é recusado com **a mesma resposta** quando o convite é expirado, já usado,
+de devedor apagado, de outro e-mail ou do próprio usuário (quem emprestou não acompanha a si
+mesmo). Prévia e aceite contam no teto de tentativas de RN-165. Convite por e-mail tem teto diário
+por usuário, e reenviar conta nele; o link não manda e-mail e não conta. O app não mostra o
+número do teto (`47i`): o Me Deve não pode virar disparador de e-mail.
+
+**RN-192** — quem deve vê valor, data do empréstimo, prazo, status, saldo, percentual e os
+pagamentos válidos. Pagamento desfeito não aparece (RN-032). **Não vê a observação nem o nome que
+quem emprestou deu a ele**: os dois foram escritos como anotação particular. No lugar do nome vai
+o nome da conta de quem emprestou. O e-mail não aparece para nenhum dos dois lados. A resposta de
+quem deve tem esquema próprio, sem reaproveitar o do dono, para nenhum campo esquecido vazar.
+Quem emprestou fica sabendo, antes de convidar, o que vai e o que não vai ser compartilhado.
+
+**RN-193** — quem emprestou vê o estado do vínculo: `nenhum`, `convidado` ou `ativo`. Quando
+ativo, vê também o nome da conta que aceitou, para perceber se o link caiu na mão errada. Quando o
+convite expira, ou quando o vínculo acaba porque quem deve saiu ou excluiu a conta, o estado volta
+a `nenhum` com a lembrança do que houve ("O último convite expirou em 16/11", "Carlos Henrique
+Souza não acompanha mais desde 12/11"): o nome da conta fica guardado no devedor, porque a conta
+pode não existir mais.
+
+**RN-194** — só quem emprestou registra, edita, apaga ou desfaz. Para quem deve, toda rota de
+escrita sobre aquela dívida continua respondendo **404** (RN-091). A leitura de quem deve sai de
+rotas próprias (`/acompanhando`); nenhuma consulta do dono ganha um "ou quem acompanha", e a
+cadeia de RN-090 não muda.
+
+**RN-199** — do lado de quem deve, as dívidas se agrupam por **quem emprestou**, pelo nome da
+conta dele. Se quem emprestou ligou a mesma conta a duas pessoas da lista dele, quem deve vê uma
+linha só, com as dívidas das duas; do lado de quem emprestou, os dois vínculos seguem separados
+(`47f`, `50a`). Quando quem deve sai, encerra **todos** os vínculos com aquela conta, porque ele
+só vê uma linha (`50c`). Quando quem emprestou encerra só um, a linha fica e as dívidas daquela
+pessoa somem sem aviso; o aviso de fim (RN-196) só sai quando não sobra vínculo nenhum (`50g`).
+
+**RN-195** — os dois lados podem desvincular a qualquer momento. Desvincular não entra no journal
+(RN-123) e não muda nenhum dado de quem emprestou.
+
+**RN-196** — apagar o devedor, ou a conta de quem emprestou, faz o acompanhamento sumir para quem
+deve. Quando quem deve exclui a conta, o vínculo volta a `nenhum` e as dívidas de quem emprestou
+ficam intactas. Estende RN-092. Levar a última dívida da pessoa para outra ("Trocar", RN-111) também apaga a
+pessoa, e conta igual. Quem deve fica sabendo do fim uma vez, na abertura seguinte, com o mesmo
+texto para os três motivos (`50g`); a API informa os vínculos encerrados desde a última leitura.
+Uma dívida apagada sozinha some sem aviso. Voltar a acompanhar quem emprestou tira a faixa dele.
+
+**RN-197** — as notificações do app são lidas ao abrir; sem FCM, não há push. Nesta versão elas
+só trazem convites. A dívida acompanhada não entra nos lembretes (RN-147), no Resumo, no CSV, no
+PDF nem no Téo de quem deve.
+
+**RN-198** — o acompanhamento é grátis para os dois lados. O convite é o que traz conta nova, e
+cobrar por ele fecharia essa porta. "Eu devo" é parte do Início: sem Pro, leva a mesma faixa de
+anúncio (RN-150, `50j`), e o estado vazio não leva.

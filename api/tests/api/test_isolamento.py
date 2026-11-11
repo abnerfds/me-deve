@@ -46,10 +46,20 @@ ROTAS_COM_RECURSO: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/exportacoes/{devedor_id}.csv", None),
     ("GET", "/exportacoes/{devedor_id}.pdf", None),
     ("POST", "/teo/propostas/{proposta_id}/confirmar", None),
+    # RN-194 — o acompanhamento, do lado de quem emprestou, passa pela mesma cadeia.
+    ("GET", "/devedores/{devedor_id}/acompanhamento", None),
+    ("POST", "/devedores/{devedor_id}/convite", {}),
+    ("POST", "/devedores/{devedor_id}/convite/reenviar", None),
+    ("DELETE", "/devedores/{devedor_id}/convite", None),
+    ("DELETE", "/devedores/{devedor_id}/acompanhamento", None),
 ]
 
 #: Parâmetros de caminho que não são recurso de ninguém — ficam fora da varredura.
-_PARAMETROS_IGNORADOS: set[str] = set()
+#:
+#: As duas de quem deve (`/acompanhando/...`) têm dono do outro lado do vínculo: montar aqui o
+#: recurso exigiria uma terceira conta e um convite aceito em cada um dos testes da varredura.
+#: A posse delas — o Bob recebe 404 — é provada em `test_acompanhamento.py` (RN-194).
+_PARAMETROS_IGNORADOS: set[str] = {"quem_emprestou_id", "aviso_id"}
 
 
 async def _montar_recursos(
@@ -84,6 +94,12 @@ async def _montar_recursos(
         "/teo/mensagens", json={"texto": "a Bianca pegou 80"}, headers=dono.cabecalho
     )
     assert conversa.status_code == 200, conversa.text
+
+    # Um convite aberto, para "reenviar" ter o que reenviar na contraprova.
+    convite = await cliente.post(
+        f"/devedores/{devedor['id']}/convite", json={}, headers=dono.cabecalho
+    )
+    assert convite.status_code == 201, convite.text
 
     return {
         "devedor_id": devedor["id"],

@@ -251,6 +251,29 @@ Release (`release.yml`):
       `action.yml` dela não marca a entrada como obsoleta —, então nem o actionlint o pegaria;
       um teste em `test_implantacao.py` recusando `track:` nessa action impede a volta
 
+## Versão web (React) — desenho `design/Me Deve Web v2.dc.html`
+
+O v2 substitui o `Me Deve Web.dc.html`, que o dono descartou. Decisões do dono (2026-11-05):
+
+- Assinatura: só pelo celular. A web mostra o status do Pro e, para quem não é Pro, manda assinar
+  pelo app (link do Play). Nenhum pagamento na web
+- Sem anúncio na web por enquanto; o espaço do banner some
+- Téo igual ao app: 3 comandos grátis por dia, no mesmo contador do servidor
+- Endereço: `medeve.atoslogos.com/app`, no nginx que já existe
+- [x] Revisão de equivalência app × web feita; lacunas do desenho vão ao Claude Design antes do
+      código (17 itens incorporados no desenho em 2026-11-05)
+- Login na web (2026-11-05): token de renovação em cookie `HttpOnly` preso a `/auth/web` (RN-106),
+  acesso só na memória da aba. A web chama a API na própria origem (`medeve.atoslogos.com`), sem
+  CORS
+- Gate: cobertura de 100% na web também (Vitest), tipos gerados do contrato e conferidos no CI
+- Código em `web/` (Vite + React + TypeScript), uma tela por vez:
+  - [x] Entrar
+  - [x] Criar conta
+  - [ ] Esqueci minha senha · Excluir conta (de fora)
+  - [ ] Início (lista por pessoa, detalhe, Quitados) · Nova dívida · Registrar pagamento · Editar
+  - [ ] Resumo · Ajustes · Exportar · Téo · Pro (assinar pelo celular)
+  - [ ] Deploy: nginx servindo `web/dist` em `/app`, com os cabeçalhos de segurança da web
+
 ## Próximas features (pedidas pelo dono em 2026-11-02)
 
 - [ ] **"Eu devo" — para logo.** Hoje o app só anota quem deve para mim. O dono quer também um
@@ -258,10 +281,11 @@ Release (`release.yml`):
       ganha um sentido, a receber ou a pagar), os totais do Início e do Resumo, o Téo ("peguei
       50 com o João"), os lembretes, o CSV e o PDF. As telas novas saem do Claude Design antes
       do código
-- [ ] **Acompanhamento pelos dois lados — estudar, sem data.** Quem emprestou e quem pegou
-      emprestado acompanham os mesmos pagamentos, cada um na sua conta. Perguntas em aberto: como
-      o outro lado entra (convite, conta obrigatória?), quem pode registrar um pagamento e o que
-      acontece quando os dois discordam, e o que o outro lado vê dos dados de quem anotou (LGPD)
+- [ ] **Acompanhamento pelos dois lados — regras fechadas em 2026-11-09.** Quem emprestou e quem
+      pegou emprestado acompanham os mesmos pagamentos, cada um na sua conta. Decidido (seção 16
+      de `regras-de-negocio.md`, RN-185 a RN-198): convite por e-mail ou link, com aceite; só quem
+      emprestou escreve; quem deve não vê apelido nem observação. Falta: telas no Claude Design, API,
+      deep link e app
 - [ ] **Horário do lembrete.** Hoje é fixo às 9h e só sai com alguém já atrasado (RN-147). O dono
       quer escolher o horário. A data seria a do prazo da dívida; se não for ela, os termos ficam
       para estudar

@@ -117,6 +117,15 @@ class Divida:
             return None
         return max(p.pago_em for p in self.pagamentos if p.vale)
 
+    @property
+    def ultimo_pagamento(self) -> Pagamento | None:
+        """O pagamento válido anotado por último — o que quitou, se a dívida está quitada."""
+        return max(
+            (p for p in self.pagamentos if p.vale),
+            key=lambda p: (p.criado_em or INSTANTE_MINIMO, str(p.identificador)),
+            default=None,
+        )
+
     def chave_de_antiguidade(self) -> tuple[date, datetime, str]:
         """Ordem de RN-081: empréstimo, criação, id. Total e estável."""
         return (

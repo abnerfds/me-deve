@@ -23,7 +23,7 @@ from app.esquemas import autenticacao as esquemas
 from app.infra import seguranca, tabelas
 from app.infra.email import Correio, FalhaAoEnviar
 from app.infra.play import CompraEncerrada, CompraInvalida, VerificadorDePlay, rotulo_do_token
-from app.servicos import exportacao, journal
+from app.servicos import acompanhamento, exportacao, journal
 
 _log = logging.getLogger(__name__)
 
@@ -92,6 +92,7 @@ def montar_perfil(
         em_carencia=pro and em_carencia,
         assinatura_cancelada=pro and cancelada,
         relatorios_no_mes=relatorios_no_mes,
+        email_confirmado=usuario.email_confirmado_em is not None,
     )
 
 
@@ -345,6 +346,22 @@ async def sair(sessao: AsyncSession, sessao_id: uuid.UUID, agora: datetime) -> N
     await sessao.flush()
 
 
+async def sair_pelo_token(sessao: AsyncSession, token: str, agora: datetime) -> None:
+    """`9b` na web (RN-106) — a sessão é achada pelo cookie, não pelo token de acesso.
+
+    Assim sair funciona mesmo com o acesso vencido, que é o normal de uma aba esquecida aberta.
+    """
+    await sessao.execute(
+        update(tabelas.Sessao)
+        .where(
+            tabelas.Sessao.token_hash == seguranca.resumir_token(token),
+            tabelas.Sessao.revogada_em.is_(None),
+        )
+        .values(revogada_em=agora)
+    )
+    await sessao.flush()
+
+
 async def _cancelar_renovacao(viva: tabelas.Assinatura, verificador: VerificadorDePlay) -> None:
     """RN-093 — cancela, ou confirma com o Google que não há o que cancelar."""
     try:
@@ -409,6 +426,8 @@ async def excluir_conta(
     )
     for viva in vivas:
         await _cancelar_renovacao(viva, verificador)
+    # RN-196 — o acompanhamento acaba dos dois lados, com o aviso e a lembrança de cada um.
+    await acompanhamento.antes_de_excluir_conta(sessao, usuario, agora)
     await sessao.execute(delete(tabelas.Usuario).where(tabelas.Usuario.id == usuario.id))
     await sessao.flush()
 

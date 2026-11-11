@@ -10,9 +10,9 @@ import unicodedata
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import delete
+from sqlalchemy import ColumnElement, delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,10 +20,10 @@ from app.configuracoes import Configuracoes
 from app.dominio import dinheiro, modelos, ordenacao, rateio, validacoes
 from app.dominio.erros import ErroDeRegra, NaoEncontrado
 from app.dominio.modelos import Devedor, StatusDivida
-from app.dominio.relogio import Relogio
+from app.dominio.relogio import INSTANTE_MINIMO, Relogio
 from app.esquemas import devedores as esquemas
 from app.infra import repositorio, tabelas
-from app.servicos import apresentacao, journal
+from app.servicos import acompanhamento, apresentacao, journal
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,9 +119,10 @@ async def listar(
 
 
 async def listar_quitados(
-    sessao: AsyncSession, usuario_id: uuid.UUID, hoje: date
+    sessao: AsyncSession, usuario_id: uuid.UUID, relogio: Relogio, configuracoes: Configuracoes
 ) -> esquemas.ListaDeQuitados:
     """`27e` — quem já acertou, fora da lista principal, com o total que a lista resume."""
+    hoje = relogio.hoje()
     todos = await repositorio.carregar_devedores(sessao, usuario_id)
     quitados = ordenacao.ordenar_quitados(todos)
     devedores = [apresentacao.devedor_na_lista(d, hoje) for d in quitados]
@@ -133,6 +134,9 @@ async def listar_quitados(
         total_pago_centavos=total_pago,
         total_pago_formatado=dinheiro.formatar_reais(total_pago),
         quantidade_de_dividas=sum(len(d.dividas) for d in quitados),
+        quitacoes_recentes=await _quitacoes_nos_quitados(
+            sessao, usuario_id, quitados, relogio, configuracoes
+        ),
         # A quitação mais antiga de **todas** — e não a mais antiga por pessoa: quem tem duas
         # dívidas acertadas em meses diferentes só aparece pela última, e o "desde abril" do topo
         # nascia dizendo agosto.
@@ -149,11 +153,98 @@ async def listar_quitados(
 
 
 async def detalhar(
-    sessao: AsyncSession, usuario_id: uuid.UUID, devedor_id: uuid.UUID, hoje: date
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    devedor_id: uuid.UUID,
+    relogio: Relogio,
+    configuracoes: Configuracoes,
 ) -> esquemas.DetalheDoDevedor:
-    """`1h` com uma dívida, `7b` com duas ou mais."""
+    """`1h` com uma dívida, `7b` com duas ou mais — e o "Desfazer" de cada linha (`52c`)."""
     devedor = await repositorio.carregar_devedor(sessao, usuario_id, devedor_id)
-    return apresentacao.detalhe_do_devedor(devedor, hoje)
+    desfaziveis = await journal.desfaziveis_por_pagamento(
+        sessao, usuario_id, relogio.agora(), configuracoes
+    )
+    quitacoes = await journal.quitacoes_desfaziveis(
+        sessao, usuario_id, relogio.agora(), configuracoes
+    )
+    return apresentacao.detalhe_do_devedor(
+        devedor,
+        relogio.hoje(),
+        desfaziveis,
+        _quitacao_recente(devedor, quitacoes),
+        await journal.pagamentos_de_quitacao(sessao, usuario_id),
+    )
+
+
+async def _quitacoes_nos_quitados(
+    sessao: AsyncSession,
+    usuario_id: uuid.UUID,
+    quitados: Sequence[Devedor],
+    relogio: Relogio,
+    configuracoes: Configuracoes,
+) -> list[esquemas.QuitacaoNosQuitados]:
+    """`52k` — a quitação mais nova de cada pessoa em Quitados, se foi ela que a fez entrar."""
+    quitacoes = await journal.quitacoes_desfaziveis(
+        sessao, usuario_id, relogio.agora(), configuracoes
+    )
+    cartoes: list[esquemas.QuitacaoNosQuitados] = []
+    for devedor in quitados:
+        recente = _quitacao_recente(devedor, quitacoes)
+        # Só a quitação que pôs a pessoa aqui: a que deixou alguma em aberto não pôs, e nem a que
+        # veio antes de outro pagamento — quem saiu (dívida nova) e voltou por um pagamento
+        # comum entrou por ele, e não ganha cartão de desfazer a quitação.
+        if recente is None or recente.abertas_depois or not _foi_a_ultima(devedor, recente):
+            continue
+        cartoes.append(
+            esquemas.QuitacaoNosQuitados(
+                journal_id=recente.journal_id,
+                expira_em=recente.expira_em,
+                devedor_id=str(devedor.identificador),
+            )
+        )
+    return cartoes
+
+
+def _foi_a_ultima(devedor: Devedor, quitacao: esquemas.QuitacaoDesfazivel) -> bool:
+    """Nenhum pagamento da pessoa foi anotado depois dos desta quitação."""
+
+    def momentos(so_dela: bool) -> list[datetime]:
+        return [
+            p.criado_em or INSTANTE_MINIMO
+            for d in devedor.dividas
+            if not so_dela or str(d.identificador) in quitacao.dividas
+            for p in d.pagamentos
+            if p.vale
+        ]
+
+    return max(momentos(so_dela=False)) <= max(momentos(so_dela=True))
+
+
+def _quitacao_recente(
+    devedor: Devedor, quitacoes: Sequence[journal.QuitacaoNoJournal]
+) -> esquemas.QuitacaoDesfazivel | None:
+    """`52h` — a quitação mais nova desta pessoa que ainda pode ser desfeita."""
+    da_divida = {
+        str(p.identificador): (divida, p)
+        for divida in devedor.dividas
+        for p in divida.pagamentos
+        if p.vale
+    }
+    for quitacao in quitacoes:
+        achados = [da_divida[p] for p in quitacao.pagamentos if p in da_divida]
+        # Só a quitação que ainda vale: se uma dívida dela voltou a dever, ou voltou e foi
+        # quitada de novo por outro pagamento, o cartão desfaria o que não é mais dela.
+        if not achados or not all(apresentacao.quitou(d, p) for d, p in achados):
+            continue
+        valor = sum(p.valor_centavos for _, p in achados)
+        return esquemas.QuitacaoDesfazivel(
+            journal_id=str(quitacao.journal_id),
+            expira_em=quitacao.expira_em,
+            valor_formatado=dinheiro.formatar_reais(valor),
+            dividas=[str(divida.identificador) for divida, _ in achados],
+            abertas_depois=quitacao.abertas_depois,
+        )
+    return None
 
 
 async def criar_divida(
@@ -282,6 +373,14 @@ async def editar_divida(
             sessao, usuario_id, para_quem, travar=True
         )
         linha.devedor_id = destino.id
+        # RN-200 — levada para outra pessoa, a dívida leva os pagamentos, e o desfazer deles
+        # (a quitação, sobretudo) passaria a mexer nas duas pessoas de uma vez.
+        await journal.encerrar_por_pagamentos(
+            sessao,
+            usuario_id,
+            await _pagamentos_de(sessao, tabelas.Divida.id == linha.id),
+            relogio.agora(),
+        )
 
     linha.valor_centavos = valor
     linha.emprestado_em = emprestado_em
@@ -289,11 +388,16 @@ async def editar_divida(
     linha.descricao = descricao
 
     if linha_do_pagamento is not None and pedido.pagamento is not None:
+        antes = (linha_do_pagamento.valor_centavos, linha_do_pagamento.pago_em)
         if pedido.pagamento.valor_centavos is not None:
             linha_do_pagamento.valor_centavos = pedido.pagamento.valor_centavos
         if pedido.pagamento.pago_em is not None:
             validacoes.exigir_data_de_pagamento(pedido.pagamento.pago_em, atual, hoje)
             linha_do_pagamento.pago_em = pedido.pagamento.pago_em
+        if antes != (linha_do_pagamento.valor_centavos, linha_do_pagamento.pago_em):
+            await journal.encerrar_por_pagamento(
+                sessao, usuario_id, linha_do_pagamento.id, relogio.agora()
+            )
 
     await sessao.flush()
 
@@ -322,6 +426,12 @@ async def editar_divida(
     if mudou_de_pessoa:
         origem = await repositorio.carregar_devedor(sessao, usuario_id, devedor_antes)
         if not origem.dividas:
+            # RN-196 — sair da lista assim também acaba o acompanhamento, com a faixa de `50g`.
+            await acompanhamento.antes_de_apagar_devedor(
+                sessao,
+                usuario_id,
+                await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_antes),
+            )
             await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == devedor_antes))
             await sessao.flush()
 
@@ -407,6 +517,8 @@ async def editar_pagamento(
     validacoes.exigir_novo_valor_do_pagamento(divida, linha.id, valor)
     validacoes.exigir_data_de_pagamento(pago_em, divida, hoje)
 
+    if (valor, pago_em) != (linha.valor_centavos, linha.pago_em):
+        await journal.encerrar_por_pagamento(sessao, usuario_id, linha.id, relogio.agora())
     linha.valor_centavos = valor
     linha.pago_em = pago_em
     await sessao.flush()
@@ -427,6 +539,9 @@ async def apagar_pagamento(
     da_divida = await repositorio.buscar_linha_da_divida(sessao, usuario_id, linha.divida_id)
     await repositorio.buscar_linha_do_devedor(sessao, usuario_id, da_divida.devedor_id, travar=True)
 
+    # RN-200 — sem o pagamento, o desfazer dele não tem o que desfazer: respondia 204 sem mudar
+    # nada, e o app dizia "Pagamento desfeito".
+    await journal.encerrar_por_pagamento(sessao, usuario_id, linha.id, relogio.agora())
     await sessao.execute(delete(tabelas.Pagamento).where(tabelas.Pagamento.id == linha.id))
     await sessao.flush()
 
@@ -437,8 +552,24 @@ async def apagar_pagamento(
 async def apagar_divida(sessao: AsyncSession, usuario_id: uuid.UUID, divida_id: uuid.UUID) -> None:
     """RN-123 — sem volta; a confirmação de `4c` acontece no app antes de chegar aqui."""
     linha = await repositorio.buscar_linha_da_divida(sessao, usuario_id, divida_id)
+    # RN-200 — o desfazer de um pagamento dela (o "Desfazer" do Téo dura 5 minutos) responderia
+    # 204 sem mudar nada, e o app diria que desfez.
+    await journal.encerrar_por_pagamentos(
+        sessao, usuario_id, await _pagamentos_de(sessao, tabelas.Divida.id == linha.id)
+    )
     await sessao.execute(delete(tabelas.Divida).where(tabelas.Divida.id == linha.id))
     await sessao.flush()
+
+
+async def _pagamentos_de(sessao: AsyncSession, filtro: ColumnElement[bool]) -> list[uuid.UUID]:
+    """Os ids dos pagamentos das dívidas que o filtro escolhe."""
+    return list(
+        await sessao.scalars(
+            select(tabelas.Pagamento.id)
+            .join(tabelas.Divida, tabelas.Divida.id == tabelas.Pagamento.divida_id)
+            .where(filtro)
+        )
+    )
 
 
 async def apagar_devedor(
@@ -446,6 +577,11 @@ async def apagar_devedor(
 ) -> None:
     """Apaga a pessoa e tudo dela. RN-123."""
     linha = await repositorio.buscar_linha_do_devedor(sessao, usuario_id, devedor_id)
+    # RN-196 — quem acompanhava fica sabendo, se esta era a última pessoa ligada a ele.
+    await acompanhamento.antes_de_apagar_devedor(sessao, usuario_id, linha)
+    await journal.encerrar_por_pagamentos(
+        sessao, usuario_id, await _pagamentos_de(sessao, tabelas.Divida.devedor_id == linha.id)
+    )
     await sessao.execute(delete(tabelas.Devedor).where(tabelas.Devedor.id == linha.id))
     await sessao.flush()
 
@@ -569,7 +705,8 @@ async def quitar(
         sessao,
         usuario_id,
         journal.TipoDeAcao.QUITACAO,
-        {"pagamentos": criados},
+        # `52l` — o resultado da ação vai junto: quantas ela deixou em aberto.
+        {"pagamentos": criados, "abertas_depois": len(devedor.dividas_abertas()) - len(alvos)},
         relogio.agora(),
     )
 

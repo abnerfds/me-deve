@@ -16,6 +16,7 @@ import binascii
 from datetime import date, datetime
 
 from app.dominio.modelos import Devedor, StatusDivida
+from app.dominio.relogio import INSTANTE_MINIMO
 
 #: Tamanho da página da lista (RN-072).
 TAMANHO_DA_PAGINA = 30
@@ -94,10 +95,19 @@ def ordenar_quitados(devedores: tuple[Devedor, ...]) -> tuple[Devedor, ...]:
     return tuple(
         sorted(
             quitados,
-            key=lambda d: (d.quitado_em or date.min, str(d.identificador)),
+            # `52k` — no mesmo dia, quem quitou por último vem primeiro: o cartão com o
+            # "Desfazer quitação" fica no topo do mês.
+            key=lambda d: (d.quitado_em or date.min, _ultima_anotacao(d), str(d.identificador)),
             reverse=True,
         )
     )
+
+
+def _ultima_anotacao(devedor: Devedor) -> datetime:
+    momentos = [
+        p.criado_em for d in devedor.dividas for p in d.pagamentos if p.vale and p.criado_em
+    ]
+    return max(momentos, default=INSTANTE_MINIMO)
 
 
 def paginar(

@@ -84,7 +84,7 @@ known-first-party = ["app", "tests"]
 "tests/*" = ["S101"]
 "app/migrations/*" = ["N999", "E501"]
 # O e-mail como saiu do Claude Design: as linhas são do HTML, não do Python.
-"app/infra/modelo_de_redefinicao.py" = ["E501"]
+"app/infra/modelo_de_*.py" = ["E501"]
 # Os gates da raiz são programas de linha de comando: a saída padrão é a interface deles.
 "**/scripts/*.py" = ["T201"]
 

@@ -16,6 +16,7 @@ class ListaDeQuitados {
     this.desde,
     this.devedores = const [],
     required this.quantidadeDeDividas,
+    this.quitacoesRecentes = const [],
     required this.totalPagoCentavos,
     required this.totalPagoFormatado,
   });
@@ -26,6 +27,8 @@ class ListaDeQuitados {
 
   int quantidadeDeDividas;
 
+  List<QuitacaoNosQuitados> quitacoesRecentes;
+
   int totalPagoCentavos;
 
   String totalPagoFormatado;
@@ -35,6 +38,7 @@ class ListaDeQuitados {
     other.desde == desde &&
     _deepEquality.equals(other.devedores, devedores) &&
     other.quantidadeDeDividas == quantidadeDeDividas &&
+    _deepEquality.equals(other.quitacoesRecentes, quitacoesRecentes) &&
     other.totalPagoCentavos == totalPagoCentavos &&
     other.totalPagoFormatado == totalPagoFormatado;
 
@@ -44,11 +48,12 @@ class ListaDeQuitados {
     (desde == null ? 0 : desde!.hashCode) +
     (devedores.hashCode) +
     (quantidadeDeDividas.hashCode) +
+    (quitacoesRecentes.hashCode) +
     (totalPagoCentavos.hashCode) +
     (totalPagoFormatado.hashCode);
 
   @override
-  String toString() => 'ListaDeQuitados[desde=$desde, devedores=$devedores, quantidadeDeDividas=$quantidadeDeDividas, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
+  String toString() => 'ListaDeQuitados[desde=$desde, devedores=$devedores, quantidadeDeDividas=$quantidadeDeDividas, quitacoesRecentes=$quitacoesRecentes, totalPagoCentavos=$totalPagoCentavos, totalPagoFormatado=$totalPagoFormatado]';
 
   Map<String, dynamic> toJson() {
     final json = <String, dynamic>{};
@@ -59,6 +64,7 @@ class ListaDeQuitados {
     }
       json[r'devedores'] = this.devedores;
       json[r'quantidade_de_dividas'] = this.quantidadeDeDividas;
+      json[r'quitacoes_recentes'] = this.quitacoesRecentes;
       json[r'total_pago_centavos'] = this.totalPagoCentavos;
       json[r'total_pago_formatado'] = this.totalPagoFormatado;
     return json;
@@ -90,6 +96,7 @@ class ListaDeQuitados {
         desde: mapDateTime(json, r'desde', r''),
         devedores: DevedorNaLista.listFromJson(json[r'devedores']),
         quantidadeDeDividas: mapValueOfType<int>(json, r'quantidade_de_dividas')!,
+        quitacoesRecentes: QuitacaoNosQuitados.listFromJson(json[r'quitacoes_recentes']),
         totalPagoCentavos: mapValueOfType<int>(json, r'total_pago_centavos')!,
         totalPagoFormatado: mapValueOfType<String>(json, r'total_pago_formatado')!,
       );

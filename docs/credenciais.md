@@ -96,6 +96,7 @@ O arquivo nunca entra no repositório. O de produção mora no secret `ENV_PRODU
 | `COMANDOS_DO_TEO_PRO_POR_DIA` | `100` | o teto diário do Téo para quem assina (RN-153) | não |
 | `RTDN_AUDIENCIA` | vazio | os avisos do Play na hora — reembolso corta o Pro (RN-154) | não; vazio, a reconferência por vencimento segue valendo |
 | `RTDN_CONTA` | vazio | idem: a conta de serviço da assinatura do Pub/Sub | idem |
+| `ASSETLINKS_SHA256` | as 3 digitais da chave de assinatura do Play, separadas por vírgula (Console → Protected with Play → App signing → "Copy all certificate fingerprints", SHA-256) | o link do convite abrir o app direto (App Link, `49a`) | sim antes de publicar a versão com o convite: no Android 11 ou anterior a verificação só roda na instalação, e quem instalar com a lista vazia fica sem App Link até a próxima atualização. Vazia, o link abre a página `/convite` |
 | `BACKUP_SENHA` | vazio | criptografa o backup que vai para fora da VM | sim, com o bucket — **e no cofre**: sem ela, nenhum backup abre |
 | `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`, `R2_BACKUP_ENDPOINT`, `R2_BACKUP_BUCKET` | vazio | a cópia do backup no Cloudflare R2 (`lancamento.md` §4) | sem elas, só a cópia local; com parte delas, o backup da noite dá erro |
 

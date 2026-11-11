@@ -123,4 +123,56 @@ void main() {
     await tester.pumpAndSettle();
     expect(Avisos.reserva.value, 100);
   });
+
+  testWidgets('aviso para um Overlay que já saiu da tela não lança', (tester) async {
+    // Sair da conta refaz o `MaterialApp`: o "Desfazer" que estava no ar avisava num `Overlay`
+    // descartado, e a exceção subia de dentro de um `unawaited`.
+    await tester.pumpWidget(const MaterialApp(home: _ComRodape()));
+    final overlay = tester.state<OverlayState>(find.byType(Overlay).first);
+    await tester.pumpWidget(const SizedBox());
+
+    const Avisos().mostrarNo(overlay, 'Desfeito');
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    // E com o `Overlay` vivo, o aviso aparece.
+    await tester.pumpWidget(const MaterialApp(home: _ComRodape()));
+    const Avisos().mostrarNo(tester.state<OverlayState>(find.byType(Overlay).first), 'Desfeito');
+    await tester.pump();
+    expect(find.text('Desfeito'), findsOneWidget);
+    const Avisos().esconder();
+  });
+
+  testWidgets('`52b` — o tempo do toast para com o app coberto e recomeça cheio na volta', (
+    tester,
+  ) async {
+    var fechou = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ToastDoTeo(
+            mensagem: 'Pagamento de R\$ 100,00 anotado',
+            rotuloDaAcao: 'Desfazer',
+            aoTocarNaAcao: () {},
+            aoFechar: () => fechou++,
+          ),
+        ),
+      ),
+    );
+
+    // Um anúncio cobre o app por 20 segundos: o toast não conta esse tempo.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(const Duration(seconds: 20));
+    expect(fechou, 0);
+
+    // De volta, os 6 segundos recomeçam inteiros.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 5));
+    expect(fechou, 0);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(fechou, 1);
+  });
 }

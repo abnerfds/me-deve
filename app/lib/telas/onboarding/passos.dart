@@ -13,12 +13,16 @@ class TelaNome extends StatefulWidget {
     required this.valorInicial,
     required this.aoContinuar,
     required this.aoEntrar,
+    this.faixa,
     super.key,
   });
 
   final String valorInicial;
   final ValueChanged<String> aoContinuar;
   final VoidCallback aoEntrar;
+
+  /// `49c` — o convite esperando. Com ele, a frase avisa que o nome aparece para quem convidou.
+  final Widget? faixa;
 
   @override
   State<TelaNome> createState() => _TelaNomeState();
@@ -59,9 +63,14 @@ class _TelaNomeState extends State<TelaNome> {
   @override
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
-      passo: 2,
+      // `49c` — vindo do convite não há boas-vindas: o nome é o passo 1 de 3.
+      passo: widget.faixa == null ? 2 : 1,
+      totalDePassos: widget.faixa == null ? 4 : 3,
+      faixa: widget.faixa,
       titulo: 'Como podemos te chamar?',
-      subtitulo: 'É assim que o app e o Téo vão falar com você.',
+      subtitulo: widget.faixa == null
+          ? 'É assim que o app e o Téo vão falar com você.'
+          : 'É assim que o app e o Téo vão falar com você. Quem te convidou também vê esse nome.',
       campos: [
         CampoDeOnboarding(
           controlador: _controlador,
@@ -120,10 +129,13 @@ class _TelaNomeState extends State<TelaNome> {
 
 /// `8a` — Onboarding 3 de 4: e-mail.
 class TelaEmail extends StatefulWidget {
-  const TelaEmail({required this.valorInicial, required this.aoContinuar, super.key});
+  const TelaEmail({required this.valorInicial, required this.aoContinuar, this.faixa, super.key});
 
   final String valorInicial;
   final ValueChanged<String> aoContinuar;
+
+  /// `49c`.
+  final Widget? faixa;
 
   @override
   State<TelaEmail> createState() => _TelaEmailState();
@@ -163,7 +175,10 @@ class _TelaEmailState extends State<TelaEmail> {
   @override
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
-      passo: 3,
+      // `49e`.
+      passo: widget.faixa == null ? 3 : 2,
+      totalDePassos: widget.faixa == null ? 4 : 3,
+      faixa: widget.faixa,
       titulo: 'E o seu e-mail?',
       subtitulo: 'Suas dívidas ficam salvas na nuvem — trocou de celular, está tudo lá.',
       campos: [
@@ -189,8 +204,12 @@ class TelaSenha extends StatefulWidget {
     required this.aoIrParaEntrar,
     this.erroDoServidor,
     this.enviando = false,
+    this.faixa,
     super.key,
   });
+
+  /// `49c`.
+  final Widget? faixa;
 
   /// Chamado com a senha já validada localmente; o backend revalida (RN-004).
   final ValueChanged<String> aoCriarConta;
@@ -242,7 +261,10 @@ class _TelaSenhaState extends State<TelaSenha> {
   @override
   Widget build(BuildContext context) {
     return MolduraDeOnboarding(
-      passo: 4,
+      // `49f`.
+      passo: widget.faixa == null ? 4 : 3,
+      totalDePassos: widget.faixa == null ? 4 : 3,
+      faixa: widget.faixa,
       titulo: 'Crie uma senha',
       subtitulo: 'Pelo menos 8 caracteres. Só você acessa suas dívidas.',
       campos: [

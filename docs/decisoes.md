@@ -652,3 +652,12 @@ no mesmo lugar. Como o resto do cartão de `27a` foi seguido à risca — o valo
 a escada, os quatro estados —, essa é a única medida em que os dois desenhos se contradizem, e o
 app ficou no 17 dos dois artboards mais antigos, que também é o tamanho de nome que `27b` usa no
 detalhe. Um ponto, e é decisão de quem desenha.
+
+## O trilho da barra do `50b` fica no divisor, e o desenho pede `#FCE8E6` com atraso
+
+A nota do `50b` (versão `1794357892-9292`) pede o trilho da barra de cada dívida em `#FCE8E6`
+quando ela atrasa, "como no `7b`". O app pinta o trilho sempre com o divisor desde o `c0a926d`,
+porque `27a` e `27b` o desenham assim também nos cartões atrasados, e o vermelho lia como "parte
+da dívida já venceu", que a barra não mede. O `50b` usa o mesmo cartão do `7b` do app, então
+segue a mesma regra. Trocar só aqui deixaria os dois detalhes diferentes. Se o desenho quiser o
+trilho vermelho, a mudança vale para todos os cartões de uma vez.

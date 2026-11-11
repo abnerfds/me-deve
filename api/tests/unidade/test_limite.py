@@ -93,14 +93,24 @@ def test_a_poda_nao_descarta_contagem_que_ainda_vale() -> None:
     assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 10.0) is False
 
 
-def test_esquecer_zera_a_chave() -> None:
+def test_perdoar_tira_so_as_tentativas_contra_o_alvo() -> None:
+    """RN-165 — acertar a própria senha não apaga os chutes contra a senha de outra pessoa."""
     limitador = Limitador()
-    for _ in range(3):
-        limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0)
+    limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0, "marina@gmail.com")
+    limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0, "bob@gmail.com")
+    limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0, "bob@gmail.com")
     assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is False
 
-    limitador.esquecer("login|1.2.3.4")
+    limitador.perdoar("login|1.2.3.4", "bob@gmail.com")
     assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is True
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is True
+    assert limitador.permitir("login|1.2.3.4", TRES_POR_MINUTO, 0.0) is False
+
+
+def test_perdoar_chave_que_nao_existe_nao_faz_nada() -> None:
+    limitador = Limitador()
+    limitador.perdoar("login|1.2.3.4", "bob@gmail.com")
+    assert limitador.quantas_chaves() == 0
 
 
 def test_a_memoria_tem_teto_mesmo_com_as_chaves_todas_vivas() -> None:

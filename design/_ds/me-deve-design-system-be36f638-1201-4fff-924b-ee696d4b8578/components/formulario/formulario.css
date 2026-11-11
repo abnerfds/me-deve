@@ -1,0 +1,61 @@
+/* components/formulario — campos de `27d`/`1g`/`11d`, onboarding `1c`/`8c`. */
+.md-campo{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.md-rotulo-de-campo{display:block;font:var(--tipo-rotulo-de-campo);color:var(--cor-texto-secundario);margin-bottom:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.md-rotulo-de-campo--editar{font-size:13px;margin-bottom:8px}
+.md-moldura{background:var(--cor-superficie);border:var(--borda-campo-repouso) solid var(--cor-borda);transition:border-color var(--tempo-hover),box-shadow var(--tempo-hover);min-width:0}
+.md-moldura--foco{border-color:var(--cor-acao);box-shadow:inset 0 0 0 .5px var(--cor-acao)}
+.md-moldura--erro,.md-moldura--erro.md-moldura--foco{border-color:var(--cor-erro);box-shadow:inset 0 0 0 .5px var(--cor-erro)}
+.md-moldura--destrutivo{border-color:var(--cor-destrutiva);box-shadow:inset 0 0 0 .5px var(--cor-destrutiva)}
+.md-moldura--desabilitada{border-color:var(--cor-divisor);color:var(--cor-dica)}
+.md-moldura:hover:not(.md-moldura--foco):not(.md-moldura--erro):not(.md-moldura--desabilitada){border-color:var(--cor-texto-secundario)}
+.md-campo__linha{display:flex;align-items:center;gap:8px;min-width:0}
+.md-campo__entrada{flex:1;min-width:0;width:100%;border:0;outline:none;background:transparent;padding:0;margin:0;color:var(--cor-texto);font:var(--tipo-valor-de-campo);caret-color:var(--cor-acao);resize:none;font-feature-settings:"tnum" 1}
+.md-campo__entrada::placeholder{color:var(--cor-dica);font-weight:400}
+.md-campo__entrada--compacto{font:400 15px/1.5 var(--fonte-ui)}
+.md-campo__entrada--editar{font:600 17px/1.3 var(--fonte-ui)}
+.md-campo__entrada--destacado{font-weight:600}
+.md-campo__entrada--onboarding{font:var(--tipo-campo-de-onboarding)}.md-campo__entrada--onboarding::placeholder{font-weight:600}
+.md-campo__entrada--login{font:600 17px/1.3 var(--fonte-ui)}.md-campo__entrada--login::placeholder{font-weight:600}
+.md-campo__entrada:disabled{color:var(--cor-dica)}
+.md-campo__com-acao{display:flex;align-items:flex-start;gap:10px}.md-campo__com-acao .md-campo__moldura{flex:1;min-width:0}
+.md-erro-de-campo{font:var(--tipo-erro-de-campo);color:var(--cor-erro);margin-top:8px;padding-left:4px}
+.md-erro-de-campo__saida{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;border-radius:4px}
+.md-erro-de-campo__saida:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+/* ---- CampoDeDinheiro ---- */
+.md-dinheiro__pilha{position:relative;display:flex;align-items:center;min-height:32px}
+.md-dinheiro__valor{font:var(--tipo-dinheiro-nova-divida);letter-spacing:var(--espaco-letras-grande);color:var(--cor-texto);white-space:nowrap;font-feature-settings:"tnum" 1}
+.md-dinheiro__valor--digitado{font:var(--tipo-valor-digitado);letter-spacing:0}
+.md-dinheiro__valor--editar{font:800 24px/1.3 var(--fonte-ui)}
+.md-dinheiro__valor--linha{font:800 16px/1.3 var(--fonte-ui);letter-spacing:0}
+.md-dinheiro__valor--sheet{font:var(--tipo-valor-do-sheet);letter-spacing:0}
+.md-dinheiro--sheet .md-dinheiro__pilha{justify-content:center}.md-dinheiro--sheet .md-dinheiro__entrada{text-align:center}
+.md-dinheiro__valor--sheet .md-dinheiro__centavos{font-size:1em;font-weight:600;color:var(--cor-dica)}
+.md-dinheiro__centavos{font-size:.6em;color:var(--cor-texto-secundario)}
+.md-dinheiro__valor--digitado .md-dinheiro__centavos,.md-dinheiro__valor--linha .md-dinheiro__centavos{font-size:1em;font-weight:600;color:var(--cor-dica)}
+.md-dinheiro__centavos--inteiros{font-size:1em;color:inherit}
+.md-dinheiro__entrada{position:absolute;inset:0;width:100%;height:100%;min-height:var(--alvo-minimo);top:50%;transform:translateY(-50%);opacity:0;border:0;padding:0;margin:0;font:inherit;caret-color:transparent;cursor:text}
+/* ---- CampoDeData ---- */
+.md-data__pilha{position:relative}
+.md-data__botao{display:block;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:var(--raio-campo)}
+.md-data__botao:focus-visible{outline:none}.md-data__botao:focus-visible .md-moldura{box-shadow:var(--anel-de-foco)}
+.md-data__botao:disabled{cursor:default}
+.md-data__moldura{min-height:var(--altura-campo-de-data);display:flex;align-items:center}
+.md-data__texto{display:block;font:var(--tipo-data-de-campo);color:var(--cor-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-feature-settings:"tnum" 1}
+.md-data__texto--vazio{color:var(--cor-texto-secundario);font-weight:600}
+.md-data__texto--editar{font:600 17px/1.3 var(--fonte-ui)}
+.md-data__texto--linha{font:600 14px/1.3 var(--fonte-ui)}
+.md-data__limpar{position:absolute;right:0;top:50%;transform:translateY(-50%);width:var(--alvo-minimo);height:var(--alvo-minimo);display:grid;place-items:center;border:0;background:transparent;border-radius:50%;cursor:pointer;color:var(--cor-texto-secundario)}
+.md-data__limpar:hover{background:var(--cor-hover-superficie)}
+.md-data__limpar:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+/* ---- BotaoDeContatos ---- */
+.md-botao-de-contatos{width:72px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:var(--raio-campo);background:var(--cor-container-verde);color:var(--cor-acao);font:800 12px/1.3 var(--fonte-ui);cursor:pointer;transition:background-color var(--tempo-hover)}
+.md-botao-de-contatos:hover{background:color-mix(in srgb,var(--cor-container-verde) 80%,var(--cor-acao))}
+.md-botao-de-contatos:focus-visible{outline:none;box-shadow:var(--anel-de-foco)}
+/* ---- AvisoAmbar ---- */
+.md-aviso-ambar{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:var(--raio-campo);background:var(--cor-container-aviso);color:var(--cor-texto)}
+.md-aviso-ambar__losango{flex:none;width:10px;height:10px;border-radius:2px;background:var(--cor-aviso);transform:rotate(45deg)}
+.md-aviso-ambar__texto{font:var(--tipo-aviso-ambar)}.md-aviso-ambar__texto b{font-weight:700}
+/* ---- PreviaDaDivida ---- */
+.md-previa{padding:14px 16px;border-radius:var(--raio-campo);background:var(--cor-superficie)}
+.md-previa__rotulo{font:var(--tipo-rotulo-do-grupo);letter-spacing:var(--espaco-letras-rotulo);color:var(--cor-texto-secundario)}
+.md-previa__frase{margin:3px 0 0;font:400 15px/1.5 var(--fonte-ui);color:var(--cor-texto-secundario)}.md-previa__frase b{color:var(--cor-texto);font-weight:700}

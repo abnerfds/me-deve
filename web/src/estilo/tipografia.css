@@ -1,0 +1,81 @@
+/* Me Deve — tipografia. Figtree em cinco pesos (400/500/600/700/800), transcrita de app/lib/design/tipografia.dart.
+   Escala: 12 · 13 · 14 · 15 · 16 · 17 · 18 · 20 · 22 · 24 · 26 · 30 · 34 · 38 · 44. Nada abaixo de 12px.
+   Papéis: 34–44 números-herói · 30 títulos de onboarding/manchete · 20–22 títulos de tela · 24–26 valor digitado ·
+   17 botões e valores de campo · 15–16 corpo · 13–14 apoio e rótulos · 12 mínimo absoluto.
+   Pesos: 400 corpo longo · 500 raro (apoio sobre verde) · 600 corpo forte · 700 botões e rótulos · 800 títulos e números.
+   Entrelinha padrão 1.3; onde o desenho mede a caixa, ela manda (ex.: 14/12 nas linhas de 12px).
+   letter-spacing 0 por padrão (o Material empurraria 0.3); -1px nos números de 34px+, -0.5px nos de 18–30px, +0.4/0.5px nos rótulos em caixa alta. */
+:root{
+  --fonte-ui:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;/* @kind font */
+  --fonte-numeros:var(--fonte-ui);/* @kind font */
+  --numeros-tabulares:"tnum" 1;/* @kind other */            /* todo dinheiro é tabular — sem isso o valor "dança" */
+
+  --tam-12:12px;--tam-13:13px;--tam-14:14px;--tam-15:15px;--tam-16:16px;--tam-17:17px;--tam-18:18px;--tam-20:20px;--tam-22:22px;--tam-24:24px;--tam-26:26px;--tam-30:30px;--tam-34:34px;--tam-38:38px;--tam-40:40px;--tam-44:44px;
+  --peso-400:400;/* @kind font */--peso-500:500;/* @kind font */--peso-600:600;/* @kind font */--peso-700:700;/* @kind font */--peso-800:800;/* @kind font */
+  --linha-base:1.3;/* @kind other */--linha-corpo:1.45;/* @kind other */--linha-longa:1.5;/* @kind other */--linha-heroi:1.1;/* @kind other */--linha-justa:1.05;/* @kind other */
+  --espaco-letras-heroi:-1px;/* @kind other */--espaco-letras-grande:-0.5px;/* @kind other */--espaco-letras-marca:-0.5px;/* @kind other */--espaco-letras-rotulo:0.4px;/* @kind other */--espaco-letras-selo:0.5px;/* @kind other */--espaco-letras-regua:0.3px;/* @kind other */
+
+  /* ---- papéis compostos (use com `font: var(--tipo-x)`) ---- */
+  --tipo-heroi:800 38px/1.1 var(--fonte-ui);/* @kind font */              /* total do Início (letter-spacing -1px) */
+  --tipo-heroi-detalhe:800 34px/1.15 var(--fonte-ui);/* @kind font */     /* "Falta receber" (letter-spacing -1px) */
+  --tipo-nome-da-abertura:800 44px/1 var(--fonte-ui);/* @kind font */     /* "Me Deve" no splash (letter-spacing -1px) */
+  --tipo-manchete:800 30px/1.15 var(--fonte-ui);/* @kind font */          /* título do plano Pro e das boas-vindas */
+  --tipo-titulo-onboarding:800 30px/1.2 var(--fonte-ui);/* @kind font */
+  --tipo-valor-do-sheet:800 30px/1.3 var(--fonte-ui);/* @kind font */     /* valor digitado no sheet de pagamento */
+  --tipo-dinheiro-nova-divida:800 26px/1.23 var(--fonte-ui);/* @kind font */ /* letter-spacing -0.5px */
+  --tipo-valor-digitado:800 24px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-preco:800 24px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-titulo-tela:800 22px/1.23 var(--fonte-ui);/* @kind font */       /* "Ajustes", "Editar dívida" */
+  --tipo-titulo-de-estado:800 22px/1.25 var(--fonte-ui);/* @kind font */  /* vazio e erro ilustrados */
+  --tipo-transcricao:700 22px/1.35 var(--fonte-ui);/* @kind font */
+  --tipo-nome-do-devedor:800 21px/1.2 var(--fonte-ui);/* @kind font */    /* nome no detalhe, "Quem me deve" no topo */
+  --tipo-titulo-secao:800 20px/1.2 var(--fonte-ui);/* @kind font */       /* título de sheet e de tela secundária */
+  --tipo-campo-de-onboarding:600 20px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-nome-da-marca:800 19px/1 var(--fonte-ui);/* @kind font */        /* "Me Deve" ao lado do selo (letter-spacing -0.5px) */
+  --tipo-titulo-do-resumo:800 19px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-valor-card:800 18px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-valor-da-linha:600 18px/1.3 var(--fonte-ui);/* @kind font */     /* valor na linha da folha (letter-spacing -0.4px) */
+  --tipo-titulo-do-sheet:800 18px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-inicial-do-avatar:700 18px/1 var(--fonte-ui);/* @kind font */
+  --tipo-botao:700 17px/1.3 var(--fonte-ui);/* @kind font */              /* botão primário e valor de campo */
+  --tipo-botao-forte:800 17px/1.3 var(--fonte-ui);/* @kind font */        /* a ação principal da tela */
+  --tipo-nome-do-card:700 17px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-nome-do-teo:800 17px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-valor-de-campo:700 17px/1.18 var(--fonte-ui);/* @kind font */
+  --tipo-corpo-onboarding:400 17px/1.5 var(--fonte-ui);/* @kind font */
+  --tipo-corpo:400 16px/1.45 var(--fonte-ui);/* @kind font */
+  --tipo-linha-de-ajuste:600 16px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-nome-da-linha:600 16px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-valor-da-divida:800 16px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-botao-whatsapp:700 16px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-botao-do-pro:700 16px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-data-de-campo:700 16px/1.19 var(--fonte-ui);/* @kind font */
+  --tipo-corpo-longo:400 15px/1.5 var(--fonte-ui);/* @kind font */
+  --tipo-botao-secundario:700 15px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-titulo-da-divida:700 15px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-item-de-menu:600 15px/1.2 var(--fonte-ui);/* @kind font */
+  --tipo-balao:400 15px/1.45 var(--fonte-ui);/* @kind font */
+  --tipo-subtitulo-onboarding:400 15px/1.5 var(--fonte-ui);/* @kind font */
+  --tipo-apoio:400 14px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-rotulo-de-campo:700 14px/1.21 var(--fonte-ui);/* @kind font */
+  --tipo-titulo-da-lista:700 14px/1.21 var(--fonte-ui);/* @kind font */   /* "Quem me deve", "Recebi por mês" */
+  --tipo-chip:600 14px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-chip-em-destaque:700 14px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-acao-texto:700 14px/1.3 var(--fonte-ui);/* @kind font */         /* botão de texto, ação de toast */
+  --tipo-rotulo:700 13px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-rotulo-do-total:600 13px/1.15 var(--fonte-ui);/* @kind font */   /* "Ainda tenho a receber" */
+  --tipo-acao-de-linha:700 13px/1.3 var(--fonte-ui);/* @kind font */      /* "Trocar", "Editar", "Remover" */
+  --tipo-chip-da-folha:700 13px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-status:400 13px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-erro-de-campo:700 13px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-aviso-ambar:400 13px/1.45 var(--fonte-ui);/* @kind font */
+  --tipo-minimo:400 12px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-minimo-forte:700 12px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-status-do-card:700 12px/1.17 var(--fonte-ui);/* @kind font */    /* "12 dias de atraso", pílula */
+  --tipo-rotulo-do-grupo:800 12px/1.17 var(--fonte-ui);/* @kind font */   /* "SEUS DADOS", "PAGAMENTOS" (letter-spacing .4px) */
+  --tipo-selo:800 12px/1.3 var(--fonte-ui);/* @kind font */               /* "1º MÊS GRÁTIS" (letter-spacing .5px) */
+  --tipo-aba-ativa:700 12px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-aba-inativa:600 12px/1.3 var(--fonte-ui);/* @kind font */
+  --tipo-apoio-do-cartao:400 12px/1.17 var(--fonte-ui);/* @kind font */
+  --tipo-apoio-do-extrato:600 12px/1.4 var(--fonte-ui);/* @kind font */
+}

@@ -45,6 +45,9 @@ class TelaInicio extends StatefulWidget {
     this.filtro = '',
     this.aoFiltrar,
     this.aoBuscar,
+    this.aoNotificacoes,
+    this.notificacoesNovas = 0,
+    this.troca,
     this.busca = '',
     this.aoLimparBusca,
     super.key,
@@ -56,6 +59,13 @@ class TelaInicio extends StatefulWidget {
 
   /// Abre a busca do topo.
   final VoidCallback? aoBuscar;
+
+  /// `48a` — o sino do topo verde.
+  final VoidCallback? aoNotificacoes;
+  final int notificacoesNovas;
+
+  /// `50a` — a troca "Me devem · Eu devo", no topo verde de todos os estados.
+  final Widget? troca;
 
   /// O que está sendo procurado agora. Com busca ativa, a lista mostra o recorte e uma linha
   /// diz o que está filtrando — senão "nenhum resultado" se lê como "você não tem ninguém".
@@ -218,9 +228,9 @@ class _TelaInicioState extends State<TelaInicio> {
 
   Widget _miolo(BuildContext context, {required bool contaNova}) {
     if (widget.estado == EstadoDoInicio.carregando) {
-      return const Column(
+      return Column(
         children: [
-          TopoVerdeParado(totalFormatado: '', carregando: true),
+          TopoVerdeParado(totalFormatado: '', carregando: true, troca: widget.troca),
           Expanded(child: _Carregando()),
         ],
       );
@@ -228,9 +238,12 @@ class _TelaInicioState extends State<TelaInicio> {
     if (contaNova) {
       return Column(
         children: [
-          const TopoVerdeParado(
+          TopoVerdeParado(
             totalFormatado: 'R\$ 0,00',
             frase: 'Quando alguém te dever, o total aparece aqui.',
+            aoNotificacoes: widget.aoNotificacoes,
+            notificacoesNovas: widget.notificacoesNovas,
+            troca: widget.troca,
           ),
           Expanded(
             child: FolhaVazia(aoAnotar: widget.aoNovaDivida, aoContarProTeo: widget.aoAbrirTeo),
@@ -256,10 +269,17 @@ class _TelaInicioState extends State<TelaInicio> {
         SliverPersistentHeader(
           pinned: true,
           delegate: TopoVerdeDoInicio(
-            medidas: MedidasDoTopoVerde(escala, comPar: par.isNotEmpty),
+            medidas: MedidasDoTopoVerde(
+              escala,
+              comPar: par.isNotEmpty,
+              comTroca: widget.troca != null,
+            ),
             totalFormatado: dados?.totalAbertoFormatado ?? 'R\$ 0,00',
             par: par,
             aoBuscar: widget.aoBuscar,
+            aoNotificacoes: widget.aoNotificacoes,
+            notificacoesNovas: widget.notificacoesNovas,
+            troca: widget.troca,
           ),
         ),
         SliverPersistentHeader(
@@ -274,7 +294,7 @@ class _TelaInicioState extends State<TelaInicio> {
         if (widget.busca.isNotEmpty)
           SliverToBoxAdapter(
             child: _NaFolha(
-              child: _LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
+              child: LinhaDaBusca(termo: widget.busca, aoLimpar: widget.aoLimparBusca),
             ),
           ),
         if (dados != null && widget.filtro.isNotEmpty)
@@ -507,8 +527,8 @@ class _LinhasDoEsqueleto extends StatelessWidget {
 }
 
 /// `27a` — o que a busca está filtrando, com a saída para desfazer.
-class _LinhaDaBusca extends StatelessWidget {
-  const _LinhaDaBusca({required this.termo, required this.aoLimpar});
+class LinhaDaBusca extends StatelessWidget {
+  const LinhaDaBusca({required this.termo, required this.aoLimpar, super.key});
 
   final String termo;
   final VoidCallback? aoLimpar;

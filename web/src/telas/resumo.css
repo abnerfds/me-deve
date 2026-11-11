@@ -1,0 +1,53 @@
+/* Resumo — `data-screen-label="Resumo"` em design/Me Deve Web v2.dc.html. */
+.resumo { display: flex; flex-direction: column; gap: 28px; padding-top: 8px; }
+.resumo__rotulo { font: 600 13px/1.15 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.resumo__total { font: 800 40px/1.05 var(--fonte-ui); letter-spacing: -1.4px; margin-top: 6px; white-space: nowrap; }
+.resumo__total span { font-size: .67em; letter-spacing: -.5px; }
+.resumo__atraso {
+  display: flex; align-items: center; gap: 7px; margin: 4px -8px 0; padding: 10px 8px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--cor-erro); font: 600 13px/1.4 var(--fonte-ui); cursor: pointer; text-align: left;
+}
+.resumo__atraso:hover { background: var(--cor-hover-superficie); }
+.resumo__atraso > span:first-child { width: 6px; height: 6px; border-radius: 50%; background: var(--cor-erro); flex: none; }
+.resumo__colunas {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+}
+.resumo__mes { display: flex; flex-direction: column; min-width: 0; }
+.resumo__chips { display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.resumo__titulo-grafico { margin-top: 18px; font: 700 14px/1.2 var(--fonte-ui); }
+.resumo__barras { display: flex; align-items: flex-end; gap: 10px; height: 150px; margin-top: 14px; border-bottom: 1px solid var(--cor-contorno); }
+.resumo__barras button {
+  flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px;
+  padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+.resumo__valor-da-barra { font: 800 12px/1 var(--fonte-ui); color: var(--cor-acao); white-space: nowrap; }
+.resumo__barra { width: 100%; max-width: 52px; border-radius: 6px 6px 0 0; background: var(--cor-barra-do-mes); }
+.resumo__barra[data-escolhida='true'] { background: var(--cor-acao); }
+.resumo__rotulos { display: flex; gap: 10px; margin-top: 8px; }
+.resumo__rotulos span { flex: 1; text-align: center; font: 600 12px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.resumo__rotulos span[data-escolhido='true'] { font-weight: 800; color: var(--cor-acao); }
+.resumo__rotulo--recebi { margin-top: 26px; }
+.resumo__recebi { font: 800 34px/1.05 var(--fonte-ui); letter-spacing: -1.1px; color: var(--cor-acao); margin-top: 6px; white-space: nowrap; }
+.resumo__recebi span { font-size: .67em; letter-spacing: -.4px; }
+.resumo__rotulo--emprestei { margin-top: 16px; }
+.resumo__emprestei { font: 800 22px/1.1 var(--fonte-ui); letter-spacing: -0.5px; margin-top: 4px; white-space: nowrap; }
+.resumo__emprestei span { font-size: .67em; }
+.resumo__contagem { margin-top: 6px; font: 600 12px/1.4 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.resumo__extrato { border-top: 2px solid var(--cor-contorno); }
+.resumo__cabeca-do-mes { padding: 20px 0 8px; border-bottom: 1px solid var(--cor-contorno); }
+.resumo__cabeca-do-mes div:first-child { font: 700 14px/1.2 var(--fonte-ui); }
+.resumo__cabeca-do-mes div:last-child { font: 600 12px/1.4 var(--fonte-ui); color: var(--cor-texto-secundario); margin-top: 2px; }
+.resumo__movimento {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: 0;
+  border-bottom: 1px solid var(--cor-divisor-da-lista); background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit;
+}
+.resumo__data { width: 52px; flex: none; font: 700 12px/1.3 var(--fonte-ui); color: var(--cor-texto-secundario); }
+.resumo__meio { flex: 1; min-width: 0; }
+.resumo__meio > span:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.resumo__meio > span:first-child > span:first-child { font: 600 16px/1.3 var(--fonte-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resumo__meio > span:first-child > span:last-child { font: 600 18px/1.3 var(--fonte-ui); letter-spacing: -0.4px; white-space: nowrap; color: var(--cor-texto); }
+.resumo__meio > span:first-child > span:last-child span { font-size: .67em; }
+.resumo__meio > span:last-child { display: block; font: 600 12px/1.4 var(--fonte-ui); color: var(--cor-texto-secundario); margin-top: 3px; }
+.resumo__meio span[data-pagamento='true'] { color: var(--cor-acao) !important; }
+.resumo__vazio { padding: 28px 0; text-align: center; font: 600 15px/1.4 var(--fonte-ui); color: var(--cor-texto-secundario); }

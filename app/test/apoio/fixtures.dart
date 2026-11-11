@@ -30,6 +30,36 @@ Map<String, dynamic> perfil({
   'relatorios_no_mes': relatorios,
   'em_carencia': carencia,
   'assinatura_cancelada': cancelada,
+  'email_confirmado': false,
+};
+
+/// `47b` — a linha de acompanhamento como a API a devolve. Sem nada, é "ninguém vinculado".
+///
+/// Os instantes vão em UTC, como a API serializa: 16/11 às 13h30 em Z é 16/11 em São Paulo.
+Map<String, dynamic> acompanhamento({
+  String estado = 'nenhum',
+  String? nomeDaConta,
+  String? desde,
+  List<String> tambemAcompanha = const [],
+  String? convitePor,
+  String? conviteEnviadoEm,
+  String? conviteValeAte,
+  String? ultimoConviteExpirouEm,
+  String? encerradoNome,
+  String? encerradoEm,
+  bool esgotados = false,
+}) => {
+  'estado': estado,
+  'nome_da_conta': nomeDaConta,
+  'desde': desde,
+  'tambem_acompanha': tambemAcompanha,
+  'convite_por': convitePor,
+  'convite_enviado_em': conviteEnviadoEm,
+  'convite_vale_ate': conviteValeAte,
+  'ultimo_convite_expirou_em': ultimoConviteExpirouEm,
+  'encerrado_nome': encerradoNome,
+  'encerrado_em': encerradoEm,
+  'convites_por_email_esgotados': esgotados,
 };
 
 Map<String, dynamic> get carlosNaLista => {
@@ -373,3 +403,76 @@ Map<String, dynamic> contaCriada({bool pro = false}) => {
   'sessao': sessaoAberta,
   'perfil': perfil(pro: pro),
 };
+
+/// Um pagamento de "Eu devo" (`50b`): só valor e data.
+Map<String, dynamic> pagamentoAcompanhado(int centavos, String pagoEm) => {
+  'valor_centavos': centavos,
+  'valor_formatado': formatarDinheiro(centavos),
+  'pago_em': pagoEm,
+};
+
+/// Uma dívida de "Eu devo" (`50b`), sem observação (RN-192).
+Map<String, dynamic> dividaAcompanhada({
+  String id = 'da-1',
+  int valor = 45000,
+  int pago = 0,
+  String emprestadoEm = '2026-06-02',
+  String? venceEm,
+  String status = 'em_dia',
+  int diasDeAtraso = 0,
+  String? quitadaEm,
+  List<Map<String, dynamic>> pagamentos = const [],
+}) => {
+  'id': id,
+  'valor_centavos': valor,
+  'valor_formatado': formatarDinheiro(valor),
+  'saldo_centavos': valor - pago,
+  'saldo_formatado': formatarDinheiro(valor - pago),
+  'total_pago_centavos': pago,
+  'total_pago_formatado': formatarDinheiro(pago),
+  'percentual_pago': valor == 0 ? 0 : pago * 100 ~/ valor,
+  'emprestado_em': emprestadoEm,
+  'vence_em': venceEm,
+  'quitada_em': quitadaEm,
+  'status': status,
+  'dias_de_atraso': diasDeAtraso,
+  'pagamentos': pagamentos,
+};
+
+/// Uma linha de "Eu devo" (`50a`): quem emprestou, pelo nome da conta (RN-199).
+Map<String, dynamic> quemEmprestou({
+  String id = 'u-1',
+  String nome = 'Marina Alves',
+  String status = 'em_dia',
+  int diasDeAtraso = 0,
+  int? diasParaVencer,
+  List<Map<String, dynamic>> dividas = const [],
+}) {
+  int soma(String campo) => dividas.fold(0, (t, d) => t + (d[campo] as int));
+  final aberto = soma('saldo_centavos');
+  final pago = soma('total_pago_centavos');
+  final emprestado = soma('valor_centavos');
+  return {
+    'id': id,
+    'nome': nome,
+    'inicial': nome[0],
+    'status': status,
+    'dias_de_atraso': diasDeAtraso,
+    'dias_para_vencer': diasParaVencer,
+    'total_aberto_centavos': aberto,
+    'total_aberto_formatado': formatarDinheiro(aberto),
+    'total_pago_centavos': pago,
+    'total_pago_formatado': formatarDinheiro(pago),
+    'total_emprestado_centavos': emprestado,
+    'total_emprestado_formatado': formatarDinheiro(emprestado),
+    'percentual_pago': emprestado == 0 ? 0 : pago * 100 ~/ emprestado,
+    'quantidade_de_dividas': dividas.length,
+    'quantidade_atrasadas': dividas.where((d) => d['status'] == 'atrasada').length,
+    'dividas': dividas,
+  };
+}
+
+Map<String, dynamic> acompanhamentos({
+  List<Map<String, dynamic>> quem = const [],
+  List<Map<String, dynamic>> avisos = const [],
+}) => {'quem_emprestou': quem, 'avisos': avisos};

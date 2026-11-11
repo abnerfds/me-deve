@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <title>Me Deve — web</title>
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/fonts.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/icons.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/animations.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/tokens/base.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/base/base.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/formulario/formulario.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/cartoes/cartoes.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/teo/teo.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/navegacao/navegacao.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/sobreposicao/sobreposicao.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/ajustes/ajustes.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/estados/estados.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/web/web.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/components/components.css">
+  <link rel="stylesheet" href="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/styles.css">
+  <script src="_ds/me-deve-design-system-be36f638-1201-4fff-924b-ee696d4b8578/_ds_bundle.js"></script>
+  <style>
+    html,body{margin:0;height:100%;background:#F8F9FA}
+    body{font-family:var(--fonte-ui)}
+    a{color:var(--cor-acao);font-weight:700;text-decoration:underline}
+    a:hover{color:var(--cor-acao-hover)}
+  </style>
+</helmet>
+<div ref="{{ raiz }}" class="md" data-theme="{{ temaAttr }}" style="height:100vh; width:100%; background:var(--cor-fundo); color:var(--cor-texto); font-family:var(--fonte-ui); position:relative; overflow:hidden">
+
+  <sc-if value="{{ naAuth }}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="Entrar / Criar conta" style="display:flex; flex-wrap:wrap; height:100%; overflow:auto; background:var(--cor-superficie)">
+      <div style="flex:1 1 520px; min-height:300px; position:relative; overflow:hidden; border-radius:{{ raioCapa }}">
+        <img src="assets/onboarding-amigos.png" alt="" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block">
+      </div>
+      <div style="flex:1 1 440px; display:flex; align-items:center; justify-content:center; padding:40px 24px; box-sizing:border-box">
+        <div style="width:100%; max-width:400px; display:flex; flex-direction:column; gap:24px">
+          <div style="display:flex; align-items:center; gap:12px">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.SeloDaMarca" lado="{{ 34 }}" hint-size="34px,34px"></x-import>
+            <span style="font:800 20px/1 var(--fonte-ui); letter-spacing:-0.5px">Me Deve</span>
+          </div>
+
+          <sc-if value="{{ authBoas }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:12px">
+              <h1 style="margin:0; font:800 34px/1.1 var(--fonte-ui); letter-spacing:-1px; text-wrap:pretty">Lembre quem te deve, sem constrangimento</h1>
+              <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario); text-wrap:pretty">Anote empréstimos para amigos e família, acompanhe os pagamentos e cobre pelo WhatsApp com uma mensagem pronta.</p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.PassosDoOnboarding" passo="{{ 1 }}" total="{{ 4 }}" hint-size="80px,6px"></x-import>
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Criar conta" forte="{{ true }}" on-click="{{ irParaNome }}" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="contornado" rotulo="Já tenho conta" on-click="{{ irParaEntrar }}" hint-size="100%,56px"></x-import>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ authCadastro }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.PassosDoOnboarding" passo="{{ authPasso }}" total="{{ 4 }}" hint-size="80px,6px"></x-import>
+            <div style="display:flex; flex-direction:column; gap:10px">
+              <h1 style="margin:0; font:800 30px/1.15 var(--fonte-ui); letter-spacing:-0.5px; text-wrap:pretty">{{ authTitulo }}</h1>
+              <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario); text-wrap:pretty">{{ authSub }}</p>
+            </div>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" variante="onboarding" valor="{{ authValor }}" on-change="{{ setAuthValor }}" dica="{{ authDica }}" tipo="{{ authTipo }}" erro="{{ authErro }}" on-enviar="{{ authContinuar }}" on-saida-do-erro="{{ irParaEntrar }}" auto-foco="{{ true }}" hint-size="100%,56px"></x-import>
+            <div style="display:flex; flex-direction:column; gap:12px">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="{{ authBotao }}" forte="{{ true }}" desabilitado="{{ authVazio }}" carregando="{{ authEnviando }}" rotulo-no-envio="Criando conta…" on-click="{{ authContinuar }}" hint-size="100%,56px"></x-import>
+              <sc-if value="{{ authNaSenha }}" hint-placeholder-val="{{ false }}">
+                <p style="margin:0; text-align:center; font:400 12px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario)">Criando a conta, você aceita os <a href="#termos" style="color:var(--cor-texto-secundario)">Termos de Uso</a> e a <a href="#privacidade" style="color:var(--cor-texto-secundario)">Privacidade</a>.</p>
+              </sc-if>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:12px">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Voltar" cor="var(--cor-texto-secundario)" on-click="{{ authVoltar }}" hint-size="80px,48px"></x-import>
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Já tenho conta" on-click="{{ irParaEntrar }}" hint-size="120px,48px"></x-import>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ authEntrar }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:10px">
+              <h1 style="margin:0; font:800 30px/1.15 var(--fonte-ui); letter-spacing:-0.5px">Bom te ver de novo</h1>
+              <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario)">Entre pra abrir suas dívidas em qualquer aparelho.</p>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:16px">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" variante="onboarding" tipo="email" dica="marina@gmail.com" valor="{{ auth.email }}" on-change="{{ setAuthEmail }}" erro="{{ authErroEmail }}" auto-foco="{{ true }}" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" variante="onboarding" tipo="password" dica="••••••" valor="{{ auth.senha }}" on-change="{{ setAuthSenha }}" erro="{{ authErroSenha }}" on-saida-do-erro="{{ irParaEsqueci }}" on-enviar="{{ entrar }}" hint-size="100%,56px"></x-import>
+              <div style="display:flex; justify-content:flex-end">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Esqueci minha senha" on-click="{{ irParaEsqueci }}" hint-size="160px,48px"></x-import>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:12px">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Entrar" forte="{{ true }}" desabilitado="{{ entrarVazio }}" carregando="{{ auth.enviando }}" rotulo-no-envio="Entrando…" on-click="{{ entrar }}" hint-size="100%,56px"></x-import>
+              <div style="display:flex; justify-content:center; align-items:center; gap:4px; font:600 14px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario)">
+                <span>Ainda não tem conta?</span>
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Criar conta" on-click="{{ irParaNome }}" hint-size="100px,48px"></x-import>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ authEsqueci }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:10px">
+              <h1 style="margin:0; font:800 30px/1.15 var(--fonte-ui); letter-spacing:-0.5px">Esqueceu a senha?</h1>
+              <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario)">Digite seu e-mail e a gente manda um link pra criar uma nova.</p>
+            </div>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" variante="onboarding" tipo="email" dica="marina@gmail.com" valor="{{ auth.email }}" on-change="{{ setAuthEmail }}" erro="{{ authErroEmail }}" on-enviar="{{ enviarLink }}" auto-foco="{{ true }}" hint-size="100%,56px"></x-import>
+            <div style="display:flex; flex-direction:column; gap:12px">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Enviar link" forte="{{ true }}" desabilitado="{{ emailVazio }}" carregando="{{ auth.enviando }}" rotulo-no-envio="Enviando…" on-click="{{ enviarLink }}" hint-size="100%,56px"></x-import>
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" rotulo="Voltar pra entrar" on-click="{{ irParaEntrar }}" hint-size="100%,48px"></x-import>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ authEnviado }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex; flex-direction:column; gap:10px">
+              <h1 style="margin:0; font:800 30px/1.15 var(--fonte-ui); letter-spacing:-0.5px">Link enviado</h1>
+              <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario)">Confere tua caixa de entrada — o link vale por 1 hora.</p>
+            </div>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Voltar pra entrar" forte="{{ true }}" on-click="{{ irParaEntrar }}" hint-size="100%,56px"></x-import>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ noApp }}" hint-placeholder-val="{{ true }}">
+    <div class="md-layout md-layout--{{ faixa }}" data-faixa="{{ faixa }}" style="height:100%">
+      <sc-if value="{{ temLateral }}" hint-placeholder-val="{{ true }}">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.BarraLateral" ativa="{{ abaNav }}" on-trocar="{{ trocarAba }}" on-abrir-teo="{{ abrirTeo }}" estado-do-teo="{{ teoEstadoNav }}" teo-apressado="{{ temAtraso }}" recolhida="{{ lateralRecolhida }}" on-recolher="{{ alternarLateral }}" rodape="{{ rodapeLateral }}" hint-size="264px,100%"></x-import>
+      </sc-if>
+      <div class="md-layout__coluna">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.BarraSuperior" titulo="{{ tituloTopo }}" com-marca="{{ compacto }}" compacta="{{ compacto }}" busca="{{ busca }}" on-busca="{{ buscar }}" dica-da-busca="Buscar pessoa" acoes="{{ acoesTopo }}" hint-size="100%,64px"></x-import>
+        <div class="md-layout__miolo">
+          <sc-if value="{{ mostraMain }}" hint-placeholder-val="{{ true }}">
+            <main class="md-layout__conteudo">
+
+              <sc-if value="{{ abaInicio }}" hint-placeholder-val="{{ true }}">
+                <div class="md-pagina" data-screen-label="Início">
+                  <sc-if value="{{ temDevedores }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex; flex-wrap:wrap; gap:12px">
+                      <div style="flex:2 1 300px; min-width:0; background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:16px 18px; display:flex; flex-direction:column; gap:6px">
+                        <span style="font:600 13px/1.15 var(--fonte-ui); color:var(--cor-texto-secundario)">Ainda tenho a receber</span>
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ValorGrande" as="div" formatado="{{ totalF }}" tamanho="{{ 34 }}" entressinal="{{ -1 }}" entrelinha="{{ 1.1 }}" proporcao-dos-centavos="{{ 0.67 }}" hint-size="220px,38px"></x-import>
+                      </div>
+                      <div style="flex:1 1 180px; min-width:0; background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:16px 18px; display:flex; flex-direction:column; gap:6px">
+                        <span style="font:600 13px/1.15 var(--fonte-ui); color:var(--cor-texto-secundario)">Já voltou pra mim, ao todo</span>
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ValorGrande" as="div" formatado="{{ recebiF }}" tamanho="{{ 22 }}" entrelinha="{{ 1.1 }}" proporcao-dos-centavos="{{ 0.67 }}" cor="var(--cor-acao)" hint-size="140px,26px"></x-import>
+                      </div>
+                      <button type="button" onClick="{{ verAtrasados }}" style="flex:1 1 180px; min-width:0; text-align:left; cursor:pointer; font:inherit; color:inherit; background:var(--cor-superficie); border:1px solid var(--cor-borda-do-atrasado); border-radius:20px; padding:16px 18px; display:flex; flex-direction:column; gap:6px; transition:background-color 120ms" style-hover="background:var(--cor-hover-superficie)">
+                        <span style="font:600 13px/1.15 var(--fonte-ui); color:var(--cor-texto-secundario)">{{ rotuloAtrasado }}</span>
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ValorGrande" as="div" formatado="{{ atrasadoF }}" tamanho="{{ 22 }}" entrelinha="{{ 1.1 }}" proporcao-dos-centavos="{{ 0.67 }}" cor="var(--cor-erro)" hint-size="140px,26px"></x-import>
+                      </button>
+                    </div>
+
+                    <div style="display:flex; flex-direction:column; gap:12px">
+                      <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap">
+                        <h2 style="margin:0; font:800 20px/1.2 var(--fonte-ui); letter-spacing:-0.5px">Quem me deve</h2>
+                        <span style="font:600 13px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario)">{{ contagemLista }}</span>
+                        <sc-if value="{{ temBusca }}" hint-placeholder-val="{{ false }}">
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Limpar busca" on-click="{{ limparBusca }}" hint-size="100px,48px"></x-import>
+                        </sc-if>
+                      </div>
+                      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center">
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="folha" rotulo="{{ chipTodos }}" selecionado="{{ filtroTodos }}" on-click="{{ filtrarTodos }}" hint-size="90px,36px"></x-import>
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="folha" rotulo="{{ chipAtrasados }}" ponto="var(--cor-erro)" selecionado="{{ filtroAtrasados }}" on-click="{{ filtrarAtrasados }}" hint-size="120px,36px"></x-import>
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="folha" rotulo="{{ chipEmDia }}" ponto="var(--cor-texto-secundario)" selecionado="{{ filtroEmDia }}" on-click="{{ filtrarEmDia }}" hint-size="100px,36px"></x-import>
+                        <div style="margin-left:auto">
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="{{ rotuloQuitados }}" cor="var(--cor-texto-secundario)" on-click="{{ irParaQuitados }}" hint-size="110px,48px"></x-import>
+                        </div>
+                      </div>
+                      <sc-if value="{{ naoCompacto }}" hint-placeholder-val="{{ true }}">
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Tabela" rotulo="Quem me deve" colunas="{{ colunas }}" linhas="{{ linhas }}" ordem="{{ ordem }}" on-ordenar="{{ ordenar }}" selecionada="{{ selecionadaNaTabela }}" on-selecionar="{{ selecionarLinha }}" vazio="{{ vazioDaBusca }}" hint-size="100%,480px"></x-import>
+                      </sc-if>
+                      <sc-if value="{{ compacto }}" hint-placeholder-val="{{ false }}">
+                        <div style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:18px; padding:0 16px">
+                          <sc-for list="{{ linhas }}" as="l" hint-placeholder-count="5">
+                            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaDeDevedor" nome="{{ l.nome }}" valor-formatado="{{ l.saldoF }}" prazo="{{ l.prazo }}" tom="{{ l.tom }}" on-click="{{ l.abrir }}" hint-size="100%,64px"></x-import>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ semDevedores }}" hint-placeholder-val="{{ false }}">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.EstadoIlustrado" titulo="Ninguém te deve nada — ainda." descricao="Anote o primeiro empréstimo: quem, quanto e até quando. Leva uns 15 segundos." icone="groups" acoes="{{ acoesVazio }}" hint-size="100%,360px"></x-import>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ abaQuitados }}" hint-placeholder-val="{{ false }}">
+                <div class="md-pagina" data-screen-label="Quitados" style="max-width:880px">
+                  <div style="display:flex; align-items:center; gap:8px">
+                    <button type="button" aria-label="Voltar" onClick="{{ irParaInicio }}" style="width:48px; height:48px; margin-left:-8px; border:0; border-radius:50%; background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--cor-texto)" style-hover="background:var(--cor-hover-superficie)">
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="arrow_back" tamanho="{{ 20 }}" hint-size="20px,20px"></x-import>
+                    </button>
+                    <div>
+                      <h1 style="margin:0; font:800 24px/1.2 var(--fonte-ui); letter-spacing:-0.5px">Quitados</h1>
+                      <div style="font:600 13px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario); margin-top:2px">{{ subQuitados }}</div>
+                    </div>
+                  </div>
+                  <sc-for list="{{ gruposQuitados }}" as="g" hint-placeholder-count="2">
+                    <div style="display:flex; flex-direction:column; gap:12px">
+                      <span style="font:800 12px/1.2 var(--fonte-ui); letter-spacing:0.4px; color:var(--cor-texto-secundario)">{{ g.mes }}</span>
+                      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap:12px">
+                        <sc-for list="{{ g.itens }}" as="q" hint-placeholder-count="2">
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CardDeQuitado" nome="{{ q.nome }}" valor-formatado="{{ q.valorF }}" linha-de-contexto="{{ q.contexto }}" hint-size="100%,96px"></x-import>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ abaResumo }}" hint-placeholder-val="{{ false }}">
+                <div class="md-pagina" data-screen-label="Resumo">
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap:20px; align-items:start">
+                    <section style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:20px 24px 24px; display:flex; flex-direction:column">
+                      <span style="font:600 13px/1.15 var(--fonte-ui); color:var(--cor-texto-secundario)">Ainda tenho a receber</span>
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ValorGrande" as="div" formatado="{{ totalF }}" tamanho="{{ 40 }}" entressinal="{{ -1.4 }}" entrelinha="{{ 1.05 }}" proporcao-dos-centavos="{{ 0.67 }}" style="margin-top:6px" hint-size="260px,44px"></x-import>
+                      <sc-if value="{{ temAtraso }}" hint-placeholder-val="{{ true }}">
+                        <button type="button" onClick="{{ verAtrasados }}" style="align-self:flex-start; display:flex; align-items:center; gap:7px; margin:2px -8px 0; padding:12px 8px; border:0; border-radius:12px; background:transparent; cursor:pointer; font:600 13px/1.4 var(--fonte-ui); color:var(--cor-erro)" style-hover="background:var(--cor-hover-superficie)">
+                          <span style="width:6px; height:6px; border-radius:3px; background:var(--cor-erro)"></span>
+                          <span>{{ linhaAtraso }}</span>
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="chevron_right" tamanho="{{ 18 }}" hint-size="18px,18px"></x-import>
+                        </button>
+                      </sc-if>
+                      <div style="display:flex; gap:8px; margin-top:18px; flex-wrap:wrap">
+                        <sc-for list="{{ mesesChips }}" as="m" hint-placeholder-count="6">
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="folha" rotulo="{{ m.rotulo }}" selecionado="{{ m.sel }}" on-click="{{ m.escolher }}" hint-size="52px,36px"></x-import>
+                        </sc-for>
+                      </div>
+                      <div style="margin-top:18px">
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.GraficoDoMes" meses="{{ mesesGrafico }}" escolhido="{{ mes }}" on-escolher="{{ escolherMesObj }}" hint-size="100%,150px"></x-import>
+                      </div>
+                      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:22px">
+                        <div>
+                          <div style="font:600 13px/1.15 var(--fonte-ui); color:var(--cor-texto-secundario)">{{ mesAtual.rotuloRecebi }}</div>
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ValorGrande" as="div" formatado="{{ mesAtual.recebiF }}" tamanho="{{ 30 }}" cor="var(--cor-acao)" entressinal="{{ -0.8 }}" entrelinha="{{ 1.1 }}" proporcao-dos-centavos="{{ 0.67 }}" style="margin-top:6px" hint-size="140px,34px"></x-import>
+                        </div>
+                        <div>
+                          <div style="font:600 13px/1.15 var(--fonte-ui); color:var(--cor-texto-secundario)">{{ mesAtual.rotuloEmprestei }}</div>
+                          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ValorGrande" as="div" formatado="{{ mesAtual.emprestadoF }}" tamanho="{{ 22 }}" entrelinha="{{ 1.1 }}" proporcao-dos-centavos="{{ 0.67 }}" style="margin-top:6px" hint-size="120px,26px"></x-import>
+                          <div style="font:600 13px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario); margin-top:6px">{{ mesAtual.contagem }}</div>
+                        </div>
+                      </div>
+                    </section>
+                    <section style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:8px 24px 16px">
+                      <div style="padding:12px 0 10px; border-bottom:2px solid var(--cor-contorno)">
+                        <div style="font:800 18px/1.2 var(--fonte-ui); letter-spacing:-0.5px">{{ mesAtual.titulo }}</div>
+                        <div style="font:600 13px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario); margin-top:2px">{{ mesAtual.sub }}</div>
+                      </div>
+                      <sc-for list="{{ mesAtual.extrato }}" as="e" hint-placeholder-count="5">
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaDoExtrato" data="{{ e.data }}" nome="{{ e.nome }}" valor-formatado="{{ e.valorF }}" tipo="{{ e.tipo }}" pagamento="{{ e.pag }}" on-click="{{ e.abrir }}" hint-size="100%,64px"></x-import>
+                      </sc-for>
+                      <sc-if value="{{ mesAtual.vazio }}" hint-placeholder-val="{{ false }}">
+                        <div style="padding:32px 0; text-align:center; font:600 15px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario)">{{ mesAtual.fraseVazia }}</div>
+                      </sc-if>
+                    </section>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ abaAjustes }}" hint-placeholder-val="{{ false }}">
+                <div class="md-pagina" data-screen-label="Ajustes" style="max-width:720px; gap:12px">
+                  <div style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:16px 18px">
+                    <div style="font:700 16px/1.3 var(--fonte-ui)">Aparência</div>
+                    <div style="font:600 13px/1.3 var(--fonte-ui); color:var(--cor-texto-secundario); margin-top:2px">{{ descTema }}</div>
+                    <div style="margin-top:12px; max-width:360px">
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Segmentado" opcoes="{{ opcoesTema }}" valor="{{ temaEf }}" on-change="{{ escolherTema }}" rotulo="Aparência" hint-size="100%,44px"></x-import>
+                    </div>
+                  </div>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.GrupoDeAjustes" hint-size="100%,112px">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Toggle" titulo="Lembretes de cobrança" descricao="Avisar quando alguém atrasar" ligado="{{ lemb1 }}" on-change="{{ setLemb1 }}" hint-size="100%,56px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Toggle" titulo="Lembrar todo dia" descricao="Às 9h, só se houver atraso" ligado="{{ lemb2 }}" on-change="{{ setLemb2 }}" hint-size="100%,56px"></x-import>
+                  </x-import>
+                  <p style="margin:-4px 18px 4px; font:600 13px/1.4 var(--fonte-ui); color:var(--cor-texto-secundario)">Os lembretes chegam no celular, pelo app Android.</p>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.GrupoDeAjustes" rotulo="SEUS DADOS" hint-size="100%,90px">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaComSeta" icone="file_upload" titulo="Exportar dados" descricao="Planilha CSV ou relatório PDF" on-click="{{ abrirExportar }}" hint-size="100%,64px"></x-import>
+                  </x-import>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.GrupoDeAjustes" hint-size="100%,240px">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaDoPerfil" nome="{{ perfilNome }}" email="marina@gmail.com" hint-size="100%,72px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaComSeta" titulo="Alterar senha" on-click="{{ abrirSenha }}" hint-size="100%,56px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaComSeta" titulo="Sair da conta" on-click="{{ abrirSair }}" hint-size="100%,56px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaComSeta" titulo="Excluir conta" destrutiva="{{ true }}" on-click="{{ irParaExcluir }}" hint-size="100%,56px"></x-import>
+                  </x-import>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CardDoPro" ativa="{{ pro }}" preco="R$ 7,99" on-abrir="{{ irParaPro }}" on-assinar="{{ irParaPro }}" hint-size="100%,150px"></x-import>
+                  <div style="display:flex; justify-content:center; gap:8px; padding:12px 0; font:600 13px/1.4 var(--fonte-ui); color:var(--cor-texto-secundario)">
+                    <a href="#termos" style="color:var(--cor-texto-secundario)">Termos de Uso</a>
+                    <span>·</span>
+                    <a href="#privacidade" style="color:var(--cor-texto-secundario)">Política de Privacidade</a>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ abaPro }}" hint-placeholder-val="{{ false }}">
+                <div class="md-pagina" data-screen-label="Me Deve Pro" style="max-width:720px; gap:16px">
+                  <div style="display:flex; align-items:center; gap:8px">
+                    <button type="button" aria-label="Voltar" onClick="{{ irParaAjustes }}" style="width:48px; height:48px; margin-left:-8px; border:0; border-radius:50%; background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--cor-texto)" style-hover="background:var(--cor-hover-superficie)">
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="arrow_back" tamanho="{{ 20 }}" hint-size="20px,20px"></x-import>
+                    </button>
+                    <h1 style="margin:0; font:800 26px/1.2 var(--fonte-ui); letter-spacing:-0.5px">Me Deve Pro</h1>
+                    <sc-if value="{{ pro }}" hint-placeholder-val="{{ true }}">
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Selo" tom="cheio" rotulo="ATIVA" hint-size="56px,24px"></x-import>
+                    </sc-if>
+                  </div>
+                  <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario); text-wrap:pretty">{{ proFrase }}</p>
+                  <div style="display:flex; flex-direction:column; gap:12px">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CardDeBeneficio" titulo="Téo, o assistente de voz" descricao="Fale “Carlos me pagou 100” e ele anota" marca="teo" destaque="{{ true }}" confirmado="{{ pro }}" hint-size="100%,84px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CardDeBeneficio" titulo="Zero anúncios" descricao="Nenhum anúncio no app Android" marca="vermelho" confirmado="{{ pro }}" hint-size="100%,84px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CardDeBeneficio" titulo="CSV e PDF ilimitados" descricao="Exporte suas dívidas quando quiser" marca="ambar" confirmado="{{ pro }}" hint-size="100%,84px"></x-import>
+                  </div>
+                  <sc-if value="{{ naoPro }}" hint-placeholder-val="{{ false }}">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.FaixaDePreco" oferta="1º MÊS GRÁTIS" condicao="cancele quando quiser" valor="R$ 7,99" periodo="/mês" hint-size="100%,72px"></x-import>
+                  </sc-if>
+                  <div style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:18px; display:flex; flex-direction:column; gap:14px">
+                    <p style="margin:0; font:600 15px/1.45 var(--fonte-ui); text-wrap:pretty">{{ proExplica }}</p>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="{{ proBotaoVariante }}" rotulo="{{ proBotaoRotulo }}" forte="{{ naoPro }}" on-click="{{ abrirPlay }}" hint-size="100%,56px"></x-import>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ abaExcluir }}" hint-placeholder-val="{{ false }}">
+                <div class="md-pagina" data-screen-label="Excluir conta" style="max-width:600px; gap:20px">
+                  <div style="display:flex; align-items:center; gap:8px">
+                    <button type="button" aria-label="Voltar" onClick="{{ irParaAjustes }}" style="width:48px; height:48px; margin-left:-8px; border:0; border-radius:50%; background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--cor-texto)" style-hover="background:var(--cor-hover-superficie)">
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="arrow_back" tamanho="{{ 20 }}" hint-size="20px,20px"></x-import>
+                    </button>
+                    <h1 style="margin:0; font:800 26px/1.2 var(--fonte-ui); letter-spacing:-0.5px">Excluir conta</h1>
+                  </div>
+                  <div style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:12px">
+                    <p style="margin:0; font:600 16px/1.45 var(--fonte-ui)">Isso apaga sua conta e tudo que está nela:</p>
+                    <div style="display:flex; flex-direction:column; gap:8px; font:400 15px/1.45 var(--fonte-ui); color:var(--cor-texto-secundario)">
+                      <span>· {{ excluirPessoas }}</span>
+                      <span>· todos os pagamentos anotados</span>
+                      <span>· {{ excluirQuitados }}</span>
+                    </div>
+                    <p style="margin:0; font:700 15px/1.45 var(--fonte-ui); color:var(--cor-erro)">Não dá pra desfazer.</p>
+                  </div>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Pra confirmar, digite sua senha" tipo="password" dica="••••••" valor="{{ exc.senha }}" on-change="{{ setExcSenha }}" erro="{{ exc.erro }}" destrutivo="{{ true }}" on-enviar="{{ excluirConta }}" hint-size="100%,84px"></x-import>
+                  <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; flex-wrap:wrap">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" on-click="{{ irParaAjustes }}" hint-size="100px,48px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="destrutivo" largura="auto" rotulo="Excluir minha conta" carregando="{{ exc.enviando }}" rotulo-no-envio="Excluindo…" on-click="{{ excluirConta }}" hint-size="220px,56px"></x-import>
+                  </div>
+                </div>
+              </sc-if>
+
+            </main>
+          </sc-if>
+
+          <sc-if value="{{ mostraDetalhe }}" hint-placeholder-val="{{ true }}">
+            <aside class="{{ classeDetalhe }}" aria-label="Detalhe da dívida" data-screen-label="Detalhe do devedor">
+              <div style="padding:20px 24px 24px; display:flex; flex-direction:column; gap:12px; min-height:100%; box-sizing:border-box; max-width:680px; margin:0 auto; width:100%">
+                <div style="display:flex; align-items:center; gap:12px">
+                  <sc-if value="{{ detalheComVoltar }}" hint-placeholder-val="{{ false }}">
+                    <button type="button" aria-label="Voltar" onClick="{{ irParaInicio }}" style="width:48px; height:48px; margin-left:-8px; border:0; border-radius:50%; background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--cor-texto); flex:none" style-hover="background:var(--cor-hover-superficie)">
+                      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="arrow_back" tamanho="{{ 20 }}" hint-size="20px,20px"></x-import>
+                    </button>
+                  </sc-if>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Avatar" inicial="{{ sel.nome }}" status="{{ sel.status }}" pagando="{{ sel.pagando }}" lado="{{ 44 }}" hint-size="44px,44px"></x-import>
+                  <div style="flex:1; min-width:0">
+                    <div style="font:800 18px/1.2 var(--fonte-ui); letter-spacing:-0.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">{{ sel.nome }}</div>
+                    <sc-if value="{{ sel.atraso }}" hint-placeholder-val="{{ false }}">
+                      <div style="font:700 13px/1.15 var(--fonte-ui); color:var(--cor-erro); margin-top:3px">{{ sel.statusTexto }}</div>
+                    </sc-if>
+                    <sc-if value="{{ sel.emDia }}" hint-placeholder-val="{{ true }}">
+                      <div style="font:700 13px/1.15 var(--fonte-ui); color:var(--cor-acao); margin-top:3px">{{ sel.statusTexto }}</div>
+                    </sc-if>
+                  </div>
+                  <div style="position:relative; flex:none">
+                    <button type="button" aria-label="Mais opções" aria-expanded="{{ menu }}" onClick="{{ alternarMenu }}" style="width:48px; height:48px; margin-right:-4px; border:0; border-radius:50%; background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--cor-texto)">
+                      <span style="width:40px; height:40px; border-radius:50%; background:var(--cor-superficie-apoio); display:grid; place-items:center">
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="more_horiz" tamanho="{{ 20 }}" hint-size="20px,20px"></x-import>
+                      </span>
+                    </button>
+                    <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+                      <div onClick="{{ fecharMenu }}" style="position:fixed; inset:0; z-index:19"></div>
+                      <div style="position:absolute; right:0; top:52px; z-index:20; width:320px; background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:18px; padding:4px 16px; box-shadow:var(--sombra-flutuante)">
+                        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.MenuDeAcoes" itens="{{ itensDoMenu }}" hint-size="100%,300px"></x-import>
+                      </div>
+                    </sc-if>
+                  </div>
+                </div>
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CartaoDeSaldo" dc-props="{{ selCartao }}" hint-size="100%,250px"></x-import>
+                <sc-if value="{{ sel.temObs }}" hint-placeholder-val="{{ true }}">
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.BlocoDeObservacao" texto="{{ sel.obs }}" hint-size="100%,72px"></x-import>
+                </sc-if>
+                <div style="display:flex; flex-direction:column; gap:8px">
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.RotuloDeBloco" texto="PAGAMENTOS" ao-lado="{{ sel.rotuloPag }}" hint-size="100%,18px"></x-import>
+                  <sc-for list="{{ sel.pagamentosF }}" as="p" hint-placeholder-count="2">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.LinhaDePagamento" valor-formatado="{{ p.valorF }}" detalhe="{{ p.detalhe }}" hint-size="100%,60px"></x-import>
+                  </sc-for>
+                  <sc-if value="{{ sel.semPagamentos }}" hint-placeholder-val="{{ false }}">
+                    <span style="font:600 13px/1.3 var(--fonte-ui); color:var(--cor-dica)">Nenhum pagamento ainda.</span>
+                  </sc-if>
+                </div>
+                <div style="margin-top:auto; display:flex; flex-direction:column; gap:10px; padding-top:8px">
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Registrar pagamento" forte="{{ true }}" altura="{{ 58 }}" on-click="{{ abrirPagamento }}" hint-size="100%,58px"></x-import>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="whatsapp" on-click="{{ cobrarWhatsApp }}" hint-size="100%,56px"></x-import>
+                  <div style="display:flex; justify-content:center">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Marcar como quitado" cor="var(--cor-texto-secundario)" on-click="{{ abrirQuitar }}" hint-size="160px,48px"></x-import>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </sc-if>
+        </div>
+        <sc-if value="{{ compacto }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.BarraDeAbas" ativa="{{ abaNav }}" on-trocar="{{ trocarAba }}" on-abrir-teo="{{ abrirTeo }}" estado-do-teo="{{ teoEstadoNav }}" teo-apressado="{{ temAtraso }}" hint-size="100%,76px"></x-import>
+        </sc-if>
+      </div>
+      <div class="{{ classeFlutuante }}">
+        <sc-if value="{{ temToast }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Toast" mensagem="{{ toast }}" rotulo-da-acao="{{ rotuloDesfazer }}" on-acao="{{ desfazerAcao }}" on-fechar="{{ fecharToast }}" hint-size="320px,52px"></x-import>
+        </sc-if>
+        <sc-if value="{{ compacto }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.BotaoNovaDivida" on-click="{{ abrirNova }}" hint-size="60px,60px"></x-import>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ teo.aberto }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ fecharTeo }}" style="position:fixed; inset:0; z-index:40; background:var(--cor-veu-do-sheet); animation:mdFade 150ms both"></div>
+    <section aria-label="Conversa com o Téo" data-screen-label="Téo" style="position:fixed; top:0; right:0; bottom:0; width:440px; max-width:100%; z-index:41; background:var(--cor-fundo); border-left:1px solid var(--cor-divisor); display:flex; flex-direction:column; animation:mdFade 240ms both">
+      <div style="display:flex; align-items:center; gap:4px; padding-right:12px; background:var(--cor-superficie); border-bottom:1px solid var(--cor-divisor)">
+        <div style="flex:1; min-width:0">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CabecalhoDoTeo" situacao="{{ teoSituacao }}" situacao-neutra="{{ naoPro }}" estado-do-teo="{{ teo.estado }}" apressado="{{ temAtraso }}" on-assinar="{{ teoAssinar }}" hint-size="100%,72px"></x-import>
+        </div>
+        <button type="button" aria-label="Fechar" onClick="{{ fecharTeo }}" style="width:40px; height:40px; flex:none; border:0; border-radius:50%; background:var(--cor-superficie-apoio); color:var(--cor-texto); display:grid; place-items:center; cursor:pointer" style-hover="background:var(--cor-divisor)">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="close" tamanho="{{ 20 }}" hint-size="20px,20px"></x-import>
+        </button>
+      </div>
+
+      <div ref="{{ conversa }}" style="flex:1; min-height:0; overflow-y:auto; padding:20px 20px 12px; display:flex; flex-direction:column; gap:12px">
+        <sc-for list="{{ turnos }}" as="t" hint-placeholder-count="2">
+          <sc-if value="{{ t.ehPessoa }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Balao" de="pessoa" texto="{{ t.texto }}" hint-size="100%,48px"></x-import>
+          </sc-if>
+          <sc-if value="{{ t.ehTeo }}" hint-placeholder-val="{{ true }}">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.RespostaDoTeo" hint-size="100%,48px">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Balao" texto="{{ t.texto }}" hint-size="100%,48px"></x-import>
+              <sc-if value="{{ t.temProposta }}" hint-placeholder-val="{{ false }}">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.PropostaNaConversa" nome="{{ t.proposta.nome }}" linhas="{{ t.proposta.linhas }}" hint-size="100%,160px"></x-import>
+                <sc-if value="{{ t.pendente }}" hint-placeholder-val="{{ false }}">
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.AcoesDaConversa" hint-size="100%,40px">
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="conversa" preenchido="{{ true }}" rotulo="Confirmar" on-click="{{ t.confirmar }}" hint-size="100px,40px"></x-import>
+                    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="conversa" rotulo="Corrigir" on-click="{{ t.corrigir }}" hint-size="90px,40px"></x-import>
+                  </x-import>
+                </sc-if>
+              </sc-if>
+              <sc-if value="{{ t.temDevedor }}" hint-placeholder-val="{{ false }}">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.DevedorNaConversa" nome="{{ t.devedor.nome }}" saldo="{{ t.devedor.saldoF }}" percentual-pago="{{ t.devedor.pct }}" atrasado="{{ t.devedor.atraso }}" on-click="{{ t.verDetalhe }}" hint-size="100%,72px"></x-import>
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.AcoesDaConversa" hint-size="100%,40px">
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="conversa" rotulo="Cobrar no WhatsApp" cor="var(--cor-whatsapp)" cor-da-borda="var(--cor-whatsapp)" on-click="{{ cobrarWhatsApp }}" hint-size="160px,40px"></x-import>
+                  <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" variante="conversa" rotulo="Ver detalhe" on-click="{{ t.verDetalhe }}" hint-size="110px,40px"></x-import>
+                </x-import>
+              </sc-if>
+              <sc-if value="{{ t.temFeito }}" hint-placeholder-val="{{ false }}">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.FeitoNaConversa" titulo="{{ t.feito.titulo }}" detalhe="{{ t.feito.detalhe }}" rotulo-da-acao="{{ t.feito.acao }}" on-acao="{{ t.desfazer }}" hint-size="100%,64px"></x-import>
+              </sc-if>
+            </x-import>
+          </sc-if>
+        </sc-for>
+      </div>
+
+      <div style="padding:12px 16px 20px; background:var(--cor-fundo)">
+        <sc-if value="{{ dockConvite }}" hint-placeholder-val="{{ false }}">
+          <div style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:12px">
+            <div style="font:800 17px/1.25 var(--fonte-ui)">Seus 3 comandos grátis acabaram</div>
+            <div style="font:400 15px/1.45 var(--fonte-ui); color:var(--cor-texto-secundario)">Com o Pro, o Téo anota pagamentos e dívidas por voz, sem limite.</div>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Conhecer o Pro" on-click="{{ teoAssinar }}" hint-size="100%,56px"></x-import>
+          </div>
+        </sc-if>
+        <sc-if value="{{ dockPermissao }}" hint-placeholder-val="{{ false }}">
+          <div style="background:var(--cor-superficie); border:1px solid var(--cor-divisor); border-radius:18px; padding:18px; display:flex; flex-direction:column; gap:12px">
+            <div style="display:flex; align-items:center; gap:12px">
+              <span style="width:40px; height:40px; border-radius:12px; background:var(--cor-container-verde); color:var(--cor-acao); display:grid; place-items:center; flex:none">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="mic" tamanho="{{ 22 }}" hint-size="22px,22px"></x-import>
+              </span>
+              <div style="font:800 17px/1.25 var(--fonte-ui)">O Téo precisa ouvir você</div>
+            </div>
+            <div style="font:400 15px/1.45 var(--fonte-ui); color:var(--cor-texto-secundario); text-wrap:pretty">O navegador vai pedir pra usar o microfone. Se preferir, dá pra digitar.</div>
+            <div style="display:flex; gap:12px; align-items:center">
+              <div style="flex:1">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Usar o microfone" icone="mic" on-click="{{ permitirMic }}" hint-size="100%,56px"></x-import>
+              </div>
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Digitar" on-click="{{ irParaDigitar }}" hint-size="80px,48px"></x-import>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ teo.ouvindo }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:8px 0 4px">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.OrbeDoTeo" estado="ouvindo" lado="{{ 96 }}" rotulo="O Téo está ouvindo" hint-size="96px,96px"></x-import>
+            <div aria-live="polite" style="min-height:48px; max-width:340px; text-align:center; font:700 18px/1.35 var(--fonte-ui); color:var(--cor-texto); text-wrap:pretty">{{ transcricaoVisivel }}</div>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="secundario" largura="auto" rotulo="Parar" on-click="{{ pararEscuta }}" hint-size="100px,48px"></x-import>
+          </div>
+        </sc-if>
+        <sc-if value="{{ dockVoz }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex; align-items:center; gap:12px">
+            <div style="flex:1">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Falar com o Téo" icone="mic" forte="{{ true }}" desabilitado="{{ teoOcupado }}" on-click="{{ ouvir }}" hint-size="100%,56px"></x-import>
+            </div>
+            <button type="button" aria-label="Digitar" onClick="{{ irParaDigitar }}" style="width:56px; height:56px; flex:none; border:1.5px solid var(--cor-borda); border-radius:50%; background:var(--cor-superficie); color:var(--cor-texto); display:grid; place-items:center; cursor:pointer; transition:background-color 120ms" style-hover="background:var(--cor-hover-verde)">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Icone" nome="keyboard" tamanho="{{ 22 }}" hint-size="22px,22px"></x-import>
+            </button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ dockTexto }}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDaConversa" valor="{{ teo.texto }}" on-change="{{ setTeoTexto }}" on-enviar="{{ enviarTexto }}" on-falar="{{ voltarPraVoz }}" enviando="{{ teoOcupado }}" hint-size="100%,54px"></x-import>
+        </sc-if>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{ modalNova }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Nova dívida" larga="{{ true }}" hint-size="0px,0px">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:24px; align-items:start">
+        <div style="display:flex; flex-direction:column; gap:16px">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Quem pegou emprestado?" dica="Nome" valor="{{ nv.nome }}" on-change="{{ setNvNome }}" erro="{{ nvErro.nome }}" auto-foco="{{ true }}" hint-size="100%,84px"></x-import>
+          <sc-if value="{{ nvExistente }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.AvisoAmbar" texto="{{ nvAviso }}" hint-size="100%,60px"></x-import>
+          </sc-if>
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDeDinheiro" rotulo="Quanto emprestei?" centavos="{{ nv.valor }}" on-change="{{ setNvValor }}" erro="{{ nvErro.valor }}" na-nova-divida="{{ true }}" hint-size="100%,96px"></x-import>
+          <div style="display:flex; gap:12px">
+            <div style="flex:1; min-width:0">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDeData" rotulo="Quando emprestei" texto="Hoje, 02/11" hint-size="100%,84px"></x-import>
+            </div>
+            <div style="flex:1; min-width:0">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDeData" rotulo="Vai pagar até" texto="{{ nvPrazoTexto }}" vazio="{{ nvSemPrazo }}" on-click="{{ ciclarPrazo }}" on-limpar="{{ limparPrazo }}" hint-size="100%,84px"></x-import>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <sc-for list="{{ prazosChips }}" as="c" hint-placeholder-count="3">
+              <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" rotulo="{{ c.rotulo }}" selecionado="{{ c.sel }}" on-click="{{ c.escolher }}" hint-size="100px,40px"></x-import>
+            </sc-for>
+          </div>
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Observação" dica="Pra que foi o dinheiro" linhas="{{ 3 }}" compacto="{{ true }}" valor="{{ nv.obs }}" on-change="{{ setNvObs }}" hint-size="100%,110px"></x-import>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:16px">
+          <sc-if value="{{ nvPrevia }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.PreviaDaDivida" antes="{{ nvPreviaAntes }}" valor="{{ nvPreviaValor }}" depois="{{ nvPreviaDepois }}" hint-size="100%,110px"></x-import>
+          </sc-if>
+          <sc-if value="{{ nvSemPrevia }}" hint-placeholder-val="{{ true }}">
+            <div style="background:var(--cor-superficie-apoio); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:6px">
+              <span style="font:800 12px/1.2 var(--fonte-ui); letter-spacing:0.4px; color:var(--cor-texto-secundario)">VAI FICAR ASSIM</span>
+              <span style="font:600 15px/1.45 var(--fonte-ui); color:var(--cor-texto-secundario)">Diga quem e quanto, e a frase do que vai ser salvo aparece aqui.</span>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Salvar dívida" forte="{{ true }}" on-click="{{ salvarNova }}" hint-size="180px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalPag }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="{{ pagTitulo }}" hint-size="0px,0px">
+      <sc-if value="{{ pagSemFeito }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex; flex-direction:column; gap:16px">
+          <sc-if value="{{ sel.atraso }}" hint-placeholder-val="{{ false }}">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Selo" tom="atraso" rotulo="{{ pagSeloAtraso }}" hint-size="100%,28px"></x-import>
+          </sc-if>
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDeDinheiro" centavos="{{ pag }}" on-change="{{ setPag }}" erro="{{ pagErro }}" no-sheet="{{ true }}" auto-foco="{{ true }}" hint-size="100%,72px"></x-import>
+          <div style="display:flex; gap:8px; flex-wrap:wrap">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" rotulo="{{ pagChipTudo }}" enfase="{{ true }}" selecionado="{{ pagEhTudo }}" on-click="{{ pagarTudo }}" hint-size="160px,40px"></x-import>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" rotulo="Metade" selecionado="{{ pagEhMetade }}" on-click="{{ pagarMetade }}" hint-size="80px,40px"></x-import>
+          </div>
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDeData" rotulo="Quando?" texto="Hoje, 02/11" hint-size="100%,84px"></x-import>
+          <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:8px; flex-wrap:wrap">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Confirmar pagamento" forte="{{ true }}" on-click="{{ confirmarPagamento }}" hint-size="220px,56px"></x-import>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ pagFeito }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px; padding:12px 0 4px">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.OrbeDoTeo" estado="quitou" lado="{{ 96 }}" rotulo="O Téo comemorando" hint-size="96px,96px"></x-import>
+          <div style="font:800 24px/1.2 var(--fonte-ui); letter-spacing:-0.5px; margin-top:8px">{{ pagFeito.titulo }}</div>
+          <div style="font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario)">{{ pagFeito.texto }}</div>
+          <div style="width:100%; margin-top:12px">
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" rotulo="Pronto" forte="{{ true }}" on-click="{{ fecharModal }}" hint-size="100%,56px"></x-import>
+          </div>
+        </div>
+      </sc-if>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalApagar }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" hint-size="0px,0px">
+      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.ConfirmacaoDestrutiva" titulo="Apagar a dívida?" mensagem="{{ apagarMensagem }}" rotulo-da-acao="Apagar dívida" on-confirmar="{{ apagarDivida }}" on-cancelar="{{ fecharModal }}" hint-size="100%,220px"></x-import>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalQuitar }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Marcar como quitada?" hint-size="0px,0px">
+      <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario); text-wrap:pretty">{{ quitarMensagem }}</p>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Marcar como quitada" forte="{{ true }}" on-click="{{ marcarQuitada }}" hint-size="220px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalEditar }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Editar dívida" hint-size="0px,0px">
+      <div style="display:flex; flex-direction:column; gap:16px">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.CampoDeDinheiro" rotulo="Quanto emprestei?" centavos="{{ ed.valor }}" on-change="{{ setEdValor }}" erro="{{ ed.erro }}" para-editar="{{ true }}" hint-size="100%,96px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Observação" dica="Pra que foi o dinheiro" linhas="{{ 3 }}" compacto="{{ true }}" para-editar="{{ true }}" valor="{{ ed.obs }}" on-change="{{ setEdObs }}" hint-size="100%,110px"></x-import>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Salvar alterações" forte="{{ true }}" on-click="{{ salvarEdicao }}" hint-size="200px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalRenomear }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Renomear pessoa" hint-size="0px,0px">
+      <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Nome" valor="{{ ren.nome }}" on-change="{{ setRenNome }}" erro="{{ ren.erro }}" auto-foco="{{ true }}" on-enviar="{{ salvarNome }}" hint-size="100%,84px"></x-import>
+      <p style="margin:12px 0 0; font:600 13px/1.4 var(--fonte-ui); color:var(--cor-texto-secundario)">Corrige o nome em todas as dívidas dessa pessoa.</p>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Salvar nome" forte="{{ true }}" on-click="{{ salvarNome }}" hint-size="160px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalExportar }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Exportar dados" larga="{{ true }}" hint-size="0px,0px">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:24px; align-items:start">
+        <div style="display:flex; flex-direction:column; gap:20px">
+          <div style="display:flex; flex-direction:column; gap:8px">
+            <span style="font:800 12px/1.2 var(--fonte-ui); letter-spacing:0.4px; color:var(--cor-texto-secundario)">FORMATO</span>
+            <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Segmentado" opcoes="{{ opcoesFormato }}" valor="{{ ex.formato }}" on-change="{{ setExFormato }}" rotulo="Formato" hint-size="100%,44px"></x-import>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px">
+            <span style="font:800 12px/1.2 var(--fonte-ui); letter-spacing:0.4px; color:var(--cor-texto-secundario)">PERÍODO</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <sc-for list="{{ periodosChips }}" as="c" hint-placeholder-count="3">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" rotulo="{{ c.rotulo }}" selecionado="{{ c.sel }}" on-click="{{ c.escolher }}" hint-size="100px,40px"></x-import>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px">
+            <span style="font:800 12px/1.2 var(--fonte-ui); letter-spacing:0.4px; color:var(--cor-texto-secundario)">QUEM</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap">
+              <sc-for list="{{ pessoasChips }}" as="c" hint-placeholder-count="6">
+                <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Chip" rotulo="{{ c.rotulo }}" selecionado="{{ c.sel }}" on-click="{{ c.escolher }}" hint-size="100px,40px"></x-import>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:16px">
+          <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.PreviaDaDivida" antes="{{ exAntes }}" valor="{{ exValor }}" depois="{{ exDepois }}" hint-size="100%,110px"></x-import>
+          <sc-if value="{{ naoPro }}" hint-placeholder-val="{{ false }}">
+            <span style="font:600 13px/1.4 var(--fonte-ui); color:var(--cor-texto-secundario)">Exportar faz parte do Me Deve Pro.</span>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" icone="{{ exIcone }}" rotulo="{{ exBotao }}" forte="{{ true }}" on-click="{{ baixarArquivo }}" hint-size="200px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalSenha }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Alterar senha" hint-size="0px,0px">
+      <div style="display:flex; flex-direction:column; gap:16px">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Senha atual" tipo="password" dica="••••••" valor="{{ sen.atual }}" on-change="{{ setSenAtual }}" erro="{{ sen.erroAtual }}" auto-foco="{{ true }}" hint-size="100%,84px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Campo" rotulo="Nova senha" tipo="password" dica="Pelo menos 8 caracteres" valor="{{ sen.nova }}" on-change="{{ setSenNova }}" erro="{{ sen.erroNova }}" on-enviar="{{ salvarSenha }}" hint-size="100%,84px"></x-import>
+        <span style="font:600 13px/1.4 var(--fonte-ui); color:var(--cor-texto-secundario)">Os outros aparelhos saem da conta e pedem a senha nova.</span>
+      </div>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Salvar nova senha" forte="{{ true }}" on-click="{{ salvarSenha }}" hint-size="200px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+
+  <sc-if value="{{ modalSair }}" hint-placeholder-val="{{ false }}">
+    <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Modal" aberto="{{ true }}" on-fechar="{{ fecharModal }}" titulo="Sair da conta?" hint-size="0px,0px">
+      <p style="margin:0; font:400 16px/1.5 var(--fonte-ui); color:var(--cor-texto-secundario)">Suas dívidas ficam salvas na nuvem. É só entrar de novo pra ver tudo.</p>
+      <div style="display:flex; gap:12px; align-items:center; justify-content:flex-end; margin-top:24px; flex-wrap:wrap">
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" variante="texto" largura="auto" rotulo="Cancelar" cor="var(--cor-texto-secundario)" on-click="{{ fecharModal }}" hint-size="100px,48px"></x-import>
+        <x-import component-from-global-scope="MeDeveDesignSystem_be36f6.Botao" largura="auto" rotulo="Sair da conta" forte="{{ true }}" on-click="{{ sairDaConta }}" hint-size="160px,56px"></x-import>
+      </div>
+    </x-import>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;tema&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;Claro&quot;, &quot;Escuro&quot;, &quot;Sistema&quot;], &quot;default&quot;: &quot;Claro&quot;, &quot;tsType&quot;: &quot;'Claro' | 'Escuro' | 'Sistema'&quot;}, &quot;pro&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: true, &quot;tsType&quot;: &quot;boolean&quot;}, &quot;telaInicial&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;App&quot;, &quot;Boas-vindas&quot;, &quot;Entrar&quot;], &quot;default&quot;: &quot;App&quot;, &quot;tsType&quot;: &quot;'App' | 'Boas-vindas' | 'Entrar'&quot;}}">
+const H = new Date(2026, 10, 2);
+const pad = (n) => String(n).padStart(2, '0');
+const ddmm = (d) => pad(d.getDate()) + '/' + pad(d.getMonth() + 1);
+const maisDias = (n) => { const d = new Date(H); d.setDate(d.getDate() + n); return d; };
+const fmt = (c) => { const n = Math.round(Math.abs(c)); return (c < 0 ? '-' : '') + 'R$ ' + Math.floor(n / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + pad(n % 100); };
+const plural = (n, s, p) => n + ' ' + (n === 1 ? s : p);
+const primeiro = (nome) => nome.split(' ')[0];
+const cap = (t) => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+
+const SEED = [
+  { id: 'carlos', nome: 'Carlos Silva', emprestado: 60000, pagamentos: [{ c: 10000, data: '10/07' }, { c: 5000, data: '20/06' }], vence: '21/10/26', dias: 12, prazo: 'há 12 dias', desde: '02/06/26', obs: 'emprestei pro conserto do carro.' },
+  { id: 'lucia', nome: 'Dona Lúcia', emprestado: 120000, pagamentos: [], vence: '25/10/26', dias: 8, prazo: 'há 8 dias', desde: '10/09/26', obs: 'remédios' },
+  { id: 'bruno', nome: 'Bruno Sales', emprestado: 297693, pagamentos: [{ c: 50000, data: '15/09' }, { c: 40000, data: '20/08' }], vence: '30/10/26', dias: 3, prazo: 'há 3 dias', desde: '01/08/26', obs: 'parcela da moto' },
+  { id: 'pedro', nome: 'Pedro Alencar', emprestado: 120000, pagamentos: [], vence: '05/11/26', dias: -3, prazo: 'quinta', desde: '24/10/26', obs: '' },
+  { id: 'rafa', nome: 'Rafa Moura', emprestado: 65000, pagamentos: [], vence: '06/11/26', dias: -4, prazo: 'sexta', desde: '20/10/26', obs: '' },
+  { id: 'ana', nome: 'Ana Paula', emprestado: 48000, pagamentos: [], vence: '11/11/26', dias: -9, prazo: 'em 9 dias', desde: '28/10/26', obs: 'ingresso do show' },
+  { id: 'marcos', nome: 'Marcos Vinícius', emprestado: 89000, pagamentos: [], vence: '14/11/26', dias: -12, prazo: 'em 12 dias', desde: '21/10/26', obs: '' },
+  { id: 'joelma', nome: 'Tia Joelma', emprestado: 32222, pagamentos: [{ c: 222, data: '02/10' }], vence: null, dias: null, prazo: 'sem prazo', desde: '02/10/26', obs: '' },
+];
+const QSEED = [
+  { nome: 'Ana Paula', c: 38000, contexto: 'Ingresso do show · 2 pagamentos · quitado em 03/09', mes: 'SETEMBRO' },
+  { nome: 'João Pedro', c: 12000, contexto: 'Pizza · 1 pagamento · quitado em 01/09', mes: 'SETEMBRO' },
+  { nome: 'Letícia', c: 240000, contexto: 'Passagem · 2 pagamentos · quitado em 14/08', mes: 'AGOSTO' },
+];
+const MESES = [
+  { rotulo: 'jun', nome: 'junho' }, { rotulo: 'jul', nome: 'julho' }, { rotulo: 'ago', nome: 'agosto' },
+  { rotulo: 'set', nome: 'setembro' }, { rotulo: 'out', nome: 'outubro' }, { rotulo: 'nov', nome: 'novembro' },
+];
+const E = (data, id, nome, c, pag, tipo) => ({ data, id, nome, c, pag, tipo });
+const EXTRATO = {
+  jun: [E('20/06', 'carlos', 'Carlos Silva', 5000, true, 'Pagou parte'), E('12/06', null, 'Letícia', 120000, true, 'Pagou parte'), E('02/06', 'carlos', 'Carlos Silva', 60000, false, 'Emprestei · vence 21/10')],
+  jul: [E('10/07', 'carlos', 'Carlos Silva', 10000, true, 'Pagou parte')],
+  ago: [E('20/08', 'bruno', 'Bruno Sales', 40000, true, 'Pagou parte'), E('14/08', null, 'Letícia', 120000, true, 'Pagou tudo'), E('01/08', 'bruno', 'Bruno Sales', 297693, false, 'Emprestei · vence 30/10')],
+  set: [E('15/09', 'bruno', 'Bruno Sales', 50000, true, 'Pagou parte'), E('10/09', 'lucia', 'Dona Lúcia', 120000, false, 'Emprestei · vence 25/10'), E('03/09', null, 'Ana Paula', 38000, true, 'Pagou tudo'), E('01/09', null, 'João Pedro', 12000, true, 'Pagou tudo')],
+  out: [E('28/10', 'ana', 'Ana Paula', 48000, false, 'Emprestei · vence 11/11'), E('24/10', 'pedro', 'Pedro Alencar', 120000, false, 'Emprestei · vence 05/11'), E('21/10', 'marcos', 'Marcos Vinícius', 89000, false, 'Emprestei · vence 14/11'), E('20/10', 'rafa', 'Rafa Moura', 65000, false, 'Emprestei · vence 06/11'), E('02/10', 'joelma', 'Tia Joelma', 222, true, 'Pagou parte'), E('02/10', 'joelma', 'Tia Joelma', 32222, false, 'Emprestei · sem prazo')],
+};
+const SCRIPTS = [
+  { fala: 'Carlos me pagou cem reais', intent: { tipo: 'pagamento', id: 'carlos', c: 10000 } },
+  { fala: 'Quanto o Bruno ainda me deve?', intent: { tipo: 'consulta', id: 'bruno' } },
+  { fala: 'A Dona Lúcia pagou trezentos', intent: { tipo: 'pagamento', id: 'lucia', c: 30000 } },
+  { fala: 'Aquele lá do mês passado', intent: { tipo: 'naoEntendi' } },
+];
+const PRAZOS = [7, 15, 30];
+
+class Component extends DCLogic {
+  raiz = React.createRef();
+  conversa = React.createRef();
+  timers = [];
+  state = this.estadoInicial();
+
+  estadoInicial() {
+    const t = this.props.telaInicial ?? 'App';
+    return {
+      rota: t === 'App' ? 'app' : 'auth', authModo: t === 'Entrar' ? 'entrar' : 'boas',
+      auth: { nome: '', email: '', senha: '', erro: '', enviando: false }, perfilNome: 'Marina',
+      aba: 'inicio', faixa: 'largo', recolhida: false, selId: 'carlos', filtro: '', busca: '', ordem: { coluna: 'saldo', direcao: 'desc' }, mes: 'out',
+      devedores: SEED, quitados: QSEED, eventos: [], modal: null, menu: false, toast: null, desfazer: null, temaUser: null, sistemaEscuro: false,
+      nv: { nome: '', valor: 0, prazo: null, obs: '' }, nvErro: {}, pag: 0, pagErro: '', pagFeito: null,
+      ed: { valor: 0, obs: '', erro: '' }, ren: { nome: '', erro: '' }, ex: { formato: 'CSV', periodo: 'Tudo', quem: [] },
+      sen: { atual: '', nova: '', erroAtual: '', erroNova: '' }, exc: { senha: '', erro: '', enviando: false }, lemb1: true, lemb2: false,
+      teo: { aberto: false, estado: 'repouso', modo: 'voz', turnos: [], transcricao: '', ouvindo: false, micOk: false, pedindoMic: false, texto: '', gratis: 3, script: 0, ocupado: false },
+    };
+  }
+
+  componentDidMount() {
+    const medir = (w) => (w < 600 ? 'compacto' : w < 1024 ? 'medio' : w < 1280 ? 'expandido' : 'largo');
+    this.ro = new ResizeObserver(([e]) => { const f = medir(e.contentRect.width); if (f !== this.state.faixa) this.setState({ faixa: f }); });
+    if (this.raiz.current) this.ro.observe(this.raiz.current);
+    if (!window.MeDeveDesignSystem_be36f6) this.poll = setInterval(() => { if (window.MeDeveDesignSystem_be36f6) { clearInterval(this.poll); this.forceUpdate(); } }, 150);
+    this.mq = window.matchMedia('(prefers-color-scheme: dark)');
+    this.onMq = () => this.setState({ sistemaEscuro: this.mq.matches });
+    this.onMq(); this.mq.addEventListener('change', this.onMq);
+    this.onKey = (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !/INPUT|TEXTAREA/.test(tag) && !this.state.modal && !this.state.teo.aberto && this.state.rota === 'app') { e.preventDefault(); this.abrirNova(); }
+      if (e.key === 'Escape' && this.state.teo.aberto && !this.state.modal) this.fecharTeo();
+    };
+    window.addEventListener('keydown', this.onKey);
+  }
+  componentDidUpdate(prevProps) {
+    if (this._tela === undefined) this._tela = this.props.telaInicial;
+    if (this._tela !== this.props.telaInicial) { this._tela = this.props.telaInicial; const t = this.props.telaInicial ?? 'App'; this.setState({ rota: t === 'App' ? 'app' : 'auth', authModo: t === 'Entrar' ? 'entrar' : 'boas' }); }
+    if (this.raiz.current && this.ro && !this.observado) { this.ro.observe(this.raiz.current); this.observado = true; }
+    const b = this.state.teo; const chave = (b.aberto ? 1 : 0) + ':' + b.turnos.length;
+    if (chave !== this._chaveTeo) {
+      this._chaveTeo = chave;
+      const rolar = () => { const el = this.conversa.current; if (el) el.scrollTop = el.scrollHeight; };
+      requestAnimationFrame(rolar); setTimeout(rolar, 120); setTimeout(rolar, 400);
+    }
+  }
+  componentWillUnmount() { this.ro && this.ro.disconnect(); clearInterval(this.poll); this.limparTimers(); this.mq && this.mq.removeEventListener('change', this.onMq); window.removeEventListener('keydown', this.onKey); }
+
+  limparTimers() { this.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); this.timers = []; }
+  depois(ms, fn) { const t = setTimeout(fn, ms); this.timers.push(t); return t; }
+  setIn(k, patch) { this.setState((s) => ({ [k]: { ...s[k], ...patch } })); }
+  setTeo(patch) { this.setState((s) => ({ teo: { ...s.teo, ...(typeof patch === 'function' ? patch(s.teo) : patch) } })); }
+  pro() { return this.props.pro ?? true; }
+  largo() { return this.state.faixa === 'largo'; }
+  ver(d) {
+    const pago = d.pagamentos.reduce((a, p) => a + p.c, 0); const saldo = d.emprestado - pago;
+    const pct = d.emprestado ? Math.round((pago / d.emprestado) * 100) : 0; const atraso = d.dias != null && d.dias > 0;
+    return { ...d, pago, saldo, pct, atraso, saldoF: fmt(saldo), pagoF: fmt(pago), emprestadoF: fmt(d.emprestado), tom: atraso ? 'atraso' : 'neutro' };
+  }
+  snap() { const s = this.state; return { devedores: s.devedores, quitados: s.quitados, eventos: s.eventos }; }
+  avisar(msg, desfazer = null) { this.setState({ toast: null }, () => setTimeout(() => this.setState({ toast: msg, desfazer }), 40)); }
+
+  pagar(id, c) {
+    const s = this.state; const d = s.devedores.find((x) => x.id === id); if (!d) return null;
+    const nd = { ...d, pagamentos: [{ c, data: ddmm(H) }, ...d.pagamentos] };
+    const v = this.ver(nd); const quitou = v.saldo <= 0;
+    let devedores = s.devedores.map((x) => (x.id === id ? nd : x)); let quitados = s.quitados;
+    if (quitou) {
+      devedores = devedores.filter((x) => x.id !== id);
+      const obs = d.obs ? cap(d.obs.replace(/\.$/, '')) + ' · ' : '';
+      quitados = [{ nome: d.nome, c: nd.emprestado, contexto: obs + plural(nd.pagamentos.length, 'pagamento', 'pagamentos') + ' · quitado em ' + ddmm(H), mes: 'NOVEMBRO' }, ...quitados];
+    }
+    const ev = E(ddmm(H), quitou ? null : id, d.nome, c, true, quitou ? 'Pagou tudo' : 'Pagou parte');
+    return { patch: { devedores, quitados, eventos: [ev, ...s.eventos] }, quitou, v, d };
+  }
+
+  abrirDevedor = (id) => { this.setState({ selId: id, aba: this.largo() ? 'inicio' : 'pessoa', menu: false }); };
+  trocarAba = (id) => this.setState({ aba: id, menu: false, filtro: '' });
+  fecharModal = () => this.setState({ modal: null, pagFeito: null });
+  abrirNova = () => this.setState({ modal: 'nova', nv: { nome: '', valor: 0, prazo: null, obs: '' }, nvErro: {}, menu: false });
+
+  salvarNova = () => {
+    const { nv, devedores } = this.state; const nome = nv.nome.trim(); const erros = {};
+    if (!nome) erros.nome = 'Digite o nome de quem pegou emprestado';
+    if (!(nv.valor > 0)) erros.valor = 'Digite um valor maior que zero';
+    if (Object.keys(erros).length) return this.setState({ nvErro: erros });
+    const antes = this.snap(); const existente = devedores.find((d) => d.nome.toLowerCase() === nome.toLowerCase());
+    const venceD = nv.prazo ? maisDias(nv.prazo) : null; const vence = venceD ? ddmm(venceD) + '/26' : null;
+    let lista, id;
+    if (existente) { id = existente.id; lista = devedores.map((d) => (d.id === id ? { ...d, emprestado: d.emprestado + nv.valor, obs: d.obs || nv.obs } : d)); }
+    else { id = 'n' + Date.now(); lista = [{ id, nome, emprestado: nv.valor, pagamentos: [], vence, dias: nv.prazo ? -nv.prazo : null, prazo: nv.prazo ? 'em ' + nv.prazo + ' dias' : 'sem prazo', desde: ddmm(H) + '/26', obs: nv.obs.trim() }, ...devedores]; }
+    const ev = E(ddmm(H), id, existente ? existente.nome : nome, nv.valor, false, vence ? 'Emprestei · vence ' + vence.slice(0, 5) : 'Emprestei · sem prazo');
+    this.setState((s) => ({ devedores: lista, eventos: [ev, ...s.eventos], modal: null, selId: id, aba: this.largo() ? 'inicio' : 'pessoa', filtro: '', busca: '' }));
+    this.avisar('Dívida de ' + primeiro(existente ? existente.nome : nome) + ' anotada', antes);
+  };
+
+  confirmarPagamento = () => {
+    const sel = this.selAtual(); if (!sel) return; const c = this.state.pag;
+    if (!(c > 0)) return this.setState({ pagErro: 'Digite um valor maior que zero' });
+    if (c > sel.saldo) return this.setState({ pagErro: 'Maior que os ' + fmt(sel.saldo) + ' em aberto — confere o valor?' });
+    const antes = this.snap(); const r = this.pagar(sel.id, c);
+    if (r.quitou) { this.setState({ ...r.patch, pagFeito: { titulo: primeiro(sel.nome) + ' pagou tudo', texto: 'Os ' + fmt(sel.emprestado) + ' voltaram pra você. A dívida foi pra Quitados.' } }); }
+    else { this.setState({ ...r.patch, modal: null }); this.avisar('Pagamento de ' + fmt(c) + ' anotado · ' + primeiro(sel.nome) + ' agora deve ' + r.v.saldoF, antes); }
+  };
+
+  marcarQuitada = () => {
+    const sel = this.selAtual(); if (!sel) return; const antes = this.snap();
+    const obs = sel.obs ? cap(sel.obs.replace(/\.$/, '')) + ' · ' : '';
+    this.setState((s) => ({ devedores: s.devedores.filter((d) => d.id !== sel.id), quitados: [{ nome: sel.nome, c: sel.pago, contexto: obs + 'encerrada com ' + sel.pagoF + ' · quitado em ' + ddmm(H), mes: 'NOVEMBRO' }, ...s.quitados], modal: null, aba: s.aba === 'pessoa' ? 'inicio' : s.aba }));
+    this.avisar('Dívida de ' + primeiro(sel.nome) + ' marcada como quitada', antes);
+  };
+  apagarDivida = () => {
+    const sel = this.selAtual(); if (!sel) return;
+    this.setState((s) => ({ devedores: s.devedores.filter((d) => d.id !== sel.id), modal: null, aba: s.aba === 'pessoa' ? 'inicio' : s.aba }));
+    this.avisar('Dívida de ' + primeiro(sel.nome) + ' apagada');
+  };
+  salvarEdicao = () => {
+    const sel = this.selAtual(); const { ed } = this.state;
+    if (!(ed.valor > 0)) return this.setIn('ed', { erro: 'Digite um valor maior que zero' });
+    if (ed.valor < sel.pago) return this.setIn('ed', { erro: 'Menor que os ' + sel.pagoF + ' que já voltaram — confere o valor?' });
+    const antes = this.snap();
+    this.setState((s) => ({ devedores: s.devedores.map((d) => (d.id === sel.id ? { ...d, emprestado: ed.valor, obs: ed.obs.trim() } : d)), modal: null }));
+    this.avisar('Dívida de ' + primeiro(sel.nome) + ' atualizada', antes);
+  };
+  salvarNome = () => {
+    const sel = this.selAtual(); const nome = this.state.ren.nome.trim();
+    if (!nome) return this.setIn('ren', { erro: 'Digite um nome' });
+    const antes = this.snap();
+    this.setState((s) => ({ devedores: s.devedores.map((d) => (d.id === sel.id ? { ...d, nome } : d)), modal: null }));
+    this.avisar('Agora é ' + nome, antes);
+  };
+  salvarSenha = () => {
+    const { sen } = this.state; const erroAtual = sen.atual ? '' : 'Digite sua senha atual'; const erroNova = sen.nova.length >= 8 ? '' : 'A senha precisa ter pelo menos 8 caracteres';
+    if (erroAtual || erroNova) return this.setIn('sen', { erroAtual, erroNova });
+    this.setState({ modal: null }); this.avisar('Senha alterada');
+  };
+  excluirConta = () => {
+    if (!this.state.exc.senha) return this.setIn('exc', { erro: 'Digite sua senha' });
+    this.setIn('exc', { enviando: true, erro: '' });
+    this.depois(900, () => this.setState({ ...this.estadoInicial(), rota: 'auth', authModo: 'boas', faixa: this.state.faixa }));
+  };
+
+  // Téo
+  abrirTeo = () => {
+    const s = this.state.teo; const turnos = s.turnos.length ? s.turnos : [{ de: 'teo', texto: 'Oi, ' + this.state.perfilNome + '. Me conta o que aconteceu que eu anoto — tipo “Carlos me pagou 100 reais”.' }];
+    const semGratis = !this.pro() && s.gratis <= 0;
+    this.setState({ menu: false, teo: { ...s, aberto: true, turnos, estado: 'chegando', pedindoMic: !s.micOk && s.modo === 'voz' && !semGratis } });
+    this.depois(420, () => { this.setTeo({ estado: 'repouso' }); if (this.state.teo.micOk && this.state.teo.modo === 'voz' && !semGratis) this.ouvir(); });
+  };
+  fecharTeo = () => { this.limparTimers(); this.setTeo({ aberto: false, ouvindo: false, estado: 'repouso', transcricao: '', ocupado: false }); };
+  permitirMic = () => { this.setTeo({ micOk: true, pedindoMic: false }); this.ouvir(); };
+  irParaDigitar = () => { this.limparTimers(); this.setTeo({ modo: 'texto', pedindoMic: false, ouvindo: false, estado: 'repouso', transcricao: '' }); };
+  voltarPraVoz = () => { this.setTeo({ modo: 'voz' }); if (this.state.teo.micOk) this.ouvir(); else this.setTeo({ pedindoMic: true }); };
+  ouvir = () => {
+    const t = this.state.teo; if (t.ouvindo || t.ocupado) return;
+    if (!this.pro() && t.gratis <= 0) return;
+    const sc = SCRIPTS[t.script % SCRIPTS.length]; const palavras = sc.fala.split(' ');
+    this.setTeo({ ouvindo: true, estado: 'ouvindo', transcricao: '', modo: 'voz', pedindoMic: false });
+    let i = 0;
+    const iv = setInterval(() => {
+      i += 1; this.setTeo({ transcricao: palavras.slice(0, i).join(' ') });
+      if (i >= palavras.length) { clearInterval(iv); this.depois(650, () => this.finalizar(sc.fala, sc.intent, true)); }
+    }, 300);
+    this.timers.push(iv);
+  };
+  pararEscuta = () => {
+    const t = this.state.teo; this.limparTimers();
+    if (t.transcricao) { const sc = SCRIPTS[t.script % SCRIPTS.length]; this.finalizar(t.transcricao, t.transcricao === sc.fala ? sc.intent : this.entender(t.transcricao), true); }
+    else this.setTeo({ ouvindo: false, estado: 'repouso' });
+  };
+  enviarTexto = () => { const x = this.state.teo.texto.trim(); if (!x) return; this.setTeo({ texto: '' }); this.finalizar(x, this.entender(x), false); };
+  entender(txt) {
+    const low = txt.toLowerCase(); const d = this.state.devedores.find((x) => low.includes(x.nome.toLowerCase()) || low.includes(primeiro(x.nome).toLowerCase()));
+    const num = low.match(/(\d+(?:[.,]\d{1,2})?)/);
+    if (d && num && /pag/.test(low)) return { tipo: 'pagamento', id: d.id, c: Math.round(parseFloat(num[1].replace(',', '.')) * 100) };
+    if (d) return { tipo: 'consulta', id: d.id };
+    return { tipo: 'naoEntendi' };
+  }
+  finalizar(fala, intent, porVoz) {
+    this.setTeo((t) => ({ ouvindo: false, transcricao: '', estado: 'pensando', ocupado: true, turnos: [...t.turnos, { de: 'pessoa', texto: fala }], script: porVoz ? t.script + 1 : t.script, gratis: this.pro() ? t.gratis : Math.max(0, t.gratis - 1) }));
+    this.depois(900, () => this.responder(intent));
+  }
+  responder(intent) {
+    const d0 = intent.id && this.state.devedores.find((x) => x.id === intent.id);
+    if (!d0 || intent.tipo === 'naoEntendi') {
+      this.setTeo((t) => ({ estado: 'naoEntendi', turnos: [...t.turnos, { de: 'teo', texto: 'Não peguei essa — pode repetir?' }] }));
+      return this.depois(1200, () => this.setTeo({ estado: 'repouso', ocupado: false }));
+    }
+    const d = this.ver(d0);
+    if (intent.tipo === 'pagamento') {
+      const resto = d.saldo - intent.c;
+      const linhas = [{ rotulo: 'Pagamento', valor: fmt(intent.c) }, { rotulo: 'Quando', valor: 'Hoje, 02/11' }, { rotulo: 'Vai ficar devendo', valor: resto <= 0 ? 'nada — quita a dívida' : fmt(resto) }];
+      this.setTeo((t) => ({ estado: 'falando', turnos: [...t.turnos, { de: 'teo', texto: 'Entendi assim — confere?', proposta: { nome: d.nome, linhas }, pendente: true, intent }] }));
+    } else {
+      const extra = d.atraso ? ' — a dívida está ' + plural(d.dias, 'dia', 'dias') + ' atrasada.' : '.';
+      this.setTeo((t) => ({ estado: 'falando', turnos: [...t.turnos, { de: 'teo', texto: d.nome + ' ainda deve ' + d.saldoF + extra, devedorId: d.id }] }));
+    }
+    this.depois(1300, () => this.setTeo({ estado: 'repouso', ocupado: false }));
+  }
+  confirmarProposta(i) {
+    const turno = this.state.teo.turnos[i]; const antes = this.snap(); const r = this.pagar(turno.intent.id, turno.intent.c);
+    if (!r) return;
+    const feito = r.quitou ? { titulo: primeiro(r.d.nome) + ' pagou tudo', detalhe: 'A dívida foi pra Quitados', acao: 'Desfazer' } : { titulo: 'Pagamento anotado', detalhe: r.d.nome + ' agora deve ' + r.v.saldoF, acao: 'Desfazer' };
+    this.setState((s) => ({ ...r.patch, teo: { ...s.teo, estado: r.quitou ? 'quitou' : 'anotado', turnos: [...s.teo.turnos.map((t, j) => (j === i ? { ...t, pendente: false } : t)), { de: 'teo', texto: r.quitou ? 'Quitou. Anotado.' : 'Pronto, anotei.', feito, antes }] } }));
+    this.depois(1400, () => this.setTeo({ estado: 'repouso' }));
+  }
+  corrigirProposta(i) { this.setTeo((t) => ({ turnos: [...t.turnos.map((x, j) => (j === i ? { ...x, pendente: false } : x)), { de: 'teo', texto: 'Tudo bem — fala de novo do jeito certo.' }] })); }
+  desfazerNoTeo(i) {
+    const turno = this.state.teo.turnos[i]; if (!turno.antes) return;
+    this.setState((s) => ({ ...turno.antes, teo: { ...s.teo, turnos: [...s.teo.turnos.map((x, j) => (j === i ? { ...x, feito: { ...x.feito, acao: undefined, detalhe: 'Desfeito — voltou como estava' }, antes: null } : x))] } }));
+  }
+
+  selAtual() { const { devedores, selId } = this.state; const d = devedores.find((x) => x.id === selId) || devedores[0]; return d ? this.ver(d) : null; }
+
+  renderVals() {
+    const s = this.state; const N = window.MeDeveDesignSystem_be36f6; const h = React.createElement; const pro = this.pro();
+    const largo = s.faixa === 'largo'; const compacto = s.faixa === 'compacto';
+    const temaEf = s.temaUser ?? ({ Claro: 'light', Escuro: 'dark', Sistema: 'system' }[this.props.tema ?? 'Claro'] || 'light');
+    const escuro = temaEf === 'dark' || (temaEf === 'system' && s.sistemaEscuro);
+    const todos = s.devedores.map((d) => this.ver(d));
+    const atrasados = todos.filter((d) => d.atraso);
+    const total = todos.reduce((a, d) => a + d.saldo, 0); const atrasadoC = atrasados.reduce((a, d) => a + d.saldo, 0);
+    const extrato = { ...EXTRATO, nov: s.eventos };
+    const recebi = Object.values(extrato).flat().filter((e) => e.pag).reduce((a, e) => a + e.c, 0);
+    const busca = s.busca.trim().toLowerCase();
+    let linhas = todos.filter((d) => (!busca || d.nome.toLowerCase().includes(busca)) && (s.filtro === 'atrasados' ? d.atraso : s.filtro === 'em_dia' ? !d.atraso : true));
+    const k = { saldo: (d) => d.saldo, pago: (d) => d.pct, prazo: (d) => (d.dias ?? -9999), nome: (d) => d.nome };
+    linhas = [...linhas].sort((a, b) => { const x = k[s.ordem.coluna] || k.saldo; const r = s.ordem.coluna === 'nome' ? x(a).localeCompare(x(b)) : x(a) - x(b); return s.ordem.direcao === 'asc' ? r : -r; })
+      .map((d) => ({ ...d, abrir: () => this.abrirDevedor(d.id) }));
+    const sel = this.selAtual();
+    const aba = s.aba === 'pessoa' && largo ? 'inicio' : s.aba;
+    const naPessoa = aba === 'pessoa';
+    const mostraDetalhe = !!sel && ((largo && aba === 'inicio') || naPessoa);
+
+    const colunas = N ? [
+      { id: 'nome', rotulo: 'Pessoa', ordenavel: true, render: (l) => h('div', { className: 'md-celula-pessoa' }, h(N.Avatar, { variante: 'contorno', inicial: l.nome, lado: 32, status: l.atraso ? 'atrasada' : 'emDia' }), h('span', null, l.nome)) },
+      { id: 'saldo', rotulo: 'Falta receber', numerica: true, ordenavel: true, largura: 170, render: (l) => h(N.ValorGrande, { formatado: l.saldoF, tamanho: 16, peso: 700, entressinal: 0, proporcaoDosCentavos: 0.75, cor: l.atraso ? 'var(--cor-erro)' : undefined }) },
+      { id: 'pago', rotulo: 'Já pagou', largura: 180, ordenavel: true, render: (l) => h('div', { className: 'md-celula-barra' }, h(N.BarraDeProgresso, { percentual: l.pct, altura: 6 }), h('small', null, l.pct + '%')) },
+      { id: 'prazo', rotulo: 'Prazo', largura: 150, ordenavel: true, render: (l) => h(N.Selo, { tom: l.atraso ? 'atraso' : 'neutro', rotulo: l.prazo }) },
+    ] : [];
+
+    let selView = { nome: '', status: 'emDia', pagamentosF: [] }, selCartao = { valorFormatado: '' };
+    if (sel) {
+      const cron = [...sel.pagamentos].reverse(); let acc = 0;
+      const sobras = cron.map((p) => { acc += p.c; return sel.emprestado - acc; }).reverse();
+      selView = {
+        ...sel, status: sel.atraso ? 'atrasada' : 'emDia', pagando: !sel.atraso && sel.pct > 0, emDia: !sel.atraso, temObs: !!sel.obs,
+        statusTexto: sel.atraso ? 'Atrasado · era pra ' + sel.vence.slice(0, 5) : sel.vence ? 'Em dia · até ' + sel.vence.slice(0, 5) : 'Sem prazo',
+        rotuloPag: sel.pagamentos.length ? sel.pagamentos.length + ' · ' + sel.pagoF : undefined, semPagamentos: !sel.pagamentos.length,
+        pagamentosF: sel.pagamentos.map((p, i) => ({ valorF: fmt(p.c), detalhe: p.data + ' · sobrou ' + fmt(sobras[i]) })),
+      };
+      selCartao = {
+        valorFormatado: sel.saldoF, centavos: sel.saldo, status: selView.status, percentual: sel.pct, pilulaDeAtraso: sel.atraso ? plural(sel.dias, 'dia', 'dias') + ' de atraso' : undefined,
+        linhas: [{ rotulo: 'Já pagou (' + sel.pct + '%)', valor: sel.pagoF, destaque: true }, { rotulo: 'Emprestei', valor: sel.emprestadoF }],
+        datas: [{ rotulo: 'EMPRESTADO', valor: sel.desde }, { rotulo: 'COMBINADO', valor: sel.vence || '—', emAtraso: sel.atraso }, { rotulo: 'ÚLTIMO PGTO.', valor: sel.pagamentos[0] ? sel.pagamentos[0].data + '/26' : '—' }],
+        style: largo ? { background: 'var(--cor-fundo)' } : undefined,
+      };
+    }
+    const fecharMenuE = (fn) => () => { this.setState({ menu: false }); fn(); };
+    const itensDoMenu = sel ? [
+      { icone: 'edit', titulo: 'Editar dívida', descricao: 'valor e observação', onClick: fecharMenuE(() => this.setState({ modal: 'editar', ed: { valor: sel.emprestado, obs: sel.obs, erro: '' } })) },
+      { icone: 'check_circle', titulo: 'Marcar como quitada', descricao: 'encerra com o que já foi pago', onClick: fecharMenuE(() => this.setState({ modal: 'quitar' })) },
+      { icone: 'badge', titulo: 'Renomear pessoa', descricao: 'corrige o nome em todas as dívidas', onClick: fecharMenuE(() => this.setState({ modal: 'renomear', ren: { nome: sel.nome, erro: '' } })) },
+      { icone: 'share', titulo: 'Compartilhar histórico', descricao: pro ? 'PDF com os pagamentos' : 'PDF com os pagamentos (Pro)', neutro: true, onClick: fecharMenuE(() => (pro ? this.avisar('Histórico de ' + primeiro(sel.nome) + ' baixado em PDF') : this.setState({ aba: 'pro' }))) },
+      { icone: 'delete', titulo: 'Apagar dívida', descricao: 'pede confirmação · não tem volta', destrutivo: true, onClick: fecharMenuE(() => this.setState({ modal: 'apagar' })) },
+    ] : [];
+
+    // Resumo
+    const mesesGrafico = MESES.map((m) => { const c = extrato[m.rotulo].filter((e) => e.pag).reduce((a, e) => a + e.c, 0); return { ...m, centavos: c, valorFormatado: fmt(c) }; });
+    const mm = MESES.find((m) => m.rotulo === s.mes); const ext = extrato[s.mes];
+    const rec = ext.filter((e) => e.pag).reduce((a, e) => a + e.c, 0); const emp = ext.filter((e) => !e.pag).reduce((a, e) => a + e.c, 0);
+    const np = ext.filter((e) => e.pag).length, nd = ext.filter((e) => !e.pag).length;
+    const contagem = np + nd === 0 ? 'Nenhuma movimentação' : [np && plural(np, 'pagamento', 'pagamentos'), nd && plural(nd, 'dívida nova', 'dívidas novas')].filter(Boolean).join(' · ');
+    const mesAtual = {
+      titulo: cap(mm.nome), sub: 'Recebi ' + fmt(rec) + ' · emprestei ' + fmt(emp), rotuloRecebi: 'Recebi em ' + mm.nome, rotuloEmprestei: 'Emprestei em ' + mm.nome,
+      recebiF: fmt(rec), emprestadoF: fmt(emp), contagem, vazio: !ext.length, fraseVazia: 'Nada aconteceu em ' + mm.nome,
+      extrato: ext.map((e) => ({ data: e.data, nome: e.nome, valorF: (e.pag ? '+' : '') + fmt(e.c), tipo: e.tipo, pag: e.pag, abrir: e.id && s.devedores.some((d) => d.id === e.id) ? () => this.abrirDevedor(e.id) : undefined })),
+    };
+
+    // Quitados
+    const grupos = []; s.quitados.forEach((q) => { let g = grupos.find((x) => x.mes === q.mes); if (!g) { g = { mes: q.mes, itens: [] }; grupos.push(g); } g.itens.push({ ...q, valorF: fmt(q.c) }); });
+
+    // Nova dívida
+    const nvNome = s.nv.nome.trim(); const existente = nvNome && todos.find((d) => d.nome.toLowerCase() === nvNome.toLowerCase());
+    const nvPrevia = !!nvNome && s.nv.valor > 0;
+    const prazoFrase = s.nv.prazo ? 'pra pagar até ' + ddmm(maisDias(s.nv.prazo)) : 'sem prazo pra pagar';
+
+    // Exportar
+    const quem = s.ex.quem; const nPessoas = quem.length || todos.length;
+    const periodoFrase = { Tudo: ' e todos os pagamentos, desde o começo.', 'Este mês': ', só o que aconteceu em novembro.', 'Últimos 3 meses': ', de setembro pra cá.' }[s.ex.periodo];
+
+    // Téo
+    const turnos = s.teo.turnos.map((t, i) => {
+      const dv = t.devedorId && s.devedores.find((d) => d.id === t.devedorId);
+      return {
+        ...t, ehPessoa: t.de === 'pessoa', ehTeo: t.de === 'teo', temProposta: !!t.proposta, temFeito: !!t.feito, temDevedor: !!dv, devedor: dv ? this.ver(dv) : null,
+        confirmar: () => this.confirmarProposta(i), corrigir: () => this.corrigirProposta(i), desfazer: () => this.desfazerNoTeo(i),
+        verDetalhe: dv ? () => { this.fecharTeo(); this.abrirDevedor(dv.id); } : undefined,
+      };
+    });
+    const semGratis = !pro && s.teo.gratis <= 0;
+    const t = s.teo;
+
+    const titulos = { inicio: 'Início', pessoa: 'Início', quitados: 'Início', resumo: 'Resumo', ajustes: 'Ajustes', pro: 'Ajustes', excluir: 'Ajustes' };
+    const abaNav = { pessoa: 'inicio', quitados: 'inicio', pro: 'ajustes', excluir: 'ajustes' }[aba] || aba;
+
+    return {
+      raiz: this.raiz, conversa: this.conversa, temaAttr: escuro ? 'dark' : undefined, faixa: s.faixa, compacto, naoCompacto: !compacto,
+      naAuth: s.rota === 'auth', noApp: s.rota === 'app', raioCapa: s.faixa === 'compacto' || s.faixa === 'medio' ? '0 0 28px 28px' : '0',
+      // auth
+      auth: s.auth, authBoas: s.rota === 'auth' && s.authModo === 'boas', authEntrar: s.authModo === 'entrar', authEsqueci: s.authModo === 'esqueci', authEnviado: s.authModo === 'enviado',
+      authCadastro: ['nome', 'email', 'senha'].includes(s.authModo), authNaSenha: s.authModo === 'senha',
+      authPasso: { nome: 2, email: 3, senha: 4 }[s.authModo] || 2,
+      authTitulo: { nome: 'Como podemos te chamar?', email: 'E o seu e-mail?', senha: 'Crie uma senha' }[s.authModo],
+      authSub: { nome: 'É assim que o app e o Téo vão falar com você.', email: 'Suas dívidas ficam salvas na nuvem — trocou de aparelho, está tudo lá.', senha: 'Pelo menos 8 caracteres. Só você acessa suas dívidas.' }[s.authModo],
+      authDica: { nome: 'Marina', email: 'marina@gmail.com', senha: '••••••' }[s.authModo], authTipo: { nome: 'text', email: 'email', senha: 'password' }[s.authModo],
+      authValor: s.auth[s.authModo] ?? '', authVazio: !(s.auth[s.authModo] || ''), authErro: s.auth.erro || undefined, authEnviando: s.auth.enviando, authBotao: s.authModo === 'senha' ? 'Criar conta' : 'Continuar',
+      authErroEmail: s.auth.erroEmail || undefined, authErroSenha: s.auth.erroSenha || undefined, entrarVazio: !s.auth.email || !s.auth.senha, emailVazio: !s.auth.email,
+      setAuthValor: (v) => this.setIn('auth', { [s.authModo]: v, erro: '' }),
+      setAuthEmail: (v) => this.setIn('auth', { email: v, erroEmail: '' }), setAuthSenha: (v) => this.setIn('auth', { senha: v, erroSenha: '' }),
+      irParaNome: () => this.setState({ rota: 'auth', authModo: 'nome', auth: { ...s.auth, erro: '' } }),
+      irParaEntrar: () => this.setState({ rota: 'auth', authModo: 'entrar', auth: { ...s.auth, erro: '', erroEmail: '', erroSenha: '', enviando: false } }),
+      irParaEsqueci: () => this.setState({ authModo: 'esqueci', auth: { ...s.auth, erroEmail: '', erroSenha: '' } }),
+      authVoltar: () => this.setState({ authModo: { nome: 'boas', email: 'nome', senha: 'email' }[s.authModo] || 'boas', auth: { ...s.auth, erro: '' } }),
+      authContinuar: () => {
+        const v = (s.auth[s.authModo] || '');
+        if (s.authModo === 'nome') { if (!v.trim()) return; this.setState({ authModo: 'email', perfilNome: v.trim() }); }
+        else if (s.authModo === 'email') { if (!/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(v.trim())) return this.setIn('auth', { erro: 'Confere o e-mail — parece que falta alguma coisa' }); this.setState({ authModo: 'senha' }); }
+        else if (s.authModo === 'senha') { if (v.length < 8) return this.setIn('auth', { erro: 'A senha precisa ter pelo menos 8 caracteres' }); this.setIn('auth', { enviando: true }); this.depois(900, () => this.setState({ rota: 'app', aba: 'inicio', auth: { ...this.state.auth, enviando: false } })); }
+      },
+      entrar: () => {
+        if (!/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(s.auth.email.trim())) return this.setIn('auth', { erroEmail: 'Confere o e-mail — parece que falta alguma coisa' });
+        if (s.auth.senha.length < 8) return this.setIn('auth', { erroSenha: 'Senha incorreta · Esqueci minha senha' });
+        this.setIn('auth', { enviando: true }); this.depois(900, () => this.setState({ rota: 'app', aba: 'inicio', auth: { ...this.state.auth, enviando: false, senha: '' } }));
+      },
+      enviarLink: () => { if (!/^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$/.test(s.auth.email.trim())) return this.setIn('auth', { erroEmail: 'Confere o e-mail — parece que falta alguma coisa' }); this.setIn('auth', { enviando: true }); this.depois(800, () => this.setState({ authModo: 'enviado', auth: { ...this.state.auth, enviando: false } })); },
+      // shell
+      temLateral: !compacto, lateralRecolhida: s.faixa === 'medio' || s.recolhida, alternarLateral: s.faixa === 'medio' ? undefined : () => this.setState({ recolhida: !s.recolhida }),
+      abaNav, trocarAba: this.trocarAba, abrirTeo: this.abrirTeo, teoEstadoNav: t.aberto ? t.estado : 'repouso', temAtraso: atrasados.length > 0,
+      rodapeLateral: N && !(s.faixa === 'medio' || s.recolhida) ? h(N.LinhaDoPerfil, { nome: s.perfilNome, email: 'marina@gmail.com', apoio: '' }) : null,
+      tituloTopo: titulos[aba] || 'Início', busca: s.busca, buscar: (v) => this.setState({ busca: v, aba: aba === 'inicio' || aba === 'pessoa' ? (largo ? 'inicio' : aba === 'pessoa' ? 'inicio' : aba) : 'inicio' }),
+      acoesTopo: N && !compacto ? h(N.Botao, { largura: 'auto', altura: 44, icone: 'add', rotulo: 'Nova dívida', onClick: this.abrirNova }) : null,
+      mostraMain: !naPessoa, mostraDetalhe, classeDetalhe: largo ? 'md-layout__painel' : 'md-layout__conteudo', detalheComVoltar: !largo,
+      classeFlutuante: 'md-layout__flutuante' + (compacto ? ' md-layout__flutuante--acima-das-abas' : ''),
+      abaInicio: aba === 'inicio', abaQuitados: aba === 'quitados', abaResumo: aba === 'resumo', abaAjustes: aba === 'ajustes', abaPro: aba === 'pro', abaExcluir: aba === 'excluir',
+      irParaInicio: () => this.setState({ aba: 'inicio' }), irParaQuitados: () => this.setState({ aba: 'quitados' }), irParaAjustes: () => this.setState({ aba: 'ajustes' }),
+      irParaPro: () => this.setState({ aba: 'pro' }), irParaExcluir: () => this.setState({ aba: 'excluir', exc: { senha: '', erro: '', enviando: false } }),
+      // início
+      temDevedores: todos.length > 0, semDevedores: todos.length === 0, totalF: fmt(total), recebiF: fmt(recebi), atrasadoF: fmt(atrasadoC),
+      rotuloAtrasado: 'Atrasado · ' + plural(atrasados.length, 'pessoa', 'pessoas'),
+      verAtrasados: () => this.setState({ aba: 'inicio', filtro: 'atrasados', busca: '' }),
+      contagemLista: plural(linhas.length, 'pessoa', 'pessoas') + (busca ? ' · mostrando “' + s.busca.trim() + '”' : ''), temBusca: !!busca, limparBusca: () => this.setState({ busca: '' }),
+      chipTodos: 'Todos · ' + todos.length, chipAtrasados: 'Atrasados · ' + atrasados.length, chipEmDia: 'Em dia · ' + (todos.length - atrasados.length),
+      filtroTodos: s.filtro === '', filtroAtrasados: s.filtro === 'atrasados', filtroEmDia: s.filtro === 'em_dia',
+      filtrarTodos: () => this.setState({ filtro: '' }), filtrarAtrasados: () => this.setState({ filtro: s.filtro === 'atrasados' ? '' : 'atrasados' }), filtrarEmDia: () => this.setState({ filtro: s.filtro === 'em_dia' ? '' : 'em_dia' }),
+      rotuloQuitados: 'Quitados · ' + s.quitados.length + ' →',
+      colunas, linhas, ordem: s.ordem, ordenar: (o) => this.setState({ ordem: o }), selecionadaNaTabela: largo && sel ? sel.id : undefined,
+      selecionarLinha: (l) => this.abrirDevedor(l.id), vazioDaBusca: busca ? 'Ninguém com “' + s.busca.trim() + '”' : 'Ninguém nesse filtro',
+      acoesVazio: N ? h(N.Botao, { largura: 'auto', icone: 'add', rotulo: 'Nova dívida', onClick: this.abrirNova }) : null,
+      // quitados
+      gruposQuitados: grupos, subQuitados: 'Quem já acertou com você · ' + plural(s.quitados.length, 'pessoa', 'pessoas'),
+      // resumo
+      linhaAtraso: atrasados.length ? fmt(atrasadoC) + ' atrasados com ' + plural(atrasados.length, 'pessoa', 'pessoas') : '',
+      mes: s.mes, mesesGrafico, mesAtual, escolherMesObj: (m) => this.setState({ mes: m.rotulo }),
+      mesesChips: MESES.map((m) => ({ rotulo: m.rotulo, sel: m.rotulo === s.mes, escolher: () => this.setState({ mes: m.rotulo }) })),
+      // ajustes
+      temaEf, opcoesTema: [{ valor: 'light', rotulo: 'Claro' }, { valor: 'dark', rotulo: 'Escuro' }, { valor: 'system', rotulo: 'Sistema' }],
+      escolherTema: (v) => this.setState({ temaUser: v }), descTema: temaEf === 'system' ? 'Seguindo o sistema: ' + (escuro ? 'escuro' : 'claro') + ' agora' : temaEf === 'dark' ? 'Sempre escuro' : 'Sempre claro',
+      lemb1: s.lemb1, lemb2: s.lemb2, setLemb1: (v) => this.setState({ lemb1: v }), setLemb2: (v) => this.setState({ lemb2: v }),
+      perfilNome: s.perfilNome, pro, naoPro: !pro,
+      abrirExportar: () => this.setState({ modal: 'exportar', ex: { formato: 'CSV', periodo: 'Tudo', quem: [] } }),
+      abrirSenha: () => this.setState({ modal: 'senha', sen: { atual: '', nova: '', erroAtual: '', erroNova: '' } }), abrirSair: () => this.setState({ modal: 'sair' }),
+      sairDaConta: () => { this.limparTimers(); this.setState({ modal: null, rota: 'auth', authModo: 'entrar', aba: 'inicio', teo: { ...s.teo, aberto: false } }); },
+      // pro
+      proFrase: pro ? 'Sua assinatura vale aqui e no app Android.' : 'Sem anúncios, sem limites e com um assistente que ouve você.',
+      proExplica: pro ? 'A assinatura é cobrada pelo Google Play. Trocar de forma de pagamento ou cancelar é por lá.' : 'A assinatura é feita pelo app Android, no Google Play. Assim que ela começar, o Pro vale aqui também.',
+      proBotaoRotulo: pro ? 'Gerenciar no Google Play' : 'Assinar pelo Google Play', proBotaoVariante: pro ? 'contornado' : 'primario',
+      abrirPlay: () => this.avisar('Abrindo o Google Play numa nova aba'),
+      // excluir
+      exc: s.exc, setExcSenha: (v) => this.setIn('exc', { senha: v, erro: '' }), excluirConta: this.excluirConta,
+      excluirPessoas: plural(todos.length, 'pessoa', 'pessoas') + ' e as dívidas delas', excluirQuitados: 'o histórico de ' + plural(s.quitados.length, 'quitado', 'quitados'),
+      // detalhe
+      sel: selView, selCartao, menu: s.menu, alternarMenu: () => this.setState({ menu: !s.menu }), fecharMenu: () => this.setState({ menu: false }), itensDoMenu,
+      abrirPagamento: () => this.setState({ modal: 'pag', pag: 0, pagErro: '', pagFeito: null }),
+      cobrarWhatsApp: () => this.avisar('Abrindo o WhatsApp com a mensagem pronta'), abrirQuitar: () => this.setState({ modal: 'quitar' }),
+      // toast
+      toast: s.toast, temToast: !!s.toast, rotuloDesfazer: s.desfazer ? 'Desfazer' : undefined,
+      desfazerAcao: () => { if (s.desfazer) this.setState({ ...s.desfazer, toast: null, desfazer: null }); }, fecharToast: () => this.setState({ toast: null, desfazer: null }),
+      // modais
+      fecharModal: this.fecharModal, abrirNova: this.abrirNova,
+      modalNova: s.modal === 'nova', modalPag: s.modal === 'pag', modalApagar: s.modal === 'apagar', modalQuitar: s.modal === 'quitar', modalEditar: s.modal === 'editar',
+      modalRenomear: s.modal === 'renomear', modalExportar: s.modal === 'exportar', modalSenha: s.modal === 'senha', modalSair: s.modal === 'sair',
+      nv: s.nv, nvErro: s.nvErro, setNvNome: (v) => this.setState((st) => ({ nv: { ...st.nv, nome: v }, nvErro: { ...st.nvErro, nome: undefined } })),
+      setNvValor: (v) => this.setState((st) => ({ nv: { ...st.nv, valor: v }, nvErro: { ...st.nvErro, valor: undefined } })), setNvObs: (v) => this.setIn('nv', { obs: v }),
+      nvExistente: !!existente, nvAviso: existente ? existente.nome + ' já está na sua lista, devendo ' + existente.saldoF + '. O valor vai ser adicionado às dívidas de ' + existente.nome + '.' : '',
+      nvPrazoTexto: s.nv.prazo ? ddmm(maisDias(s.nv.prazo)) + ' · em ' + s.nv.prazo + ' dias' : 'Sem prazo', nvSemPrazo: !s.nv.prazo,
+      ciclarPrazo: () => this.setIn('nv', { prazo: PRAZOS[(PRAZOS.indexOf(s.nv.prazo) + 1) % PRAZOS.length] }), limparPrazo: () => this.setIn('nv', { prazo: null }),
+      prazosChips: PRAZOS.map((d) => ({ rotulo: 'Em ' + d + ' dias', sel: s.nv.prazo === d, escolher: () => this.setIn('nv', { prazo: s.nv.prazo === d ? null : d }) })),
+      nvPrevia, nvSemPrevia: !nvPrevia,
+      nvPreviaAntes: existente ? existente.nome + ' vai passar a dever ' : nvNome + ' te deve ',
+      nvPreviaValor: existente ? fmt(existente.saldo + s.nv.valor) : fmt(s.nv.valor),
+      nvPreviaDepois: existente ? ', somando os ' + fmt(s.nv.valor) + ' de hoje, ' + prazoFrase + '.' : ', emprestados hoje, ' + prazoFrase + '.',
+      salvarNova: this.salvarNova,
+      pag: s.pag, pagErro: s.pagErro || undefined, setPag: (v) => this.setState({ pag: v, pagErro: '' }),
+      pagTitulo: s.pagFeito ? undefined : sel ? primeiro(sel.nome) + ' pagou quanto?' : '', pagFeito: s.pagFeito, pagSemFeito: !s.pagFeito,
+      pagSeloAtraso: sel && sel.atraso ? plural(sel.dias, 'dia', 'dias') + ' de atraso · faltam ' + sel.saldoF : '',
+      pagChipTudo: sel ? 'Pagou tudo · ' + sel.saldoF : '', pagEhTudo: !!sel && s.pag === sel.saldo, pagEhMetade: !!sel && s.pag === Math.round(sel.saldo / 2) && s.pag !== sel.saldo,
+      pagarTudo: () => sel && this.setState({ pag: sel.saldo, pagErro: '' }), pagarMetade: () => sel && this.setState({ pag: Math.round(sel.saldo / 2), pagErro: '' }),
+      confirmarPagamento: this.confirmarPagamento,
+      apagarMensagem: sel ? 'Isso apaga a dívida de ' + sel.saldoF + ' de ' + sel.nome + ' e o histórico dela. Não dá pra desfazer.' : '', apagarDivida: this.apagarDivida,
+      quitarMensagem: sel ? 'Encerra a dívida de ' + sel.nome + ' com os ' + sel.pagoF + ' que já voltaram. O que faltava (' + sel.saldoF + ') deixa de ser cobrado.' : '', marcarQuitada: this.marcarQuitada,
+      ed: s.ed, setEdValor: (v) => this.setIn('ed', { valor: v, erro: '' }), setEdObs: (v) => this.setIn('ed', { obs: v }), salvarEdicao: this.salvarEdicao,
+      ren: s.ren, setRenNome: (v) => this.setIn('ren', { nome: v, erro: '' }), salvarNome: this.salvarNome,
+      ex: s.ex, opcoesFormato: [{ valor: 'CSV', rotulo: 'Planilha CSV' }, { valor: 'PDF', rotulo: 'Relatório PDF' }], setExFormato: (v) => this.setIn('ex', { formato: v }),
+      periodosChips: ['Tudo', 'Este mês', 'Últimos 3 meses'].map((p) => ({ rotulo: p, sel: s.ex.periodo === p, escolher: () => this.setIn('ex', { periodo: p }) })),
+      pessoasChips: [{ rotulo: 'Todos', sel: !quem.length, escolher: () => this.setIn('ex', { quem: [] }) }, ...todos.map((d) => ({ rotulo: d.nome, sel: quem.includes(d.id), escolher: () => this.setIn('ex', { quem: quem.includes(d.id) ? quem.filter((x) => x !== d.id) : [...quem, d.id] }) }))],
+      exAntes: (s.ex.formato === 'CSV' ? 'Uma planilha CSV' : 'Um relatório PDF') + ' com ', exValor: plural(nPessoas, 'pessoa', 'pessoas'), exDepois: periodoFrase,
+      exBotao: pro ? 'Baixar arquivo' : 'Assinar pra exportar', exIcone: pro ? 'file_upload' : undefined,
+      baixarArquivo: () => { if (!pro) return this.setState({ modal: null, aba: 'pro' }); this.setState({ modal: null }); this.avisar('Arquivo baixado · me-deve_2026-11-02.' + s.ex.formato.toLowerCase()); },
+      sen: s.sen, setSenAtual: (v) => this.setIn('sen', { atual: v, erroAtual: '' }), setSenNova: (v) => this.setIn('sen', { nova: v, erroNova: '' }), salvarSenha: this.salvarSenha,
+      // téo
+      teo: t, turnos, fecharTeo: this.fecharTeo, permitirMic: this.permitirMic, irParaDigitar: this.irParaDigitar, voltarPraVoz: this.voltarPraVoz, ouvir: this.ouvir, pararEscuta: this.pararEscuta,
+      teoSituacao: pro ? 'incluído no Pro' : t.gratis + ' de 3 comandos grátis', teoAssinar: pro ? undefined : () => { this.fecharTeo(); this.setState({ aba: 'pro' }); },
+      transcricaoVisivel: t.transcricao || 'Pode falar…', teoOcupado: t.ocupado,
+      dockConvite: semGratis && !t.ocupado, dockPermissao: t.pedindoMic && !semGratis, dockVoz: t.modo === 'voz' && !t.ouvindo && !t.pedindoMic && !semGratis, dockTexto: t.modo === 'texto' && !t.ouvindo && !semGratis,
+      setTeoTexto: (v) => this.setTeo({ texto: v }), enviarTexto: this.enviarTexto,
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medeve/dados/dinheiro.dart';
+import 'package:medeve/design/componentes/acompanhamento.dart';
 import 'package:medeve/design/componentes/detalhe.dart';
 import 'package:medeve/design/componentes/valor.dart';
 import 'package:medeve/design/cores.dart';
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/tipografia.dart';
 import 'package:medeve/design/tema.dart';
+import 'package:medeve/estado/avisos.dart';
 import 'package:medeve/telas/dividas/tela_detalhe.dart';
 import 'package:medeve_api/api.dart';
 
+import '../apoio/fixtures.dart' show acompanhamento;
 import '../apoio/fontes.dart';
+import '../apoio/semantica.dart';
 
 final hoje = DateTime(2026, 8, 27);
 
@@ -163,6 +167,51 @@ DetalheDoDevedor get carlosComDuasDividas => DetalheDoDevedor(
       'Consegue acertar essa semana?',
 );
 
+/// `52h`/`52i` — Carlos depois de quitar: as [quitadas] (ids `d1`, `d2`) viram pagamento de
+/// quitação, e o cartão traz a quitação que ainda dá para desfazer.
+DetalheDoDevedor carlosQuitado({required Set<String> quitadas}) {
+  final devedor = carlosComDuasDividas;
+  devedor.dividas = [
+    for (final d in devedor.dividas)
+      if (quitadas.contains(d.id))
+        divida(
+          id: d.id,
+          descricao: d.descricao!,
+          centavos: d.valorCentavos,
+          pagoCentavos: d.valorCentavos,
+          emprestadoEm: d.emprestadoEm,
+          quitadaEm: hoje,
+          status: 'quitada',
+          pagamentos: [
+            pagamento(
+              id: 'q-${d.id}',
+              centavos: d.saldoCentavos,
+              pagoEm: hoje,
+              saldoAposCentavos: 0,
+            )..quitacao = true,
+          ],
+        )
+      else
+        d,
+  ];
+  final aberto = devedor.dividas.fold<int>(0, (soma, d) => soma + d.saldoCentavos);
+  devedor
+    ..totalAbertoCentavos = aberto
+    ..totalAbertoFormatado = formatarDinheiro(aberto)
+    ..totalPagoCentavos = devedor.totalEmprestadoCentavos - aberto
+    ..totalPagoFormatado = formatarDinheiro(devedor.totalEmprestadoCentavos - aberto)
+    ..percentualPago = 100 - (aberto * 100 / devedor.totalEmprestadoCentavos).round()
+    ..status = aberto == 0 ? 'quitada' : 'em_dia'
+    ..diasDeAtraso = 0;
+  devedor.quitacaoRecente = QuitacaoDesfazivel(
+    journalId: 'j-q',
+    expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+    valorFormatado: quitadas.length == 2 ? r'R$ 480,00' : r'R$ 450,00',
+    dividas: quitadas.toList(),
+  );
+  return devedor;
+}
+
 /// `27b` — o retrato do artboard: nome longo, sete dígitos e 122 dias de atraso.
 ///
 /// Sem `const`: em contexto const o construtor é avaliado em tempo de compilação e some da
@@ -202,6 +251,10 @@ Widget tela(
   VoidCallback? aoRegistrarPagamento,
   VoidCallback? aoCobrarNoWhatsApp,
   VoidCallback? aoQuitar,
+  EstadoDoAcompanhamento? acompanhamento,
+  VoidCallback? aoTocarAcompanhamento,
+  ValueChanged<String>? aoDesfazerPagamento,
+  ValueChanged<String>? aoDesfazerQuitacao,
 }) {
   return MaterialApp(
     theme: construirTema(),
@@ -213,6 +266,10 @@ Widget tela(
       aoRegistrarPagamento: aoRegistrarPagamento ?? () {},
       aoCobrarNoWhatsApp: aoCobrarNoWhatsApp ?? () {},
       aoQuitar: aoQuitar ?? () {},
+      acompanhamento: acompanhamento,
+      aoTocarAcompanhamento: aoTocarAcompanhamento,
+      aoDesfazerPagamento: aoDesfazerPagamento,
+      aoDesfazerQuitacao: aoDesfazerQuitacao,
     ),
   );
 }
@@ -239,7 +296,672 @@ void conferirValorInteiro(WidgetTester tester, String onde) {
   );
 }
 
+EstadoDoAcompanhamento estadoDe(Map<String, dynamic> json) =>
+    EstadoDoAcompanhamento.fromJson(json)!;
+
+/// "10/07 · sobrou R$ 450,00", com o "sobrou R$ …" inteiro, sem quebra (`52e`).
+String linhaDoPagamento(String data, String saldo) =>
+    '$data · ${'sobrou $saldo'.replaceAll(' ', '\u00A0')}';
+
+/// `52h` — o texto do cartão prende as duas últimas palavras (`text-wrap:pretty`).
+String semViuva(String texto) => texto.replaceFirst(RegExp(r' (?=\S+$)'), '\u00A0');
+
 void main() {
+  group('52c — o "Desfazer" na própria linha do pagamento', () {
+    // As medidas de `52e` dependem da fonte: com a de quadrados do teste, a decisão de quebrar
+    // passaria com qualquer limiar.
+    setUpAll(carregarFontes);
+
+    final janela = AcaoDesfazivel(journalId: 'j-9', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
+
+    testWidgets('o pagamento recente traz a faixa "Anotado agora · Desfazer"; todos, a data', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: construirTema(),
+          home: TelaDetalhe(
+            devedor: devedor,
+            hoje: hoje,
+            aoVoltar: () {},
+            aoAbrirMenu: () {},
+            aoRegistrarPagamento: () {},
+            aoCobrarNoWhatsApp: () {},
+            aoQuitar: () {},
+            aoDesfazerPagamento: desfeitos.add,
+          ),
+        ),
+      );
+
+      // `52f` — a data real, nunca "agora"; o "agora" é só da faixa, sobre quando foi anotado.
+      expect(find.text(linhaDoPagamento('10/07', r'R$ 450,00')), findsOneWidget);
+      expect(find.text(linhaDoPagamento('20/06', r'R$ 550,00')), findsOneWidget);
+      expect(find.text('Anotado agora'), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
+
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 100,00');
+      expect(desfeitos, ['j-9']);
+    });
+
+    testWidgets('o dedo acerta os 48 do alvo, não só os 35 do desenho', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      final desfeitos = <String>[];
+      await tester.pumpWidget(tela(devedor, aoDesfazerPagamento: desfeitos.add));
+
+      // `12d` — o desenho tem 35; o toque, 48. Medir a caixa não basta: o que conta é onde o
+      // dedo cai.
+      final centro = tester.getCenter(find.byType(DesfazerDaFaixa));
+      await tester.tapAt(centro + const Offset(0, 22));
+      await tester.tapAt(centro - const Offset(0, 22));
+      expect(desfeitos, ['j-9', 'j-9']);
+    });
+
+    testWidgets('`52e` — sem lugar para os dois, o "Desfazer" desce, à direita', (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(360, 800), textScaler: TextScaler.linear(2)),
+          child: tela(devedor, aoDesfazerPagamento: (_) {}),
+        ),
+      );
+
+      final anotado = tester.getRect(find.text('Anotado agora'));
+      final botao = tester.getRect(find.byType(DesfazerDaFaixa));
+      final bloco = tester.getRect(find.byType(LinhaDePagamento).first);
+      expect(botao.top, greaterThanOrEqualTo(anotado.bottom));
+      // O texto fica no respiro de 14; o alvo avança 6 sobre ele (`margin-right:-6px`).
+      expect(botao.right, closeTo(bloco.right - 14 + 6, 0.01));
+      expect(anotado.left, lessThan(botao.left));
+    });
+
+    testWidgets('`52f` — o realce é de quem é novo e não ficou em primeiro', (tester) async {
+      usarFrameDoDesign(tester);
+      bool realce(int i) =>
+          tester.widget<LinhaDePagamento>(find.byType(LinhaDePagamento).at(i)).realce;
+
+      // No topo (`52c`): faixa, sem realce.
+      final noTopo = carlosComUmaDivida;
+      noTopo.dividas.first.pagamentos.first.desfazer = janela;
+      await tester.pumpWidget(tela(noTopo, aoDesfazerPagamento: (_) {}));
+      expect([realce(0), realce(1)], [false, false]);
+
+      // A data o pôs no meio (`52f`): realce.
+      final noMeio = carlosComUmaDivida;
+      noMeio.dividas.first.pagamentos.last.desfazer = janela;
+      await tester.pumpWidget(tela(noMeio, aoDesfazerPagamento: (_) {}));
+      expect([realce(0), realce(1)], [false, true]);
+      // O contorno é por dentro: realçado, o bloco com a faixa tem a altura do que está no topo
+      // com a faixa e sem realce.
+      final comRealce = tester.getSize(find.byType(LinhaDePagamento).at(1)).height;
+      await tester.pumpWidget(tela(noTopo, aoDesfazerPagamento: (_) {}));
+      final semRealce = tester.getSize(find.byType(LinhaDePagamento).at(0)).height;
+      expect(comRealce, semRealce);
+    });
+
+    testWidgets('`52f` — em `7b`, o realce vale dentro da dívida aberta', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComDuasDividas;
+      devedor.dividas.last.pagamentos = [
+        pagamento(id: 'p1', centavos: 500, pagoEm: hoje, saldoAposCentavos: 2500),
+        pagamento(id: 'p9', centavos: 1000, pagoEm: DateTime(2026, 8, 20), saldoAposCentavos: 2000)
+          ..desfazer = janela,
+      ];
+      await tester.pumpWidget(tela(devedor, aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      final linhas = tester.widgetList<LinhaDePagamento>(find.byType(LinhaDePagamento));
+      expect([for (final l in linhas) l.realce], [false, true]);
+    });
+
+    testWidgets('`52f` — com dois retroativos seguidos, a rolagem vai ao novo', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      DetalheDoDevedor com(Map<String, AcaoDesfazivel> desfaziveis) {
+        final devedor = carlosComUmaDivida;
+        devedor.dividas.first.pagamentos = [
+          for (var i = 0; i < 10; i++)
+            pagamento(
+              id: 'p$i',
+              centavos: 100,
+              pagoEm: DateTime(2026, 8, 20 - i),
+              saldoAposCentavos: 45000 + i * 100,
+            )..desfazer = desfaziveis['p$i'],
+        ];
+        return devedor;
+      }
+
+      await tester.pumpWidget(tela(com({}), aoDesfazerPagamento: (_) {}));
+      await tester.pumpWidget(tela(com({'p2': janela}), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(tela(com({'p2': janela, 'p8': janela}), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+
+      final lista = tester.getRect(find.byType(ListView));
+      final novo = tester.getRect(find.byType(LinhaDePagamento).at(8));
+      expect(novo.bottom, lessThanOrEqualTo(lista.bottom));
+    });
+
+    testWidgets('`52f` — de volta do formulário, a tela rola até o pagamento realçado', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(412, 560);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(tela(carlosComUmaDivida, aoDesfazerPagamento: (_) {}));
+      final lista = tester.getRect(find.byType(ListView));
+      expect(tester.getRect(find.byType(LinhaDePagamento).last).bottom, greaterThan(lista.bottom));
+
+      final depois = carlosComUmaDivida;
+      depois.dividas.first.pagamentos.last.desfazer = janela;
+      await tester.pumpWidget(tela(depois, aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(find.byType(LinhaDePagamento).last).bottom,
+        lessThanOrEqualTo(lista.bottom),
+      );
+    });
+
+    testWidgets('`52e` — no aperto, o valor encolhe e o "sobrou" quebra nos espaços', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final devedor = construtoraHorizonte;
+      devedor.dividas.first.pagamentos = [
+        pagamento(id: 'p9', centavos: 99999999, pagoEm: hoje, saldoAposCentavos: 98265432)
+          ..desfazer = janela,
+      ];
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(size: Size(320, 800), textScaler: TextScaler.linear(2.4)),
+          child: tela(devedor, aoDesfazerPagamento: (_) {}),
+        ),
+      );
+
+      final bloco = tester.getRect(find.byType(LinhaDePagamento));
+      // Cortado, o último dígito sumia sem aviso; encolhido, fica inteiro dentro do bloco.
+      final valor = find.descendant(
+        of: find.byType(LinhaDePagamento),
+        matching: find.text(r'R$ 999.999,99'),
+      );
+      expect(tester.getRect(valor).right, lessThanOrEqualTo(bloco.right - 14 + 0.01));
+      // Nem sozinho o "sobrou R$ 982.654,32" cabe: sem os espaços inseparáveis, a quebra cai
+      // entre as palavras, e não no meio do número.
+      expect(find.text(r'27/08 · sobrou R$ 982.654,32'), findsOneWidget);
+    });
+
+    testWidgets('sem quem desfaça, a linha não oferece o botão', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.first.desfazer = janela;
+      await tester.pumpWidget(tela(devedor));
+      expect(find.byType(DesfazerDaFaixa), findsNothing);
+    });
+
+    testWidgets('em `7b`, a dívida que recebeu o pagamento abre sozinha', (tester) async {
+      usarFrameDoDesign(tester);
+      final antes = carlosComDuasDividas;
+      await tester.pumpWidget(tela(antes, aoDesfazerPagamento: (_) {}));
+      expect(find.byType(LinhaDePagamento), findsNothing);
+
+      final depois = carlosComDuasDividas;
+      depois.dividas.last.pagamentos = [
+        pagamento(id: 'p9', centavos: 1000, pagoEm: hoje, saldoAposCentavos: 2000)
+          ..desfazer = janela,
+      ];
+      await tester.pumpWidget(tela(depois, aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      expect(find.text(linhaDoPagamento('27/08', r'R$ 20,00')), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
+    });
+
+    DetalheDoDevedor comPagamentoNovoNaSegunda() {
+      final devedor = carlosComDuasDividas;
+      devedor.dividas.last.pagamentos = [
+        pagamento(id: 'p9', centavos: 1000, pagoEm: hoje, saldoAposCentavos: 2000)
+          ..desfazer = janela,
+      ];
+      return devedor;
+    }
+
+    testWidgets('em `7b`, o TalkBack e o dedo alcançam o Desfazer dentro da dívida aberta', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final desfeitos = <String>[];
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: desfeitos.add));
+      await tester.pumpWidget(
+        tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: desfeitos.add),
+      );
+      await tester.pumpAndSettle();
+
+      await tocarPelaSemantica(tester, r'Desfazer o pagamento de R$ 10,00');
+      expect(desfeitos, ['j-9']);
+      // Logo abaixo do desenho ainda é a pílula — não a dívida, que fechava e levava o botão.
+      await tester.tapAt(tester.getCenter(find.byType(DesfazerDaFaixa)) + const Offset(0, 22));
+      await tester.pumpAndSettle();
+      expect(desfeitos, ['j-9', 'j-9']);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget);
+    });
+
+    testWidgets('em `7b`, o dedo na faixa em volta da pílula não acende a dívida', (tester) async {
+      usarFrameDoDesign(tester);
+      final desfeitos = <String>[];
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: desfeitos.add));
+      await tester.pumpWidget(
+        tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: desfeitos.add),
+      );
+      await tester.pumpAndSettle();
+
+      final dedo = await tester.startGesture(
+        tester.getCenter(find.byType(DesfazerDaFaixa)) + const Offset(0, 20),
+      );
+      await tester.pump(const Duration(milliseconds: 250));
+      // ignore: avoid_dynamic_calls
+      final tintas = (Material.of(tester.element(find.text('Lanche'))) as dynamic).debugInkFeatures;
+      expect(
+        tintas ?? const <Object>[],
+        isEmpty,
+        reason: 'o cartão acendia, e quem disparava era a pílula',
+      );
+      await dedo.up();
+      await tester.pumpAndSettle();
+      expect(desfeitos, ['j-9']);
+    });
+
+    testWidgets('a dívida é um nó só, do tamanho do cartão, e o TalkBack a abre', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+
+      final cartao = find.byType(LinhaDeDivida).first;
+      expect(tester.getSemantics(cartao).rect.size, tester.getSize(cartao));
+      await tocarPelaSemantica(tester, r'Conserto do carro, R$ 450,00, 12 dias de atraso');
+      await tester.pumpAndSettle();
+      expect(find.text('Nenhum pagamento nesta dívida.'), findsOneWidget);
+    });
+
+    testWidgets('em `7b`, uma releitura não reabre a dívida que a pessoa fechou', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosComDuasDividas, aoDesfazerPagamento: (_) {}));
+      await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getTopLeft(find.byType(LinhaDeDivida).last) + const Offset(30, 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinhaDePagamento), findsNothing);
+
+      // O fim da janela tira o desfazer do objeto na tela; uma leitura que chega logo depois
+      // ainda o traz (o servidor respondeu um instante antes) — não é pagamento novo.
+      final vencido = comPagamentoNovoNaSegunda();
+      vencido.dividas.last.pagamentos.first.desfazer = null;
+      await tester.pumpWidget(tela(vencido, aoDesfazerPagamento: (_) {}));
+      await tester.pumpWidget(tela(comPagamentoNovoNaSegunda(), aoDesfazerPagamento: (_) {}));
+      await tester.pumpAndSettle();
+      expect(find.byType(LinhaDePagamento), findsNothing);
+    });
+  });
+
+  group('52h — o cartão "Desfazer quitação"', () {
+    testWidgets('quitação de tudo: o plural, e o toque desfaz a ação inteira', (tester) async {
+      usarFrameDoDesign(tester);
+      final desfeitos = <String>[];
+      await tester.pumpWidget(
+        tela(carlosQuitado(quitadas: {'d1', 'd2'}), aoDesfazerQuitacao: desfeitos.add),
+      );
+
+      expect(find.text('Você marcou as 2 dívidas como quitadas'), findsOneWidget);
+      expect(
+        find.text(
+          semViuva(
+            r'Os R$ 480,00 que faltavam viraram um pagamento de quitação em cada uma. '
+            'Carlos Silva não te deve mais nada.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Quitado agora'), findsOneWidget);
+      await tocarPelaSemantica(tester, 'Desfazer quitação');
+      expect(desfeitos, ['j-q']);
+    });
+
+    testWidgets('`52i` — uma de várias: diz qual foi, e que as outras seguem em aberto', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosQuitado(quitadas: {'d1'}), aoDesfazerQuitacao: (_) {}));
+
+      expect(find.text("Você marcou 'Conserto do carro' como quitada"), findsOneWidget);
+      expect(
+        find.text(
+          semViuva(
+            r'Os R$ 450,00 que faltavam viraram um pagamento de quitação nessa dívida. '
+            '1 dívida continua em aberto.',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('`52l` — não sobrou nenhuma, e esta quitou uma: diz qual, e que acabou', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'});
+      devedor.dividas = [devedor.dividas.first];
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(find.text("Você marcou 'Conserto do carro' como quitada"), findsOneWidget);
+      expect(
+        find.text(
+          semViuva(
+            r'Os R$ 450,00 que faltavam viraram um pagamento de quitação. '
+            'Carlos Silva não te deve mais nada.',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('`52l` — sem observação, o valor e a data; com duas em aberto, o plural', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'});
+      devedor.dividas = [
+        for (final d in devedor.dividas) d..descricao = d.id == 'd1' ? null : d.descricao,
+        divida(id: 'd3', descricao: 'Uber', centavos: 2000, emprestadoEm: hoje),
+      ];
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(
+        find.text(r'Você marcou a dívida de R$ 600,00, de 02/06 como quitada'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('2 dívidas continuam em'), findsOneWidget);
+    });
+
+    testWidgets('`52l` — vale o que a quitação deixou em aberto, não o que há agora', (
+      tester,
+    ) async {
+      // Quitou tudo e, dentro da janela, anotou uma dívida nova: a ação não deixou nada aberto.
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'})..quitacaoRecente!.abertasDepois = 0;
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(find.textContaining('Carlos Silva não te deve mais'), findsOneWidget);
+      expect(find.textContaining('continua em'), findsNothing);
+    });
+
+    testWidgets('`52l` — e a que ficou em aberto, paga depois, não segue "continuando"', (
+      tester,
+    ) async {
+      usarFrameDoDesign(tester);
+      // A quitação deixou o Lanche em aberto; ele foi pago depois, dentro da janela.
+      final devedor = carlosQuitado(quitadas: {'d1', 'd2'})..quitacaoRecente!.abertasDepois = 1;
+      await tester.pumpWidget(tela(devedor, aoDesfazerQuitacao: (_) {}));
+
+      expect(find.textContaining('Carlos Silva não te deve mais'), findsOneWidget);
+      expect(find.textContaining('continua em'), findsNothing);
+    });
+
+    testWidgets('sem quitação recente, ou sem quem desfaça, não há cartão', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosQuitado(quitadas: {'d1', 'd2'})));
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+
+      final semAsDividas = carlosQuitado(quitadas: {'d1'})..quitacaoRecente!.dividas = ['outra'];
+      await tester.pumpWidget(tela(semAsDividas, aoDesfazerQuitacao: (_) {}));
+      expect(find.byType(CartaoDaQuitacao), findsNothing);
+    });
+
+    testWidgets('o bloco de quitação diz "quitação" e não ganha a faixa', (tester) async {
+      usarFrameDoDesign(tester);
+      final devedor = carlosQuitado(quitadas: {'d1'});
+      devedor.dividas = [devedor.dividas.first];
+      await tester.pumpWidget(
+        tela(devedor, aoDesfazerQuitacao: (_) {}, aoDesfazerPagamento: (_) {}),
+      );
+
+      expect(find.text(linhaDoPagamento('27/08 · quitação', r'R$ 0,00')), findsOneWidget);
+      expect(find.byType(DesfazerDaFaixa), findsOneWidget, reason: 'só a do cartão');
+    });
+  });
+
+  group('47j — o que fica fixo e o que rola', () {
+    Future<void> montarEm(WidgetTester tester, Size tamanho, {double escala = 1}) async {
+      tester.view.physicalSize = tamanho;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: tamanho, textScaler: TextScaler.linear(escala)),
+          child: tela(carlosComDuasDividas),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder degrade() => find.byWidgetPredicate(
+      (w) => w is DecoratedBox && (w.decoration as BoxDecoration?)?.gradient != null,
+    );
+
+    testWidgets('o rodapé tem o fio em cima, de ponta a ponta', (tester) async {
+      await montarEm(tester, const Size(412, 880));
+      final fio = find.ancestor(
+        of: find.byType(ReservaDoAviso),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              (w.decoration as BoxDecoration?)?.border ==
+                  Border(top: BorderSide(color: paletaClara.divisor)),
+        ),
+      );
+      expect(fio, findsOneWidget);
+      expect(tester.getRect(fio).left, 0);
+      expect(tester.getRect(fio).right, 412);
+    });
+
+    testWidgets('o degradê aparece quando há mais embaixo, e some no fim', (tester) async {
+      // Com tudo cabendo, nada a avisar.
+      await montarEm(tester, const Size(412, 880));
+      expect(degrade(), findsNothing);
+
+      // Com a fonte em 1,3, a lista passa da área que rola.
+      await montarEm(tester, const Size(360, 640), escala: 1.3);
+      expect(degrade(), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(degrade(), findsNothing);
+    });
+
+    testWidgets('com o rodapé passando da metade da tela, ele também rola', (tester) async {
+      Future<double> topoDoRodapeDepoisDeRolar() async {
+        final antes = tester.getTopLeft(find.text('Registrar pagamento')).dy;
+        await tester.drag(find.byType(ListView), const Offset(0, -100));
+        await tester.pumpAndSettle();
+        return antes - tester.getTopLeft(find.text('Registrar pagamento')).dy;
+      }
+
+      // Em pé, o rodapé fica parado enquanto a lista rola.
+      await montarEm(tester, const Size(360, 640), escala: 1.3);
+      expect(await topoDoRodapeDepoisDeRolar(), 0);
+
+      // Deitado, ele ocuparia mais da metade da tela: entra na rolagem, no fim da lista.
+      await montarEm(tester, const Size(800, 360));
+      expect(find.text('Registrar pagamento'), findsNothing);
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Registrar pagamento'), findsOneWidget);
+      expect(await topoDoRodapeDepoisDeRolar(), 0, reason: 'no fim, não há mais o que rolar');
+    });
+  });
+
+  group('47b — a linha de acompanhamento', () {
+    Future<void> mostrar(
+      WidgetTester tester,
+      Map<String, dynamic> json, {
+      VoidCallback? aoTocar,
+    }) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(
+        tela(
+          carlosComDuasDividas,
+          acompanhamento: estadoDe(json),
+          aoTocarAcompanhamento: aoTocar ?? () {},
+        ),
+      );
+    }
+
+    testWidgets('sem o estado carregado a linha não aparece — a tela não inventa', (tester) async {
+      usarFrameDoDesign(tester);
+      await tester.pumpWidget(tela(carlosComDuasDividas));
+      expect(find.byType(LinhaDeAcompanhamento), findsNothing);
+
+      // Estado sem o toque também não desenha: uma linha que não abre nada não entra.
+      await tester.pumpWidget(
+        tela(carlosComDuasDividas, acompanhamento: estadoDe(acompanhamento())),
+      );
+      expect(find.byType(LinhaDeAcompanhamento), findsNothing);
+    });
+
+    testWidgets('ninguém vinculado é um botão, e o toque abre a folha', (tester) async {
+      var tocou = 0;
+      await mostrar(tester, acompanhamento(), aoTocar: () => tocou++);
+
+      expect(find.text('Convidar pra acompanhar'), findsOneWidget);
+      expect(find.text('A pessoa passa a ver estas dívidas no app, sem mexer'), findsOneWidget);
+      // O nome da lista não vira frase sobre a pessoa: não há conta ligada a ela.
+      expect(find.textContaining('ainda não acompanha'), findsNothing);
+
+      await tester.tap(find.byType(LinhaDeAcompanhamento));
+      expect(tocou, 1);
+    });
+
+    testWidgets('fica entre o nome e o cartão de saldo, 12 acima dele', (tester) async {
+      await mostrar(tester, acompanhamento());
+      final linha = tester.getRect(find.byType(LinhaDeAcompanhamento));
+      final cartao = tester.getRect(find.byType(CartaoDeSaldo));
+      expect(cartao.top - linha.bottom, 12);
+    });
+
+    testWidgets('convite pendente diz só o tipo e até quando vale', (tester) async {
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'email',
+          conviteValeAte: '2026-11-16T13:30:00Z',
+        ),
+      );
+      expect(find.text('Convite pendente · vale até 16/11'), findsOneWidget);
+      expect(find.text('Por e-mail · ninguém aceitou ainda'), findsOneWidget);
+
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'link',
+          conviteValeAte: '2026-11-16T13:30:00Z',
+        ),
+      );
+      expect(find.text('Por link · ninguém aceitou ainda'), findsOneWidget);
+    });
+
+    testWidgets('a data é a de São Paulo, não a do fuso de quem roda', (tester) async {
+      // 02h de 17/11 em UTC ainda é 16/11 em São Paulo.
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'link',
+          conviteValeAte: '2026-11-17T02:00:00Z',
+        ),
+      );
+      expect(find.text('Convite pendente · vale até 16/11'), findsOneWidget);
+    });
+
+    testWidgets('vinculado mostra o nome da conta, nunca o apelido da lista', (tester) async {
+      await mostrar(
+        tester,
+        acompanhamento(
+          estado: 'ativo',
+          nomeDaConta: 'Carlos Henrique Souza',
+          desde: '2026-11-09T13:30:00Z',
+        ),
+      );
+      expect(find.text('Acompanhado por Carlos Henrique Souza'), findsOneWidget);
+      expect(find.text('Conta no Me Deve · desde 09/11 · só vê'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'Acompanhado por Carlos Henrique Souza, Conta no Me Deve · desde 09/11 · só vê',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('depois de um vínculo, o botão volta lembrando quem saiu', (tester) async {
+      await mostrar(
+        tester,
+        acompanhamento(encerradoNome: 'Carlos Henrique Souza', encerradoEm: '2026-11-12T15:00:00Z'),
+      );
+      expect(find.text('Convidar pra acompanhar'), findsOneWidget);
+      expect(find.text('Carlos Henrique Souza não acompanha mais desde 12/11'), findsOneWidget);
+    });
+
+    testWidgets('o TalkBack toca pela semântica, não só pelo dedo', (tester) async {
+      var tocou = 0;
+      await mostrar(tester, acompanhamento(), aoTocar: () => tocou++);
+      await tocarPelaSemantica(
+        tester,
+        'Convidar pra acompanhar, A pessoa passa a ver estas dívidas no app, sem mexer',
+      );
+      expect(tocou, 1);
+    });
+
+    testWidgets('resposta que não fecha esconde a linha em vez de chutar um estado', (
+      tester,
+    ) async {
+      // Um servidor mais novo, com um estado que este app não conhece: mostrar "Convidar" aqui
+      // abriria um convite novo por cima de um vínculo.
+      for (final json in [
+        acompanhamento(estado: 'suspenso'),
+        acompanhamento(estado: 'ativo', nomeDaConta: 'Carlos'),
+        acompanhamento(estado: 'ativo', desde: '2026-11-09T13:30:00Z'),
+        acompanhamento(estado: 'convidado', convitePor: 'email'),
+        acompanhamento(estado: 'convidado', conviteValeAte: '2026-11-16T13:30:00Z'),
+        acompanhamento(
+          estado: 'convidado',
+          convitePor: 'whatsapp',
+          conviteValeAte: '2026-11-16T13:30:00Z',
+        ),
+      ]) {
+        await mostrar(tester, json);
+        expect(find.byType(LinhaDeAcompanhamento), findsNothing, reason: '$json');
+        expect(find.byType(CartaoDeSaldo), findsOneWidget, reason: 'a pessoa continua ali');
+      }
+    });
+
+    testWidgets('convite que expirou deixa a lembrança até o próximo', (tester) async {
+      await mostrar(tester, acompanhamento(ultimoConviteExpirouEm: '2026-11-16T13:30:00Z'));
+      expect(find.text('O último convite expirou em 16/11'), findsOneWidget);
+    });
+  });
+
   group('27b — detalhe com uma dívida', () {
     testWidgets('cabeçalho traz nome, inicial e o resumo do atraso', (tester) async {
       usarFrameDoDesign(tester);
@@ -370,7 +1092,7 @@ void main() {
       expect(find.text(r'R$ 100,00'), findsOneWidget);
       expect(find.text(r'R$ 50,00'), findsOneWidget);
       // "sobrou", e com o centavo — o valor de uma pessoa nunca é arredondado (RN-179).
-      expect(find.text(r'10/07 · sobrou R$ 450,00'), findsOneWidget);
+      expect(find.text(linhaDoPagamento('10/07', r'R$ 450,00')), findsOneWidget);
 
       // A ordem é a promessa do teste, então é ela que se verifica: o de 10/07 fica **acima** do
       // de 20/06. Só achar os dois na tela passaria com a lista invertida.
@@ -610,7 +1332,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel(RegExp('^Conserto do carro,')));
       await tester.pumpAndSettle();
 
-      expect(find.text(r'10/07 · sobrou R$ 450,00'), findsOneWidget);
+      expect(find.text(linhaDoPagamento('10/07', r'R$ 450,00')), findsOneWidget);
     });
 
     testWidgets('dívida sem observação aparece como "Sem observação"', (tester) async {

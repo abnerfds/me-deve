@@ -46,10 +46,11 @@ class Limitador:
     O instante vem de fora: quem chama passa um relógio monotônico, e o teste passa o seu.
     """
 
-    _quando: OrderedDict[str, deque[float]] = field(default_factory=OrderedDict)
+    #: Por chave, cada tentativa com o seu instante e o alvo dela (o e-mail, no login).
+    _quando: OrderedDict[str, deque[tuple[float, str | None]]] = field(default_factory=OrderedDict)
     _desde_a_poda: int = 0
 
-    def permitir(self, chave: str, teto: Teto, agora: float) -> bool:
+    def permitir(self, chave: str, teto: Teto, agora: float, alvo: str | None = None) -> bool:
         """Registra a tentativa e diz se ela cabe. Fora da janela, o histórico é descartado.
 
         A poda das **outras** chaves acontece aqui também, de tempos em tempos: com uma entrada
@@ -61,7 +62,7 @@ class Limitador:
 
         marcas = self._quando.setdefault(chave, deque())
         limite = agora - teto.janela_em_segundos
-        while marcas and marcas[0] <= limite:
+        while marcas and marcas[0][0] <= limite:
             marcas.popleft()
 
         # A chave vai para o fim da fila em toda visita, inclusive na recusada: quem está
@@ -76,7 +77,7 @@ class Limitador:
             # sairia do bloqueio, e o limite viraria banimento.
             return False
 
-        marcas.append(agora)
+        marcas.append((agora, alvo))
         return True
 
     def _podar(self, teto: Teto, agora: float) -> None:
@@ -92,7 +93,7 @@ class Limitador:
         self._desde_a_poda = 0
         limite = agora - max(teto.janela_em_segundos, _JANELA_MAXIMA)
         mortas = [
-            chave for chave, marcas in self._quando.items() if not marcas or marcas[-1] <= limite
+            chave for chave, marcas in self._quando.items() if not marcas or marcas[-1][0] <= limite
         ]
         for chave in mortas:
             del self._quando[chave]
@@ -101,8 +102,13 @@ class Limitador:
         """Quantas origens estão sendo lembradas agora — o que o teste de memória observa."""
         return len(self._quando)
 
-    def esquecer(self, chave: str) -> None:
-        """Zera o histórico de uma chave: quem acertou a senha não paga pelas tentativas que
-        errou antes — e é o que impede um escritório inteiro atrás do mesmo IP de se trancar
-        fora depois de alguns enganos."""
-        self._quando.pop(chave, None)
+    def perdoar(self, chave: str, alvo: str) -> None:
+        """Tira da conta as tentativas contra `alvo`: quem acertou a senha não paga pelos erros
+        que cometeu antes, e um escritório atrás do mesmo IP não se tranca fora.
+
+        Só as do alvo, nunca a chave inteira. Zerar tudo deixava a força bruta sem teto: nove
+        chutes contra a senha de outra pessoa, um login certo na própria conta, e de novo.
+        """
+        marcas = self._quando.get(chave)
+        if marcas is not None:
+            self._quando[chave] = deque(m for m in marcas if m[1] != alvo)

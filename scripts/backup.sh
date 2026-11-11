@@ -43,7 +43,8 @@ ARQUIVO_ENV="${ARQUIVO_ENV:-$RAIZ/api/.env}"
 #: reprova até esta lista ser atualizada — que é o ponto: um backup que perdeu uma tabela nova
 #: em silêncio é pior que não ter backup, porque dá confiança falsa.
 TABELAS=(usuarios devedores dividas pagamentos assinaturas exportacoes sessoes
-         tokens_de_redefinicao journal_acoes teo_mensagens teo_comandos teo_propostas empresa)
+         tokens_de_redefinicao journal_acoes teo_mensagens teo_comandos teo_propostas empresa
+         convites codigos_de_confirmacao avisos_de_fim)
 
 # O banco de produção, pelo mesmo compose que o deploy usa.
 _banco() {

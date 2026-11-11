@@ -12,10 +12,13 @@ import '../../design/tipografia.dart';
 /// tela, mas ele não é o gesto de todo dia — uma barra permanente custaria altura de lista em
 /// todas as aberturas para servir uma minoria delas.
 class SheetDeBusca extends StatefulWidget {
-  const SheetDeBusca({required this.inicial, super.key});
+  const SheetDeBusca({required this.inicial, this.titulo = 'Buscar quem me deve', super.key});
 
   /// O que já estava sendo procurado: reabrir a busca não recomeça do zero.
   final String inicial;
+
+  /// `50a` — em "Eu devo", a busca é por quem emprestou.
+  final String titulo;
 
   @override
   State<SheetDeBusca> createState() => _SheetDeBuscaState();
@@ -37,7 +40,7 @@ class _SheetDeBuscaState extends State<SheetDeBusca> {
     return SheetMeDeve(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Text('Buscar quem me deve', style: Tipos.tituloDoSheet),
+        Text(widget.titulo, style: Tipos.tituloDoSheet),
         const SizedBox(height: Medidas.espaco16),
         CampoDeTexto(
           rotulo: 'Nome',

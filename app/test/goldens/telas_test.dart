@@ -3,8 +3,10 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:medeve/design/componentes/acompanhamento.dart';
 import 'package:medeve/design/componentes/botoes.dart';
 import 'package:medeve/design/componentes/cartoes.dart';
+import 'package:medeve/design/componentes/detalhe.dart' show LinhaDePagamento;
 import 'package:medeve/design/medidas.dart';
 import 'package:medeve/design/componentes/erro.dart';
 import 'package:medeve/design/componentes/sheet.dart';
@@ -29,13 +31,15 @@ import 'package:medeve/telas/ajustes/sheet_exportar.dart';
 import 'package:medeve/telas/dividas/sheet_compartilhar.dart';
 import 'package:medeve/telas/teo/tela_conversa.dart';
 import 'package:medeve_api/api.dart';
+import '../apoio/fixtures.dart' show acompanhamento;
 import '../apoio/fontes.dart';
 
 import '../telas/ajustes_test.dart' show perfil;
-import '../telas/detalhe_test.dart' show carlosComDuasDividas, carlosComUmaDivida;
+import '../telas/detalhe_test.dart'
+    show carlosComDuasDividas, carlosComUmaDivida, carlosQuitado, construtoraHorizonte;
 import '../telas/inicio_test.dart' as inicio show retrato;
 import '../telas/resumo_test.dart' as resumo show retrato;
-import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje;
+import '../telas/detalhe_test.dart' show carlosComUmaDivida, hoje, pagamento;
 import '../telas/editar_divida_test.dart' show conserto;
 import '../telas/quitados_test.dart' show bianca, rafael;
 import '../telas/teo_test.dart' show daPessoa, doTeo;
@@ -52,8 +56,10 @@ Future<void> retratar(
   bool animado = false,
   Future<void> Function(WidgetTester)? antes,
   Paleta paleta = paletaClara,
+  Size tamanho = const Size(412, 880),
+  double escala = 1,
 }) async {
-  tester.view.physicalSize = const Size(412, 880);
+  tester.view.physicalSize = tamanho;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
     tester.view.resetPhysicalSize();
@@ -65,6 +71,10 @@ Future<void> retratar(
       theme: construirTema(paleta: paleta),
       // A faixa de "debug" não faz parte do desenho.
       debugShowCheckedModeBanner: false,
+      builder: (context, filho) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(escala)),
+        child: filho!,
+      ),
       home: tela,
     ),
   );
@@ -241,6 +251,316 @@ void main() {
         aoQuitar: () {},
       ),
       '7b-detalhe-duas-dividas',
+    );
+  });
+
+  testWidgets('52c — o "Desfazer" na linha do pagamento recém-anotado', (tester) async {
+    final devedor = carlosComUmaDivida;
+    devedor.dividas.first.pagamentos.first.desfazer = AcaoDesfazivel(
+      journalId: 'j-1',
+      expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+    );
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: devedor,
+        hoje: DateTime(2026, 8, 27),
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+        aoDesfazerPagamento: (_) {},
+      ),
+      '52c-desfazer-na-linha',
+    );
+    // `52c` — o bloco de sempre (57) mais a faixa: 8 + fio de 1 + 44. O alvo de 48 não
+    // empurra nada. Medido aqui porque só o golden tem as fontes de verdade.
+    expect(tester.getSize(find.byType(LinhaDePagamento).first).height, 57 + 8 + 1 + 44);
+  });
+
+  testWidgets('52c — em `7b`, a dívida do pagamento novo abre sozinha com o "Desfazer"', (
+    tester,
+  ) async {
+    final devedor = carlosComDuasDividas;
+    devedor.dividas.first.pagamentos = [
+      pagamento(id: 'p9', centavos: 15000, pagoEm: hoje, saldoAposCentavos: 45000)
+        ..desfazer = AcaoDesfazivel(journalId: 'j-1', expiraEm: DateTime.utc(2026, 8, 27, 13, 35)),
+    ];
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: devedor,
+        hoje: hoje,
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+        aoDesfazerPagamento: (_) {},
+      ),
+      '52c-desfazer-na-divida-aberta',
+    );
+  });
+
+  TelaDetalhe comFaixa(DetalheDoDevedor devedor) => TelaDetalhe(
+    devedor: devedor,
+    hoje: hoje,
+    aoVoltar: () {},
+    aoAbrirMenu: () {},
+    aoRegistrarPagamento: () {},
+    aoCobrarNoWhatsApp: () {},
+    aoQuitar: () {},
+    aoDesfazerPagamento: (_) {},
+  );
+
+  AcaoDesfazivel janela() =>
+      AcaoDesfazivel(journalId: 'j-1', expiraEm: DateTime.utc(2026, 8, 27, 13, 35));
+
+  testWidgets('52d — no escuro, dentro da dívida aberta de `7b`', (tester) async {
+    final devedor = carlosComDuasDividas;
+    devedor.dividas.first.pagamentos = [
+      pagamento(id: 'p9', centavos: 15000, pagoEm: hoje, saldoAposCentavos: 45000)
+        ..desfazer = janela(),
+      pagamento(id: 'p1', centavos: 5000, pagoEm: DateTime(2026, 7, 10), saldoAposCentavos: 60000),
+    ];
+    await retratar(
+      tester,
+      comFaixa(devedor),
+      '52d-desfazer-na-divida-aberta-escuro',
+      paleta: paletaEscura,
+    );
+  });
+
+  testWidgets('52d — a faixa do "Desfazer" no escuro', (tester) async {
+    final devedor = carlosComUmaDivida;
+    devedor.dividas.first.pagamentos.first.desfazer = janela();
+    await retratar(tester, comFaixa(devedor), '52d-desfazer-escuro', paleta: paletaEscura);
+  });
+
+  for (final (artboard, paleta) in [('52f', paletaClara), ('52g', paletaEscura)]) {
+    testWidgets('$artboard — o pagamento com data passada, realçado no meio do histórico', (
+      tester,
+    ) async {
+      final devedor = carlosComUmaDivida;
+      devedor.dividas.first.pagamentos.last.desfazer = janela();
+      await retratar(tester, comFaixa(devedor), '$artboard-desfazer-realcado', paleta: paleta);
+    });
+  }
+
+  for (final (artboard, quitadas, paleta) in [
+    ('52h', {'d1', 'd2'}, paletaClara),
+    ('52i', {'d1'}, paletaClara),
+    ('52j', {'d1', 'd2'}, paletaEscura),
+  ]) {
+    testWidgets('$artboard — o cartão "Desfazer quitação" no topo do detalhe', (tester) async {
+      await retratar(
+        tester,
+        TelaDetalhe(
+          devedor: carlosQuitado(quitadas: quitadas),
+          hoje: hoje,
+          aoVoltar: () {},
+          aoAbrirMenu: () {},
+          aoRegistrarPagamento: () {},
+          aoCobrarNoWhatsApp: () {},
+          aoQuitar: () {},
+          aoDesfazerQuitacao: (_) {},
+        ),
+        '$artboard-desfazer-quitacao',
+        paleta: paleta,
+      );
+    });
+  }
+
+  testWidgets('52k — Quitados, com o "Desfazer quitação" no cartão da pessoa', (tester) async {
+    await retratar(
+      tester,
+      TelaQuitados(
+        estado: EstadoDoInicio.comDados,
+        hoje: hoje,
+        quitados: [bianca, rafael],
+        totalPagoFormatado: r'R$ 1.400,00',
+        totalPagoCentavos: 140000,
+        quantidadeDeDividas: 2,
+        desde: DateTime(2026, 8, 20),
+        aoAbrirDevedor: (_) {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        quitacoes: [
+          QuitacaoNosQuitados(
+            journalId: 'j-q',
+            expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+            devedorId: bianca.id,
+          ),
+        ],
+        aoDesfazerQuitacao: (_) {},
+      ),
+      '52k-desfazer-quitacao-nos-quitados',
+    );
+  });
+
+  testWidgets('52n — Quitados no escuro, com o cartão realçado', (tester) async {
+    await retratar(
+      tester,
+      TelaQuitados(
+        estado: EstadoDoInicio.comDados,
+        hoje: hoje,
+        quitados: [bianca, rafael],
+        totalPagoFormatado: r'R$ 1.400,00',
+        totalPagoCentavos: 140000,
+        quantidadeDeDividas: 2,
+        desde: DateTime(2026, 8, 20),
+        aoAbrirDevedor: (_) {},
+        aoVoltar: () {},
+        aoTentarDeNovo: () {},
+        quitacoes: [
+          QuitacaoNosQuitados(
+            journalId: 'j-q',
+            expiraEm: DateTime.utc(2026, 8, 27, 13, 35),
+            devedorId: bianca.id,
+          ),
+        ],
+        aoDesfazerQuitacao: (_) {},
+      ),
+      '52n-desfazer-quitacao-escuro',
+      paleta: paletaEscura,
+    );
+  });
+
+  testWidgets('52e — 360 de largura, fonte 1,3× e R\$ 999.999,99', (tester) async {
+    final devedor = construtoraHorizonte;
+    devedor.dividas.first.pagamentos = [
+      pagamento(id: 'p9', centavos: 99999999, pagoEm: hoje, saldoAposCentavos: 99999999)
+        ..desfazer = janela(),
+    ];
+    await retratar(
+      tester,
+      comFaixa(devedor),
+      '52e-desfazer-estreito',
+      tamanho: const Size(360, 880),
+      escala: 1.3,
+      // O artboard mostra o bloco inteiro: a faixa fica abaixo da dobra, então rola até o fim.
+      antes: (t) async {
+        await t.pumpAndSettle();
+        await t.drag(find.byType(ListView), const Offset(0, -600));
+      },
+    );
+  });
+
+  testWidgets('47a — detalhe com a linha de acompanhamento', (tester) async {
+    await retratar(
+      tester,
+      TelaDetalhe(
+        devedor: carlosComDuasDividas,
+        hoje: DateTime(2026, 8, 27),
+        aoVoltar: () {},
+        aoAbrirMenu: () {},
+        aoRegistrarPagamento: () {},
+        aoCobrarNoWhatsApp: () {},
+        aoQuitar: () {},
+        acompanhamento: EstadoDoAcompanhamento.fromJson(acompanhamento()),
+        aoTocarAcompanhamento: () {},
+      ),
+      '47a-detalhe-acompanhamento',
+    );
+  });
+
+  testWidgets('47b — a linha nos três estados, e depois de um vínculo', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: paletaClara.fundo,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                for (final (estado, titulo, apoio) in [
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'A pessoa passa a ver estas dívidas no app, sem mexer',
+                  ),
+                  (
+                    EstadoDaLinha.pendente,
+                    'Convite pendente · vale até 16/11',
+                    'Por e-mail · ninguém aceitou ainda',
+                  ),
+                  (
+                    EstadoDaLinha.ativo,
+                    'Acompanhado por Carlos Henrique Souza',
+                    'Conta no Me Deve · desde 09/11 · só vê',
+                  ),
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'Carlos Henrique Souza não acompanha mais desde 12/11',
+                  ),
+                ]) ...[
+                  LinhaDeAcompanhamento(
+                    estado: estado,
+                    titulo: titulo,
+                    apoio: apoio,
+                    aoTocar: () {},
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      '47b-linha-acompanhamento',
+    );
+  });
+
+  testWidgets('47b — a linha nos três estados, no escuro', (tester) async {
+    await retratar(
+      tester,
+      Scaffold(
+        backgroundColor: paletaEscura.fundo,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                for (final (estado, titulo, apoio) in [
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'A pessoa passa a ver estas dívidas no app, sem mexer',
+                  ),
+                  (
+                    EstadoDaLinha.pendente,
+                    'Convite pendente · vale até 16/11',
+                    'Por e-mail · ninguém aceitou ainda',
+                  ),
+                  (
+                    EstadoDaLinha.ativo,
+                    'Acompanhado por Carlos Henrique Souza',
+                    'Conta no Me Deve · desde 09/11 · só vê',
+                  ),
+                  (
+                    EstadoDaLinha.convidar,
+                    'Convidar pra acompanhar',
+                    'Carlos Henrique Souza não acompanha mais desde 12/11',
+                  ),
+                ]) ...[
+                  LinhaDeAcompanhamento(
+                    estado: estado,
+                    titulo: titulo,
+                    apoio: apoio,
+                    aoTocar: () {},
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      '47b-linha-acompanhamento-escuro',
+      paleta: paletaEscura,
     );
   });
 

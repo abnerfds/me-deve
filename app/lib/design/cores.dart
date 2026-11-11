@@ -39,6 +39,10 @@ class Paleta extends ThemeExtension<Paleta> {
     required this.divisor,
     required this.superficieApoio,
     required this.containerVerde,
+    required this.discoVerde,
+    required this.discoSobreRealce,
+    required this.letraDoAvatar,
+    required this.blocoNoCartao,
     required this.containerVermelho,
     required this.bordaDoAtrasado,
     required this.containerAviso,
@@ -105,6 +109,23 @@ class Paleta extends ThemeExtension<Paleta> {
   final Color superficieApoio;
 
   final Color containerVerde;
+
+  /// `16e`/`52d` — o disco verde de ícone: o ↓ do pagamento, o ✓ do quitado. No escuro é o mesmo
+  /// verde do [balaoDoUsuario]; o [containerVerde] fica para o realce (`52g`), e com ele no disco
+  /// o disco sumiria dentro do bloco realçado.
+  final Color discoVerde;
+
+  /// `52k`/`52n` — o disco do ✓ sobre o cartão realçado: branco no claro (o realce tem a cor do
+  /// disco, e ele sumia); no escuro, o mesmo [discoVerde], que já difere do realce.
+  final Color discoSobreRealce;
+
+  /// App 3, "Estilo herdado" — a letra do avatar fora das listas, sobre [superficieApoio]:
+  /// #3C4043 no claro (`52h`), #E8EAED no escuro (`52j`).
+  final Color letraDoAvatar;
+
+  /// `52c`/`52d` — o bloco de pagamento dentro do cartão da dívida aberta (`7b`): o cartão já é
+  /// [superficie], e o bloco na mesma cor sumia.
+  final Color blocoNoCartao;
   final Color containerVermelho;
 
   /// A borda do card atrasado (`5b`) — o aviso que o card dá antes de alguém ler o valor.
@@ -183,6 +204,10 @@ const paletaClara = Paleta(
   divisor: Color(0xFFE8EAED),
   superficieApoio: Color(0xFFF1F3F4),
   containerVerde: Color(0xFFE6F4EA),
+  discoVerde: Color(0xFFE6F4EA),
+  discoSobreRealce: Color(0xFFFFFFFF),
+  letraDoAvatar: Color(0xFF3C4043),
+  blocoNoCartao: Color(0xFFF8F9FA),
   containerVermelho: Color(0xFFFCE8E6),
   bordaDoAtrasado: Color(0xFFFADAD7),
   containerAviso: Color(0xFFFFF8E1),
@@ -240,6 +265,10 @@ const paletaEscura = Paleta(
   superficieApoio: Color(0xFF24282B),
   // 9,2:1 com o texto `acaoEscura` por cima.
   containerVerde: Color(0xFF17331F),
+  discoVerde: Color(0xFF1F5A30),
+  discoSobreRealce: Color(0xFF1F5A30),
+  letraDoAvatar: Color(0xFFE8EAED),
+  blocoNoCartao: Color(0xFF24282B),
   containerVermelho: Color(0xFF3A1F1F),
   bordaDoAtrasado: Color(0xFF5A2E2A),
   containerAviso: Color(0xFF3A3020),
@@ -277,6 +306,9 @@ abstract final class CoresDaMarca {
 
   /// O ponto do selo "md" (`t31`).
   static const pontoDoSelo = Color(0xFF6FCB80);
+
+  /// `50a` — o rótulo da metade ativa da troca, sobre o branco.
+  static const verdeEscuro = Color(0xFF15662D);
 }
 
 /// A paleta desta tela.
